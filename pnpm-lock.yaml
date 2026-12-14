@@ -353,6 +353,30 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/auth-github:
+    devDependencies:
+      '@vandra/core':
+        specifier: workspace:*
+        version: link:../core
+      '@vandra/server':
+        specifier: workspace:*
+        version: link:../server
+      '@vandra/store-memory':
+        specifier: workspace:*
+        version: link:../store-memory
+
+  packages/auth-token:
+    devDependencies:
+      '@vandra/core':
+        specifier: workspace:*
+        version: link:../core
+      '@vandra/server':
+        specifier: workspace:*
+        version: link:../server
+      '@vandra/store-memory':
+        specifier: workspace:*
+        version: link:../store-memory
+
   packages/client:
     dependencies:
       '@vandra/core':

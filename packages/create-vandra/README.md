@@ -80,4 +80,4 @@ These are open to change.
 ### The repository
 
 19. **The examples are generated, not hand-written**, and each gets a `turbo.json` whose inputs are all of its tracked files, since `content/` and `schema.ts` change the build as much as `src/` does.
-20. **`biome.json` turns off the unused-import rules for `.astro` files.** Biome reads only the frontmatter of an Astro component and reports every import the template uses as unused.
+20. **`biome.json` turns off the unused-import rules for `.astro` files**, since Biome reads only an Astro component's frontmatter and reports every import the template uses as unused. **It also skips every `content` folder**: Biome puts short arrays on one line and the file store writes one item per line, so the two would rewrite each other's files.

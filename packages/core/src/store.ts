@@ -9,6 +9,7 @@ import type { Perspective, StoredDocument } from './document.js'
 import type { ErrorCode } from './errors.js'
 import type { PatchStep } from './patch.js'
 import type { Query } from './query/form.js'
+import type { AnySchema } from './schema/schema.js'
 
 export const STORE_API_VERSION = 1
 
@@ -113,6 +114,12 @@ export type Unsupported = typeof Unsupported
  * and nowhere else. It is not a stored field. `_status: 'draft'` keeps the
  * documents that have a draft copy, and `_status: 'published'` those that
  * have none. A store that cannot apply it answers `Unsupported`.
+ *
+ * Core only names types the filter fits. A read rule that is a filter arrives
+ * merged into `where`, guarded by `_type` when several types are queried, so
+ * a filter may name a field that only another type in `from` has. For a
+ * document-localised type, `locale` picks the versions first and `where` is
+ * applied to what was picked.
  */
 export interface StoreQueryResult {
   documents: StoredDocument[]
@@ -169,12 +176,29 @@ export interface DocumentStore {
   /** Capability `version`. */
   version?(): Promise<string>
   /**
+   * Optional, no capability. Every document, in exactly this perspective, that
+   * holds a reference to `id` anywhere inside it. A store that keeps reference
+   * edges answers this without core listing its documents.
+   */
+  referencing?(id: string, opts?: ReadOptions): Promise<StoredDocument[]>
+  /**
+   * Optional. Core calls this once, before any query, with the schema it
+   * runs on. A store that translates queries needs it to know what a filter
+   * on a field means. A store must work without the call, answering
+   * `Unsupported` where it cannot tell.
+   */
+  bind?(context: StoreContext): void
+  /**
    * Problems with the store's own folders or tables, such as two files with
    * one id. Optional. `system.check` reports them.
    */
   check?(): Promise<StoreProblem[]>
   /** Release connections, locks and watchers. */
   close?(): Promise<void>
+}
+
+export interface StoreContext {
+  schema: AnySchema
 }
 
 export interface StoreProblem {

@@ -98,6 +98,7 @@ function selectFor(plan: QueryPlan, type: string): SelectForm | true | undefined
 
 export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
   const { schema, store } = options
+  store.bind?.({ schema })
   const index = new DocumentIndex(store, schema, options.index)
 
   /** Text search over documents the engine already holds. */
@@ -218,7 +219,20 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
     let total: number | undefined
     let cursor: string | undefined
 
-    if (store.capabilities.query && store.query && types.length > 0 && !narrowed) {
+    // A store is only asked about the types the filter fits, so it never has to judge that.
+    const fits = plan.where ? types.filter((type) => plan.where!.has(type)) : types
+    // The locale rule picks a version among the documents the caller may read, and
+    // only then is the filter applied. A store applies the whole pushed filter
+    // after picking, which is the same thing unless a read rule is a filter.
+    const picksAmongReadable =
+      locale?.includeFallback === true &&
+      fits.some((type) => typeOf(schema, type)?.localized && typeof reader(type) === 'object')
+    if (store.capabilities.query && store.query && !narrowed && fits.length === 0) {
+      source = new StoreSource(store, perspective, fallback)
+      docs = []
+      total = 0
+    } else if (store.capabilities.query && store.query && !narrowed && !picksAmongReadable) {
+      const types = fits
       // Access rules travel inside the query, so the store enforces them itself.
       const rules = types.map((type) => {
         const rule = reader(type)
@@ -336,8 +350,24 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
       (query) =>
         execute(query, opts),
     invalidate: (ids) => index.invalidate(ids),
-    referencing: async (id, perspective) =>
-      index.tracksStore ? index.referencing(id, perspective) : undefined,
+    async referencing(id, perspective) {
+      if (!store.referencing) return index.tracksStore ? index.referencing(id, perspective) : undefined
+      const published = (await store.referencing(id, { perspective: 'published' })).map((doc) => ({
+        doc,
+        draft: false,
+      }))
+      if (perspective !== 'draft' || !store.capabilities.drafts) return published
+      const drafts = await store.referencing(id, { perspective: 'draft' })
+      // A published copy counts only where no draft copy stands in front of it.
+      const covered = await store.get(
+        published.map(({ doc }) => doc._id),
+        { perspective: 'draft' },
+      )
+      return [
+        ...drafts.map((doc) => ({ doc, draft: true })),
+        ...published.filter((_entry, at) => !covered[at]),
+      ]
+    },
     close: () => index.close(),
   }
 }

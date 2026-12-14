@@ -1,0 +1,494 @@
+import {
+  type AnySchema,
+  type DocumentStore,
+  type HistoryEntry,
+  type Mutation,
+  type MutationResult,
+  type PatchStep,
+  type Perspective,
+  type Query,
+  type ReadOptions,
+  type SearchOptions,
+  type SearchResult,
+  STORE_API_VERSION,
+  type StoreCapabilities,
+  type StoredDocument,
+  type StoreQueryResult,
+  Unsupported,
+  VandraError,
+  type WriteOptions,
+  type WriteResult,
+} from '@vandra/core'
+import { type Dialect, dialectOf, pgQuery, type TableNames } from './dialect.js'
+import type { Row, SqlDriver, SqlExecutor } from './driver.js'
+import { searchTokens, translate, Untranslatable, visible } from './query.js'
+import { join, list, raw, type Sql, sql } from './sql.js'
+
+export interface SqlStoreOptions {
+  /** The store's `name`. */
+  name: string
+  /** A driver, or a function that opens one on first use. */
+  driver: SqlDriver | (() => Promise<SqlDriver>)
+  /** Put in front of every table name. Letters, digits and underscores. Default `vandra_`. */
+  tablePrefix?: string
+  /** Create the tables on first use. Default true. With false they must exist already. */
+  createTables?: boolean
+  /** Keep a full-text index and declare `search`. Default true. */
+  search?: boolean
+  /** Declared as `concurrentWriters`. */
+  concurrentWriters: boolean
+  /** The schema, for a store used without core, which otherwise passes it through `bind`. */
+  schema?: AnySchema
+}
+
+/** What the SQL stores add to the store interface. */
+export interface SqlStore extends DocumentStore {
+  /** Create the tables now instead of on first use. */
+  ready(): Promise<void>
+  referencing(id: string, opts?: ReadOptions): Promise<StoredDocument[]>
+  close(): Promise<void>
+}
+
+/** The layout of the tables. A store refuses a database written by a newer layout. */
+const LAYOUT = 1
+const CHUNK = 500
+/** Postgres refuses a text search value over about a megabyte. */
+const SEARCH_TEXT_LIMIT = 200_000
+
+function newRev(): string {
+  const bytes = new Uint8Array(8)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+type Obj = Record<string, unknown>
+
+/** Every reference anywhere inside a document, with where it is. Needs no schema. */
+function collectRefs(value: unknown, path: string, out: Array<{ path: string; to: string }>): void {
+  if (Array.isArray(value)) {
+    for (const [at, item] of value.entries()) collectRefs(item, path ? `${path}.${at}` : String(at), out)
+  } else if (typeof value === 'object' && value !== null) {
+    const record = value as Obj
+    if (typeof record._ref === 'string') out.push({ path, to: record._ref })
+    for (const [key, item] of Object.entries(record))
+      if (typeof item === 'object') collectRefs(item, path ? `${path}.${key}` : key, out)
+  }
+}
+
+/** Every string in a document's own fields, which is what search looks through. */
+function textOf(value: unknown, out: string[]): void {
+  if (typeof value === 'string') out.push(value)
+  else if (Array.isArray(value)) for (const item of value) textOf(item, out)
+  else if (typeof value === 'object' && value !== null)
+    for (const [key, item] of Object.entries(value)) if (!key.startsWith('_')) textOf(item, out)
+}
+
+function parse<T>(value: unknown): T {
+  return (typeof value === 'string' ? JSON.parse(value) : value) as T
+}
+
+function toDoc(row: Row): StoredDocument {
+  return { ...parse<StoredDocument>(row.doc), _rev: String(row.rev) }
+}
+
+/** Thrown inside a write transaction to roll it back and report the results so far. */
+class Abandon extends Error {
+  constructor(readonly results: MutationResult[]) {
+    super('The write was rolled back.')
+  }
+}
+
+export function createSqlStore(options: SqlStoreOptions): SqlStore {
+  const prefix = options.tablePrefix ?? 'vandra_'
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(prefix))
+    throw new VandraError(
+      'invalid_schema',
+      `"${prefix}" is not a usable table prefix. Use letters, digits and underscores.`,
+    )
+  const names: TableNames = {
+    documents: `${prefix}documents`,
+    refs: `${prefix}refs`,
+    history: `${prefix}history`,
+    meta: `${prefix}meta`,
+    search: `${prefix}search`,
+  }
+  const searching = options.search !== false
+  const capabilities: StoreCapabilities = Object.freeze({
+    query: true,
+    transactions: true,
+    drafts: true,
+    history: true,
+    search: searching,
+    watch: false,
+    version: true,
+    concurrentWriters: options.concurrentWriters,
+  })
+  const T = {
+    documents: raw(names.documents),
+    refs: raw(names.refs),
+    history: raw(names.history),
+    meta: raw(names.meta),
+    search: raw(names.search),
+  }
+  let schema = options.schema
+
+  let opening: Promise<{ driver: SqlDriver; d: Dialect }> | undefined
+  let closed = false
+
+  async function open(): Promise<{ driver: SqlDriver; d: Dialect }> {
+    const driver = typeof options.driver === 'function' ? await options.driver() : options.driver
+    const d = dialectOf(driver.dialect)
+    try {
+      if (options.createTables !== false)
+        await driver.transaction(async (tx) => {
+          // Two servers starting at once must not both create the tables.
+          if (d.name === 'postgres') await tx.all('SELECT pg_advisory_xact_lock(7262011)', [])
+          for (const statement of d.ddl(names, searching)) await tx.run(statement, [])
+          for (const [key, value] of [
+            ['layout', String(LAYOUT)],
+            ['version', '0'],
+          ])
+            await tx.run(
+              `INSERT INTO ${names.meta} (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING`,
+              [key, value],
+            )
+        })
+      const [row] = await driver.all(`SELECT value FROM ${names.meta} WHERE key = 'layout'`, [])
+      if (Number(row?.value) > LAYOUT)
+        throw new VandraError(
+          'internal',
+          `The tables were written by a newer version of this store (layout ${String(row?.value)}, this one knows ${LAYOUT}). Upgrade the store package.`,
+        )
+    } catch (error) {
+      await driver.close().catch(() => {})
+      throw error
+    }
+    return { driver, d }
+  }
+
+  function db(): Promise<{ driver: SqlDriver; d: Dialect }> {
+    if (closed) throw new VandraError('internal', `The ${options.name} store is closed.`)
+    if (!opening) {
+      opening = open()
+      // A failed start is tried again on the next call.
+      opening.catch(() => {
+        opening = undefined
+      })
+    }
+    return opening
+  }
+
+  const all = (on: SqlExecutor, statement: Sql) => on.all(statement.text, statement.params)
+  const run = (on: SqlExecutor, statement: Sql) => on.run(statement.text, statement.params)
+  const perspectiveOf = (value: Perspective | undefined): Perspective => {
+    const wanted = value ?? 'published'
+    if (wanted !== 'published' && wanted !== 'draft')
+      throw new VandraError('validation', `"${String(wanted)}" is not a perspective.`)
+    return wanted
+  }
+
+  /** Write one mutation inside the transaction. */
+  async function apply(
+    tx: SqlExecutor,
+    d: Dialect,
+    mutation: Mutation,
+    opts: WriteOptions,
+  ): Promise<MutationResult> {
+    const perspective = perspectiveOf(mutation.perspective)
+    const id = mutation.op === 'delete' ? mutation.id : mutation.doc._id
+    const [current] = await all(
+      tx,
+      sql`SELECT rev FROM ${T.documents} WHERE id = ${id} AND perspective = ${perspective}${raw(d.forUpdate)}`,
+    )
+    const fail = (code: 'already_exists' | 'not_found' | 'conflict', message: string): MutationResult => ({
+      ok: false,
+      id,
+      perspective,
+      code,
+      message,
+      ...(current && code === 'conflict' ? { currentRev: String(current.rev) } : {}),
+    })
+    const exists = () => fail('already_exists', `A ${perspective} copy of "${id}" already exists.`)
+
+    if (mutation.op === 'create') {
+      if (current) return exists()
+    } else {
+      if (!current) return fail('not_found', `There is no ${perspective} copy of "${id}".`)
+      if (mutation.ifRev !== undefined && mutation.ifRev !== current.rev)
+        return fail(
+          'conflict',
+          `"${id}" has changed: expected revision ${mutation.ifRev}, found ${String(current.rev)}.`,
+        )
+    }
+
+    const record = async (rev: string, doc: string | null) => {
+      const patch = opts.patches?.[id]
+      await run(
+        tx,
+        sql`INSERT INTO ${T.history} (id, perspective, rev, actor, time, operation, patch, doc) VALUES (${id}, ${perspective}, ${rev}, ${
+          opts.actor ?? (mutation.op === 'delete' ? 'system' : mutation.doc._updatedBy)
+        }, ${new Date().toISOString()}, ${opts.operation ?? `store.${mutation.op}`}, ${
+          patch ? sql`${JSON.stringify(patch)}${raw(d.name === 'postgres' ? '::jsonb' : '')}` : raw('NULL')
+        }, ${doc === null ? raw('NULL') : sql`${doc}${raw(d.name === 'postgres' ? '::jsonb' : '')}`})`,
+      )
+    }
+    const unindex = async () => {
+      await run(tx, sql`DELETE FROM ${T.refs} WHERE from_id = ${id} AND from_perspective = ${perspective}`)
+    }
+
+    if (mutation.op === 'delete') {
+      if (searching && d.name === 'sqlite')
+        await run(
+          tx,
+          sql`DELETE FROM ${T.search} WHERE rowid = (SELECT rid FROM ${T.documents} WHERE id = ${id} AND perspective = ${perspective})`,
+        )
+      await run(tx, sql`DELETE FROM ${T.documents} WHERE id = ${id} AND perspective = ${perspective}`)
+      await unindex()
+      await record(String(current!.rev), null)
+      return { ok: true, id, perspective }
+    }
+
+    const rev = newRev()
+    const { _rev: _dropped, ...content } = mutation.doc
+    const json = JSON.stringify(content)
+    const strings: string[] = []
+    if (searching) textOf(content, strings)
+    const text = strings.join('\n').slice(0, SEARCH_TEXT_LIMIT)
+    const columns = {
+      type: mutation.doc._type,
+      locale: mutation.doc._locale ?? null,
+      translation_key: mutation.doc._translationKey ?? null,
+      created_at: mutation.doc._createdAt ?? null,
+      updated_at: mutation.doc._updatedAt ?? null,
+    }
+    const tsvector = searching && d.name === 'postgres'
+    if (mutation.op === 'create') {
+      const inserted = await run(
+        tx,
+        sql`INSERT INTO ${T.documents} (id, perspective, type, locale, translation_key, rev, doc, created_at, updated_at${raw(
+          tsvector ? ', search' : '',
+        )}) VALUES (${id}, ${perspective}, ${columns.type}, ${columns.locale}, ${columns.translation_key}, ${rev}, ${json}${raw(
+          d.name === 'postgres' ? '::jsonb' : '',
+        )}, ${columns.created_at}, ${columns.updated_at}${tsvector ? sql`, to_tsvector('simple', ${text})` : raw('')}) ON CONFLICT (id, perspective) DO NOTHING`,
+      )
+      // Another writer created it between the check and the insert.
+      if (inserted === 0) return exists()
+    } else {
+      await run(
+        tx,
+        sql`UPDATE ${T.documents} SET type = ${columns.type}, locale = ${columns.locale}, translation_key = ${columns.translation_key}, rev = ${rev}, doc = ${json}${raw(
+          d.name === 'postgres' ? '::jsonb' : '',
+        )}, created_at = ${columns.created_at}, updated_at = ${columns.updated_at}${
+          tsvector ? sql`, search = to_tsvector('simple', ${text})` : raw('')
+        } WHERE id = ${id} AND perspective = ${perspective}`,
+      )
+      await unindex()
+    }
+    if (searching && d.name === 'sqlite') {
+      const [row] = await all(
+        tx,
+        sql`SELECT rid FROM ${T.documents} WHERE id = ${id} AND perspective = ${perspective}`,
+      )
+      if (mutation.op === 'replace') await run(tx, sql`DELETE FROM ${T.search} WHERE rowid = ${row!.rid}`)
+      await run(tx, sql`INSERT INTO ${T.search} (rowid, body) VALUES (${row!.rid}, ${text})`)
+    }
+    const refs: Array<{ path: string; to: string }> = []
+    collectRefs(content, '', refs)
+    for (let start = 0; start < refs.length; start += 100) {
+      const batch = refs.slice(start, start + 100)
+      await tx.run(
+        `INSERT INTO ${names.refs} (from_id, from_perspective, path, to_id) VALUES ${batch.map(() => '(?, ?, ?, ?)').join(', ')}`,
+        batch.flatMap((ref) => [id, perspective, ref.path, ref.to]),
+      )
+    }
+    await record(rev, JSON.stringify({ ...content, _rev: rev }))
+    return { ok: true, id, perspective, rev }
+  }
+
+  const store: SqlStore = {
+    name: options.name,
+    apiVersion: STORE_API_VERSION,
+    capabilities,
+
+    async ready() {
+      await db()
+    },
+
+    bind(context) {
+      schema = context.schema
+    },
+
+    async get(ids: string[], opts?: ReadOptions) {
+      const perspective = perspectiveOf(opts?.perspective)
+      const { driver } = await db()
+      const found = new Map<string, StoredDocument>()
+      const wanted = [...new Set(ids)]
+      for (let start = 0; start < wanted.length; start += CHUNK) {
+        const rows = await all(
+          driver,
+          sql`SELECT id, rev, doc FROM ${T.documents} WHERE perspective = ${perspective} AND id IN (${list(
+            wanted.slice(start, start + CHUNK),
+          )})`,
+        )
+        for (const row of rows) found.set(String(row.id), toDoc(row))
+      }
+      // Each caller gets its own copy, as from any store.
+      return ids.map((id) => {
+        const doc = found.get(id)
+        return doc ? structuredClone(doc) : null
+      })
+    },
+
+    async *list(type: string | null, opts?: ReadOptions) {
+      const perspective = perspectiveOf(opts?.perspective)
+      const { driver } = await db()
+      // Read in pages by id, so a long list holds no cursor open and a write in between does no harm.
+      let after: string | undefined
+      for (;;) {
+        const rows = await all(
+          driver,
+          sql`SELECT id, rev, doc FROM ${T.documents} WHERE perspective = ${perspective}${
+            type === null ? raw('') : sql` AND type = ${type}`
+          }${after === undefined ? raw('') : sql` AND id > ${after}`} ORDER BY id LIMIT ${raw(String(CHUNK))}`,
+        )
+        for (const row of rows) yield toDoc(row)
+        if (rows.length < CHUNK) return
+        after = String(rows.at(-1)!.id)
+      }
+    },
+
+    async write(mutations: Mutation[], opts: WriteOptions = {}): Promise<WriteResult> {
+      for (const mutation of mutations) perspectiveOf(mutation.perspective)
+      const { driver, d } = await db()
+      try {
+        const results = await driver.transaction(async (tx) => {
+          const done: MutationResult[] = []
+          for (const mutation of mutations) {
+            const result = await apply(tx, d, mutation, opts)
+            done.push(result)
+            if (!result.ok) throw new Abandon(done)
+          }
+          if (done.length > 0)
+            await run(
+              tx,
+              sql`UPDATE ${T.meta} SET value = ${d.cast(sql`${d.cast(raw('value'), 'integer')} + 1`, 'text')} WHERE key = 'version'`,
+            )
+          return done
+        })
+        return { ok: true, results }
+      } catch (error) {
+        if (error instanceof Abandon) return { ok: false, results: error.results }
+        throw error
+      }
+    },
+
+    async query(q: Query): Promise<StoreQueryResult | Unsupported> {
+      const { driver, d } = await db()
+      let translated: ReturnType<typeof translate>
+      try {
+        translated = translate(d, names, schema, q, { search: searching })
+      } catch (error) {
+        if (error instanceof Untranslatable) return Unsupported
+        throw error
+      }
+      const result: StoreQueryResult = { documents: (await all(driver, translated.rows)).map(toDoc) }
+      const { limit } = translated
+      if (limit !== undefined && result.documents.length > limit) {
+        result.documents.length = limit
+        const last = result.documents.at(-1)
+        if (last) result.cursor = translated.cursorAfter(last)
+      }
+      if (translated.count) result.count = Number((await all(driver, translated.count))[0]?.n ?? 0)
+      return result
+    },
+
+    async *history(id: string): AsyncIterable<HistoryEntry> {
+      const { driver } = await db()
+      let before: unknown
+      for (;;) {
+        const rows = await all(
+          driver,
+          sql`SELECT seq, rev, actor, time, operation, patch, doc FROM ${T.history} WHERE id = ${id}${
+            before === undefined ? raw('') : sql` AND seq < ${before}`
+          } ORDER BY seq DESC LIMIT 100`,
+        )
+        for (const row of rows) {
+          const entry: HistoryEntry = {
+            id,
+            rev: String(row.rev),
+            actor: String(row.actor),
+            time: String(row.time),
+            operation: String(row.operation),
+          }
+          if (row.patch !== null && row.patch !== undefined) entry.patch = parse<PatchStep[]>(row.patch)
+          if (row.doc !== null && row.doc !== undefined) entry.doc = parse<StoredDocument>(row.doc)
+          yield entry
+        }
+        if (rows.length < 100) return
+        before = rows.at(-1)!.seq
+      }
+    },
+
+    async version() {
+      const { driver } = await db()
+      const [row] = await driver.all(`SELECT value FROM ${names.meta} WHERE key = 'version'`, [])
+      return String(row?.value ?? '0')
+    },
+
+    async referencing(id: string, opts?: ReadOptions) {
+      const perspective = perspectiveOf(opts?.perspective)
+      const { driver } = await db()
+      const rows = await all(
+        driver,
+        sql`SELECT d.id, d.rev, d.doc FROM ${T.documents} d WHERE d.perspective = ${perspective} AND EXISTS (SELECT 1 FROM ${T.refs} r WHERE r.to_id = ${id} AND r.from_perspective = ${perspective} AND r.from_id = d.id) ORDER BY d.id`,
+      )
+      return rows.map(toDoc)
+    },
+
+    async close() {
+      if (closed) return
+      closed = true
+      const opened = await opening?.catch(() => undefined)
+      await opened?.driver.close()
+    },
+  }
+
+  if (searching)
+    store.search = async (term: string, opts: SearchOptions): Promise<SearchResult> => {
+      const { driver, d } = await db()
+      const tokens = searchTokens(term)
+      if (tokens.length === 0) return { hits: [] }
+      const limit = Math.min(Math.max(1, Math.trunc(opts.limit ?? 50)), 1000)
+      const offset = /^\d+$/.test(opts.cursor ?? '') ? Number(opts.cursor) : 0
+      const filters: Sql[] = []
+      if (opts.types) filters.push(opts.types.length > 0 ? sql`d.type IN (${list(opts.types)})` : d.FALSE)
+      if (opts.locale !== undefined) filters.push(sql`(d.locale IS NULL OR d.locale = ${opts.locale})`)
+      const rest = join(
+        filters.map((filter) => sql` AND ${filter}`),
+        '',
+      )
+      const paging = raw(` LIMIT ${limit + 1} OFFSET ${offset}`)
+      const base = sql`WITH v AS (${visible(names, perspectiveOf(opts.perspective))})`
+      const rows =
+        d.name === 'sqlite'
+          ? await all(
+              driver,
+              sql`${base} SELECT d.id, -s.rank AS score FROM (SELECT rowid AS rid, rank FROM ${T.search} WHERE ${T.search} MATCH ${tokens
+                .map((token) => `"${token}"*`)
+                .join(' ')}) s JOIN v d ON d.rid = s.rid WHERE 1 = 1${rest} ORDER BY s.rank, d.id${paging}`,
+            )
+          : await all(
+              driver,
+              sql`${base} SELECT d.id, ts_rank(d.search, to_tsquery('simple', ${pgQuery(tokens)})) AS score FROM v d WHERE d.search @@ to_tsquery('simple', ${pgQuery(
+                tokens,
+              )})${rest} ORDER BY score DESC, d.id${paging}`,
+            )
+      const page = rows.slice(0, limit)
+      return {
+        hits: page.map((row) => ({ id: String(row.id), score: Number(row.score) })),
+        ...(rows.length > limit ? { cursor: String(offset + limit) } : {}),
+      }
+    }
+
+  return store
+}

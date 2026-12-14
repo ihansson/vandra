@@ -1,0 +1,636 @@
+{
+  "_createdAt": "2026-12-14T20:34:12.006Z",
+  "_id": "reading-content",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "5fbb0511d40a",
+      "_type": "code",
+      "code": "import { createClient } from '@vandra/client'\nimport config from '../vandra.config'\n\nexport const vandra = createClient({ config })",
+      "language": "ts"
+    },
+    {
+      "_key": "73069e342de6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ab8c5b23a983",
+          "_type": "span",
+          "marks": [],
+          "text": "A client made with "
+        },
+        {
+          "_key": "1f67cc1c4a57",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "config"
+        },
+        {
+          "_key": "4412ee2775c8",
+          "_type": "span",
+          "marks": [],
+          "text": " runs in your process and reads "
+        },
+        {
+          "_key": "aa1e6f26004e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "385040e35e79",
+          "_type": "span",
+          "marks": [],
+          "text": " directly. Nothing is fetched over the network and no server is needed. The type of every query result comes from "
+        },
+        {
+          "_key": "7779539b5633",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schema.ts"
+        },
+        {
+          "_key": "57235341dc3c",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3972f7f3f123",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c5aef1463dba",
+          "_type": "span",
+          "marks": [],
+          "text": "Queries"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a044348043f5",
+      "_type": "code",
+      "code": "const pages = await vandra\n  .from('page')\n  .select({ title: true, slug: true })\n  .orderBy('title')\n  .limit(20)\n// Array<{ title: string; slug: string }>\n\nconst about = await vandra.from('page').select({ title: true, body: true }).where({ slug: 'about' }).first()\nconst settings = await vandra.singleton('settings').select({ title: true, navigation: { title: true, slug: true } })",
+      "language": "ts"
+    },
+    {
+      "_key": "a47ea51c1e2c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ed026c80267c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "select"
+        },
+        {
+          "_key": "d174c76f8e92",
+          "_type": "span",
+          "marks": [],
+          "text": " names the fields you want. A reference in "
+        },
+        {
+          "_key": "c85fafa6626e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "select"
+        },
+        {
+          "_key": "09d96c54e245",
+          "_type": "span",
+          "marks": [],
+          "text": " with its own fields is expanded to the document it points to, as "
+        },
+        {
+          "_key": "7592a0238f25",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "navigation"
+        },
+        {
+          "_key": "4148e02fc674",
+          "_type": "span",
+          "marks": [],
+          "text": " is above."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2451ffca14d0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "554bfb2057e2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "where"
+        },
+        {
+          "_key": "b193c5190485",
+          "_type": "span",
+          "marks": [],
+          "text": " filters, with operators such as "
+        },
+        {
+          "_key": "b4231878281c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ eq }"
+        },
+        {
+          "_key": "30eb79730b78",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "ec8ea0ecd172",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ in }"
+        },
+        {
+          "_key": "0274c7e1c91d",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "d2b20104fff5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ gt }"
+        },
+        {
+          "_key": "474a86a54b1d",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "7d80949afb22",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ contains }"
+        },
+        {
+          "_key": "4945cbd0d553",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "35c1e9906c23",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ exists }"
+        },
+        {
+          "_key": "0dcbd28a3f33",
+          "_type": "span",
+          "marks": [],
+          "text": ", and "
+        },
+        {
+          "_key": "bb58ad37f6e1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$and"
+        },
+        {
+          "_key": "370bdf89c8dd",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "12c0b672bd74",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$or"
+        },
+        {
+          "_key": "11a2c3dc0014",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "8d6cbe67be67",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$not"
+        },
+        {
+          "_key": "6975b49fcad6",
+          "_type": "span",
+          "marks": [],
+          "text": " to combine."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "cda95516105c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "72fd628691fd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "first()"
+        },
+        {
+          "_key": "37577a95bd2b",
+          "_type": "span",
+          "marks": [],
+          "text": " returns one row or "
+        },
+        {
+          "_key": "967d858bd2dd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "null"
+        },
+        {
+          "_key": "550957095666",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "805903c32a5c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "byId(id)"
+        },
+        {
+          "_key": "f7a5788477fe",
+          "_type": "span",
+          "marks": [],
+          "text": " one document by id, and "
+        },
+        {
+          "_key": "a17f5bdac53a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "count()"
+        },
+        {
+          "_key": "074f7138002a",
+          "_type": "span",
+          "marks": [],
+          "text": " the number of matches."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ec3908c2d995",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "707a07945359",
+          "_type": "span",
+          "marks": [],
+          "text": "An asset field comes back with its "
+        },
+        {
+          "_key": "0654b84ced23",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "url"
+        },
+        {
+          "_key": "ba3864d7377a",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "870f13057e68",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "mimeType"
+        },
+        {
+          "_key": "8e6360bec06d",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "a14b9b132b20",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "width"
+        },
+        {
+          "_key": "6b527bd0034b",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "fddf3de34131",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "height"
+        },
+        {
+          "_key": "05966aea2324",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "bb8c80c29151",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "alt"
+        },
+        {
+          "_key": "dad24681cee6",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e86ee65b188f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "35cec8776885",
+          "_type": "span",
+          "marks": [],
+          "text": "A field name that does not exist is a compile error, not an empty result."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e072ec7eaaf7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3a894141413c",
+          "_type": "span",
+          "marks": [],
+          "text": "Rich text"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "bbee4ac2c540",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "01cfcbd605b6",
+          "_type": "span",
+          "marks": [],
+          "text": "Rich text comes back as Portable Text, an array of blocks. Render it with the Portable Text library for your framework: "
+        },
+        {
+          "_key": "a42de5aa1eb9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@portabletext/react"
+        },
+        {
+          "_key": "514fea11132c",
+          "_type": "span",
+          "marks": [],
+          "text": " in the Next.js starter, "
+        },
+        {
+          "_key": "a1a2a52e6285",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@portabletext/to-html"
+        },
+        {
+          "_key": "f8f44a8fe960",
+          "_type": "span",
+          "marks": [],
+          "text": " in the Astro starter. Custom blocks need a component of your own:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7e347450d752",
+      "_type": "code",
+      "code": "toHTML(page.body, {\n  components: {\n    types: { code: ({ value }) => `<pre><code>${escapeHTML(value.code)}</code></pre>` },\n  },\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "f9f862019630",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "29ae350b3368",
+          "_type": "span",
+          "marks": [],
+          "text": "Published content only"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "cb648cfa6fdb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3c60af508ebb",
+          "_type": "span",
+          "marks": [],
+          "text": "A client made this way reads published content only, so a build never includes a draft. Previewing drafts in your frontend needs the client to act as a user, which is not yet as simple as it should be. For now, review drafts in the Studio."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2f85ec1d538e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "246e8c727d95",
+          "_type": "span",
+          "marks": [],
+          "text": "In the starters"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3d1b6fd321d9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a38d74cc7550",
+          "_type": "span",
+          "marks": [],
+          "text": "Both starters keep their queries in "
+        },
+        {
+          "_key": "254bfc648fa6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "src/lib/vandra.ts"
+        },
+        {
+          "_key": "f73c82442998",
+          "_type": "span",
+          "marks": [],
+          "text": " and build a static site. The Next.js starter uses "
+        },
+        {
+          "_key": "2ebde9c203cb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "output: 'export'"
+        },
+        {
+          "_key": "947722a5e8ed",
+          "_type": "span",
+          "marks": [],
+          "text": ", and the Astro starter uses Astro's default static output. Each page of type "
+        },
+        {
+          "_key": "eace71b8e297",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "page"
+        },
+        {
+          "_key": "935fa0e46d2d",
+          "_type": "span",
+          "marks": [],
+          "text": " becomes "
+        },
+        {
+          "_key": "bca7d76b5d3f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/<slug>"
+        },
+        {
+          "_key": "35085e108a28",
+          "_type": "span",
+          "marks": [],
+          "text": ", and the page chosen as the homepage in Settings is served at "
+        },
+        {
+          "_key": "5c20a1459ffa",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/"
+        },
+        {
+          "_key": "05952d3b12e9",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "reading-content",
+  "summary": "The typed client reads content in your build, with result types inferred from the schema.",
+  "title": "Reading content"
+}

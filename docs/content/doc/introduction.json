@@ -1,0 +1,258 @@
+{
+  "_createdAt": "2026-12-14T20:34:11.956Z",
+  "_id": "introduction",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "e9853c5cacec",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bcbb1d10d784",
+          "_type": "span",
+          "marks": [],
+          "text": "Vandra keeps your content model in TypeScript, your content in files or a database, and gives you three ways to edit it: the Studio, an HTTP API and MCP for coding agents. Your frontend reads content with a typed client whose result types are inferred from the schema, with no code generation step."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "62a2b81e093d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "134e38f48de2",
+          "_type": "span",
+          "marks": [],
+          "text": "These pages cover the first way to run Vandra, "
+        },
+        {
+          "_key": "72a71df771ca",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "local files"
+        },
+        {
+          "_key": "12dcbc48b8e2",
+          "_type": "span",
+          "marks": [],
+          "text": ". Content is JSON in your repository, uploads are files in "
+        },
+        {
+          "_key": "ac21dbd9f775",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media"
+        },
+        {
+          "_key": "49bdf2b19864",
+          "_type": "span",
+          "marks": [],
+          "text": ", and drafts stay on your machine until you publish them. Nothing from Vandra runs in production: your site reads the files when it builds, and you deploy it like any static site."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "32d76b576d9f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "842ec4102945",
+          "_type": "span",
+          "marks": [],
+          "text": "Where to start"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "d18fd87002a8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d84d641d2c65",
+          "_type": "span",
+          "marks": [
+            "3f72688d5f3a"
+          ],
+          "text": "Getting started"
+        },
+        {
+          "_key": "b9c27bc77d1b",
+          "_type": "span",
+          "marks": [],
+          "text": " makes a new project and walks through the first edit."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [
+        {
+          "_key": "3f72688d5f3a",
+          "_type": "link",
+          "href": "/docs/getting-started/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "57953393fa50",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "47deba924783",
+          "_type": "span",
+          "marks": [
+            "e7dd66a288e4"
+          ],
+          "text": "Save, publish, deploy"
+        },
+        {
+          "_key": "8cd9afe03324",
+          "_type": "span",
+          "marks": [],
+          "text": " explains the three steps content goes through."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [
+        {
+          "_key": "e7dd66a288e4",
+          "_type": "link",
+          "href": "/docs/save-publish-deploy/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "4f00243742b5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "dde428e0066a",
+          "_type": "span",
+          "marks": [
+            "543334c48928"
+          ],
+          "text": "Reading content"
+        },
+        {
+          "_key": "494e09a79741",
+          "_type": "span",
+          "marks": [],
+          "text": " shows how a frontend queries it."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [
+        {
+          "_key": "543334c48928",
+          "_type": "link",
+          "href": "/docs/reading-content/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "05626420928a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bcc477865ad7",
+          "_type": "span",
+          "marks": [
+            "94f28276221e"
+          ],
+          "text": "Working with agents"
+        },
+        {
+          "_key": "efe9514f10e7",
+          "_type": "span",
+          "marks": [],
+          "text": " connects a coding agent over MCP."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [
+        {
+          "_key": "94f28276221e",
+          "_type": "link",
+          "href": "/docs/agents/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "8cf47da1a6b7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "306dfa95580c",
+          "_type": "span",
+          "marks": [],
+          "text": "What you need"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "e753633a6823",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "74a31b89d753",
+          "_type": "span",
+          "marks": [],
+          "text": "Node 22.12 or newer. No account, no token and no database."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d6f84a6728ab",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "18190ee2d799",
+          "_type": "span",
+          "marks": [],
+          "text": "These docs are themselves a Vandra project in local files. Each page is a document in "
+        },
+        {
+          "_key": "0e7752828f23",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "docs/content/doc/"
+        },
+        {
+          "_key": "3c2b5cf5e515",
+          "_type": "span",
+          "marks": [],
+          "text": " in the Vandra repository."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "introduction",
+  "summary": "Vandra is a headless CMS with typed queries, an editing Studio and agent access, and nothing to sign up for.",
+  "title": "Introduction"
+}

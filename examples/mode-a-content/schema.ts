@@ -20,7 +20,9 @@ export const schema = defineSchema({
           .unique(),
         description: f.string({ description: 'One or two sentences for search results and link previews.' }),
         image: f.asset({ accept: 'image/*' }),
-        body: f.richText(),
+        body: f.richText({
+          annotations: { link: f.object({ href: f.string().required() }) },
+        }),
       },
     }),
     defineType({

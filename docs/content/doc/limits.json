@@ -1,0 +1,242 @@
+{
+  "_createdAt": "2026-12-14T20:34:12.015Z",
+  "_id": "limits",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "770ad17db7a0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "63765255d4df",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Drafts are not shared."
+        },
+        {
+          "_key": "8ce3996d281e",
+          "_type": "span",
+          "marks": [],
+          "text": " A draft lives on the machine where it was saved. Two people cannot review a draft together except by publishing it on a branch."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ae17e646e665",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "64d9ca73f9ea",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "History is git."
+        },
+        {
+          "_key": "0e255546d67b",
+          "_type": "span",
+          "marks": [],
+          "text": " There is no restore button in the Studio. Use "
+        },
+        {
+          "_key": "c716cb59a41d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "git log"
+        },
+        {
+          "_key": "d62362819153",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "c97e3874a874",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "git checkout"
+        },
+        {
+          "_key": "3d788e4e11f3",
+          "_type": "span",
+          "marks": [],
+          "text": " on the file."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a4b6eb26318e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bf5f1fb78639",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Merges can conflict on timestamps."
+        },
+        {
+          "_key": "3d062c797e87",
+          "_type": "span",
+          "marks": [],
+          "text": " Each published file records when and by whom it was last changed. Two branches that edit the same document both change that line, so git reports a conflict even when they changed different fields. Keep either side's timestamp."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "63a53dc3a317",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b806dd8dc0e3",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Uploads are public when deployed"
+        },
+        {
+          "_key": "ad1f4e7db746",
+          "_type": "span",
+          "marks": [],
+          "text": ", even when only a draft uses them. See "
+        },
+        {
+          "_key": "b2095200a0e6",
+          "_type": "span",
+          "marks": [
+            "0d45b57848b3"
+          ],
+          "text": "Save, publish, deploy"
+        },
+        {
+          "_key": "fcf8fb8e35ee",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [
+        {
+          "_key": "0d45b57848b3",
+          "_type": "link",
+          "href": "/docs/save-publish-deploy/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "144b6ed720c9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "98562d3da435",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "One machine at a time."
+        },
+        {
+          "_key": "eab17fa34d6d",
+          "_type": "span",
+          "marks": [],
+          "text": " The file store is safe for several processes on one machine, not for several machines writing to one folder."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "6527ea5e202c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "524390c07e94",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Search is basic."
+        },
+        {
+          "_key": "b63fdb66bc25",
+          "_type": "span",
+          "marks": [],
+          "text": " Text search matches every word against a document's text, which is fine for thousands of documents and slow for many more."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "08099c14a1dd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "152b3643a7e8",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "No logins."
+        },
+        {
+          "_key": "a8a2c5a53de5",
+          "_type": "span",
+          "marks": [],
+          "text": " "
+        },
+        {
+          "_key": "709503c833c1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "d14703d6e6e2",
+          "_type": "span",
+          "marks": [],
+          "text": " listens on your own machine only and trusts whoever uses it. Never expose its port to a network."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "limits",
+  "summary": "What this mode does not do, so you can decide early whether it fits.",
+  "title": "Limits of local files"
+}

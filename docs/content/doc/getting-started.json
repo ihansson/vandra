@@ -1,0 +1,496 @@
+{
+  "_createdAt": "2026-12-14T20:34:11.989Z",
+  "_id": "getting-started",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "ea6dc0d02206",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a91f4f7fc77c",
+          "_type": "span",
+          "marks": [],
+          "text": "Make a project"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f8e64f50d3c4",
+      "_type": "code",
+      "code": "npm create vandra@latest",
+      "language": "sh"
+    },
+    {
+      "_key": "b9bac1f19bec",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2772026fda49",
+          "_type": "span",
+          "marks": [],
+          "text": "It asks two things: a name for the project folder, and a frontend starter."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "96fdefd23fde",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Starter",
+            "What you get"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Next.js",
+            "A Next.js app that builds a static site from your content"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Astro",
+            "An Astro site that does the same"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "None",
+            "Content only, with an example script that reads it"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "4cbf8c312e8e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ed97a9a58864",
+          "_type": "span",
+          "marks": [],
+          "text": "Then it installs dependencies and prints two commands. Every starter has the same content model, a "
+        },
+        {
+          "_key": "ec5e188ac7ea",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "page"
+        },
+        {
+          "_key": "ed6fb9674f48",
+          "_type": "span",
+          "marks": [],
+          "text": " type and a "
+        },
+        {
+          "_key": "6998a4936e1d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "settings"
+        },
+        {
+          "_key": "b4fddc14b210",
+          "_type": "span",
+          "marks": [],
+          "text": " singleton, and two sample documents."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9e0788133dc2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "08c743146b08",
+          "_type": "span",
+          "marks": [],
+          "text": "To skip the questions, pass them as flags: "
+        },
+        {
+          "_key": "506cd45a266b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm create vandra@latest my-site -- --starter astro"
+        },
+        {
+          "_key": "56d60195093c",
+          "_type": "span",
+          "marks": [],
+          "text": ". Add "
+        },
+        {
+          "_key": "41d2458452df",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--no-install"
+        },
+        {
+          "_key": "3ae3248c0b46",
+          "_type": "span",
+          "marks": [],
+          "text": " to write the files without installing. With pnpm, Yarn or Bun, use their "
+        },
+        {
+          "_key": "e02655409fcd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "create"
+        },
+        {
+          "_key": "88e5cd358150",
+          "_type": "span",
+          "marks": [],
+          "text": " command and the project uses that package manager."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ed7089ff358e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a244fcd9539a",
+          "_type": "span",
+          "marks": [],
+          "text": "Start the Studio"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "704130708244",
+      "_type": "code",
+      "code": "cd my-site\nnpm run studio",
+      "language": "sh"
+    },
+    {
+      "_key": "41573791fa42",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "59e62993af7e",
+          "_type": "span",
+          "marks": [],
+          "text": "This runs "
+        },
+        {
+          "_key": "705ffc09c093",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "43c150ac06f7",
+          "_type": "span",
+          "marks": [],
+          "text": ", which serves the Studio at "
+        },
+        {
+          "_key": "d2fd86f6ee22",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "http://127.0.0.1:4321/studio/"
+        },
+        {
+          "_key": "fc802db297f9",
+          "_type": "span",
+          "marks": [],
+          "text": " and the API beside it. It listens on your machine only and needs no login: edits are recorded under your git "
+        },
+        {
+          "_key": "c3a4eed0e892",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "user.name"
+        },
+        {
+          "_key": "51558b8759ed",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2cda2dbda5a6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4e1cc31afc2f",
+          "_type": "span",
+          "marks": [],
+          "text": "Open the Studio, choose "
+        },
+        {
+          "_key": "0b16b4f9131f",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Page"
+        },
+        {
+          "_key": "c6e7a8ebfec0",
+          "_type": "span",
+          "marks": [],
+          "text": ", then "
+        },
+        {
+          "_key": "5f11e818f54d",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "New page"
+        },
+        {
+          "_key": "f7b2a71f5c08",
+          "_type": "span",
+          "marks": [],
+          "text": ". Give it a title and a slug such as "
+        },
+        {
+          "_key": "da67e803ad09",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "about"
+        },
+        {
+          "_key": "fa8eaa320ae4",
+          "_type": "span",
+          "marks": [],
+          "text": ". The Studio saves as you type. That save is a "
+        },
+        {
+          "_key": "dfb3941ec71c",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "draft"
+        },
+        {
+          "_key": "4d788dfd11f0",
+          "_type": "span",
+          "marks": [],
+          "text": ", kept in "
+        },
+        {
+          "_key": "a5516f78d8b0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/drafts"
+        },
+        {
+          "_key": "4e72f915479e",
+          "_type": "span",
+          "marks": [],
+          "text": " and nowhere else. Press "
+        },
+        {
+          "_key": "5d8c045c78cb",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Publish"
+        },
+        {
+          "_key": "08d572c9e74e",
+          "_type": "span",
+          "marks": [],
+          "text": " and the page becomes "
+        },
+        {
+          "_key": "74b5cd7cdcdd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/page/<id>.json"
+        },
+        {
+          "_key": "1c0b71ff1405",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e1ce7b7dbc84",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cb40ae02084f",
+          "_type": "span",
+          "marks": [],
+          "text": "Start the site"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3549f3e31ad9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b05e29997777",
+          "_type": "span",
+          "marks": [],
+          "text": "In a second terminal:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b6beda3c8a64",
+      "_type": "code",
+      "code": "npm run dev",
+      "language": "sh"
+    },
+    {
+      "_key": "8dcb6c01fd03",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0cd10898a722",
+          "_type": "span",
+          "marks": [],
+          "text": "The site runs at "
+        },
+        {
+          "_key": "33c4a91d0e21",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "http://localhost:3000"
+        },
+        {
+          "_key": "4c1fa29bf7e3",
+          "_type": "span",
+          "marks": [],
+          "text": " and shows your new page at "
+        },
+        {
+          "_key": "247b921dbae0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/about"
+        },
+        {
+          "_key": "1ffd1dc78ad4",
+          "_type": "span",
+          "marks": [],
+          "text": ". Published changes show up when you reload the page."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3a14ad4fd6bd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7493048813b9",
+          "_type": "span",
+          "marks": [],
+          "text": "Commit"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "b9e48c67a10f",
+      "_type": "code",
+      "code": "git add content public/media\ngit commit -m \"Add the about page\"",
+      "language": "sh"
+    },
+    {
+      "_key": "1d40dfe823c4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d71205fda86d",
+          "_type": "span",
+          "marks": [],
+          "text": "Your content is now part of the repository. Pushing deploys it the same way your code is deployed. "
+        },
+        {
+          "_key": "8d972b4f9fcc",
+          "_type": "span",
+          "marks": [
+            "f9164608c7c4"
+          ],
+          "text": "Deploying"
+        },
+        {
+          "_key": "54fbedd70aa4",
+          "_type": "span",
+          "marks": [],
+          "text": " has the details."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "f9164608c7c4",
+          "_type": "link",
+          "href": "/docs/deploying/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "getting-started",
+  "summary": "From an empty folder to editing content in a couple of minutes.",
+  "title": "Getting started"
+}

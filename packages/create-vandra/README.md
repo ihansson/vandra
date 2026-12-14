@@ -1,0 +1,83 @@
+# create-vandra
+
+`npm create vandra` (spec section 11). It asks for a project name and a frontend starter, writes a project that keeps its content in local files (mode A, spec section 10), installs dependencies and prints the two commands to run.
+
+```sh
+npm create vandra@latest
+npm create vandra@latest my-site -- --starter astro --no-install
+pnpm create vandra my-site --starter next
+```
+
+| Option             | Meaning                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| `[folder]`         | The project folder. Asked when left out                            |
+| `--starter <name>` | `next`, `astro` or `none`. Asked when left out                     |
+| `--no-install`     | Write the files only                                               |
+| `--pm <name>`      | `npm`, `pnpm`, `yarn` or `bun`. Default: the one that ran `create` |
+| `--link <path>`    | Point the Vandra packages at a local checkout of this repository   |
+
+From code: `createProject({ dir, starter, name?, vandraSpec? })` writes the files and returns the list; `main(argv, io)` is the whole command.
+
+## What a project gets
+
+Every starter has the same base (`templates/base`): `schema.ts` with a `page` type and a `settings` singleton, `vandra.config.ts` with `fsStore` and `fsAssets`, two sample documents, `.mcp.json`, a `.gitignore` that leaves out `.vandra/`, and a README. The starter adds its frontend (`templates/next`, `templates/astro`, `templates/none`), its scripts and its dependencies (`src/starters.ts`).
+
+| Script    | Runs                                          |
+| --------- | --------------------------------------------- |
+| `studio`  | `vandra dev`: the Studio and API on port 4321 |
+| `dev`     | The site's dev server on port 3000            |
+| `build`   | `vandra check`, then a static build           |
+| `check`   | `vandra check`                                |
+| `publish` | `vandra publish`                              |
+
+## The examples
+
+`examples/mode-a-next`, `examples/mode-a-astro` and `examples/mode-a-content` are these starters as create-vandra writes them, with the Vandra packages taken from the workspace. `pnpm check` builds and type-checks them and runs `vandra check` on their content, so a template that stops building fails CI. A test fails when an example drifts from the templates. After changing a template:
+
+```sh
+pnpm --filter create-vandra build && pnpm --filter create-vandra sync-examples
+```
+
+## Trying a starter before anything is published
+
+```sh
+node packages/create-vandra/bin/create-vandra.js ../try-it --starter astro --link .
+```
+
+`--link` writes `file:` paths for npm and Bun and `link:` paths for pnpm and Yarn. Astro and the content-only starter work this way. Next.js does not: Turbopack refuses packages linked from outside the project folder, so try the Next.js starter in `examples/mode-a-next` instead.
+
+## Choices made where the spec was silent
+
+These are open to change.
+
+### The project
+
+1. **Pages have a `slug` field, unique, and the homepage is a reference in settings** (`settings.homepage`, required). Using the id as the URL path was the first idea, but the Studio gives new documents generated ids, so editors could not choose a page's address.
+2. **The page's rich text declares a `link` annotation.** Core has no default annotations, so without it neither the Studio nor Markdown can make a link. Worth deciding whether core should declare `link` by default.
+3. **The two sample documents are the homepage and the settings.** They are written by hand with sorted keys and no system timestamps, which the file store fills in from the file (store-fs choice 3).
+4. **`.mcp.json` runs `npx vandra mcp`**, which finds the project's own `vandra` with every package manager.
+5. **The config turns watching off when `NODE_ENV` is `production`:** `fsStore({ dir, watch: process.env.NODE_ENV !== 'production' })`. Next.js and Astro set it while building, and the build has to exit. `vandra dev` and the frameworks' dev servers leave it unset, so they see edits. A store-level default, or a client that closes itself after a build, would remove this line from every config.
+6. **The site's dev server runs on port 3000 in both starters**, because `vandra dev` uses 4321, which is also Astro's default.
+7. **`build` runs `vandra check` first**, so a dangling reference or a document that no longer fits stops the deploy. Unpublished drafts are only warnings.
+
+### The frontends
+
+8. **Both sites are static.** Next.js uses `output: 'export'` and Astro its default static output, so nothing from Vandra runs in production (spec section 10).
+9. **Content is read with `createClient({ config })` in `src/lib/vandra.ts`**, published content only. Previewing drafts in the site would need the client to act as the local user, which is decision review item 1.5. Until that is settled the starters do not offer draft preview.
+10. **Rich text is rendered with `@portabletext/react` (Next.js) and `@portabletext/to-html` (Astro)**, the Portable Text project's own renderers, MIT licensed, from the same family as core's converter.
+11. **A Next.js static export needs at least one path for `[slug]`**, so when the homepage is the only page `generateStaticParams` returns a placeholder `_`, which renders as a 404 page.
+12. **The starters use TypeScript 5.9, not the 7.0 the monorepo uses.** The frameworks' type tooling has not been tried with 7.0 here. Astro components are not type-checked (`astro check` needs `@astrojs/check`); `.ts` files are.
+
+### The command
+
+13. **It asks for nothing but the name and the starter** (spec section 11). Without a terminal it uses `my-site` and Next.js, and flags override both.
+14. **It refuses a folder that holds anything but `.git`, editor folders, `LICENSE` and OS clutter**, and when it fails part way it removes only what it wrote.
+15. **It does not run `git init`.** `vandra dev` names the local user from git config, which works without a repository, and many people make the project inside an existing one.
+16. **Every Vandra package is written at create-vandra's own version**, `^<version>`, since the packages are versioned together until 1.0. `@vandra/studio` is a dev dependency: only `vandra dev` loads it.
+17. **The package manager is the one that ran `create`**, read from `npm_config_user_agent`. The printed commands use its syntax (`npm run studio`, `pnpm studio`).
+18. **Template files npm would drop or treat specially are stored with a leading underscore** (`_gitignore`, `_mcp.json`) and renamed when written.
+
+### The repository
+
+19. **The examples are generated, not hand-written**, and each gets a `turbo.json` whose inputs are all of its tracked files, since `content/` and `schema.ts` change the build as much as `src/` does.
+20. **`biome.json` turns off the unused-import rules for `.astro` files.** Biome reads only the frontmatter of an Astro component and reports every import the template uses as unused.

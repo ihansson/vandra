@@ -1,0 +1,336 @@
+{
+  "_createdAt": "2026-12-14T20:34:12.013Z",
+  "_id": "deploying",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "d764b2bc537d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6e6f4a61e894",
+          "_type": "span",
+          "marks": [],
+          "text": "Your content is in the repository, so a deploy is a build of the repository. Any host that builds static sites works."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b541fb401c6a",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Starter",
+            "Build command",
+            "Output folder"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Next.js",
+            "`npm run build`",
+            "`out`"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Astro",
+            "`npm run build`",
+            "`dist`"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "7b1372ec8dd4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "949d7963a44c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run build"
+        },
+        {
+          "_key": "14c628643b3e",
+          "_type": "span",
+          "marks": [],
+          "text": " runs "
+        },
+        {
+          "_key": "9be05143cc7e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra check"
+        },
+        {
+          "_key": "dda9798a9c43",
+          "_type": "span",
+          "marks": [],
+          "text": " first, so a dangling reference or an invalid document stops the build instead of reaching the site."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2997d6ace96c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cde5128512a5",
+          "_type": "span",
+          "marks": [],
+          "text": "Checklist"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "9f0cbbd965da",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "09b7120fa278",
+          "_type": "span",
+          "marks": [],
+          "text": "Commit "
+        },
+        {
+          "_key": "42b419f6bd36",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "5178a4e961ac",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "811a4c375043",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "f9d32950f5f3",
+          "_type": "span",
+          "marks": [],
+          "text": ". Both are part of the site."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b8b11128ba7f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a0fdf035a32b",
+          "_type": "span",
+          "marks": [],
+          "text": "Do not commit "
+        },
+        {
+          "_key": "d6783e63535c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/"
+        },
+        {
+          "_key": "8b18dea83ea9",
+          "_type": "span",
+          "marks": [],
+          "text": ". The starter's "
+        },
+        {
+          "_key": "4930104d8bda",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".gitignore"
+        },
+        {
+          "_key": "c762152e05ca",
+          "_type": "span",
+          "marks": [],
+          "text": " already leaves it out."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c6b8aca0db4f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2556d6a97429",
+          "_type": "span",
+          "marks": [],
+          "text": "Publish before you push. "
+        },
+        {
+          "_key": "728de2311b44",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run check"
+        },
+        {
+          "_key": "1b45f361705e",
+          "_type": "span",
+          "marks": [],
+          "text": " tells you whether any drafts are waiting."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "de7526fdc27e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3dad29801f06",
+          "_type": "span",
+          "marks": [],
+          "text": "Scheduled publishing"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "af6696540688",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "39793562ee0a",
+          "_type": "span",
+          "marks": [],
+          "text": "There is no server to publish at a set time. A scheduled job in your CI can run "
+        },
+        {
+          "_key": "d9db3ec4798b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra publish"
+        },
+        {
+          "_key": "645961679c2d",
+          "_type": "span",
+          "marks": [],
+          "text": " and commit the result, but it only sees drafts that were committed, which local drafts never are. Most teams in this mode publish when they merge."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "28eaa7b63da1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c83e461f3271",
+          "_type": "span",
+          "marks": [],
+          "text": "When you outgrow local files"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "87e0618ce4f0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9d61ed676833",
+          "_type": "span",
+          "marks": [],
+          "text": "Local files suit one developer or a small team who all work in the repository. When people without a checkout need to edit, or you need content at request time, change the store in "
+        },
+        {
+          "_key": "80244a4acfc9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.config.ts"
+        },
+        {
+          "_key": "9f106f544921",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "313a8995418f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra export"
+        },
+        {
+          "_key": "4a8cdaeee714",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "78b724bc3621",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra import"
+        },
+        {
+          "_key": "994918bfc305",
+          "_type": "span",
+          "marks": [],
+          "text": " move the content. Those set-ups need a host for the Vandra server and are covered in their own guides."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "deploying",
+  "summary": "A local files project deploys as a static site, with no Vandra server in production.",
+  "title": "Deploying"
+}

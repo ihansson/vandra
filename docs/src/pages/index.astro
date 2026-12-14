@@ -1,0 +1,14 @@
+---
+import Docs from '../layouts/Docs.astro'
+import { bodyHtml, getDoc } from '../lib/vandra'
+
+// The home page is the doc with the slug "introduction".
+const doc = await getDoc('introduction')
+if (!doc) throw new Error('There is no doc with the slug "introduction".')
+---
+
+<Docs description={doc.summary} current="introduction">
+  <h1>{doc.title}</h1>
+  {doc.summary && <p class="summary">{doc.summary}</p>}
+  <Fragment set:html={bodyHtml(doc.body)} />
+</Docs>

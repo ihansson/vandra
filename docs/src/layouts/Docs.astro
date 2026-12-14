@@ -1,0 +1,93 @@
+---
+import { getSettings } from '../lib/vandra'
+
+interface Props {
+  title?: string
+  description?: string | undefined
+  current?: string
+}
+
+const settings = await getSettings()
+const siteTitle = settings?.title ?? 'Vandra'
+const { title, description, current } = Astro.props
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} | ${siteTitle}` : siteTitle}</title>
+    {(description ?? settings?.description) && <meta name="description" content={description ?? settings?.description} />}
+  </head>
+  <body>
+    <aside>
+      <a href="/" class="site-title">{siteTitle}</a>
+      <nav>
+        <ul>
+          {settings?.sidebar?.map((doc) => (
+            <li><a href={`/docs/${doc.slug}/`} aria-current={doc.slug === current ? 'page' : undefined}>{doc.title}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </aside>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  body {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 46rem);
+    gap: 3rem;
+    margin: 0 auto;
+    max-width: 66rem;
+    padding: 2rem 1.25rem;
+  }
+  @media (max-width: 50rem) {
+    body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  aside ul {
+    list-style: none;
+    padding: 0;
+  }
+  aside a[aria-current='page'] {
+    font-weight: 600;
+  }
+  .site-title {
+    font-weight: 700;
+    font-size: 1.2rem;
+  }
+  a {
+    color: inherit;
+  }
+  .summary {
+    font-size: 1.15rem;
+    opacity: 0.8;
+  }
+  pre {
+    overflow-x: auto;
+    padding: 1rem;
+    border-radius: 6px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  code {
+    font-size: 0.9em;
+  }
+  table {
+    border-collapse: collapse;
+  }
+  td,
+  th {
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    padding: 0.3rem 0.6rem;
+  }
+</style>

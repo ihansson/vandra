@@ -203,6 +203,37 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
 
+  docs:
+    dependencies:
+      '@portabletext/to-html':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@vandra/assets-fs':
+        specifier: workspace:*
+        version: link:../packages/assets-fs
+      '@vandra/client':
+        specifier: workspace:*
+        version: link:../packages/client
+      '@vandra/store-fs':
+        specifier: workspace:*
+        version: link:../packages/store-fs
+      astro:
+        specifier: ^7.5.1
+        version: 7.5.1(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
+      vandra:
+        specifier: workspace:*
+        version: link:../packages/vandra
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.5
+      '@vandra/studio':
+        specifier: workspace:*
+        version: link:../packages/studio
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   examples/mode-a-astro:
     dependencies:
       '@portabletext/to-html':

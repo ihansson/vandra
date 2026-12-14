@@ -1,0 +1,464 @@
+{
+  "_createdAt": "2026-12-14T20:34:11.998Z",
+  "_id": "project-layout",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "09bfab1c2774",
+      "_type": "code",
+      "code": "my-site/\n  schema.ts           # the content model\n  vandra.config.ts    # where content and uploads are kept\n  content/            # published documents, committed\n  public/media/       # uploads, committed\n  .vandra/            # drafts and cache, ignored by git\n  .mcp.json           # lets a coding agent use vandra mcp\n  src/                # the frontend",
+      "language": "text"
+    },
+    {
+      "_key": "5a58b22a615e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "291941b33cd6",
+          "_type": "span",
+          "marks": [],
+          "text": "The config"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ef2bd9bf8eb8",
+      "_type": "code",
+      "code": "import { fsAssets } from '@vandra/assets-fs'\nimport { fsStore } from '@vandra/store-fs'\nimport { defineConfig } from 'vandra'\nimport { schema } from './schema'\n\nexport default defineConfig({\n  schema,\n  store: fsStore({ dir: './content', watch: process.env.NODE_ENV !== 'production' }),\n  assets: fsAssets({ dir: './public/media', baseUrl: '/media' }),\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "c4157eafaa40",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d0e8c48afbec",
+          "_type": "span",
+          "marks": [],
+          "text": "Relative paths are read from the folder the config is in, whichever folder you run a command from."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7c34f07312bc",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "df9ec58b4748",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "watch"
+        },
+        {
+          "_key": "285d79ca471b",
+          "_type": "span",
+          "marks": [],
+          "text": " is off for production builds. While "
+        },
+        {
+          "_key": "a32d3792e31b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "527abe7cd190",
+          "_type": "span",
+          "marks": [],
+          "text": " runs, the store watches "
+        },
+        {
+          "_key": "3748af603765",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "3a40e635a3c1",
+          "_type": "span",
+          "marks": [],
+          "text": " so edits from your editor, a "
+        },
+        {
+          "_key": "e6774d0e2835",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "git pull"
+        },
+        {
+          "_key": "2bdded211484",
+          "_type": "span",
+          "marks": [],
+          "text": " or an agent show up in the Studio. A build reads the files once and should exit when it is done, so it does not watch."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "42c7d1277f2e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "251cdbfb7cd9",
+          "_type": "span",
+          "marks": [],
+          "text": "The file store"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "cbbec10488e7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3639a908aa54",
+          "_type": "span",
+          "marks": [],
+          "text": "Each document is one JSON file. The folder is the document's type and the file name is its id: "
+        },
+        {
+          "_key": "19e865d6c47f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/page/about.json"
+        },
+        {
+          "_key": "e21f700d1ba4",
+          "_type": "span",
+          "marks": [],
+          "text": " is the page with the id "
+        },
+        {
+          "_key": "83924ac9e444",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "about"
+        },
+        {
+          "_key": "b7ed1ced2a93",
+          "_type": "span",
+          "marks": [],
+          "text": ". Files are written with sorted keys and two-space indents, so diffs read well."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a19f1985caca",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Option",
+            "Default",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "`dir`",
+            "required",
+            "The folder of published documents"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`drafts`",
+            "`.vandra/drafts`",
+            "Where drafts go. `false` turns drafts off, so every save writes to `dir`"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "`stateDir`",
+            "`.vandra` beside `dir`",
+            "Where drafts and the write lock live"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "`watch`",
+            "`true`",
+            "Watch the folders for changes made outside the store"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "95a0c3b8caff",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f87a4c8dde07",
+          "_type": "span",
+          "marks": [],
+          "text": "You can edit the files by hand. A file may leave out "
+        },
+        {
+          "_key": "a032d611e795",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_createdAt"
+        },
+        {
+          "_key": "da1d4832d5e5",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "9b4b3b419578",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_updatedAt"
+        },
+        {
+          "_key": "94de1b89ae19",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "2316ee007e29",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_updatedBy"
+        },
+        {
+          "_key": "5cc2e31ea3c7",
+          "_type": "span",
+          "marks": [],
+          "text": ", which are then taken from the file. Revisions are worked out from the file's contents, never stored in it, so they never cause merge conflicts."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "21494759aa4a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4743fa3577cc",
+          "_type": "span",
+          "marks": [],
+          "text": "Ids are unique across all types, because a reference stores only an id. If "
+        },
+        {
+          "_key": "2fd3168d849b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/page/about.json"
+        },
+        {
+          "_key": "e0b49142f0b8",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "6058a3822192",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/post/about.json"
+        },
+        {
+          "_key": "ff149cef12ac",
+          "_type": "span",
+          "marks": [],
+          "text": " both exist, every read fails with an error naming both files until one is renamed. "
+        },
+        {
+          "_key": "7acd70ca238d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra check"
+        },
+        {
+          "_key": "9379561d6480",
+          "_type": "span",
+          "marks": [],
+          "text": " reports it too."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "89be1bf075ba",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "995735347c5b",
+          "_type": "span",
+          "marks": [],
+          "text": "Uploads"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "cbe46ce146e6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "26d7380b2614",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "fsAssets"
+        },
+        {
+          "_key": "5afdb25e24a7",
+          "_type": "span",
+          "marks": [],
+          "text": " writes each upload to "
+        },
+        {
+          "_key": "a6c8fe0249b7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "160db52e11c7",
+          "_type": "span",
+          "marks": [],
+          "text": " under a name made from a hash of its contents, such as "
+        },
+        {
+          "_key": "c8dae0ee65c8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "5d41402abc4b2a76.jpg"
+        },
+        {
+          "_key": "5ca24c2bc7cf",
+          "_type": "span",
+          "marks": [],
+          "text": ", and the site serves the folder as static files. Uploading the same file twice stores it once."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "fc2579a070ea",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9a93e0d61692",
+          "_type": "span",
+          "marks": [],
+          "text": "Files that a browser would run as a page or a script, such as "
+        },
+        {
+          "_key": "4a6a3f234d0a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".html"
+        },
+        {
+          "_key": "7b96ee037d73",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "7b5d8a383718",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".js"
+        },
+        {
+          "_key": "9f6c1c56d361",
+          "_type": "span",
+          "marks": [],
+          "text": ", are refused."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "0dc45926e2b6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c84d21c2ae1b",
+          "_type": "span",
+          "marks": [],
+          "text": "One machine at a time"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a9cdb36c65f9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a57796439dee",
+          "_type": "span",
+          "marks": [],
+          "text": "The file store takes turns between the processes of one project, so the Studio, an agent and a script can all write at once. It is not safe across machines or on a network drive. Several people share content through git, as they share code."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "project-layout",
+  "summary": "What each file in a local files project is for, and the options in vandra.config.ts.",
+  "title": "Project layout"
+}

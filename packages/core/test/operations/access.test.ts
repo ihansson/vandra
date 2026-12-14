@@ -86,6 +86,20 @@ describe('the default policy', () => {
     expect(write(posts, 'documents.patch', { ...target, type: 'person' })).toBe(false)
   })
 
+  it('keeps a token to its types whatever policies are configured', () => {
+    const posts: Actor = { id: 't', kind: 'agent', claims: { scope: 'write', types: ['post'] } }
+    // An access plugin that grants everything and knows nothing of tokens.
+    const open = combineAccess([{ permits: () => true, read: () => true, write: () => true }])
+    expect(open.read(posts, 'post', { perspective: 'published' })).toBe(true)
+    expect(open.read(posts, 'person', { perspective: 'published' })).toBe(false)
+    expect(open.write(posts, 'documents.patch', target)).toBe(true)
+    expect(open.write(posts, 'documents.patch', { ...target, type: 'person' })).toBe(false)
+    expect(open.read(editor, 'person', { perspective: 'published' })).toBe(true)
+    const filtering = combineAccess([{ read: () => ({ status: 'done' }) }])
+    expect(filtering.read(posts, 'post', { perspective: 'draft' })).toEqual({ status: 'done' })
+    expect(filtering.read(posts, 'person', { perspective: 'draft' })).toBe(false)
+  })
+
   it('still decides permissions when a configured policy does not', () => {
     const combined = combineAccess([{ read: () => true }])
     expect(combined.permits(ANONYMOUS_ACTOR, READ_DRAFTS)).toBe(false)

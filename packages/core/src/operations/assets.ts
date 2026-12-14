@@ -7,6 +7,8 @@
  * document is created as a draft and `documents.publish` publishes it with the
  * first document that uses it. On a store without drafts it is live at once.
  */
+
+import { assetKeyOf } from '../asset-urls.js'
 import { ASSET_TYPE, isValidId, type StoredDocument } from '../document.js'
 import { VandraError } from '../errors.js'
 import { applyPatchSteps } from '../patch/index.js'
@@ -36,15 +38,27 @@ import { toStoredForm } from './walk.js'
 
 /** Limits on uploads and on file content returned inline. */
 export interface UploadOptions {
-  /** The largest file `assets.upload` accepts, in bytes. Default 100 MB. */
+  /**
+   * The largest file `assets.upload` accepts, in bytes. Default 25 MB, the
+   * figure spec section 06 gives for the GitHub asset store. The whole file is
+   * held in memory while it is hashed, so keep this modest on small servers.
+   */
   maxSize?: number
   /** The largest file accepted or returned as base64, in bytes. Default 256 KB. */
   maxBase64?: number
+  /**
+   * Let upload by URL download from loopback, private and link-local
+   * addresses. Default false, on a local server too: an agent misled by
+   * something it read could otherwise copy a service on this machine or
+   * network into a public folder.
+   */
+  allowPrivateUrls?: boolean
 }
 
 export const DEFAULT_UPLOAD_OPTIONS: Required<UploadOptions> = Object.freeze({
-  maxSize: 100 * 1024 * 1024,
+  maxSize: 25 * 1024 * 1024,
   maxBase64: 256 * 1024,
+  allowPrivateUrls: false,
 })
 
 /** What `assets.upload` takes as the file's bytes when called in process or over HTTP. */
@@ -191,8 +205,58 @@ function requireAssets(ctx: OperationContext): AssetStore {
 }
 
 /** The asset store key of an asset document. */
-export function keyOf(asset: StoredDocument): string {
-  return assetKey(String(asset.hash ?? ''), typeof asset.filename === 'string' ? asset.filename : undefined)
+export const keyOf = assetKeyOf
+
+/** The URL of an asset's file, through the core's resolver. */
+function urlOf(ctx: OperationContext, asset: StoredDocument, published: boolean): Promise<string> {
+  return ctx.assetUrl ? ctx.assetUrl(asset, published) : requireAssets(ctx).url(keyOf(asset))
+}
+
+/** Whether a published asset other than `exceptId` uses the same file. */
+async function publishedElsewhere(ctx: OperationContext, hash: unknown, exceptId: string): Promise<boolean> {
+  if (typeof hash !== 'string') return false
+  const found = await ctx.engine.execute({
+    from: ASSET_TYPE,
+    where: { hash: { eq: hash } },
+    select: { _id: true },
+    perspective: 'published',
+    limit: 2,
+  })
+  return (found.items as Array<{ _id: string }>).some((row) => row._id !== exceptId)
+}
+
+/**
+ * Make the files of assets that are being published public, on a store that
+ * keeps unpublished files private (capability `staging`). Returns a function
+ * that undoes it, for when the write that publishes the documents fails.
+ */
+export async function publishFiles(
+  ctx: OperationContext,
+  assets: readonly StoredDocument[],
+): Promise<() => Promise<void>> {
+  const store = ctx.assets
+  if (!store?.capabilities.staging || !store.publish || assets.length === 0) return async () => {}
+  const done: string[] = []
+  for (const asset of assets) {
+    const key = keyOf(asset)
+    if (done.includes(key) || (await publishedElsewhere(ctx, asset.hash, asset._id))) continue
+    await store.publish(key)
+    done.push(key)
+  }
+  return async () => {
+    for (const key of done) await store.unpublish?.(key).catch(() => {})
+  }
+}
+
+/**
+ * Make an asset's file private again once its document is no longer
+ * published, unless another published asset uses the same file.
+ */
+export async function unpublishFile(ctx: OperationContext, asset: StoredDocument): Promise<void> {
+  const store = ctx.assets
+  if (asset._type !== ASSET_TYPE || !store?.capabilities.staging || !store.unpublish) return
+  if (await publishedElsewhere(ctx, asset.hash, asset._id)) return
+  await store.unpublish(keyOf(asset))
 }
 
 const bodyInput = s.custom<UploadBody>({
@@ -287,7 +351,15 @@ export const upload = defineOperation({
         if (!(await readableIds(ctx, [existing], workingPerspective(ctx))).has(existing._id)) continue
         // The file may have been removed from the asset store by hand. Putting it back is harmless.
         await assets.put(key, bytes, { mimeType, size: bytes.byteLength, filename })
-        return { asset: existing, url: await assets.url(key), existing: true, incomplete: false, issues: [] }
+        const live = copies.published !== null || !ctx.capabilities.drafts
+        if (live) await publishFiles(ctx, [existing])
+        return {
+          asset: existing,
+          url: await urlOf(ctx, existing, live),
+          existing: true,
+          incomplete: false,
+          issues: [],
+        }
       }
     }
 
@@ -339,13 +411,25 @@ export const upload = defineOperation({
 
     // The binary first, then the document (spec section 09). A failure in
     // between leaves an unreferenced file, which a later upload reuses.
+    // On a store without drafts the asset is live at once, and so is its file.
     await assets.put(key, bytes, { mimeType, size: bytes.byteLength, filename })
+    const live = !ctx.capabilities.drafts
+    const undo = live ? await publishFiles(ctx, [doc]) : async () => {}
     const result = await ctx.write([{ op: 'create', doc, perspective: workingPerspective(ctx) }])
     const first = result.results[0]
-    if (!result.ok || !first?.ok) throw writeFailure(result, ctx.operation)
+    if (!result.ok || !first?.ok) {
+      await undo()
+      throw writeFailure(result, ctx.operation)
+    }
     const asset = { ...doc, _rev: first.rev ?? '' }
     ctx.emit('document.created', asset, asset._rev)
-    return { asset, url: await assets.url(key), existing: false, incomplete: issues.length > 0, issues }
+    return {
+      asset,
+      url: await urlOf(ctx, asset, live),
+      existing: false,
+      incomplete: issues.length > 0,
+      issues,
+    }
   },
 })
 
@@ -390,7 +474,7 @@ export const get = defineOperation({
         ? { ...doc, _status: copies?.draft ? ('draft' as const) : ('published' as const) }
         : doc
     const key = keyOf(doc)
-    const url = await assets.url(key)
+    const url = await urlOf(ctx, doc, (copies?.published ?? null) !== null || !ctx.capabilities.drafts)
     if (input.content === undefined) return { asset, url }
 
     const limit = { ...DEFAULT_UPLOAD_OPTIONS, ...ctx.uploads }.maxBase64

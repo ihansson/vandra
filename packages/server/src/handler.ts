@@ -11,6 +11,7 @@ import {
   type Actor,
   type AnyConfig,
   ASSET_TYPE,
+  assetKeyOf,
   type ConfigInput,
   createHost,
   DEFAULT_UPLOAD_OPTIONS,
@@ -22,7 +23,7 @@ import {
   VandraError,
 } from '@vandra/core'
 import { bodyTag, CACHE_TAGS_HEADER, cacheTags, cacheTagsHeader, matches, versionTag } from './cache.js'
-import { type Downloader, downloadUrl } from './download.js'
+import { type Downloader, fetchDownload } from './download.js'
 import { checkHost, checkOrigin, corsHeaders, type OriginPolicy, preflight, requireBody } from './guard.js'
 import { errorResponse, HttpError, json } from './respond.js'
 
@@ -52,7 +53,11 @@ export interface HandlerOptions extends HostOptions {
    * `/media/<key>`, when that path is on this server. Default true.
    */
   serveAssets?: boolean
-  /** Downloads a file for an upload by URL. Defaults to one built on `node:http`. */
+  /**
+   * Downloads a file for an upload by URL. Defaults to `fetchDownload()`,
+   * which runs anywhere but cannot pin the address it connects to. On Node,
+   * pass `downloadUrl` from `@vandra/server/node`, as `serve` does.
+   */
   download?: Downloader
   /** Called with every error answered with a 5xx status. Defaults to `console.error`. */
   onError?: (error: unknown, request: Request) => void
@@ -67,6 +72,7 @@ export interface Handler {
 const DEFAULT_MAX_BODY = 10 * 1024 * 1024
 const OP_PREFIX = '/v1/op/'
 const DOCUMENTS_PREFIX = '/v1/documents/'
+const ASSETS_PREFIX = '/v1/assets/'
 /** A key the asset store accepts, used once to learn where it serves files. */
 const PROBE_KEY = `${'0'.repeat(64)}.probe`
 
@@ -149,14 +155,17 @@ function decodeSegment(segment: string, what: string): string {
  * plugins do not fit together or a hosted config has no auth plugin.
  */
 export function createHandler(config: AnyConfig | ConfigInput | Host, options: HandlerOptions = {}): Handler {
-  const host = isHost(config) ? config : createHost(config, options)
-  const { core } = host
   const basePath = normaliseBasePath(options.basePath)
+  // Unpublished and private files are handed out at this server's own route.
+  const host = isHost(config)
+    ? config
+    : createHost(config, { assetRoute: `${basePath}${ASSETS_PREFIX}`, ...options })
+  const { core } = host
   const policy: OriginPolicy = { origins: host.config.origins }
   const maxBody = options.maxBodySize ?? DEFAULT_MAX_BODY
   const uploads = { ...DEFAULT_UPLOAD_OPTIONS, ...host.config.uploads }
   const cacheControl = options.cacheControl ?? 'no-cache'
-  const download = options.download ?? downloadUrl
+  const download = options.download ?? fetchDownload()
   const onError =
     options.onError ??
     ((error: unknown, request: Request) => console.error(`${request.method} ${request.url}`, error))
@@ -258,7 +267,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     // to fetch files without being allowed to keep them.
     if (!core.operationsFor(actor).some((operation) => operation.name === 'assets.upload'))
       throw new VandraError('forbidden', 'You do not have permission to upload assets.')
-    const file = await download(url, { maxSize: uploads.maxSize, allowPrivate: host.mode === 'local' })
+    const file = await download(url, { maxSize: uploads.maxSize, allowPrivate: uploads.allowPrivateUrls })
     const mimeType =
       rest.mimeType ??
       (file.mimeType && file.mimeType !== 'application/octet-stream' ? file.mimeType : undefined)
@@ -312,6 +321,45 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     return json(output, { status: output.existing ? 200 : 201, headers: { 'Cache-Control': 'no-store' } })
   }
 
+  /** A file's response, with the headers that keep an uploaded file from running on this origin. */
+  async function sendFile(
+    request: Request,
+    actor: Actor,
+    key: string,
+    mimeType: string | undefined,
+    published: boolean,
+  ): Promise<Response | null> {
+    const stream = await host.config.assets!.get(key)
+    if (!stream) return null
+    if (request.method === 'HEAD') await stream.cancel().catch(() => {})
+    return new Response(request.method === 'HEAD' ? null : stream, {
+      status: 200,
+      headers: {
+        'Content-Type': mimeType ?? 'application/octet-stream',
+        // The file's name is its content, so a published one never changes.
+        'Cache-Control':
+          published && isAnonymous(actor) ? 'public, max-age=31536000, immutable' : 'private, no-store',
+        Vary: 'Authorization, Cookie',
+        // Uploaded files are shown, never run (spec section 10). This keeps an
+        // SVG or a mislabelled HTML file from running script on this origin.
+        'Content-Security-Policy':
+          "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+        'X-Content-Type-Options': 'nosniff',
+        [CACHE_TAGS_HEADER]: `type:${ASSET_TYPE}`,
+      },
+    })
+  }
+
+  /** A read that a caller without draft access fails, answered as nothing found. */
+  async function draftOrNothing<T>(read: () => Promise<T>): Promise<T | undefined> {
+    if (!core.capabilities.drafts) return undefined
+    return read().catch((error: unknown) => {
+      if (error instanceof VandraError && (error.code === 'forbidden' || error.code === 'unauthenticated'))
+        return undefined
+      throw error
+    })
+  }
+
   /**
    * A file from the asset store, found through its asset document so the
    * caller's read rules apply: a file whose asset is only a draft is served
@@ -338,30 +386,32 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     }
     let asset = await find('published')
     const published = asset !== undefined
-    if (!asset && core.capabilities.drafts)
-      asset = await find('draft').catch((error: unknown) => {
-        if (error instanceof VandraError && (error.code === 'forbidden' || error.code === 'unauthenticated'))
-          return undefined
-        throw error
-      })
+    asset ??= await draftOrNothing(() => find('draft'))
     if (!asset) return null
-    const stream = await host.config.assets!.get(key)
-    if (!stream) return null
-    return new Response(request.method === 'HEAD' ? null : stream, {
-      status: 200,
-      headers: {
-        'Content-Type': asset.mimeType ?? 'application/octet-stream',
-        // The file's name is its content, so a published one never changes.
-        'Cache-Control':
-          published && isAnonymous(actor) ? 'public, max-age=31536000, immutable' : 'private, no-store',
-        // Uploaded files are shown, never run (spec section 10). This keeps an
-        // SVG or a mislabelled HTML file from running script on this origin.
-        'Content-Security-Policy':
-          "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
-        'X-Content-Type-Options': 'nosniff',
-        [CACHE_TAGS_HEADER]: `type:${ASSET_TYPE}`,
-      },
-    })
+    return sendFile(request, actor, key, asset.mimeType, published)
+  }
+
+  /**
+   * `GET /v1/assets/:id` (spec section 06): an asset's file by the asset's
+   * id, with the same read rules as documents. Core hands out this URL for
+   * unpublished uploads on a store that keeps them private, and for every
+   * file under `publicRead: false` when the store cannot sign URLs.
+   */
+  async function assetById(request: Request, id: string): Promise<Response> {
+    const actor = await host.authenticate(request)
+    let found = await core.call('assets.get', { id, perspective: 'published' }, { actor })
+    const published = found.asset !== null
+    if (!published)
+      found =
+        (await draftOrNothing(() => core.call('assets.get', { id, perspective: 'draft' }, { actor }))) ??
+        found
+    const asset = found.asset as { _id: string; mimeType?: string; hash?: string; filename?: string } | null
+    const answer = asset
+      ? await sendFile(request, actor, assetKeyOf(asset as never), asset.mimeType, published)
+      : null
+    if (!answer)
+      throw new HttpError(404, 'not_found', `There is no asset with the id "${id}".`, { details: { id } })
+    return answer
   }
 
   async function route(request: Request, pathname: string, path: string): Promise<Response> {
@@ -419,6 +469,12 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     if (path === '/v1/assets') {
       if (method !== 'PUT') throw methodNotAllowed('PUT')
       return upload(request)
+    }
+
+    if (path.startsWith(ASSETS_PREFIX)) {
+      if (method !== 'GET') throw methodNotAllowed('GET')
+      if (!host.config.assets) throw notFound(path)
+      return assetById(request, decodeSegment(path.slice(ASSETS_PREFIX.length), 'asset id'))
     }
 
     if (method === 'GET') {

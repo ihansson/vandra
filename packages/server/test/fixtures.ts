@@ -54,14 +54,20 @@ export function assetsDir(): string {
   return mkdtempSync(join(tmpdir(), 'vandra-server-'))
 }
 
-export function makeConfig(options: { auth?: boolean; origins?: string[]; publicRead?: boolean } = {}) {
+export function makeConfig(
+  options: { auth?: boolean; origins?: string[]; publicRead?: boolean; allowPrivateUrls?: boolean } = {},
+) {
   return defineConfig({
     schema,
     store: memoryStore(),
-    assets: fsAssets({ dir: assetsDir(), baseUrl: '/media' }),
+    assets: (() => {
+      const root = assetsDir()
+      return fsAssets({ dir: join(root, 'media'), stagingDir: join(root, 'staging'), baseUrl: '/media' })
+    })(),
     plugins: options.auth ? [testAuth] : [],
     ...(options.origins ? { origins: options.origins } : {}),
     ...(options.publicRead !== undefined ? { publicRead: options.publicRead } : {}),
+    ...(options.allowPrivateUrls ? { uploads: { allowPrivateUrls: true } } : {}),
   })
 }
 

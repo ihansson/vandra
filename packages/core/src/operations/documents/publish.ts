@@ -3,6 +3,7 @@ import { VandraError } from '../../errors.js'
 import type { AnyTypeDef } from '../../schema/type.js'
 import type { Mutation } from '../../store.js'
 import { type ValidationIssue, type ValidationLookups, validateDocument } from '../../validation/index.js'
+import { publishFiles, unpublishFile } from '../assets.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
 import { collectReferences } from '../walk.js'
@@ -176,8 +177,19 @@ export const publish = defineOperation({
     }
     const published = [...already]
     if (mutations.length > 0) {
+      // The files first, then the documents (spec section 09), so a published
+      // asset never points at a file that is not served.
+      const undo = await publishFiles(
+        ctx,
+        [...publishing.values()]
+          .filter((copies) => !copies.published && copies.draft!._type === ASSET_TYPE)
+          .map((copies) => copies.draft!),
+      )
       const result = await ctx.write(mutations)
-      if (!result.ok) throw writeFailure(result, ctx.operation)
+      if (!result.ok) {
+        await undo()
+        throw writeFailure(result, ctx.operation)
+      }
       for (const entry of result.results)
         if (entry.ok && entry.perspective === 'published') {
           published.push({ id: entry.id, rev: entry.rev ?? '' })
@@ -231,6 +243,7 @@ export const unpublish = defineOperation({
         : [{ op: 'create', doc: withoutBaseRev(published), perspective: 'draft' }, remove],
     )
     if (!result.ok) throw writeFailure(result, ctx.operation)
+    await unpublishFile(ctx, published)
     const made = result.results.find((entry) => entry.ok && entry.perspective === 'draft')
     const rev = (made?.ok ? made.rev : undefined) ?? copies.draft?._rev
     ctx.emit('document.unpublished', published, rev)
@@ -326,6 +339,8 @@ export const remove = defineOperation({
       mutations.push({ op: 'delete', id: input.id, perspective: 'published', ifRev: copies.published._rev })
     const result = await ctx.write(mutations)
     if (!result.ok) throw writeFailure(result, ctx.operation)
+    // The file itself stays, as after any delete, but it is no longer public.
+    if (copies.published) await unpublishFile(ctx, copies.published)
     ctx.emit('document.deleted', current)
     return { id: input.id, deleted: true }
   },

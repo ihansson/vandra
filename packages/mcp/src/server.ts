@@ -25,7 +25,9 @@ import {
   type SchemaManifest,
   VandraError,
 } from '@vandra/core'
-import { downloadFile, type LoadedFile, readProjectFile } from './files.js'
+import type { Downloader } from '@vandra/server'
+import { downloadUrl } from '@vandra/server/node'
+import { type LoadedFile, readProjectFile } from './files.js'
 import { usageGuide } from './guide.js'
 
 export const SCHEMA_RESOURCE = 'vandra://schema'
@@ -46,12 +48,15 @@ export interface McpServerOptions {
    * server's, not the agent's.
    */
   root?: string
-  /** Allow `url` uploads from loopback and private addresses. Defaults to true on a local host only. */
+  /**
+   * Allow `url` uploads from loopback and private addresses. Defaults to the
+   * config's `uploads.allowPrivateUrls`, which is false, on a local host too.
+   */
   allowPrivateUrls?: boolean
   /** A query without `limit` gets this one. Default 50. */
   defaultLimit?: number
-  /** Replaces `fetch` for `url` uploads, for tests. */
-  fetch?: typeof fetch
+  /** Downloads `url` uploads. Defaults to `downloadUrl` from `@vandra/server/node`, which pins the address it checks. */
+  download?: Downloader
   /** The server's name and version in the MCP handshake. */
   name?: string
   version?: string
@@ -170,7 +175,8 @@ export interface VandraMcpServer {
 export function createMcpServer(host: Host, options: McpServerOptions = {}): VandraMcpServer {
   const core = host.core
   const limits = { ...DEFAULT_UPLOAD_OPTIONS, ...host.config.uploads }
-  const allowPrivate = options.allowPrivateUrls ?? host.mode === 'local'
+  const allowPrivate = options.allowPrivateUrls ?? limits.allowPrivateUrls
+  const download = options.download ?? downloadUrl
   const defaultLimit = options.defaultLimit ?? DEFAULT_QUERY_LIMIT
   const filePath = options.root !== undefined
 
@@ -261,11 +267,8 @@ export function createMcpServer(host: Host, options: McpServerOptions = {}): Van
     if (args.url !== undefined) {
       if (typeof args.url !== 'string')
         throw new VandraError('validation', 'url must be a string.', { path: ['url'] })
-      return downloadFile(args.url, {
-        maxSize: limits.maxSize,
-        allowPrivate,
-        ...(options.fetch ? { fetch: options.fetch } : {}),
-      })
+      const file = await download(args.url, { maxSize: limits.maxSize, allowPrivate })
+      return { ...file, filename: file.filename ?? 'download' }
     }
     return undefined
   }

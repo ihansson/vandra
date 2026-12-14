@@ -34,6 +34,12 @@ export interface HostOptions {
   localActor?: Actor
   /** Called when a plugin fails somewhere that must not fail the request. Defaults to `console.error`. */
   onPluginError?: (error: unknown, where: { plugin: string; phase: 'resolveActors' }) => void
+  /**
+   * The server's asset route, such as `/cms/v1/assets/`. `createHandler`
+   * sets it when it creates the host. Pass it yourself when one host is shared
+   * with a handler mounted under a `basePath`.
+   */
+  assetRoute?: string
   /** Passed to the core instance. */
   now?: CoreConfig['now']
   generateId?: CoreConfig['generateId']
@@ -196,6 +202,7 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     schema: config.schema,
     store: config.store,
     ...(config.assets ? { assets: config.assets } : {}),
+    ...(options.assetRoute !== undefined ? { assetRoute: options.assetRoute } : {}),
     ...(config.uploads ? { uploads: config.uploads } : {}),
     ...(access ? { access } : {}),
     hooks: config.plugins.flatMap((plugin) => plugin.hooks),

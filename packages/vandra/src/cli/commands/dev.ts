@@ -4,7 +4,7 @@
  * login. Every request runs as the local user.
  */
 import type { Actor, Host } from '@vandra/core'
-import { type RunningServer, type ServeOptions, serve } from '@vandra/server'
+import { type RunningServer, type ServeOptions, serve } from '@vandra/server/node'
 import { describeError, type Io, plural } from '../io.js'
 import type { Project } from '../project.js'
 import {

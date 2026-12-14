@@ -18,6 +18,7 @@ import {
   f,
   s,
 } from '@vandra/core'
+import { fetchDownload } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMcpServer, GUIDE_RESOURCE, type McpServerOptions, SCHEMA_RESOURCE } from '../src/index.js'
@@ -69,7 +70,7 @@ async function connect(options: McpServerOptions = {}, mode: 'local' | 'hosted' 
     {
       schema,
       store: memoryStore(),
-      assets: fsAssets({ dir: join(root, 'public/media') }),
+      assets: fsAssets({ dir: join(root, 'public/media'), stagingDir: join(root, '.vandra/assets') }),
       plugins: [seo],
       ...(mode === 'hosted' ? { auth: 'none' as const } : {}),
     },
@@ -343,7 +344,7 @@ describe('uploads', () => {
       {
         schema,
         store: memoryStore(),
-        assets: fsAssets({ dir: join(root, 'media') }),
+        assets: fsAssets({ dir: join(root, 'media'), stagingDir: join(root, '.vandra/assets') }),
         uploads: { maxSize: 1024 },
       },
       { mode: 'local' },
@@ -366,7 +367,7 @@ describe('uploads', () => {
         return new Response(null, { status: 302, headers: { location: '/photos/cat.png' } })
       return new Response(png, { headers: { 'content-type': 'image/png' } })
     }) as unknown as typeof fetch
-    const { ok } = await connect({ fetch: fakeFetch })
+    const { ok } = await connect({ download: fetchDownload(fakeFetch) })
     const result = await ok('assets_upload', { url: 'https://example.com/old.png' })
     expect(requested).toEqual(['https://example.com/old.png', 'https://example.com/photos/cat.png'])
     expect(result.asset).toMatchObject({ filename: 'cat.png', mimeType: 'image/png', size: 7 })
@@ -374,7 +375,7 @@ describe('uploads', () => {
 
   it('refuses private addresses when they are not allowed', async () => {
     const fakeFetch = (async () => new Response(png)) as unknown as typeof fetch
-    const { fail } = await connect({ fetch: fakeFetch, allowPrivateUrls: false })
+    const { fail } = await connect({ download: fetchDownload(fakeFetch) })
     for (const url of [
       'http://127.0.0.1/a.png',
       'http://[::1]/a.png',

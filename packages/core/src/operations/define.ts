@@ -2,6 +2,7 @@
  * Operations (spec section 02): named functions with a typed input, a typed
  * output and a required permission. Every surface is generated from them.
  */
+import type { AssetUrlResolver } from '../asset-urls.js'
 import type { Actor, StoredDocument } from '../document.js'
 import type { QueryEngine } from '../engine/index.js'
 import { VandraError } from '../errors.js'
@@ -71,6 +72,8 @@ export interface OperationContext {
   readonly schema: AnySchema
   readonly store: DocumentStore
   readonly assets: AssetStore | undefined
+  /** Where an asset's file is fetched from. Set whenever `assets` is. */
+  readonly assetUrl: AssetUrlResolver | undefined
   /** Upload limits from the config. */
   readonly uploads: UploadOptions
   readonly capabilities: StoreCapabilities

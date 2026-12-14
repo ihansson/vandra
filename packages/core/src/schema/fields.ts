@@ -222,7 +222,11 @@ function assertObjectMembers(members: Record<string, AnyField>, where: string): 
 }
 
 export interface AssetFieldOptions<F extends FieldsRecord> extends FieldOptions {
-  /** A MIME pattern such as `image/*`. */
+  /**
+   * A MIME pattern such as `image/*`, checked against the `mimeType` the
+   * uploader declared. It keeps editors to the right kind of file, and is not
+   * a security check: nothing verifies the declared type against the bytes.
+   */
   accept?: string
   /** Per-use fields in addition to `alt`, `crop` and `hotspot`. */
   fields?: F

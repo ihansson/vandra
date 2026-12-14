@@ -7,6 +7,7 @@
  *
  * Nothing here is module-level state. Several instances can share a process.
  */
+import { assetUrlResolver } from '../asset-urls.js'
 import { type Actor, generateId as defaultGenerateId, type StoredDocument, toDatetime } from '../document.js'
 import { type CheckOptions, createQueryEngine, type QueryEngine } from '../engine/index.js'
 import { VandraError } from '../errors.js'
@@ -56,6 +57,13 @@ export interface CoreConfig {
   schema: AnySchema
   store: DocumentStore
   assets?: AssetStore
+  /**
+   * The server's asset route, such as `/v1/assets/`, which an asset's id is
+   * appended to. Unpublished files on a store with `staging`, and every file
+   * under `publicRead: false` on a store that cannot sign URLs, are given
+   * this URL. The server sets it. Without it the asset store's own URL is used.
+   */
+  assetRoute?: string
   /** Limits on uploaded files. */
   uploads?: UploadOptions
   /** Access policies, combined by intersection. With none, the default policy applies. */
@@ -155,11 +163,19 @@ export function createCore(config: CoreConfig): Core {
         : [config.access as AccessPolicy],
   )
 
+  const assetUrl = config.assets
+    ? assetUrlResolver(config.assets, {
+        route: config.assetRoute,
+        publicRead: config.info?.publicRead ?? true,
+      })
+    : undefined
+
   let lookups!: ValidationLookups
   const engine = createQueryEngine({
     schema,
     store,
     ...(config.assets ? { assets: config.assets } : {}),
+    ...(assetUrl ? { assetUrl } : {}),
     ...config.query,
     // A draft row is incomplete while it does not pass complete validation.
     isComplete: async (doc: StoredDocument) =>
@@ -241,6 +257,7 @@ export function createCore(config: CoreConfig): Core {
       schema,
       store,
       assets: config.assets,
+      assetUrl,
       uploads: config.uploads ?? {},
       capabilities,
       engine,

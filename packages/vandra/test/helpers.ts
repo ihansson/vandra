@@ -75,7 +75,11 @@ export async function fsProject(): Promise<Fixture> {
     defineConfig({
       schema,
       store: fsStore({ dir: path.join(dir, 'content'), watch: false }),
-      assets: fsAssets({ dir: path.join(dir, 'public/media'), baseUrl: '/media' }),
+      assets: fsAssets({
+        dir: path.join(dir, 'public/media'),
+        stagingDir: path.join(dir, '.vandra/assets'),
+        baseUrl: '/media',
+      }),
     })
   return {
     dir,

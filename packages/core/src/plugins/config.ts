@@ -18,7 +18,7 @@ export interface ConfigInput<S extends AnySchema = AnySchema> {
   schema: S
   store: DocumentStore
   assets?: AssetStore
-  /** Limits on uploaded files: `maxSize` (default 100 MB) and `maxBase64` (default 256 KB). */
+  /** Limits on uploaded files: `maxSize` (default 25 MB) and `maxBase64` (default 256 KB). */
   uploads?: UploadOptions
   /** Server plugins. They run in this order. */
   plugins?: readonly PluginEntry[]

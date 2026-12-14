@@ -288,6 +288,9 @@ export function fsStore(options: FsStoreOptions): FsStore {
           const watcher = watchFolder(root, { recursive: true, persistent: false }, (_event, filename) =>
             onEvent(perspective, typeof filename === 'string' ? filename : null),
           )
+          // Not relied on alone: asked for again here, so a build or a script that is done can exit
+          // on every platform, whichever way Node watches a folder tree there.
+          watcher.unref()
           watcher.on('error', () => {
             // Without events the listing can no longer be trusted, so it is read every time.
             dirty = true

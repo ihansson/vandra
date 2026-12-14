@@ -56,7 +56,7 @@ These are open to change.
 2. **The page's rich text declares a `link` annotation.** Core has no default annotations, so without it neither the Studio nor Markdown can make a link. Worth deciding whether core should declare `link` by default.
 3. **The two sample documents are the homepage and the settings.** They are written by hand with sorted keys and no system timestamps, which the file store fills in from the file (store-fs choice 3).
 4. **`.mcp.json` runs `npx vandra mcp`**, which finds the project's own `vandra` with every package manager.
-5. **The config turns watching off when `NODE_ENV` is `production`:** `fsStore({ dir, watch: process.env.NODE_ENV !== 'production' })`. Next.js and Astro set it while building, and the build has to exit. `vandra dev` and the frameworks' dev servers leave it unset, so they see edits. A store-level default, or a client that closes itself after a build, would remove this line from every config.
+5. **The config does not turn watching off for builds.** An earlier version carried `watch: process.env.NODE_ENV !== 'production'` on the belief that a watching store would stop a build from exiting. It does not: the file store's watchers never keep a process alive (store-fs choice 14), and the Next.js, Astro and docs builds were run with watching on to confirm it. A setting keyed on `NODE_ENV` would also have turned watching off in any long-lived production process.
 6. **The site's dev server runs on port 3000 in both starters**, because `vandra dev` uses 4321, which is also Astro's default.
 7. **`build` runs `vandra check` first**, so a dangling reference or a document that no longer fits stops the deploy. Unpublished drafts are only warnings.
 

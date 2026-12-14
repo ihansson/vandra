@@ -24,7 +24,15 @@ import {
 } from '@vandra/core'
 import { bodyTag, CACHE_TAGS_HEADER, cacheTags, cacheTagsHeader, matches, versionTag } from './cache.js'
 import { type Downloader, fetchDownload } from './download.js'
-import { checkHost, checkOrigin, corsHeaders, type OriginPolicy, preflight, requireBody } from './guard.js'
+import {
+  checkHost,
+  checkOrigin,
+  corsHeaders,
+  type OriginPolicy,
+  preflight,
+  requireBody,
+} from './guard.js'
+import { OPENAPI_PATH, openApiDocument } from './openapi.js'
 import { errorResponse, HttpError, json } from './respond.js'
 
 export interface HandlerOptions extends HostOptions {
@@ -62,18 +70,39 @@ export interface HandlerOptions extends HostOptions {
   download?: Downloader
   /** Called with every error answered with a 5xx status. Defaults to `console.error`. */
   onError?: (error: unknown, request: Request) => void
+  /**
+   * MCP over streamable HTTP at `/mcp` below `basePath` (spec section 07).
+   * Given the host, it returns what answers those requests, such as the HTTP
+   * handler from `@vandra/mcp`. Without it, `/mcp` is a 404.
+   */
+  mcp?: (host: Host) => McpMount
+}
+
+/**
+ * What answers `/mcp`, such as `{ handle: createMcpHandler(host) }` from
+ * `@vandra/mcp`. It gets every method, `OPTIONS` included, with the body
+ * unread. The handler applies only the `Host` check of a local server first:
+ * authentication, the `Origin` rule and CORS are the mount's, and its
+ * response is passed on as it is.
+ */
+export interface McpMount {
+  handle(request: Request): Promise<Response>
+  close?(): Promise<void>
 }
 
 export interface Handler {
   (request: Request): Promise<Response>
   /** The plugin host the handler runs on. */
   readonly host: Host
+  /** Close the MCP mount, then the host and its store. */
+  close(): Promise<void>
 }
 
 const DEFAULT_MAX_BODY = 10 * 1024 * 1024
 const OP_PREFIX = '/v1/op/'
 const DOCUMENTS_PREFIX = '/v1/documents/'
 const ASSETS_PREFIX = '/v1/assets/'
+const MCP_PATH = '/mcp'
 /** A key the asset store accepts, used once to learn where it serves files. */
 const PROBE_KEY = `${'0'.repeat(64)}.probe`
 
@@ -176,6 +205,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
   const onError =
     options.onError ??
     ((error: unknown, request: Request) => console.error(`${request.method} ${request.url}`, error))
+  const mcp = options.mcp?.(host)
 
   let assetPrefix: Promise<string | null> | undefined
   /** The URL path files are served at, when the asset store serves them from a path. */
@@ -428,8 +458,37 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     return answer
   }
 
+  /** `GET /v1/openapi.json`: the operations this caller may run. */
+  async function openApi(request: Request): Promise<Response> {
+    const actor = await host.authenticate(request)
+    const body = JSON.stringify(
+      openApiDocument({
+        basePath,
+        operations: core.operationsFor(actor),
+        assets: host.config.assets !== undefined,
+        mcp: mcp !== undefined,
+      }),
+    )
+    const tag = await bodyTag(body)
+    const headers = { ...readHeaders(actor, false), ETag: tag }
+    if (matches(request.headers.get('if-none-match'), tag))
+      return new Response(null, { status: 304, headers })
+    return new Response(body, {
+      status: 200,
+      headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
+    })
+  }
+
   async function route(request: Request, pathname: string, path: string): Promise<Response> {
     const method = request.method === 'HEAD' ? 'GET' : request.method
+
+    if (path === MCP_PATH)
+      throw new HttpError(404, 'not_found', 'MCP over HTTP is not enabled on this server.')
+
+    if (path === OPENAPI_PATH) {
+      if (method !== 'GET') throw methodNotAllowed('GET')
+      return openApi(request)
+    }
 
     if (path.startsWith('/auth/')) {
       const answer = await host.route(request, path)
@@ -508,6 +567,8 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     let response: Response
     try {
       if (host.mode === 'local') checkHost(request, options.allowedHosts)
+      // The MCP mount does its own auth, Origin rule and CORS.
+      if (mcp && pathname === `${basePath}${MCP_PATH}`) return await mcp.handle(request)
       if (request.method === 'OPTIONS') return preflight(request, policy)
       const inside = basePath === '' || pathname === basePath || pathname.startsWith(`${basePath}/`)
       if (inside) response = await route(request, pathname, pathname.slice(basePath.length) || '/')
@@ -539,5 +600,13 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     })
   }
 
-  return Object.assign(handle, { host }) as Handler
+  async function close(): Promise<void> {
+    try {
+      await mcp?.close?.()
+    } finally {
+      await host.close()
+    }
+  }
+
+  return Object.assign(handle, { host, close }) as Handler
 }

@@ -10,7 +10,7 @@
  * minimal block-level patch.
  */
 import { applyAll, type Patch as EditorPatch, type PathSegment as EditorSegment } from '@portabletext/patches'
-import type { PatchStep, Path, PathSegment } from '@vandra/core'
+import type { PatchStep, Path } from '@vandra/core'
 
 type Json = unknown
 type Keyed = { _key: string }

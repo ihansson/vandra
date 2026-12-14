@@ -89,7 +89,12 @@ export interface Core {
     input: BuiltinInput<N>,
     options?: CallOptions,
   ): Promise<BuiltinOutput<N>>
-  call(name: string, input: unknown, options?: CallOptions): Promise<unknown>
+  /** A plugin's operation, or a name only known at run time. A built-in name always takes the typed form. */
+  call<N extends string>(
+    name: N extends BuiltinName ? never : N,
+    input: unknown,
+    options?: CallOptions,
+  ): Promise<unknown>
   /** The operations this actor holds the permission for, as tool lists show them. */
   operationsFor(actor: Actor): OperationInfo[]
   /** An executor for the typed query builder that runs `documents.query` as this actor. */

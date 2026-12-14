@@ -67,8 +67,12 @@ export interface OperationContext {
   call(name: string, input: unknown): Promise<unknown>
 }
 
-export interface OperationDef<I extends AnyInput = AnyInput, O extends AnyInput = AnyInput> {
-  name: string
+export interface OperationDef<
+  I extends AnyInput = AnyInput,
+  O extends AnyInput = AnyInput,
+  N extends string = string,
+> {
+  name: N
   /** Shown to people in the reference and to agents as the tool description. */
   description: string
   input: I
@@ -100,13 +104,13 @@ export type AnyOperation = Omit<OperationDef, 'readsDrafts' | 'run'> & {
   run(ctx: OperationContext, input: any): Promise<any>
 }
 
-export type InputOf<Op> = Op extends OperationDef<infer I, any> ? Infer<I> : never
-export type OutputOf<Op> = Op extends OperationDef<any, infer O> ? Infer<O> : never
+export type InputOf<Op> = Op extends OperationDef<infer I, any, any> ? Infer<I> : never
+export type OutputOf<Op> = Op extends OperationDef<any, infer O, any> ? Infer<O> : never
 
 /** Define an operation. Checks the name and returns the definition frozen. */
 export function defineOperation<const N extends string, I extends AnyInput, O extends AnyInput>(
-  def: OperationDef<I, O> & { name: N },
-): OperationDef<I, O> & { readonly name: N } {
+  def: OperationDef<I, O, N>,
+): OperationDef<I, O, N> {
   if (typeof def.name !== 'string' || !OPERATION_NAME_PATTERN.test(def.name))
     throw new VandraError(
       'invalid_schema',

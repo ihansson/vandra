@@ -3,6 +3,7 @@ import { validateDocument } from '../../validation/index.js'
 import { READ_DOCUMENTS } from '../access.js'
 import { defineOperation } from '../define.js'
 import { s } from '../input.js'
+import { outgoing, richTextInput } from './markdown.js'
 import { idInput, readDocumentOutput } from './schemas.js'
 import { loadCopies, readableIds } from './shared.js'
 
@@ -45,6 +46,11 @@ const queryInput = s.custom<Query>({
       search: { type: 'string' },
       count: { type: 'boolean', description: 'Also return the total number of matches.' },
       raw: { type: 'boolean', description: 'Return asset fields as stored.' },
+      richText: {
+        type: 'string',
+        enum: ['markdown'],
+        description: 'Return selected rich text fields as Markdown strings, as stored.',
+      },
     },
     required: ['from'],
   },
@@ -81,6 +87,7 @@ export const get = defineOperation({
   input: s.object({
     id: idInput(),
     perspective: s.enum(['published', 'draft']).optional().describe('Defaults to published.'),
+    richText: richTextInput(),
   }),
   output: s.object({ document: readDocumentOutput }),
   permission: READ_DOCUMENTS,
@@ -93,11 +100,11 @@ export const get = defineOperation({
     const doc = perspective === 'draft' ? copies?.current : copies?.published
     if (!doc) return { document: null }
     if (!(await readableIds(ctx, [doc], perspective)).has(doc._id)) return { document: null }
-    if (perspective !== 'draft') return { document: doc }
+    if (perspective !== 'draft') return { document: await outgoing(ctx, doc, input.richText) }
     const complete = await validateDocument(ctx.schema, doc, { level: 'complete', lookups: ctx.lookups })
     return {
       document: {
-        ...doc,
+        ...(await outgoing(ctx, doc, input.richText)),
         _status: copies?.draft ? 'draft' : 'published',
         ...(complete.ok ? {} : { _incomplete: true as const }),
       },

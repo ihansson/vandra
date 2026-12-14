@@ -1,6 +1,6 @@
 # @vandra/core
 
-The contracts everything else builds on. Core depends on nothing in the workspace and uses only web standard APIs.
+The contracts everything else builds on. Core depends on nothing in the workspace and uses only web standard APIs. Its only dependencies are the Portable Text Markdown converter and schema, loaded when a call asks for rich text as Markdown.
 
 | Area          | Entry points                                                                     | Source                   |
 | ------------- | -------------------------------------------------------------------------------- | ------------------------ |
@@ -20,6 +20,7 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                        | `src/operations`         |
 | Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                | `src/operations`         |
 | Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`               | `src/plugins`            |
+| Rich text     | `richText: 'markdown'`, `diffBlocks`, and `@vandra/core/markdown`                | `src/rich-text`          |
 
 ## Not here yet
 
@@ -27,7 +28,7 @@ The asset operations and the signed session cookie helper. The typed builder onl
 
 The plugin host, `defineConfig` and the three plugin entry points are described in [`src/plugins/README.md`](src/plugins/README.md), with the choices made there. A server, MCP or CLI surface starts from `createHost(config, { mode })`.
 
-The operations layer, the content lifecycle and access control are described in [`src/operations/README.md`](src/operations/README.md), with the choices made there.
+The operations layer, the content lifecycle and access control are described in [`src/operations/README.md`](src/operations/README.md), with the choices made there. Markdown rich text and its choices are in [`src/rich-text/README.md`](src/rich-text/README.md).
 
 ## Choices made where the spec was silent
 

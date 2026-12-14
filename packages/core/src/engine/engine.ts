@@ -231,6 +231,7 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
       source,
       locale,
       raw: query.raw === true,
+      markdown: query.richText === 'markdown',
       assets: options.assets,
       readable,
       matching,

@@ -28,7 +28,7 @@
     {
       "_key": "ef2bd9bf8eb8",
       "_type": "code",
-      "code": "import { fsAssets } from '@vandra/assets-fs'\nimport { fsStore } from '@vandra/store-fs'\nimport { defineConfig } from 'vandra'\nimport { schema } from './schema'\n\nexport default defineConfig({\n  schema,\n  store: fsStore({ dir: './content', watch: process.env.NODE_ENV !== 'production' }),\n  assets: fsAssets({ dir: './public/media', baseUrl: '/media' }),\n})",
+      "code": "import { fsAssets } from '@vandra/assets-fs'\nimport { fsStore } from '@vandra/store-fs'\nimport { defineConfig } from 'vandra'\nimport { schema } from './schema'\n\nexport default defineConfig({\n  schema,\n  store: fsStore({ dir: './content' }),\n  assets: fsAssets({ dir: './public/media', baseUrl: '/media' }),\n})",
       "language": "ts"
     },
     {
@@ -61,7 +61,7 @@
           "_key": "285d79ca471b",
           "_type": "span",
           "marks": [],
-          "text": " is off for production builds. While "
+          "text": " is on by default. While "
         },
         {
           "_key": "a32d3792e31b",
@@ -103,7 +103,7 @@
           "_key": "2bdded211484",
           "_type": "span",
           "marks": [],
-          "text": " or an agent show up in the Studio. A build reads the files once and should exit when it is done, so it does not watch."
+          "text": " or an agent show up in the Studio. Watching never keeps a process alive, so a build still exits when it is done and the config needs no setting for it."
         }
       ],
       "markDefs": [],

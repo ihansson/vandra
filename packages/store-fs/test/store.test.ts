@@ -253,6 +253,22 @@ describe('files edited outside the store', () => {
     expect(await store.get(['a'])).toEqual([null])
   })
 
+  it('does not keep the process alive while watching', async () => {
+    const watchers = () =>
+      process.getActiveResourcesInfo().filter((name) => /FSEvent|StatWatcher/i.test(name)).length
+    const before = watchers()
+    const root = await project()
+    const store = open(root)
+    const seen: string[] = []
+    store.watch!((ids) => seen.push(...ids))
+    await all(store)
+    // The watcher is running: it reports a change made by another program.
+    await put(root, 'content/post/a.json', doc('a'))
+    expect(await until(() => seen.includes('a'))).toBe(true)
+    // And it is not among the things the process would wait for.
+    expect(watchers()).toBe(before)
+  })
+
   it('does not report its own writes twice', async () => {
     const root = await project()
     const store = open(root)

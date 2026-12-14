@@ -12,11 +12,12 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Typed queries | `createQueryApi`, `QueryBuilder`, `referencedBy`, `Where`, `QueryRow`            | `src/query`              |
 | Connectors    | `DocumentStore`, `Mutation`, `StoreCapabilities`, `AssetStore`, `Unsupported`    | `src/store.ts`           |
 | Patches       | `Patch`, `PatchStep`                                                             | `src/patch.ts`           |
+| Patch merging | `applyPatch`, `applyPatchSteps`, `findPatchConflicts`, `getAtPath`               | `src/patch`              |
 | Errors        | `VandraError`, `ErrorCode`                                                       | `src/errors.ts`          |
 
 ## Not here yet
 
-Validation, the operation registry, the fallback query engine, access filters, patch application and the plugin host. The typed builder only produces the JSON query form. Whoever supplies the `QueryExecutor` runs it.
+Validation, the operation registry, the fallback query engine, access filters and the plugin host. The typed builder only produces the JSON query form. Whoever supplies the `QueryExecutor` runs it.
 
 ## Choices made where the spec was silent
 

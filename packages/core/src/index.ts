@@ -1,5 +1,6 @@
 export * from './document.js'
 export * from './errors.js'
+export * from './patch/index.js'
 export * from './patch.js'
 export * from './portable-text.js'
 export * from './query/builder.js'

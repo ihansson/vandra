@@ -234,6 +234,7 @@ describe('vandra export and import', () => {
     expect(await main(['export', archive], { io, cwd: source.dir, importModule: source.importModule })).toBe(
       2,
     )
+    expect(io.text).toContain('holds an earlier export')
 
     const target = await fsProject()
     expect(await main(['import', archive], { io, cwd: target.dir, importModule: target.importModule })).toBe(
@@ -407,5 +408,73 @@ describe('a store that cannot list', () => {
     const report = await runCheck(config)
     expect(report.ok).toBe(false)
     expect(report.errors.filter((e) => e.kind === 'store').length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('export --force', () => {
+  it('replaces an earlier export and refuses any other folder, so it cannot delete content', async () => {
+    const project = await fsProject()
+    await seed(project.config())
+    const run = (...args: string[]) =>
+      main(['export', ...args], { io: captureIo(), cwd: project.dir, importModule: project.importModule })
+
+    const archive = path.join(await tempDir(), 'backup')
+    expect(await run(archive)).toBe(0)
+    await writeFile(path.join(archive, 'stale.txt'), 'old')
+    expect(await run(archive, '--force')).toBe(0)
+    expect(await readdir(archive)).not.toContain('stale.txt')
+
+    // The content folder, the project and a folder of other files survive.
+    const contentBefore = await readdir(path.join(project.dir, 'content'), { recursive: true })
+    const io = captureIo()
+    for (const target of [path.join(project.dir, 'content'), project.dir, path.dirname(project.dir)]) {
+      expect(await main(['export', target, '--force'], { io, cwd: project.dir, importModule: project.importModule })).toBe(2)
+    }
+    expect(io.text).toContain('is not a Vandra export')
+    expect(io.text).toContain('holds the project')
+    expect(await readdir(path.join(project.dir, 'content'), { recursive: true })).toEqual(contentBefore)
+    expect(await readdir(project.dir)).toContain('vandra.config.ts')
+
+    // A manifest of another format does not count.
+    const other = await tempDir()
+    await writeJson(path.join(other, MANIFEST_FILE), { format: 'something-else' })
+    expect(await run(other, '--force')).toBe(2)
+    expect(await readdir(other)).toEqual([MANIFEST_FILE])
+  })
+})
+
+describe('check and asset files', () => {
+  it('reports a missing file as an error when published, a warning as a draft, and unused files as warnings', async () => {
+    const project = await fsProject()
+    const config = project.config()
+    const { call } = await seed(config)
+    const kept = (await call('assets.upload', { filename: 'kept.png', base64: 'iVBORw0KGgo=' })) as {
+      asset: { _id: string }
+    }
+    const lost = (await call('assets.upload', { filename: 'lost.png', base64: 'R0lGODlh' })) as {
+      asset: { _id: string; hash: string }
+    }
+    const draftOnly = (await call('assets.upload', { filename: 'draft.png', base64: 'AAAA' })) as {
+      asset: { _id: string; hash: string }
+    }
+    await call('documents.publish', { documents: [{ id: kept.asset._id }, { id: lost.asset._id }] })
+
+    const media = path.join(project.dir, 'public/media')
+    const { rm } = await import('node:fs/promises')
+    for (const asset of [lost.asset, draftOnly.asset])
+      for (const file of await readdir(media))
+        if (file.startsWith(asset.hash.replace('sha256:', ''))) await rm(path.join(media, file))
+    await writeFile(path.join(media, 'stray.png'), 'x')
+    await writeFile(path.join(media, '.upload.tmp'), 'x')
+
+    const report = await runCheck(project.config())
+    const kinds = (problems: CheckReport['errors']) =>
+      problems.filter((p) => p.kind.endsWith('asset_file')).map((p) => [p.kind, p.id ?? p.files?.[0]])
+    expect(kinds(report.errors)).toEqual([['missing_asset_file', lost.asset._id]])
+    expect(kinds(report.warnings)).toEqual([
+      ['missing_asset_file', draftOnly.asset._id],
+      ['unused_asset_file', 'stray.png'],
+    ])
+    expect(report.ok).toBe(false)
   })
 })

@@ -49,7 +49,7 @@ Options
   --json               check: print the report as JSON
   --dry-run            publish: say what would be published, change nothing
   --force              publish: publish over a published copy that changed
-                       export: replace a folder that is not empty
+                       export: replace an earlier export in that folder
   --overwrite          import: replace documents that already exist
   -h, --help           Show this help
   -v, --version        Show the version

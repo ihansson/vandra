@@ -5,6 +5,8 @@
  */
 import {
   type AnyConfig,
+  ASSET_TYPE,
+  assetKey,
   type IssuePath,
   type Perspective,
   type StoredDocument,
@@ -24,6 +26,10 @@ export type ProblemKind =
   | 'dangling_reference'
   /** A published document refers to one that is only a draft. */
   | 'unpublished_reference'
+  /** An asset document whose file the asset store does not have: a broken image once deployed. */
+  | 'missing_asset_file'
+  /** A file in the asset store that no asset document points at, such as one left by a failed upload. */
+  | 'unused_asset_file'
 
 export interface Problem {
   kind: ProblemKind
@@ -95,6 +101,59 @@ async function collect(
   return docs
 }
 
+function keyOf(doc: StoredDocument): string | undefined {
+  if (doc._type !== ASSET_TYPE || typeof doc.hash !== 'string') return undefined
+  return assetKey(doc.hash, typeof doc.filename === 'string' ? doc.filename : undefined)
+}
+
+async function hasFile(config: AnyConfig, key: string): Promise<boolean> {
+  const body = await config.assets!.get(key)
+  if (!body) return false
+  await body.cancel().catch(() => {})
+  return true
+}
+
+/**
+ * Compare the asset documents with the asset store's files. A published
+ * asset with no file is an error, a draft one a warning, and a file nothing
+ * points at a warning. Unused files are only found when the store can list
+ * its keys.
+ */
+async function checkAssetFiles(
+  config: AnyConfig,
+  docs: Array<{ doc: StoredDocument; perspective: Perspective }>,
+  report: CheckReport,
+): Promise<void> {
+  if (!config.assets) return
+  const used = new Set<string>()
+  const checked = new Map<string, boolean>()
+  for (const { doc, perspective } of docs) {
+    const key = keyOf(doc)
+    if (key === undefined) continue
+    used.add(key)
+    if (!checked.has(key)) checked.set(key, await hasFile(config, key))
+    if (checked.get(key)) continue
+    const problem: Problem = {
+      kind: 'missing_asset_file',
+      message: `The file ${key} is not in the asset store.`,
+      id: doc._id,
+      type: doc._type,
+      perspective,
+      files: [key],
+    }
+    ;(perspective === 'published' ? report.errors : report.warnings).push(problem)
+  }
+  if (!config.assets.keys) return
+  const unused: string[] = []
+  for await (const key of config.assets.keys()) if (!used.has(key)) unused.push(key)
+  for (const key of unused.sort())
+    report.warnings.push({
+      kind: 'unused_asset_file',
+      message: `No asset document points at ${key}.`,
+      files: [key],
+    })
+}
+
 /** Run every check and return what was found. Prints nothing. */
 export async function runCheck(config: AnyConfig): Promise<CheckReport> {
   const report: CheckReport = {
@@ -116,8 +175,12 @@ export async function runCheck(config: AnyConfig): Promise<CheckReport> {
       })
 
   const lookups = storeLookups(store)
+  const seen: Array<{ doc: StoredDocument; perspective: Perspective }> = []
+  let listed = true
   const published = await collect(config, 'published', report)
+  if (!published) listed = false
   if (published) {
+    for (const doc of published) seen.push({ doc, perspective: 'published' })
     report.documents.published = published.length
     for (const doc of published) {
       // Published content must pass what a publish checks.
@@ -128,7 +191,9 @@ export async function runCheck(config: AnyConfig): Promise<CheckReport> {
 
   if (store.capabilities.drafts) {
     const drafts = await collect(config, 'draft', report)
+    if (!drafts) listed = false
     if (drafts) {
+      for (const doc of drafts) seen.push({ doc, perspective: 'draft' })
       report.documents.drafts = drafts.length
       for (const doc of drafts) {
         // Drafts are working copies that are never deployed, so what is wrong
@@ -141,6 +206,9 @@ export async function runCheck(config: AnyConfig): Promise<CheckReport> {
       }
     }
   }
+
+  // Without every document, any file could look unused.
+  if (listed) await checkAssetFiles(config, seen, report)
 
   report.ok = report.errors.length === 0
   return report
@@ -158,6 +226,8 @@ const HEADINGS: Record<ProblemKind, string> = {
   drift: 'Documents that do not fit the schema',
   dangling_reference: 'Dangling references',
   unpublished_reference: 'References to unpublished documents',
+  missing_asset_file: 'Asset files that are missing',
+  unused_asset_file: 'Asset files no document uses',
 }
 
 function printProblems(io: Io, label: string, problems: Problem[]): void {

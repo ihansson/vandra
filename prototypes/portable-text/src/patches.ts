@@ -31,74 +31,10 @@ export function getAt(value: Json, path: Path): Json {
 
 const clone = <T>(v: T): T => structuredClone(v)
 
-function setAt(root: Json, path: Path, value: Json): Json {
-  if (path.length === 0) return value
-  const [head, ...rest] = path as [PathSegment, ...PathSegment[]]
-  if (typeof head === 'string') {
-    const obj = { ...((root as Record<string, Json>) ?? {}) }
-    const next = setAt(obj[head], rest, value)
-    if (next === undefined) delete obj[head]
-    else obj[head] = next
-    return obj
-  }
-  const arr = [...((root as Json[]) ?? [])]
-  const i = arr.findIndex((item) => isKeyed(item) && item._key === head._key)
-  if (i < 0) throw new Error(`No item with _key ${head._key}`)
-  const next = setAt(arr[i], rest, value)
-  if (next === undefined) arr.splice(i, 1)
-  else arr[i] = next
-  return arr
-}
-
 function indexOfKey(arr: Json[], key: string) {
   const i = arr.findIndex((item) => isKeyed(item) && item._key === key)
   if (i < 0) throw new Error(`No item with _key ${key}`)
   return i
-}
-
-/**
- * Applies Vandra patch steps. Core has no apply yet in M0, so this is a
- * minimal reference used to check the translations below. It ignores
- * `expect`, which is a concurrency check, not part of the result.
- */
-export function applySteps<T>(value: T, steps: PatchStep[]): T {
-  let root: Json = clone(value)
-  for (const step of steps) {
-    if ('set' in step) root = setAt(root, step.set.path, clone(step.set.value))
-    else if ('unset' in step) root = setAt(root, step.unset.path, undefined)
-    else if ('insert' in step) {
-      const { path, value: item, before, after } = step.insert
-      const arr = [...((getAt(root, path) as Json[] | undefined) ?? [])]
-      const at =
-        before !== undefined
-          ? indexOfKey(arr, before)
-          : after !== undefined
-            ? indexOfKey(arr, after) + 1
-            : arr.length
-      arr.splice(at, 0, clone(item))
-      root = setAt(root, path, arr)
-    } else if ('remove' in step) {
-      const arr = (getAt(root, step.remove.path) as Json[] | undefined) ?? []
-      root = setAt(
-        root,
-        step.remove.path,
-        arr.filter((item) => !(isKeyed(item) && item._key === step.remove.key)),
-      )
-    } else if ('move' in step) {
-      const { path, key, before, after } = step.move
-      const arr = [...((getAt(root, path) as Json[] | undefined) ?? [])]
-      const [item] = arr.splice(indexOfKey(arr, key), 1)
-      const at =
-        before !== undefined
-          ? indexOfKey(arr, before)
-          : after !== undefined
-            ? indexOfKey(arr, after) + 1
-            : arr.length
-      arr.splice(at, 0, item)
-      root = setAt(root, path, arr)
-    }
-  }
-  return root as T
 }
 
 /** Resolves an editor path against the current value, turning indexes into `{ _key }`. */
@@ -162,9 +98,33 @@ export function fromEditorPatches(before: Json[] | undefined, patches: EditorPat
     } else {
       const path = toKeyedPath(state, patch.path)
       const next = applyAll(state, [patch])
-      // A `set` carries its value. Read the others back from the patched
-      // state, except that a `set` of `_key` renames the item the path
-      // addresses, so the path no longer leads anywhere afterwards.
+      const owner = path.at(-2)
+      if (
+        patch.type === 'set' &&
+        path.at(-1) === '_key' &&
+        owner !== undefined &&
+        typeof owner !== 'string'
+      ) {
+        // The editor re-keys a span when a merge would give two siblings the
+        // same key. Vandra never changes an item's `_key` in place, so this
+        // becomes a remove and an insert of the renamed item at the same spot.
+        const arrPath = path.slice(0, -2)
+        const arr = (getAt(state, arrPath) as Json[] | undefined) ?? []
+        const i = indexOfKey(arr, owner._key)
+        const renamed = { ...(arr[i] as Keyed), _key: patch.value as string }
+        const prev = arr[i - 1]
+        const nextItem = arr[i + 1]
+        const anchor = isKeyed(prev)
+          ? { after: prev._key }
+          : isKeyed(nextItem)
+            ? { before: nextItem._key }
+            : {}
+        steps.push({ remove: { path: arrPath, key: owner._key } })
+        steps.push({ insert: { path: arrPath, value: renamed, ...anchor } })
+        state = next
+        continue
+      }
+      // A `set` carries its value. Read the others back from the patched state.
       const value = patch.type === 'set' ? patch.value : getAt(next, path)
       if (patch.type === 'unset') {
         const last = path.at(-1)

@@ -10,21 +10,21 @@ Checked on 14 December 2026 against `@portabletext/editor` 8.3.0, `@portabletext
 
 Read from the `LICENSE` files in the GitHub repositories and in the installed npm tarballs, not from registry metadata.
 
-| What | Licence | Notes |
-| --- | --- | --- |
-| The Portable Text specification (`portabletext/portabletext`) | MIT, © 2018 portabletext | The spec is the README of that repository |
-| `@portabletext/editor` | MIT, © 2016–2026 Sanity.io | The engine is a fork of Slate, vendored in February 2026. The npm `LICENSE` carries Slate's MIT notice (© 2016–2023 Ian Storm Taylor) as well. The repository's root `LICENSE` does not, but the published package does, and the package is what Vandra ships |
-| `@portabletext/markdown`, `schema`, `patches`, `html`, `react`, `toolkit`, `types` | MIT, © Sanity.io | |
+| What                                                                               | Licence                    | Notes                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Portable Text specification (`portabletext/portabletext`)                      | MIT, © 2018 portabletext   | The spec is the README of that repository                                                                                                                                                                                                                     |
+| `@portabletext/editor`                                                             | MIT, © 2016–2026 Sanity.io | The engine is a fork of Slate, vendored in February 2026. The npm `LICENSE` carries Slate's MIT notice (© 2016–2023 Ian Storm Taylor) as well. The repository's root `LICENSE` does not, but the published package does, and the package is what Vandra ships |
+| `@portabletext/markdown`, `schema`, `patches`, `html`, `react`, `toolkit`, `types` | MIT, © Sanity.io           |                                                                                                                                                                                                                                                               |
 
 Everything the editor and the converter pull in at runtime, from `pnpm licenses list --prod`:
 
-| Licence | Packages | Effect on Vandra |
-| --- | --- | --- |
-| MIT | 28 packages, including React, XState and markdown-it | None beyond keeping the notices |
-| Apache-2.0 | `@sanity/diff-match-patch` | Permissive. Keep its licence text in the Studio's third-party notices |
-| BSD-2-Clause | `entities` | Permissive |
-| PSF-2.0 | `argparse` (via markdown-it) | Permissive |
-| MPL-2.0 | `@vercel/stega`, via `@portabletext/html` | File-level copyleft. Using it unmodified from npm is fine in an MIT project. Only changes to its own files would have to be published. Vandra should not patch or vendor it |
+| Licence      | Packages                                             | Effect on Vandra                                                                                                                                                            |
+| ------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MIT          | 28 packages, including React, XState and markdown-it | None beyond keeping the notices                                                                                                                                             |
+| Apache-2.0   | `@sanity/diff-match-patch`                           | Permissive. Keep its licence text in the Studio's third-party notices                                                                                                       |
+| BSD-2-Clause | `entities`                                           | Permissive                                                                                                                                                                  |
+| PSF-2.0      | `argparse` (via markdown-it)                         | Permissive                                                                                                                                                                  |
+| MPL-2.0      | `@vercel/stega`, via `@portabletext/html`            | File-level copyleft. Using it unmodified from npm is fine in an MIT project. Only changes to its own files would have to be published. Vandra should not patch or vendor it |
 
 Nothing is GPL or otherwise incompatible. The Studio bundle needs a third-party notices file that includes the Slate, Apache and MPL texts.
 
@@ -33,7 +33,7 @@ Nothing is GPL or otherwise incompatible. The Studio bundle needs a third-party 
 - `src/schema.ts` maps a Vandra `f.richText({ styles, lists, decorators, annotations, blocks })` field to a `@portabletext/schema` definition. The editor and the Markdown converter both read that one definition, so one mapping serves the Studio and agents.
 - `src/patches.ts` translates the editor's patches into Vandra patch steps (spec 09): index paths become `{ _key }` paths, multi-item inserts become single-item inserts anchored by key, string diffs become a `set` of the span text, and every `set` and `unset` carries `expect`. It also has `diffBlocks`, which turns a whole-value change into the fewest `remove`, `move`, `insert` and `set` steps by `_key`.
 - `src/markdown.ts` is the agent path from spec 07: `readMarkdown`, and `writeMarkdown`, which keeps the keys of unchanged blocks with the library's `applyMarkdownEdit` and returns a minimal patch plus the reasons to refuse the write.
-- `app/` is a browser editor for the article body from spec 03 (headings, lists, bold, links and a `callToAction` custom block). The page keeps a stand-in for the Vandra store that only changes by applying the translated patch steps, and shows whether it still equals the editor.
+- `app/` is a browser editor for the article body from spec 03 (headings, lists, bold, links and a `callToAction` custom block). The page keeps a stand-in for the Vandra store that only changes by applying the translated patch steps with core's `applyPatchSteps`, and shows whether it still equals the editor.
 
 ```sh
 pnpm --filter @vandra/prototype-portable-text test   # 20 unit tests
@@ -56,7 +56,7 @@ node prototypes/portable-text/e2e/editor.e2e.mjs     # 12 browser checks, with t
 
 Smaller notes:
 
-- The editor re-keys a span when a merge would give two spans the same `_key`. It does this with a `set` on the span's `_key` path, so Vandra's patch apply must allow setting `_key`.
+- The editor re-keys a span when a merge would give two spans the same `_key`, with a `set` on the span's `_key` path. Core's `applyPatch` rightly refuses to change a `_key` in place, so the bridge turns that into a `remove` and an `insert` of the renamed span in the same position.
 - The editor's `mutation` event is batched, and its `value` is the editor's state at emit time, which can already include later keystrokes. Compare against the patches, not against `value`.
 - `@portabletext/editor` needs React 19 (a peer dependency). Using it decides the Studio's UI framework, which is open question 4 in the spec.
 - The prototype page, with React, the editor and the Markdown converter, is 898 kB minified and 273 kB gzipped. The converter belongs on the server, not in the Studio bundle.

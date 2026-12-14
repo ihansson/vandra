@@ -1,7 +1,8 @@
 import { applyAll, diffMatchPatch, type Patch } from '@portabletext/patches'
 import type { PortableText } from '@vandra/core'
+import { applyPatchSteps } from '@vandra/core'
 import { describe, expect, it } from 'vitest'
-import { applySteps, article, diffBlocks, fromEditorPatches } from '../src/index.js'
+import { article, diffBlocks, fromEditorPatches } from '../src/index.js'
 
 type Keyed = { _key: string; [k: string]: unknown }
 
@@ -15,7 +16,7 @@ function rng(seed: number) {
 const check = (before: PortableText, patches: Patch[]) => {
   const steps = fromEditorPatches(before, patches)
   expect(
-    applySteps(
+    applyPatchSteps(
       { body: before },
       steps.map((s) => prefix(s)),
     ),
@@ -43,7 +44,7 @@ describe('diffBlocks', () => {
       for (let i = 0; i < inserts; i++)
         after.splice(Math.floor(rand() * (after.length + 1)), 0, { _key: `n${i}`, text: 'new' })
       const steps = diffBlocks(['body'], before, after)
-      expect(applySteps({ body: before }, steps)).toEqual({ body: after })
+      expect(applyPatchSteps({ body: before }, steps)).toEqual({ body: after })
       // No more steps than blocks touched.
       expect(steps.length).toBeLessThanOrEqual(before.length + after.length)
     }
@@ -103,7 +104,7 @@ describe('fromEditorPatches', () => {
       { type: 'setIfMissing', path: [], value: [] },
       { type: 'insert', path: [0], position: 'before', items: [block] },
     ])
-    expect(applySteps({ body: [] }, steps.map(prefix))).toEqual({ body: [block] })
+    expect(applyPatchSteps({ body: [] }, steps.map(prefix))).toEqual({ body: [block] })
   })
 })
 

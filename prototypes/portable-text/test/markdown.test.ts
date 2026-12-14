@@ -1,14 +1,7 @@
 import type { PortableText } from '@vandra/core'
+import { applyPatchSteps } from '@vandra/core'
 import { describe, expect, it } from 'vitest'
-import {
-  applySteps,
-  article,
-  body,
-  parseMarkdown,
-  readMarkdown,
-  toCompiledSchema,
-  writeMarkdown,
-} from '../src/index.js'
+import { article, body, parseMarkdown, readMarkdown, toCompiledSchema, writeMarkdown } from '../src/index.js'
 
 const keysEverywhere = (value: PortableText) =>
   value.every((b) => {
@@ -64,7 +57,7 @@ describe('Markdown in, with key reconciliation', () => {
     expect(w.value.map((b) => b._key)).toEqual(article.map((b) => b._key))
     expect(w.patch).toHaveLength(1)
     expect(w.patch[0]).toMatchObject({ set: { path: ['body', { _key: 'k6' }] } })
-    expect(applySteps({ body: article }, w.patch)).toEqual({ body: w.value })
+    expect(applyPatchSteps({ body: article }, w.patch)).toEqual({ body: w.value })
   })
 
   it('editing inside a linked sentence keeps the block, span and link keys', () => {
@@ -86,7 +79,7 @@ describe('Markdown in, with key reconciliation', () => {
     expect(w.patch).toHaveLength(1)
     expect(w.patch[0]).toMatchObject({ insert: { path: ['body'], after: 'k1' } })
     expect(w.value.find((b) => b._type === 'callToAction')?._key).toBe('k3')
-    expect(applySteps({ body: article }, w.patch)).toEqual({ body: w.value })
+    expect(applyPatchSteps({ body: article }, w.patch)).toEqual({ body: w.value })
   })
 
   it('deleting a list item is one remove', () => {
@@ -101,7 +94,7 @@ describe('Markdown in, with key reconciliation', () => {
     const w = writeMarkdown(body, ['body'], article, moved)
     expect(new Set(w.value.map((b) => b._key))).toEqual(new Set(article.map((b) => b._key)))
     expect(w.patch.filter((s) => 'move' in s)).toHaveLength(1)
-    expect(applySteps({ body: article }, w.patch)).toEqual({ body: w.value })
+    expect(applyPatchSteps({ body: article }, w.patch)).toEqual({ body: w.value })
   })
 
   it('reports Markdown the field does not allow', () => {

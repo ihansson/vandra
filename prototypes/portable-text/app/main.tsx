@@ -13,10 +13,10 @@ import { EventListenerPlugin, NodePlugin } from '@portabletext/editor/plugins'
 import { getActiveStyle, isActiveDecorator, isActiveListItem } from '@portabletext/editor/selectors'
 import { applyAll } from '@portabletext/patches'
 import type { PatchStep, PortableText } from '@vandra/core'
+import { applyPatchSteps } from '@vandra/core'
 import { StrictMode, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  applySteps,
   article,
   body,
   fromEditorPatches,
@@ -210,7 +210,7 @@ function App() {
             structuredClone({ before, patches: event.patches, value: event.value }),
           ]
           const steps = fromEditorPatches(before, event.patches).map((s) => prefix(s))
-          store.current = applySteps(store.current, steps)
+          store.current = applyPatchSteps(store.current, steps)
           const value = (event.value ?? []) as PortableText
           setEditorValue(value)
           setEvents((n) => n + 1)
@@ -240,7 +240,7 @@ function App() {
             onWrite={(value, steps, problems, keyMatching) => {
               record({ source: `markdown (key matching ${keyMatching})` as 'markdown', steps, problems })
               if (problems.length === 0) {
-                store.current = applySteps(store.current, steps)
+                store.current = applyPatchSteps(store.current, steps)
                 // `update value` replaces the editor's value without a
                 // mutation event, so record what the editor now holds.
                 setEditorValue(value)

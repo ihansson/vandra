@@ -37,19 +37,19 @@ This matches what `@vandra/client` expects (its README, "What the HTTP client ex
 
 ## Options
 
-| Option             | Meaning                                                                                            |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| `mode`             | `local` or `hosted`, as for `createHost`. `createHandler` defaults to `hosted`, `serve` to `local` |
-| `localActor`       | The local user, named by the CLI from git config                                                   |
-| `basePath`         | Where the handler is mounted, such as `/cms`                                                       |
-| `cacheControl`     | `Cache-Control` for anonymous published reads on `GET` routes. Default `no-cache`                  |
-| `allowedHosts`     | Names besides localhost that a local server answers to                                             |
-| `maxBodySize`      | Largest JSON body, default 10 MB. Uploads use the config's `uploads` limits                        |
-| `serveAssets`      | Serve asset files from the store's path. Default true                                              |
-| `download`         | Downloads a file for an upload by URL. Defaults to `fetchDownload()`; `serve` uses `downloadUrl`   |
-| `onError`          | Called with every error answered with a 5xx                                                        |
-| `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`                                                        |
-| `wrap`             | `serve` only. Puts something in front of the handler, as `vandra dev` does for the Studio          |
+| Option             | Meaning                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `mode`             | `local` or `hosted`, as for `createHost`. `createHandler` defaults to `hosted`, `serve` to `local`    |
+| `localActor`       | The local user, named by the CLI from git config                                                      |
+| `basePath`         | Where the handler is mounted, such as `/cms`                                                          |
+| `cacheControl`     | `Cache-Control` for anonymous published reads on `GET` routes. Default `no-cache`                     |
+| `allowedHosts`     | Names besides localhost that a local server answers to                                                |
+| `maxBodySize`      | Largest JSON body, default 10 MB. Uploads use the config's `uploads` limits                           |
+| `serveAssets`      | Serve asset files from the store's path. Default true                                                 |
+| `download`         | Downloads a file for an upload by URL. Required for it on a hosted server; `serve` uses `downloadUrl` |
+| `onError`          | Called with every error answered with a 5xx                                                           |
+| `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`                                                           |
+| `wrap`             | `serve` only. Puts something in front of the handler, as `vandra dev` does for the Studio             |
 
 ## Choices made where the spec was silent
 
@@ -101,7 +101,7 @@ These are open to change.
 
 ### Added after the decision review
 
-30. **`createHandler` defaults to `fetchDownload()`, which runs anywhere but cannot pin addresses** (review 2.5). `fetch` does not say which address it connects to, so it refuses private IP literals and local names but not a public name that resolves to a private address. On Node, pass `download: downloadUrl`, as `serve` does (choice 13). Off Node, a project that cares should leave upload by URL to a hosted server on Node, or set `download` to one that refuses everything.
+30. **A hosted `createHandler` refuses upload by URL unless it is given a `download`**, with a 501 `unsupported` error that names `downloadUrl` from `@vandra/server/node` (review 2.5). A local one falls back to `fetchDownload()`, which runs anywhere but cannot pin addresses: `fetch` does not say which address it connects to, so it refuses private IP literals and local names but not a public name that resolves to a private address. On Node, pass `download: downloadUrl`, as `serve` does (choice 13). Off Node, a hosted server can pass `fetchDownload()` knowingly, or leave upload by URL off.
 31. **`GET /v1/assets/:id` serves an asset's file by its id, below `basePath`** (spec section 06, review 1.4). Core hands out this URL, as `${basePath}/v1/assets/<id>`, for an unpublished upload on a store with the `staging` capability, and for every file under `publicRead: false` when the store cannot sign URLs. The handler sets core's `assetRoute` when it creates the host. When you pass it a `Host` you made yourself under a `basePath`, give `createHost` the same `assetRoute`. In a hosted Studio an image request carries no `Authorization` header, so draft images there load only once the M2 session cookie exists. Local mode is unaffected, since every request runs as the local user.
 32. **`serve` and `downloadUrl` live at `@vandra/server/node`, and the main entry imports nothing from Node** (spec section 02, review 2.5), so Deno and edge runtimes can load `createHandler` as written. `isPrivateAddress` is plain code and stays in the main entry. This moved `serve` out of `@vandra/server`, so imports of it change.
 

@@ -197,6 +197,17 @@ describe('uploads', () => {
     expect((await named.json()).error.message).toMatch(/not a public address/)
   })
 
+  it('refuses upload by URL on a hosted server that was given no downloader', async () => {
+    const handler = createHandler(makeConfig({ auth: true }), { mode: 'hosted', ...quiet })
+    const response = await handler(
+      post(`${LOCAL}/v1/op/assets.upload`, { url: 'https://example.com/a.png' }, editorHeaders),
+    )
+    expect(response.status).toBe(501)
+    const { error } = await response.json()
+    expect(error).toMatchObject({ code: 'unsupported', path: ['url'] })
+    expect(error.message).toContain("downloadUrl` from '@vandra/server/node'")
+  })
+
   it('checks the upload permission before downloading anything', async () => {
     let downloads = 0
     const handler = createHandler(makeConfig({ auth: true }), {

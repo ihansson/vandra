@@ -54,9 +54,10 @@ export interface HandlerOptions extends HostOptions {
    */
   serveAssets?: boolean
   /**
-   * Downloads a file for an upload by URL. Defaults to `fetchDownload()`,
-   * which runs anywhere but cannot pin the address it connects to. On Node,
-   * pass `downloadUrl` from `@vandra/server/node`, as `serve` does.
+   * Downloads a file for an upload by URL. On Node, pass `downloadUrl` from
+   * `@vandra/server/node`, as `serve` does. Without one, a local server uses
+   * `fetchDownload()`, which cannot pin the address it connects to, and a
+   * hosted server refuses upload by URL.
    */
   download?: Downloader
   /** Called with every error answered with a 5xx status. Defaults to `console.error`. */
@@ -165,7 +166,9 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
   const maxBody = options.maxBodySize ?? DEFAULT_MAX_BODY
   const uploads = { ...DEFAULT_UPLOAD_OPTIONS, ...host.config.uploads }
   const cacheControl = options.cacheControl ?? 'no-cache'
-  const download = options.download ?? fetchDownload()
+  // A hosted server must be given a downloader. The fetch one cannot pin
+  // addresses, which is fine on a developer's machine and not on a server.
+  const download = options.download ?? (host.mode === 'local' ? fetchDownload() : undefined)
   const onError =
     options.onError ??
     ((error: unknown, request: Request) => console.error(`${request.method} ${request.url}`, error))
@@ -267,6 +270,13 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     // to fetch files without being allowed to keep them.
     if (!core.operationsFor(actor).some((operation) => operation.name === 'assets.upload'))
       throw new VandraError('forbidden', 'You do not have permission to upload assets.')
+    if (!download)
+      throw new HttpError(
+        501,
+        'unsupported',
+        "Upload by URL is off on this hosted server, because no downloader was given. On Node, pass `download: downloadUrl` from '@vandra/server/node' to createHandler.",
+        { path: ['url'] },
+      )
     const file = await download(url, { maxSize: uploads.maxSize, allowPrivate: uploads.allowPrivateUrls })
     const mimeType =
       rest.mimeType ??

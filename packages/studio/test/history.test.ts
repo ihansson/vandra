@@ -125,4 +125,32 @@ describe('the timeline', () => {
     ])
     expect(rows.map((row) => row.rev)).toEqual(['p1', 'd1', 'x'])
   })
+
+  it('joins the two writes of a publish stamped a millisecond apart, and not two that both kept content', () => {
+    const rows = timeline([
+      { rev: 'd1', actor: 'a', time: '2026-12-14T10:00:00.001Z', operation: 'documents.publish' },
+      {
+        rev: 'p1',
+        actor: 'a',
+        time: '2026-12-14T10:00:00.000Z',
+        operation: 'documents.publish',
+        document: { _type: 'post' },
+      },
+      {
+        rev: 'p2',
+        actor: 'a',
+        time: '2026-12-14T09:59:59.800Z',
+        operation: 'documents.patch',
+        document: { _type: 'post' },
+      },
+      {
+        rev: 'p3',
+        actor: 'a',
+        time: '2026-12-14T09:59:59.700Z',
+        operation: 'documents.patch',
+        document: { _type: 'post' },
+      },
+    ])
+    expect(rows.map((row) => row.rev)).toEqual(['p1', 'p2', 'p3'])
+  })
 })

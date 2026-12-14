@@ -1,0 +1,123 @@
+/**
+ * Operations (spec section 02): named functions with a typed input, a typed
+ * output and a required permission. Every surface is generated from them.
+ */
+import type { Actor, StoredDocument } from '../document.js'
+import type { QueryEngine } from '../engine/index.js'
+import { VandraError } from '../errors.js'
+import type { AnySchema } from '../schema/schema.js'
+import type { AssetStore, DocumentStore, Mutation, StoreCapabilities, WriteOptions } from '../store.js'
+import type { ValidationLookups } from '../validation/index.js'
+import type { ActorAccess } from './access.js'
+import type { AnyInput, Infer } from './input.js'
+
+/**
+ * Dot-separated segments of letters and digits, each starting with a letter.
+ * No underscores, so that the MCP tool name maps back without ambiguity.
+ */
+export const OPERATION_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$/
+
+/** The MCP tool name for an operation: each dot becomes an underscore. */
+export function toolName(operation: string): string {
+  return operation.replaceAll('.', '_')
+}
+
+/** The operation name for an MCP tool name. */
+export function operationName(tool: string): string {
+  return tool.replaceAll('_', '.')
+}
+
+export type DocumentEventType =
+  'document.created' | 'document.updated' | 'document.published' | 'document.unpublished' | 'document.deleted'
+
+/** What a mutating operation tells `after` hooks (spec section 09). */
+export interface DocumentEvent {
+  type: DocumentEventType
+  id: string
+  documentType: string
+  /** The revision the write left, when a copy remains. */
+  rev?: string
+  operation: string
+  actor: string
+  time: string
+}
+
+/** What an operation's `run` works with. */
+export interface OperationContext {
+  /** The name of the operation being run. */
+  readonly operation: string
+  readonly actor: Actor
+  readonly schema: AnySchema
+  readonly store: DocumentStore
+  readonly assets: AssetStore | undefined
+  readonly capabilities: StoreCapabilities
+  readonly engine: QueryEngine
+  /** The access policy, bound to the actor. */
+  readonly access: ActorAccess
+  /** Validation lookups answered by the store. */
+  readonly lookups: ValidationLookups
+  /** The current time in the stored datetime form. */
+  now(): string
+  generateId(): string
+  /** Write to the store and keep the query engine current. */
+  write(mutations: Mutation[], options?: WriteOptions): ReturnType<DocumentStore['write']>
+  /** Record an event for `after` hooks. Nothing is emitted when the operation fails. */
+  emit(type: DocumentEventType, doc: Pick<StoredDocument, '_id' | '_type'>, rev?: string): void
+  /** Run another registered operation as the same actor, through the whole pipeline. */
+  call(name: string, input: unknown): Promise<unknown>
+}
+
+export interface OperationDef<
+  I extends AnyInput = AnyInput,
+  O extends AnyInput = AnyInput,
+  N extends string = string,
+> {
+  name: N
+  /** Shown to people in the reference and to agents as the tool description. */
+  description: string
+  input: I
+  output: O
+  /** The permission an actor needs to run it. */
+  permission: string
+  /** False for reads. Becomes the MCP read-only annotation. */
+  mutates: boolean
+  /** Removes or hides content. MCP clients may ask a person to confirm. */
+  destructive?: boolean
+  /** Repeating the call with the same input is harmless. */
+  idempotent?: boolean
+  /** Store capabilities it needs. When the store lacks one, the operation is not registered. */
+  requires?: ReadonlyArray<keyof StoreCapabilities>
+  /**
+   * Whether the call can return draft content, in its result or in an error.
+   * On a store with drafts the actor then also needs `documents.readDrafts`,
+   * checked before `run`. A function decides per input.
+   */
+  readsDrafts?: boolean | ((input: Infer<I>) => boolean)
+  /** Takes a binary body besides its JSON input. No built-in operation does yet. */
+  binary?: boolean
+  run(ctx: OperationContext, input: Infer<I>): Promise<Infer<O>>
+}
+
+/** Any operation, with its input and output types erased. */
+export type AnyOperation = Omit<OperationDef, 'readsDrafts' | 'run'> & {
+  readsDrafts?: boolean | ((input: any) => boolean)
+  run(ctx: OperationContext, input: any): Promise<any>
+}
+
+export type InputOf<Op> = Op extends OperationDef<infer I, any, any> ? Infer<I> : never
+export type OutputOf<Op> = Op extends OperationDef<any, infer O, any> ? Infer<O> : never
+
+/** Define an operation. Checks the name and returns the definition frozen. */
+export function defineOperation<const N extends string, I extends AnyInput, O extends AnyInput>(
+  def: OperationDef<I, O, N>,
+): OperationDef<I, O, N> {
+  if (typeof def.name !== 'string' || !OPERATION_NAME_PATTERN.test(def.name))
+    throw new VandraError(
+      'invalid_schema',
+      `"${def.name}" is not a valid operation name. Use dot-separated segments of letters and digits, such as "documents.discardDraft".`,
+    )
+  if (!def.description)
+    throw new VandraError('invalid_schema', `Operation "${def.name}" needs a description.`)
+  if (!def.permission) throw new VandraError('invalid_schema', `Operation "${def.name}" needs a permission.`)
+  return Object.freeze({ ...def })
+}

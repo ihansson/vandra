@@ -1,0 +1,283 @@
+/**
+ * The core instance (spec section 02, "One request, end to end"). It holds
+ * the operation registry, the query engine and the access policy, and runs
+ * every call through the same steps: resolve the operation, check the input,
+ * ask the access policy, run `before` hooks, run the operation, run `after`
+ * hooks. Surfaces (in-process, HTTP, MCP) only call `call`.
+ *
+ * Nothing here is module-level state. Several instances can share a process.
+ */
+import { type Actor, generateId as defaultGenerateId, type StoredDocument, toDatetime } from '../document.js'
+import { type CheckOptions, createQueryEngine, type QueryEngine } from '../engine/index.js'
+import { VandraError } from '../errors.js'
+import type { QueryExecutor } from '../query/builder.js'
+import type { AnyField } from '../schema/fields.js'
+import type { AnySchema } from '../schema/schema.js'
+import type { AssetStore, DocumentStore, StoreCapabilities } from '../store.js'
+import { storeLookups, type ValidationLookups, validateDocument } from '../validation/index.js'
+import {
+  type AccessPolicy,
+  ANONYMOUS_ACTOR,
+  bindAccess,
+  type CombinedAccess,
+  combineAccess,
+  denied,
+  READ_DRAFTS,
+} from './access.js'
+import { type BuiltinInput, type BuiltinName, type BuiltinOutput, builtinOperations } from './builtin.js'
+import type { AnyOperation, DocumentEvent, OperationContext } from './define.js'
+import { createRegistry, describeOperation, type OperationInfo, type OperationRegistry } from './registry.js'
+
+/** Names core keeps for its own operations. */
+const CORE_PREFIXES = ['documents', 'assets', 'schema', 'system', 'vandra']
+
+export interface HookCall {
+  operation: string
+  actor: Actor
+  input: unknown
+}
+
+/** `before` and `after` functions on operations (spec section 08). */
+export interface OperationHooks {
+  name?: string
+  /** The operations these apply to. Leave out for every operation. */
+  operations?: readonly string[]
+  /**
+   * Runs before the operation. Return a value to replace the input, which is
+   * then checked again. Throw to reject the call.
+   */
+  before?(call: HookCall): unknown | Promise<unknown>
+  /** Runs after the operation. It observes the result and cannot change what was written. */
+  after?(call: HookCall & { output: unknown; events: readonly DocumentEvent[] }): void | Promise<void>
+}
+
+export interface CoreConfig {
+  schema: AnySchema
+  store: DocumentStore
+  assets?: AssetStore
+  /** Access policies, combined by intersection. With none, the default policy applies. */
+  access?: AccessPolicy | readonly AccessPolicy[]
+  hooks?: readonly OperationHooks[]
+  /** Operations added by plugins. Their names must not use a prefix core keeps. */
+  operations?: readonly AnyOperation[]
+  query?: CheckOptions
+  /** The clock, for tests. */
+  now?: () => Date | string | number
+  generateId?: () => string
+  /** Called when an `after` hook throws. The write has already happened. Defaults to `console.error`. */
+  onHookError?: (error: unknown, call: HookCall) => void
+}
+
+export interface CallOptions {
+  /** Who is calling. Without one the call is anonymous. */
+  actor?: Actor
+}
+
+export interface Core {
+  readonly schema: AnySchema
+  readonly store: DocumentStore
+  readonly capabilities: StoreCapabilities
+  readonly operations: OperationRegistry
+  /**
+   * The query engine. Calling it directly applies no permissions. Surfaces go
+   * through `documents.query`.
+   */
+  readonly engine: QueryEngine
+  /** Run an operation. This is the in-process surface. */
+  call<N extends BuiltinName>(
+    name: N,
+    input: BuiltinInput<N>,
+    options?: CallOptions,
+  ): Promise<BuiltinOutput<N>>
+  /** A plugin's operation, or a name only known at run time. A built-in name always takes the typed form. */
+  call<N extends string>(
+    name: N extends BuiltinName ? never : N,
+    input: unknown,
+    options?: CallOptions,
+  ): Promise<unknown>
+  /** The operations this actor holds the permission for, as tool lists show them. */
+  operationsFor(actor: Actor): OperationInfo[]
+  /** An executor for the typed query builder that runs `documents.query` as this actor. */
+  executor(options?: CallOptions): QueryExecutor
+  close(): Promise<void>
+}
+
+function isScalar(value: unknown): value is string | number | boolean {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+}
+
+/**
+ * Store lookups whose uniqueness check runs as a query where it can, so it is
+ * pushed down or answered from the engine's index instead of reading every
+ * document of the type.
+ */
+function engineLookups(schema: AnySchema, store: DocumentStore, engine: QueryEngine): ValidationLookups {
+  const base = storeLookups(store)
+  return {
+    documents: base.documents,
+    async isTaken(check) {
+      const fields = (schema.types[check.type]?.fields ?? {}) as Record<string, AnyField>
+      const plain = (name: string, value: unknown) =>
+        isScalar(value) &&
+        (name === '_locale' ||
+          (Object.hasOwn(fields, name) &&
+            !fields[name]!.def.localized &&
+            ['string', 'number', 'boolean', 'enum', 'date', 'datetime'].includes(fields[name]!.def.kind)))
+      const parts = [[check.field, check.value] as const, ...Object.entries(check.scope)]
+      if (!parts.every(([name, value]) => plain(name, value))) return base.isTaken!(check)
+      const where: Record<string, unknown> = { _id: { ne: check.excludeId } }
+      for (const [name, value] of parts) where[name] = { eq: value }
+      const found = await engine.execute({
+        from: check.type,
+        where: where as never,
+        select: { _id: true },
+        limit: 1,
+        perspective: 'published',
+      })
+      return found.items.length > 0
+    },
+  }
+}
+
+export function createCore(config: CoreConfig): Core {
+  const { schema, store } = config
+  const capabilities = store.capabilities
+  const access: CombinedAccess = combineAccess(
+    config.access === undefined
+      ? []
+      : Array.isArray(config.access)
+        ? config.access
+        : [config.access as AccessPolicy],
+  )
+
+  let lookups!: ValidationLookups
+  const engine = createQueryEngine({
+    schema,
+    store,
+    ...(config.assets ? { assets: config.assets } : {}),
+    ...config.query,
+    // A draft row is incomplete while it does not pass complete validation.
+    isComplete: async (doc: StoredDocument) =>
+      (await validateDocument(schema, doc, { level: 'complete', lookups })).ok,
+  })
+  lookups = engineLookups(schema, store, engine)
+
+  for (const operation of config.operations ?? []) {
+    const prefix = operation.name.split('.')[0]!
+    if (CORE_PREFIXES.includes(prefix))
+      throw new VandraError(
+        'invalid_schema',
+        `The operation "${operation.name}" uses the prefix "${prefix}.", which belongs to core.`,
+      )
+  }
+  const operations = createRegistry([...builtinOperations, ...(config.operations ?? [])], { capabilities })
+  const hooks = [...(config.hooks ?? [])]
+  const hooksFor = (name: string) =>
+    hooks.filter((hook) => !hook.operations || hook.operations.includes(name))
+  const onHookError =
+    config.onHookError ??
+    ((error: unknown, call: HookCall) => console.error(`after hook for ${call.operation} failed`, error))
+
+  const now = () => toDatetime(config.now ? config.now() : Date.now())
+
+  async function call(name: string, rawInput: unknown, options: CallOptions = {}): Promise<unknown> {
+    const actor = options.actor ?? ANONYMOUS_ACTOR
+    const operation = operations.get(name)
+    if (!operation) {
+      const missing = operations.unavailable().find((entry) => entry.name === name)
+      if (missing)
+        throw new VandraError(
+          'unsupported',
+          `${name} is not available: the "${store.name}" store lacks ${missing.missing.join(', ')}.`,
+          { details: { operation: name, missing: missing.missing } },
+        )
+      throw new VandraError('not_found', `There is no operation named "${String(name)}".`, {
+        details: { operation: name },
+      })
+    }
+
+    let input = operation.input.parse(rawInput, `The input to ${name}`)
+    const bound = bindAccess(access, actor)
+    bound.require(operation.permission)
+
+    for (const hook of hooksFor(name)) {
+      if (!hook.before) continue
+      const replaced = await hook.before({ operation: name, actor, input })
+      if (replaced !== undefined) input = operation.input.parse(replaced, `The input to ${name}`)
+    }
+
+    const readsDrafts =
+      typeof operation.readsDrafts === 'function' ? operation.readsDrafts(input) : operation.readsDrafts
+    // A store without drafts has nothing unpublished to protect.
+    if (readsDrafts && capabilities.drafts && !bound.permits(READ_DRAFTS))
+      throw denied(actor, `${name} reads drafts, which needs the permission "${READ_DRAFTS}".`, {
+        permission: READ_DRAFTS,
+      })
+
+    const events: DocumentEvent[] = []
+    const ctx: OperationContext = {
+      operation: name,
+      actor,
+      schema,
+      store,
+      assets: config.assets,
+      capabilities,
+      engine,
+      access: bound,
+      lookups,
+      now,
+      generateId: config.generateId ?? (() => defaultGenerateId()),
+      async write(mutations, writeOptions) {
+        const result = await store.write(mutations, { actor: actor.id, operation: name, ...writeOptions })
+        engine.invalidate(mutations.map((m) => (m.op === 'delete' ? m.id : m.doc._id)))
+        return result
+      },
+      emit(type, doc, rev) {
+        events.push({
+          type,
+          id: doc._id,
+          documentType: doc._type,
+          ...(rev !== undefined ? { rev } : {}),
+          operation: name,
+          actor: actor.id,
+          time: now(),
+        })
+      },
+      call: (other, otherInput) => call(other, otherInput, { actor }),
+    }
+
+    const output = await operation.run(ctx, input)
+
+    for (const hook of hooksFor(name)) {
+      if (!hook.after) continue
+      try {
+        await hook.after({ operation: name, actor, input, output, events })
+      } catch (error) {
+        onHookError(error, { operation: name, actor, input })
+      }
+    }
+    return output
+  }
+
+  return {
+    schema,
+    store,
+    capabilities,
+    operations,
+    engine,
+    call: call as Core['call'],
+    operationsFor: (actor) =>
+      operations
+        .list()
+        .filter((operation) => access.permits(actor, operation.permission))
+        .map(describeOperation),
+    executor:
+      (options = {}) =>
+      (query) =>
+        call('documents.query', query, options) as ReturnType<QueryExecutor>,
+    async close() {
+      engine.close()
+      await store.close?.()
+    },
+  }
+}

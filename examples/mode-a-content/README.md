@@ -13,8 +13,8 @@ npm run studio   # the Studio and API on http://127.0.0.1:4321
 | `schema.ts`        | The content model. Query types are inferred from it            |
 | `vandra.config.ts` | Where content and uploads are kept                             |
 | `content/`         | Published content, one JSON file per document. Commit it       |
-| `public/media/`    | Uploaded files. Commit them                                    |
-| `.vandra/`         | Drafts and cache, on this machine only. Ignored by git         |
+| `public/media/`    | Published uploads. Commit them                                 |
+| `.vandra/`         | Drafts, new uploads and cache, on this machine only. Ignored   |
 | `.mcp.json`        | Lets a coding agent read and edit content through `vandra mcp` |
 
 There is no frontend. `scripts/pages.ts` shows how to read the content from code with `@vandra/client`.
@@ -29,7 +29,7 @@ There is no frontend. `scripts/pages.ts` shows how to read the content from code
 
 Drafts are never committed, so an unfinished page cannot reach the site. Run `npm run check` before you push: it validates every document and tells you how many drafts are still unpublished.
 
-Uploads are different: a file is written to `public/media/` as soon as it is uploaded, and it is public once that folder is deployed, even while the page that uses it is a draft.
+Uploads follow the same rule: a new upload waits in `.vandra/assets` and moves into `public/media/` when the first page that uses it is published, so commit `public/media/` together with `content/`.
 
 ## Changing the content model
 

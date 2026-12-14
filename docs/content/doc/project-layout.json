@@ -8,7 +8,7 @@
     {
       "_key": "09bfab1c2774",
       "_type": "code",
-      "code": "my-site/\n  schema.ts           # the content model\n  vandra.config.ts    # where content and uploads are kept\n  content/            # published documents, committed\n  public/media/       # uploads, committed\n  .vandra/            # drafts and cache, ignored by git\n  .mcp.json           # lets a coding agent use vandra mcp\n  src/                # the frontend",
+      "code": "my-site/\n  schema.ts           # the content model\n  vandra.config.ts    # where content and uploads are kept\n  content/            # published documents, committed\n  public/media/       # published uploads, committed\n  .vandra/            # drafts, new uploads and cache, ignored by git\n  .mcp.json           # lets a coding agent use vandra mcp\n  src/                # the frontend",
       "language": "text"
     },
     {
@@ -381,7 +381,7 @@
           "_key": "5ca24c2bc7cf",
           "_type": "span",
           "marks": [],
-          "text": ", and the site serves the folder as static files. Uploading the same file twice stores it once."
+          "text": ", once a page that uses it is published, and the site serves the folder as static files. Until then the file waits in .vandra/assets. Uploading the same file twice stores it once."
         }
       ],
       "markDefs": [],

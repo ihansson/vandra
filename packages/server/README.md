@@ -47,6 +47,7 @@ This matches what `@vandra/client` expects (its README, "What the HTTP client ex
 | `download`         | The function that downloads a file for an upload by URL. Defaults to one on `node:http`            |
 | `onError`          | Called with every error answered with a 5xx                                                        |
 | `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`                                                        |
+| `wrap`             | `serve` only. Puts something in front of the handler, as `vandra dev` does for the Studio          |
 
 ## Choices made where the spec was silent
 

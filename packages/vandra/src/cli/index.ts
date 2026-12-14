@@ -1,0 +1,214 @@
+/**
+ * The `vandra` command line (spec section 11). Each command is a thin layer
+ * over the operations and the store: it loads `vandra.config.ts`, opens a
+ * local host and prints what happened.
+ */
+import { parseArgs } from 'node:util'
+import { createHost } from '@vandra/core'
+import { check } from './commands/check.js'
+import { startDev } from './commands/dev.js'
+import { exportCommand } from './commands/export.js'
+import { importCommand } from './commands/import.js'
+import { mcp } from './commands/mcp.js'
+import { publish } from './commands/publish.js'
+import { describeError, Failed, type Io, processIo, UsageError } from './io.js'
+import { loadProject, localActor, type ModuleImporter } from './project.js'
+import type { StudioLoader } from './studio.js'
+
+export { type ArchiveManifest, MANIFEST_FILE } from './archive.js'
+export { type CheckReport, type Problem, printReport, runCheck } from './commands/check.js'
+export { countDrafts, type DevServer, startDev } from './commands/dev.js'
+export { runExport } from './commands/export.js'
+export { runImport } from './commands/import.js'
+export { type PublishResult, runPublish } from './commands/publish.js'
+export { Failed, type Io, UsageError } from './io.js'
+export {
+  CONFIG_FILES,
+  findConfig,
+  importConfigModule,
+  loadProject,
+  localActor,
+  type Project,
+} from './project.js'
+export type { StudioModule, StudioMount, StudioServeOptions } from './studio.js'
+
+export const HELP = `vandra <command> [options]
+
+Commands
+  dev                  Start the API, and the Studio when installed, on localhost
+  check                Validate the schema and every document. Exits 1 on errors
+  publish <id...>      Publish the named drafts
+  publish --all        Publish every draft that passes validation
+  mcp                  Start the MCP server over stdio, for a coding agent
+  export <dir>         Write every document and asset to a portable archive
+  import <dir>         Load an archive into the configured store
+
+Options
+  --config <file>      The config file. Default: vandra.config.ts in this folder
+  --port <n>           dev: the port. Default 4321, or the next free one
+  --json               check: print the report as JSON
+  --dry-run            publish: say what would be published, change nothing
+  --force              publish: publish over a published copy that changed
+                       export: replace a folder that is not empty
+  --overwrite          import: replace documents that already exist
+  -h, --help           Show this help
+  -v, --version        Show the version
+`
+
+export interface MainOptions {
+  io?: Io
+  cwd?: string
+  importModule?: ModuleImporter
+  loadStudio?: StudioLoader
+  /**
+   * Resolves when a long-running command (`dev`, `mcp`) should stop.
+   * Defaults to SIGINT or SIGTERM for `dev` and stdin closing for `mcp`.
+   */
+  until?: Promise<unknown>
+}
+
+const OPTIONS = {
+  config: { type: 'string' },
+  port: { type: 'string' },
+  json: { type: 'boolean' },
+  all: { type: 'boolean' },
+  'dry-run': { type: 'boolean' },
+  force: { type: 'boolean' },
+  overwrite: { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
+} as const
+
+/** Which options each command takes, besides --config and --help. */
+const ALLOWED: Record<string, readonly string[]> = {
+  dev: ['port'],
+  check: ['json'],
+  publish: ['all', 'dry-run', 'force'],
+  mcp: [],
+  export: ['force'],
+  import: ['overwrite'],
+}
+
+function signal(): Promise<void> {
+  return new Promise((resolve) => {
+    const stop = () => {
+      process.off('SIGINT', stop)
+      process.off('SIGTERM', stop)
+      resolve()
+    }
+    process.on('SIGINT', stop)
+    process.on('SIGTERM', stop)
+  })
+}
+
+async function version(): Promise<string> {
+  const { readFile } = await import('node:fs/promises')
+  const file = new URL('../../package.json', import.meta.url)
+  return (JSON.parse(await readFile(file, 'utf8')) as { version: string }).version
+}
+
+/** Run the CLI and return the exit code: 0 done, 1 problems found or a failure, 2 a usage mistake. */
+export async function main(argv: readonly string[], options: MainOptions = {}): Promise<number> {
+  const io = options.io ?? processIo
+  try {
+    const { values, positionals } = parseArgs({
+      args: [...argv],
+      options: OPTIONS,
+      allowPositionals: true,
+      strict: true,
+    })
+    if (values.version) {
+      io.out(await version())
+      return 0
+    }
+    const [command, ...rest] = positionals
+    if (!command || values.help || command === 'help') {
+      io.out(HELP)
+      return 0
+    }
+    const allowed = ALLOWED[command]
+    if (!allowed) throw new UsageError(`Unknown command "${command}". Run \`vandra --help\` for the list.`)
+    for (const name of Object.keys(values))
+      if (name !== 'config' && !allowed.includes(name))
+        throw new UsageError(`\`vandra ${command}\` does not take --${name}.`)
+    if (command !== 'publish' && rest.length > (command === 'export' || command === 'import' ? 1 : 0))
+      throw new UsageError(`Unexpected argument "${rest.at(-1)}". Run \`vandra --help\` for usage.`)
+
+    let port: number | undefined
+    if (values.port !== undefined) {
+      port = Number(values.port)
+      if (!Number.isInteger(port) || port < 0 || port > 65535)
+        throw new UsageError(`--port must be a port number, not "${values.port}".`)
+    }
+
+    const project = await loadProject({
+      ...(options.cwd ? { cwd: options.cwd } : {}),
+      config: values.config,
+      ...(options.importModule ? { importModule: options.importModule } : {}),
+    })
+
+    // These read and write the store directly and need no host.
+    if (command === 'check') {
+      try {
+        await check(project, io, { json: values.json ?? false })
+      } finally {
+        await project.config.store.close?.()
+      }
+      return 0
+    }
+    if (command === 'export' || command === 'import') {
+      try {
+        if (command === 'export')
+          await exportCommand(project.config, io, rest[0], { force: values.force ?? false })
+        else await importCommand(project.config, io, rest[0], { overwrite: values.overwrite ?? false })
+      } finally {
+        await project.config.store.close?.()
+      }
+      return 0
+    }
+
+    const actor = await localActor(project.dir, io.env)
+    const host = createHost(project.config, { mode: 'local', localActor: actor })
+
+    if (command === 'publish') {
+      try {
+        await publish(host, actor, io, {
+          ids: rest,
+          all: values.all ?? false,
+          dryRun: values['dry-run'] ?? false,
+          force: values.force ?? false,
+        })
+      } finally {
+        await host.close()
+      }
+      return 0
+    }
+
+    if (command === 'mcp') {
+      const { closed } = await mcp(project, host)
+      io.err(`Vandra MCP server for ${project.dir} is ready on stdio.`)
+      await Promise.race([closed, ...(options.until ? [options.until] : [])])
+      await host.close()
+      return 0
+    }
+
+    // dev
+    const server = await startDev(project, host, actor, io, {
+      ...(port !== undefined ? { port } : {}),
+      ...(options.loadStudio ? { loadStudio: options.loadStudio } : {}),
+    })
+    await (options.until ?? signal())
+    io.err('Stopping.')
+    await server.close()
+    return 0
+  } catch (error) {
+    if (error instanceof Failed) return 1
+    if (error instanceof UsageError || (error as { code?: string }).code?.startsWith('ERR_PARSE_ARGS')) {
+      io.err(`vandra: ${(error as Error).message}`)
+      return 2
+    }
+    io.err(`vandra: ${describeError(error)}`)
+    if (io.env.VANDRA_DEBUG && error instanceof Error && error.stack) io.err(error.stack)
+    return 1
+  }
+}

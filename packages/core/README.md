@@ -10,6 +10,7 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Primitives    | `StoredDocument`, `Ref`, `AssetRef`, `Actor`, ids, keys, dates, revisions        | `src/document.ts`        |
 | Query form    | `Query`, `WhereForm`, `SelectForm`, `QueryResponse`                              | `src/query/form.ts`      |
 | Typed queries | `createQueryApi`, `QueryBuilder`, `referencedBy`, `Where`, `QueryRow`            | `src/query`              |
+| GET encoding  | `encodeQuery`, `decodeQuery`, `canonicalJson` for `GET /v1/query?q=`             | `src/query/encode.ts`    |
 | Connectors    | `DocumentStore`, `Mutation`, `StoreCapabilities`, `AssetStore`, `Unsupported`    | `src/store.ts`           |
 | Query engine  | `createQueryEngine`, `checkQuery`, `ReadRule`                                    | `src/engine`             |
 | Patches       | `Patch`, `PatchStep`                                                             | `src/patch.ts`           |

@@ -1,0 +1,232 @@
+/**
+ * `createClient` (spec section 05, "One client, every mode"). It takes a
+ * `url` to talk HTTP to a running server, or a `config` to run core
+ * in-process against the store. The query and write code is the same in both.
+ */
+import {
+  type Actor,
+  type AnySchema,
+  type BuiltinInput,
+  type BuiltinName,
+  type BuiltinOutput,
+  type Config,
+  type ConfigInput,
+  type Core,
+  createQueryApi,
+  type DefaultContext,
+  type HostOptions,
+  type IsLocalizedType,
+  type LocaleForm,
+  type LocaleOf,
+  type LocaleOptions,
+  type OutputContext,
+  type Perspective,
+  type Query,
+  type QueryApi,
+  type QueryBuilder,
+  type QueryResponse,
+  type SingletonName,
+} from '@vandra/core'
+import { type HttpTransportOptions, httpTransport } from './http.js'
+import { SingletonQuery } from './singleton.js'
+import { coreTransport, deferredTransport, type Transport } from './transport.js'
+import type { DocumentsApi, SchemaApi, SystemApi } from './types.js'
+
+/** A default locale for every query: a locale code, or a code with fallback options. */
+export type ClientLocale<S extends AnySchema> =
+  LocaleOf<S> | { code: LocaleOf<S>; fallback?: readonly LocaleOf<S>[] | false; includeFallback?: boolean }
+
+/** A default locale with `fallback: false`: the requested locale or nothing. */
+export type StrictClientLocale<S extends AnySchema> = {
+  code: LocaleOf<S>
+  fallback: false
+  includeFallback?: boolean
+}
+
+interface DefaultsOptions<S extends AnySchema> {
+  /** Applied to every query and singleton read unless the query sets its own. */
+  locale?: ClientLocale<S>
+  /** Applied to every query unless the query sets its own. Defaults to `published`. */
+  perspective?: Perspective
+}
+
+export interface HttpClientOptions<S extends AnySchema> extends HttpTransportOptions, DefaultsOptions<S> {}
+
+export interface ConfigClientOptions<S extends AnySchema> extends DefaultsOptions<S> {
+  /** The server config from `defineConfig`. For server-side and build-time code only. */
+  config: Config<S> | ConfigInput<S>
+  /** Who calls run as. Without one they are anonymous, which reads published content only. */
+  actor?: Actor
+  /** The plugin host's mode. Defaults to `local`. */
+  mode?: HostOptions['mode']
+}
+
+export interface CoreClientOptions<S extends AnySchema> extends DefaultsOptions<S> {
+  /** A core instance made with `createCore`. The client does not close it. */
+  core: Core
+  actor?: Actor
+}
+
+export interface TransportClientOptions<S extends AnySchema> extends DefaultsOptions<S> {
+  transport: Transport
+}
+
+export type ClientOptions<S extends AnySchema> =
+  HttpClientOptions<S> | ConfigClientOptions<S> | CoreClientOptions<S> | TransportClientOptions<S>
+
+type LocaleMode<O> = O extends { fallback: false } ? 'strict' : 'fallback'
+type FallbackContext = { loc: 'fallback'; raw: false }
+type StrictContext = { loc: 'strict'; raw: false }
+
+/** Singletons that can be read without naming a locale. */
+type PlainSingleton<S extends AnySchema> = {
+  [N in SingletonName<S>]: IsLocalizedType<S, N> extends true ? never : N
+}[SingletonName<S>]
+
+export interface Client<S extends AnySchema, C extends OutputContext = DefaultContext>
+  extends QueryApi<S, C> {
+  /**
+   * Read a singleton, typed as `T | null`. A singleton localised per document
+   * needs a locale, here or as the client's default.
+   */
+  singleton<N extends C['loc'] extends 'none' ? PlainSingleton<S> : SingletonName<S>>(
+    name: N,
+  ): SingletonQuery<S, N, undefined, C>
+  singleton<N extends SingletonName<S>, const O extends LocaleOptions<S> = {}>(
+    name: N,
+    locale: LocaleOf<S>,
+    options?: O,
+  ): SingletonQuery<S, N, undefined, { loc: LocaleMode<O>; raw: false }>
+  /** Run a query in the JSON form, untyped. */
+  query(query: Query): Promise<QueryResponse>
+  /** The document operations, with inputs and results typed by the schema. */
+  readonly documents: DocumentsApi<S>
+  readonly schema: SchemaApi
+  readonly system: SystemApi
+  /** Run any operation by name. Built-in operations are typed. */
+  call<N extends BuiltinName>(name: N, input: BuiltinInput<N>): Promise<BuiltinOutput<N>>
+  /** A plugin's operation, or a name only known at run time. */
+  call<N extends string>(name: N extends BuiltinName ? never : N, input?: unknown): Promise<unknown>
+  /** Release the transport. An in-process client made from a config closes its core and store. */
+  close(): Promise<void>
+}
+
+type OperationsIn<P extends string> = BuiltinName extends infer N
+  ? N extends `${P}.${infer Rest}`
+    ? Rest
+    : never
+  : never
+
+/** Every built-in operation by namespace. The types make each list complete and exact. */
+const SCHEMA_OPERATIONS: Record<OperationsIn<'schema'>, true> = { get: true }
+const SYSTEM_OPERATIONS: Record<OperationsIn<'system'>, true> = { capabilities: true, info: true }
+const DOCUMENT_OPERATIONS: Record<OperationsIn<'documents'>, true> = {
+  query: true,
+  get: true,
+  create: true,
+  createTranslation: true,
+  patch: true,
+  patchMany: true,
+  validate: true,
+  publish: true,
+  unpublish: true,
+  discardDraft: true,
+  delete: true,
+  history: true,
+  restore: true,
+}
+
+/** `Date` values become the stored datetime form, on every transport alike. */
+function toJsonInput(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString()
+  if (Array.isArray(value)) return value.map(toJsonInput)
+  if (value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    const out: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value)) if (item !== undefined) out[key] = toJsonInput(item)
+    return out
+  }
+  return value
+}
+
+function localeForm(locale: ClientLocale<AnySchema> | undefined): LocaleForm | undefined {
+  if (locale === undefined) return undefined
+  if (typeof locale === 'string') return { code: locale }
+  const form: LocaleForm = { code: locale.code }
+  if (locale.fallback !== undefined) form.fallback = locale.fallback === false ? false : [...locale.fallback]
+  if (locale.includeFallback !== undefined) form.includeFallback = locale.includeFallback
+  return form
+}
+
+function transportFor(options: ClientOptions<AnySchema>): Transport {
+  if ('transport' in options) return options.transport
+  if ('core' in options) return coreTransport(options.core, options.actor ? { actor: options.actor } : {})
+  if ('config' in options) {
+    const { config, actor, mode } = options
+    // Loaded on first use, so that an HTTP-only bundle does not carry core's server half.
+    return deferredTransport(async () =>
+      (await import('./local.js')).configTransport(config, {
+        ...(actor ? { actor } : {}),
+        ...(mode ? { mode } : {}),
+      }),
+    )
+  }
+  if ('url' in options) return httpTransport(options)
+  throw new TypeError('createClient needs a url, a config, a core or a transport.')
+}
+
+export function createClient<S extends AnySchema>(
+  options: ClientOptions<S> & { locale: StrictClientLocale<S> },
+): Client<S, StrictContext>
+export function createClient<S extends AnySchema>(
+  options: ClientOptions<S> & { locale: ClientLocale<S> },
+): Client<S, FallbackContext>
+export function createClient<S extends AnySchema>(
+  options: ClientOptions<S> & { locale?: undefined },
+): Client<S, DefaultContext>
+export function createClient(options: ClientOptions<AnySchema>): Client<AnySchema, OutputContext> {
+  const transport = transportFor(options)
+  const locale = localeForm(options.locale)
+  const api = createQueryApi<AnySchema>((query) => transport.query(query), {
+    ...(locale ? { locale } : {}),
+    ...(options.perspective ? { perspective: options.perspective } : {}),
+  })
+
+  const call = (name: string, input?: unknown) =>
+    name === 'documents.query'
+      ? transport.query(input as Query)
+      : transport.call(name, toJsonInput(input ?? {}))
+
+  const namespace = (prefix: string, names: Record<string, true>) =>
+    Object.fromEntries(
+      Object.keys(names).map((name) => [name, (input?: unknown) => call(`${prefix}.${name}`, input)]),
+    )
+
+  function singleton(name: string, code?: string, opts: LocaleOptions<AnySchema> = {}) {
+    let builder = api.from(name) as QueryBuilder<AnySchema, string, undefined, OutputContext>
+    // A singleton is one document per locale, so the fallback chain picks
+    // the version to return, as it does for a field.
+    const chosen: LocaleForm | undefined =
+      code !== undefined ? (localeForm({ code, ...opts }) as LocaleForm) : locale ? { ...locale } : undefined
+    if (chosen) {
+      const fallback = chosen.fallback
+      builder = builder.locale(chosen.code, {
+        ...(fallback !== undefined ? { fallback } : {}),
+        includeFallback: chosen.includeFallback ?? fallback !== false,
+      })
+    }
+    return new SingletonQuery(builder)
+  }
+
+  return {
+    from: api.from as Client<AnySchema, OutputContext>['from'],
+    singleton: singleton as Client<AnySchema, OutputContext>['singleton'],
+    query: (query) => transport.query(query),
+    documents: namespace('documents', DOCUMENT_OPERATIONS) as unknown as DocumentsApi<AnySchema>,
+    schema: namespace('schema', SCHEMA_OPERATIONS) as unknown as SchemaApi,
+    system: namespace('system', SYSTEM_OPERATIONS) as unknown as SystemApi,
+    call: call as Client<AnySchema, OutputContext>['call'],
+    close: async () => {
+      await transport.close?.()
+    },
+  }
+}

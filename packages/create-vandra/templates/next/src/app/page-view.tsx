@@ -11,23 +11,19 @@ const components: PortableTextComponents = {
     ),
     image: ({ value }) => <img src={value.src} alt={value.alt ?? ''} title={value.title} />,
     table: ({ value }) => {
-      const [head, ...rows] = (value.rows ?? []) as Array<{ cells?: string[] }>
+      const [head, ...rows] = (value.rows ?? []) as Array<{ _key: string; cells?: string[] }>
+      // Cells are plain strings with no key of their own, always in column order.
+      const cells = (row: { cells?: string[] } | undefined, Cell: 'th' | 'td') =>
+        // biome-ignore lint/suspicious/noArrayIndexKey: a cell's place is its identity
+        row?.cells?.map((cell, i) => <Cell key={i}>{cell}</Cell>)
       return (
         <table>
           <thead>
-            <tr>
-              {head?.cells?.map((cell, i) => (
-                <th key={i}>{cell}</th>
-              ))}
-            </tr>
+            <tr>{cells(head, 'th')}</tr>
           </thead>
           <tbody>
-            {rows.map((row, r) => (
-              <tr key={r}>
-                {row.cells?.map((cell, i) => (
-                  <td key={i}>{cell}</td>
-                ))}
-              </tr>
+            {rows.map((row) => (
+              <tr key={row._key}>{cells(row, 'td')}</tr>
             ))}
           </tbody>
         </table>

@@ -501,7 +501,9 @@ describe('check and asset files', () => {
     const staging = path.join(project.dir, '.vandra/assets')
     const { rename, mkdir } = await import('node:fs/promises')
     // As after a publish whose file move was lost, for example by a merge that left the file behind.
-    const [file] = (await readdir(media)).filter((name) => name.startsWith(up.asset.hash.replace('sha256:', '')))
+    const [file] = (await readdir(media)).filter((name) =>
+      name.startsWith(up.asset.hash.replace('sha256:', '')),
+    )
     await mkdir(staging, { recursive: true })
     await rename(path.join(media, file!), path.join(staging, file!))
 

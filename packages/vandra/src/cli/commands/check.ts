@@ -307,7 +307,11 @@ export function printReport(io: Io, report: CheckReport): void {
   io.out(report.ok ? 'No errors.' : `${plural(report.errors.length, 'error')}.`)
 }
 
-export async function check(project: Project, io: Io, options: { json?: boolean; fix?: boolean }): Promise<void> {
+export async function check(
+  project: Project,
+  io: Io,
+  options: { json?: boolean; fix?: boolean },
+): Promise<void> {
   const report = await runCheck(project.config, { fix: options.fix ?? false })
   if (options.json) io.out(JSON.stringify(report, null, 2))
   else printReport(io, report)

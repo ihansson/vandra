@@ -61,12 +61,12 @@ Open http://127.0.0.1:4321/studio/.
 
 **Look for:** where the files go. In a Finder or editor window on the project folder:
 
-| After | Look in |
-| --- | --- |
-| Saving | `.vandra/drafts/page/` (a draft, never committed) |
-| Uploading | `.vandra/assets/` (the file, private until published) |
+| After      | Look in                                                         |
+| ---------- | --------------------------------------------------------------- |
+| Saving     | `.vandra/drafts/page/` (a draft, never committed)               |
+| Uploading  | `.vandra/assets/` (the file, private until published)           |
 | Publishing | `content/page/*.json`, and the image moves into `public/media/` |
-| Any save | `.vandra/history/` (the local revision log) |
+| Any save   | `.vandra/history/` (the local revision log)                     |
 
 `git status` in the project shows what a commit would contain: published content and media only.
 

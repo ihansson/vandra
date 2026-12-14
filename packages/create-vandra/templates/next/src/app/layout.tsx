@@ -15,7 +15,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <body>
-        {preview ? <p className="preview">Preview: drafts are shown. The built site shows published content only.</p> : null}
+        {preview ? (
+          <p className="preview">Preview: drafts are shown. The built site shows published content only.</p>
+        ) : null}
         <header>
           <Link href="/" className="site-title">
             {settings?.title ?? 'My site'}

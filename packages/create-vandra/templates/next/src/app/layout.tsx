@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { getSettings, pagePath } from '../lib/vandra'
+import { getSettings, pagePath, preview } from '../lib/vandra'
 import './styles.css'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,6 +15,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <body>
+        {preview ? (
+          <p className="preview">Preview: drafts are shown. The built site shows published content only.</p>
+        ) : null}
         <header>
           <Link href="/" className="site-title">
             {settings?.title ?? 'My site'}

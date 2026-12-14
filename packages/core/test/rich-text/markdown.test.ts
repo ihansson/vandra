@@ -260,6 +260,36 @@ describe('annotations', () => {
   })
 })
 
+describe('the default link annotation (review 9.3)', () => {
+  it('a field that names no annotations allows link with an href', async () => {
+    const plain = f.richText()
+    expect(Object.keys(plain.def.annotations ?? {})).toEqual(['link'])
+    const fresh = fromMarkdown(plain, 'See [the site](https://example.com).')
+    expect(fresh.problems).toEqual([])
+    const block = fresh.value[0] as { markDefs: Record<string, unknown>[] }
+    expect(block.markDefs).toEqual([{ _type: 'link', _key: expect.any(String), href: 'https://example.com' }])
+    const schema = defineSchema({ types: [defineType({ name: 'note', fields: { plain } })] })
+    expect((await validateValue(schema, plain, fresh.value, { level: 'complete' })).issues).toEqual([])
+    expect(toMarkdown(plain, fresh.value).trim()).toBe('See [the site](https://example.com).')
+  })
+
+  it('also when other options are given', () => {
+    expect(Object.keys(f.richText({ styles: ['normal'] }).def.annotations ?? {})).toEqual(['link'])
+  })
+
+  it('an empty annotations list allows none', () => {
+    const none = f.richText({ annotations: {} })
+    expect(none.def.annotations).toEqual({})
+    const fresh = fromMarkdown(none, 'See [this](https://example.com).')
+    expect(fresh.problems[0]?.message).toMatch(/no plain link annotation/)
+  })
+
+  it("a schema's own annotations replace the default", () => {
+    const own = f.richText({ annotations: { internalLink: f.object({ target: f.reference('page') }) } })
+    expect(Object.keys(own.def.annotations ?? {})).toEqual(['internalLink'])
+  })
+})
+
 describe('what the converter cannot do', () => {
   it('whitespace at the edge of a bold span no longer corrupts the text or loses keys', () => {
     const stored: PortableText = [

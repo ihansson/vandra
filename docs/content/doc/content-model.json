@@ -2,13 +2,13 @@
   "_createdAt": "2026-12-14T20:34:12.001Z",
   "_id": "content-model",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:34:12.019Z",
-  "_updatedBy": "local:ian-hansson:mcp",
+  "_updatedAt": "2026-12-14T20:55:04.056Z",
+  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "0f9fe6715ff6",
       "_type": "code",
-      "code": "import { defineSchema, defineType, f } from 'vandra'\n\nexport const schema = defineSchema({\n  types: [\n    defineType({\n      name: 'page',\n      fields: {\n        title: f.string().required(),\n        slug: f.string().required().unique(),\n        image: f.asset({ accept: 'image/*' }),\n        body: f.richText({\n          annotations: { link: f.object({ href: f.string().required() }) },\n        }),\n      },\n    }),\n    defineType({\n      name: 'settings',\n      singleton: true,\n      fields: {\n        title: f.string().required(),\n        homepage: f.reference('page').required(),\n        navigation: f.array(f.reference('page')),\n      },\n    }),\n  ],\n})",
+      "code": "import { defineSchema, defineType, f } from 'vandra'\n\nexport const schema = defineSchema({\n  types: [\n    defineType({\n      name: 'page',\n      fields: {\n        title: f.string().required(),\n        slug: f.string().required().unique(),\n        image: f.asset({ accept: 'image/*' }),\n        body: f.richText(),\n      },\n    }),\n    defineType({\n      name: 'settings',\n      singleton: true,\n      fields: {\n        title: f.string().required(),\n        homepage: f.reference('page').required(),\n        navigation: f.array(f.reference('page')),\n      },\n    }),\n  ],\n})",
       "language": "ts"
     },
     {
@@ -96,7 +96,7 @@
           "_key": "r9",
           "cells": [
             "`f.richText()`",
-            "Portable Text: paragraphs, headings, lists and marks such as bold. Links and your own blocks are declared, as below"
+            "Portable Text: paragraphs, headings, lists and marks such as bold. Links are allowed unless you list your own annotations. Your own blocks are declared, as below"
           ]
         },
         {
@@ -291,23 +291,23 @@
       "style": "h2"
     },
     {
-      "_key": "4cc00b8101b1",
+      "_key": "e1ee7142a805",
       "_type": "code",
-      "code": "body: f.richText({\n  annotations: {\n    link: f.object({ href: f.string().required() }),\n  },\n  blocks: {\n    code: f.object({ language: f.string(), code: f.string().required() }),\n  },\n}),",
+      "code": "import { markdownBlocks } from 'vandra'\n\nbody: f.richText({\n  blocks: {\n    ...markdownBlocks, // code, image, table, horizontalRule\n    callout: f.object({ text: f.string().required() }),\n  },\n}),",
       "language": "ts"
     },
     {
-      "_key": "b6d486e54400",
+      "_key": "92d7e58a4d00",
       "_type": "block",
       "children": [
         {
-          "_key": "6cbd8460bc0b",
+          "_key": "1c76c44d3965",
           "_type": "span",
           "marks": [],
-          "text": "An annotation marks a span of text. One named "
+          "text": "An annotation marks a span of text. Every rich text field allows one named "
         },
         {
-          "_key": "41e1a9dfc35e",
+          "_key": "20a419427f20",
           "_type": "span",
           "marks": [
             "code"
@@ -315,13 +315,13 @@
           "text": "link"
         },
         {
-          "_key": "ed09e031c446",
+          "_key": "d8eb92ca7233",
           "_type": "span",
           "marks": [],
-          "text": " with an "
+          "text": ", with an "
         },
         {
-          "_key": "19ff9e726111",
+          "_key": "406af1696532",
           "_type": "span",
           "marks": [
             "code"
@@ -329,10 +329,80 @@
           "text": "href"
         },
         {
-          "_key": "fc96fb9a4f8c",
+          "_key": "06a4795ec34d",
           "_type": "span",
           "marks": [],
-          "text": " is an ordinary link, in the Studio and in Markdown. A custom block sits between paragraphs, and your frontend decides how to render it. These docs use exactly this block for code samples."
+          "text": ", unless you list your own "
+        },
+        {
+          "_key": "4fe269255cd6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "annotations"
+        },
+        {
+          "_key": "173a418b3141",
+          "_type": "span",
+          "marks": [],
+          "text": ": then only those are allowed, and "
+        },
+        {
+          "_key": "a2fae3be40d8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "annotations: {}"
+        },
+        {
+          "_key": "dd4fc1aa019c",
+          "_type": "span",
+          "marks": [],
+          "text": " allows none. A link is an ordinary link in the Studio and in Markdown."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "89d88b6b30c3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4d2257ed27bc",
+          "_type": "span",
+          "marks": [],
+          "text": "A custom block sits between paragraphs, and your frontend decides how to render it. "
+        },
+        {
+          "_key": "1c95b46ce6cf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "markdownBlocks"
+        },
+        {
+          "_key": "d54138b8c9aa",
+          "_type": "span",
+          "marks": [],
+          "text": " gives the four blocks Markdown has its own syntax for, so an agent can write code fences, images, tables and "
+        },
+        {
+          "_key": "9143bb6b4896",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "---"
+        },
+        {
+          "_key": "add2b396cd7b",
+          "_type": "span",
+          "marks": [],
+          "text": ". The starters declare them and render them in their page view."
         }
       ],
       "markDefs": [],

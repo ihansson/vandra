@@ -488,6 +488,36 @@ describe('check and asset files', () => {
     ])
     expect(report.ok).toBe(false)
   })
+
+  it('reports a published asset whose file is still in staging, and --fix makes it public', async () => {
+    const project = await fsProject()
+    const config = project.config()
+    const { call } = await seed(config)
+    const up = (await call('assets.upload', { filename: 'stuck.png', base64: 'iVBORw0KGgo=' })) as {
+      asset: { _id: string; hash: string }
+    }
+    await call('documents.publish', { documents: [{ id: up.asset._id }] })
+    const media = path.join(project.dir, 'public/media')
+    const staging = path.join(project.dir, '.vandra/assets')
+    const { rename, mkdir } = await import('node:fs/promises')
+    // As after a publish whose file move was lost, for example by a merge that left the file behind.
+    const [file] = (await readdir(media)).filter((name) =>
+      name.startsWith(up.asset.hash.replace('sha256:', '')),
+    )
+    await mkdir(staging, { recursive: true })
+    await rename(path.join(media, file!), path.join(staging, file!))
+
+    const report = await runCheck(project.config())
+    expect(report.errors.map((p) => [p.kind, p.id])).toEqual([['unpublished_asset_file', up.asset._id]])
+    expect(report.errors[0]?.message).toMatch(/still in staging.*--fix/)
+    expect(await readdir(media)).not.toContain(file)
+
+    const fixed = await runCheck(project.config(), { fix: true })
+    expect(fixed.ok).toBe(true)
+    expect(fixed.fixed.map((p) => p.kind)).toEqual(['unpublished_asset_file'])
+    expect(await readdir(media)).toContain(file)
+    expect((await runCheck(project.config())).ok).toBe(true)
+  })
 })
 
 describe('vandra mcp and schema changes', () => {

@@ -41,3 +41,4 @@ These are open to change.
 10. **`get` reads either folder and `delete` removes the file from both.** The server and core read unpublished files through `get`, with their own access checks.
 11. **The two folders may be on different disks.** A move falls back to copy and remove when a rename cannot cross devices.
 12. **`keys()` lists the files in both folders, each key once**, the optional `AssetStore` method `vandra check` uses to find files no asset document points at. Hidden files are left out, since they are uploads in progress or left by one that failed, and so are names that are not valid keys. A missing folder lists nothing.
+13. **`isPublished(key)` says whether the file is in the served folder.** `vandra check` uses it to find a published asset whose file is still in staging, which a lost move or a merge that left the file behind can cause, and `vandra check --fix` then calls `publish`.

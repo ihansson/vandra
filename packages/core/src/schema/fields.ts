@@ -236,10 +236,28 @@ export interface RichTextOptions<B extends UnionMembers, A extends UnionMembers>
   styles?: readonly string[]
   lists?: readonly string[]
   decorators?: readonly string[]
-  /** Annotations such as links, stored in a block's `markDefs`. */
+  /**
+   * Annotations such as links, stored in a block's `markDefs`. Left out, the
+   * field allows one: `link`, with a required string `href` (see
+   * `defaultAnnotations`). Pass `{}` for none, or your own set, which then
+   * replaces the default rather than adding to it.
+   */
   annotations?: A
   /** Custom blocks. Each is defined, validated and typed like a union member. */
   blocks?: B
+}
+
+/** The annotations a rich text field allows when it names none: a link with an `href`. */
+export type DefaultAnnotations = {
+  link: Field<'object', { href: Field<'string', string, true> }>
+}
+
+/**
+ * The annotations `f.richText()` allows when it is given none: `link`, an
+ * object with a required string `href`. Markdown writes it as an ordinary link.
+ */
+export function defaultAnnotations(): DefaultAnnotations {
+  return { link: f.object({ href: f.string().required() }) }
 }
 
 /**
@@ -316,12 +334,15 @@ export const f = {
     if (options?.accept !== undefined) extra.accept = options.accept
     return new Field(base('asset', options, extra))
   },
-  /** Rich text, stored as Portable Text. */
-  richText<const B extends UnionMembers = {}, const A extends UnionMembers = {}>(
+  /**
+   * Rich text, stored as Portable Text. Allows a `link` annotation unless
+   * `annotations` is given.
+   */
+  richText<const B extends UnionMembers = {}, const A extends UnionMembers = DefaultAnnotations>(
     options?: RichTextOptions<B, A>,
   ): Field<'richText', { blocks: NoInfer<B>; annotations: NoInfer<A> }> {
     const blocks = options?.blocks ?? {}
-    const annotations = options?.annotations ?? {}
+    const annotations = options?.annotations ?? defaultAnnotations()
     assertObjectMembers(blocks, 'f.richText blocks')
     assertObjectMembers(annotations, 'f.richText annotations')
     for (const tag of Object.keys(annotations))

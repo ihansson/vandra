@@ -51,7 +51,7 @@ A localised rich text field is addressed per locale, as `['body', 'en']`.
 
 - Styles, lists and the decorators `strong`, `em`, `code`, `strike-through` and `underline` use the converter's syntax. Underline is `<u>…</u>`.
 - A custom block is a `json:object` fence holding the block as stored, `_key` included. A new block is the same fence without a `_key`.
-- An annotation named `link` with a string `href` is an ordinary link.
+- An annotation named `link` with a string `href` is an ordinary link. `f.richText()` allows one by default (see choice 29).
 - Every other annotation is a link whose target names it and whose title holds its fields as JSON: `[the guide](annotation:internalLink '{"target":{"_ref":"guide"}}')`.
 
 ## Code blocks, images, tables and horizontal rules
@@ -118,6 +118,7 @@ These are open to change.
 26. **A plain cell must read back as the same string.** Code that itself holds a backtick is refused, because the cell's string could not tell where the code ends.
 27. **Rows of an edited plain table keep their keys by content**, then by position when the number of rows is unchanged. For the rich shape the converter matches rows and cells itself, and gives new keys where it cannot.
 28. **The converter also maps blocks named `html` and `callout`** when a schema declares them with its field names. Vandra does not ship or test those.
+29. **`f.richText()` allows a `link` annotation unless it names its own** (review 9.3, confirmed by Ian on 14 December). The default is `link` with a required string `href`, exported as `defaultAnnotations()`. Without it neither the Studio nor Markdown could make a link in a field declared as plain `f.richText()`, and an agent's Markdown with a link was refused. Naming any `annotations` replaces the default, so a schema that wants other fields on its links declares `link` itself, and `annotations: {}` allows none.
 
 ## What Vandra owns around the converter
 

@@ -18,6 +18,8 @@ export {
   defineType,
   f,
   type LocaleOf,
+  markdownBlocks,
+  markdownRichTable,
   type ResolvedAsset,
   s,
   type TypeName,

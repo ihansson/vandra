@@ -137,7 +137,12 @@ export async function main(argv: string[], io: CliIo): Promise<number> {
     throw error
   }
 
-  const relative = path.relative(io.cwd, dir) || '.'
+  // A folder outside this one is shown by its full path, not as a climb of ../ steps.
+  const fromHere = path.relative(io.cwd, dir) || '.'
+  const relative =
+    fromHere.startsWith('..') && fromHere.split(path.sep).filter((part) => part === '..').length > 1
+      ? dir
+      : fromHere
   io.out(`Created ${result.name} in ${relative} with the ${starters[starter].label} starter.`)
 
   let installed = false

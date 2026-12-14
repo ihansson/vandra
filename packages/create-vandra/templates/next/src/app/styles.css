@@ -34,3 +34,9 @@ img {
   max-width: 100%;
   height: auto;
 }
+.preview {
+  margin: 0 0 1.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px dashed currentColor;
+  font-size: 0.875rem;
+}

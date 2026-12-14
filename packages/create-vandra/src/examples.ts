@@ -58,7 +58,8 @@ export async function writeExample(starter: StarterName, dir: string): Promise<v
     extends: ['//'],
     tasks: {
       build: { inputs, outputs: OUTPUTS[starter] },
-      typecheck: { inputs },
+      // Next's typegen and build both write .next, so in the Next example they never run at once.
+      typecheck: starter === 'next' ? { dependsOn: ['^build', 'build'], inputs } : { inputs },
       test: { inputs },
     },
   }

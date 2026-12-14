@@ -293,6 +293,10 @@ export function fsAssets(options: FsAssetsOptions): FsAssetStore {
       await move(target, staged)
     },
 
+    async isPublished(key) {
+      return exists(inDir(key))
+    },
+
     async get(key) {
       for (const path of [inDir(key), inStaging(key)]) {
         let handle: Awaited<ReturnType<typeof open>>

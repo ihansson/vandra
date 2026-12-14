@@ -1,4 +1,4 @@
-import { defineSchema, defineType, f } from 'vandra'
+import { defineSchema, defineType, f, markdownBlocks } from 'vandra'
 
 /**
  * The content model. Each type is a folder under content/ and each document
@@ -20,9 +20,9 @@ export const schema = defineSchema({
           .unique(),
         description: f.string({ description: 'One or two sentences for search results and link previews.' }),
         image: f.asset({ accept: 'image/*' }),
-        body: f.richText({
-          annotations: { link: f.object({ href: f.string().required() }) },
-        }),
+        // Text with links, plus code blocks, images by URL, tables and rules,
+        // which an agent can also write as Markdown.
+        body: f.richText({ blocks: markdownBlocks }),
       },
     }),
     defineType({

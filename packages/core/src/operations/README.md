@@ -10,15 +10,15 @@ await core.call('documents.create', { type: 'post', document: { title: 'Hello' }
 await core.call('documents.publish', { documents: [{ id }] }, { actor })
 ```
 
-| Piece                    | Entry points                                                                       | Source                                  |
-| ------------------------ | ---------------------------------------------------------------------------------- | --------------------------------------- |
-| Input schemas            | `s`, `InputSchema`, `Infer`                                                        | `input.ts`                              |
-| Defining operations      | `defineOperation`, `toolName`, `operationName`                                     | `define.ts`                             |
-| The registry             | `createRegistry`, `OperationInfo`                                                  | `registry.ts`                           |
-| Access                   | `AccessPolicy`, `defaultAccess`, `combineAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS` | `access.ts`                             |
-| The instance             | `createCore`, `Core`, `OperationHooks`                                             | `core.ts`                               |
-| Built-in operations      | `builtinOperations`                                                                | `builtin.ts`, `system.ts`, `documents/` |
-| References in a document | `collectReferences`, `toStoredForm`                                                | `walk.ts`                               |
+| Piece                    | Entry points                                                                       | Source                                               |
+| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Input schemas            | `s`, `InputSchema`, `Infer`                                                        | `input.ts`                                           |
+| Defining operations      | `defineOperation`, `toolName`, `operationName`                                     | `define.ts`                                          |
+| The registry             | `createRegistry`, `OperationInfo`                                                  | `registry.ts`                                        |
+| Access                   | `AccessPolicy`, `defaultAccess`, `combineAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS` | `access.ts`                                          |
+| The instance             | `createCore`, `Core`, `OperationHooks`                                             | `core.ts`                                            |
+| Built-in operations      | `builtinOperations`                                                                | `builtin.ts`, `system.ts`, `documents/`, `assets.ts` |
+| References in a document | `collectReferences`, `toStoredForm`                                                | `walk.ts`                                            |
 
 ## One call, end to end
 
@@ -32,18 +32,33 @@ await core.call('documents.publish', { documents: [{ id }] }, { actor })
 
 ## Built-in operations
 
-| Operation                                                            | Permission         | Needs     |
-| -------------------------------------------------------------------- | ------------------ | --------- |
-| `schema.get`                                                         | `schema.read`      |           |
-| `system.capabilities`                                                | `system.read`      |           |
-| `documents.query`, `documents.get`                                   | `documents.read`   |           |
-| `documents.create`, `documents.createTranslation`                    | own name           |           |
-| `documents.patch`, `documents.patchMany`, `documents.validate`       | own name           |           |
-| `documents.publish`, `documents.unpublish`, `documents.discardDraft` | own name           | `drafts`  |
-| `documents.delete`                                                   | `documents.delete` |           |
-| `documents.history`, `documents.restore`                             | own name           | `history` |
+| Operation                                                            | Permission         | Needs          |
+| -------------------------------------------------------------------- | ------------------ | -------------- |
+| `schema.get`                                                         | `schema.read`      |                |
+| `system.capabilities`                                                | `system.read`      |                |
+| `documents.query`, `documents.get`                                   | `documents.read`   |                |
+| `documents.create`, `documents.createTranslation`                    | own name           |                |
+| `documents.patch`, `documents.patchMany`, `documents.validate`       | own name           |                |
+| `documents.publish`, `documents.unpublish`, `documents.discardDraft` | own name           | `drafts`       |
+| `documents.delete`                                                   | `documents.delete` |                |
+| `documents.history`, `documents.restore`                             | own name           | `history`      |
+| `assets.upload`                                                      | own name           | an asset store |
+| `assets.get`                                                         | `documents.read`   | an asset store |
 
-`assets.upload` and `assets.get` are not here yet. They arrive with the first asset store. Markdown input and output for rich text (`richText: 'markdown'`) is not here either.
+Markdown input and output for rich text (`richText: 'markdown'`) is not here yet.
+
+## Assets
+
+```ts
+const core = createCore({ schema, store, assets: fsAssets({ dir: './public/media' }) })
+const { asset, url } = await core.call(
+  'assets.upload',
+  { filename: 'team.jpg', body: bytes, fields: { alt: 'The team' } },
+  { actor },
+)
+```
+
+`assets.upload` takes the file as `body` (a `Uint8Array`, `ArrayBuffer`, `Blob` or `ReadableStream`, for in-process and HTTP callers) or as `base64` (a string or a `data:` URL, for small files). It hashes the file, puts it in the asset store under `assetKey(hash, filename)`, then creates the `vandra.asset` document in the working perspective. On a store with drafts that is a draft, which `documents.publish` publishes with the first document that uses it. `assets.get` returns the document and its URL, and on request the file as base64 or a stream. Limits are set with `uploads: { maxSize, maxBase64 }` in the config.
 
 ## Choices made where the spec was silent
 
@@ -94,3 +109,19 @@ These are open to change.
 35. **`documents.patchMany` without transactions applies each patch on its own** and returns `ok` or an `error` per document. With transactions any failure fails the call.
 36. **`documents.restore` can bring back a deleted document**, for an actor whose read rule allows the whole type.
 37. **Discarding a draft emits `document.updated`**, or `document.deleted` when no copy remains.
+
+### Assets
+
+38. **Without an asset store, the `assets.` operations are not registered**, so no tool list shows them, and calling one is `unsupported` with a message that says so.
+39. **Core takes the file as `body` or `base64` only.** Reading a `filePath` (local MCP) and downloading a `url` (spec section 07) are left to the surfaces, which know whether they run locally and which addresses are public. They turn either into a `body`.
+40. **The whole file is read into memory before it is stored**, because the key depends on the hash of all of it and web crypto has no streaming digest. `uploads.maxSize` bounds this, 100 MB by default, and a stream is cancelled as soon as it passes the limit. `base64` is limited to 256 KB (`uploads.maxBase64`) as section 07 says.
+41. **The content hash is `sha256:` plus the hex digest.**
+42. **A repeated upload of the same file returns the existing asset with `existing: true`** and writes nothing, so it is a no-op as section 03 says. "Same file" means the same key: the same content and the same extension. Fields passed with the repeat are ignored. An asset the caller's read rule hides is not returned this way; a new asset document is made instead. Passing an `id` always makes a new asset document.
+43. **`mimeType` is taken from the input, then from a `data:` URL, then from the extension**, and is `application/octet-stream` otherwise. Core does not sniff file contents.
+44. **The stored `filename` drops any folders in front of it**, such as `C:\photos\` from older browsers.
+45. **`fields` may set `alt`, `width`, `height`, `lqip` and the schema's `assetFields`.** `filename`, `mimeType`, `size` and `hash` are computed and cannot be set.
+46. **The file is put before the document is written**, as section 09 says. If the document write fails, the file stays in the asset store unreferenced, and a later upload of it reuses it.
+47. **`assets.upload` needs `documents.readDrafts` on a store with drafts**, like every other write (choice 12), because its result is a draft. The default policy grants `assets.upload` to `draft` and `write` tokens.
+48. **`assets.get` needs `documents.read`**, as `documents.get` does, defaults to the published perspective, and returns `{ asset: null, url: null }` for an id that is missing, hidden or not an asset.
+49. **`assets.get` with `content: 'base64'` refuses files over `uploads.maxBase64`.** `content: 'stream'` has no limit and is for in-process callers, such as the server's `GET /v1/assets/:id`.
+50. **A field's `accept` list is not checked at upload**, because an upload does not know which field it is for. Checking it when a document references the asset is left to validation.

@@ -24,6 +24,7 @@ import {
   denied,
   READ_DRAFTS,
 } from './access.js'
+import type { UploadOptions } from './assets.js'
 import { type BuiltinInput, type BuiltinName, type BuiltinOutput, builtinOperations } from './builtin.js'
 import type { AnyOperation, DocumentEvent, OperationContext, SystemInfo } from './define.js'
 import { createRegistry, describeOperation, type OperationInfo, type OperationRegistry } from './registry.js'
@@ -55,6 +56,8 @@ export interface CoreConfig {
   schema: AnySchema
   store: DocumentStore
   assets?: AssetStore
+  /** Limits on uploaded files. */
+  uploads?: UploadOptions
   /** Access policies, combined by intersection. With none, the default policy applies. */
   access?: AccessPolicy | readonly AccessPolicy[]
   hooks?: readonly OperationHooks[]
@@ -172,7 +175,11 @@ export function createCore(config: CoreConfig): Core {
         `The operation "${operation.name}" uses the prefix "${prefix}.", which belongs to core.`,
       )
   }
-  const operations = createRegistry([...builtinOperations, ...(config.operations ?? [])], { capabilities })
+  // The asset operations need an asset store, so without one no surface lists them.
+  const builtins = config.assets
+    ? builtinOperations
+    : builtinOperations.filter((operation) => !operation.name.startsWith('assets.'))
+  const operations = createRegistry([...builtins, ...(config.operations ?? [])], { capabilities })
   const hooks = [...(config.hooks ?? [])]
   const hooksFor = (name: string) =>
     hooks.filter((hook) => !hook.operations || hook.operations.includes(name))
@@ -194,6 +201,10 @@ export function createCore(config: CoreConfig): Core {
     const operation = operations.get(name)
     if (!operation) {
       const missing = operations.unavailable().find((entry) => entry.name === name)
+      if (!config.assets && builtinOperations.some((operation) => operation.name === name))
+        throw new VandraError('unsupported', `${name} is not available: no asset store is configured.`, {
+          details: { operation: name, missing: ['assets'] },
+        })
       if (missing)
         throw new VandraError(
           'unsupported',
@@ -230,6 +241,7 @@ export function createCore(config: CoreConfig): Core {
       schema,
       store,
       assets: config.assets,
+      uploads: config.uploads ?? {},
       capabilities,
       engine,
       info,

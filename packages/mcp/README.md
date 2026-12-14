@@ -59,6 +59,6 @@ These are open to change.
 
 ### Not here yet
 
-- **`vandra mcp` itself** belongs to the CLI, which loads `vandra.config.ts`, names the local actor from git config and calls `serveStdio`.
 - **Streamable HTTP at `/mcp`** is M2, with the hosted server.
-- **`richText: "markdown"`** arrives with the Markdown rich text work in core. Its input appears in the tools automatically when the operations accept it.
+
+`vandra mcp` is in the CLI (`packages/vandra`): it loads `vandra.config.ts`, names the local actor from git config and calls `serveStdio`. `richText: "markdown"` comes from core's operations and appears in the tools on its own.

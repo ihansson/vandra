@@ -2,28 +2,34 @@
 
 A free, open source, TypeScript-native headless CMS. The editing UI, the content API and the data store are separate layers joined by connectors, and content is queried the same way wherever it is stored.
 
-This repository is at milestone M0. Nothing is published yet.
+This repository is at milestone M1, the local alpha: content in local files, edited in the Studio or by a coding agent over MCP. Nothing is published to npm yet. [TESTING.md](TESTING.md) walks through trying it on your own machine.
 
 ## Layout
 
 ```
 packages/
-  assets-fs/      @vandra/assets-fs: asset store in a local folder
-  core/           @vandra/core: schema builder, type inference, primitives, query form, store contracts
-  store-memory/   @vandra/store-memory: the reference document store
-  store-fs/       @vandra/store-fs: JSON files on disk, with local drafts
-  vandra/         vandra: the package projects install (schema entry points for now)
+  core/              @vandra/core: schema, types, queries, operations, validation, plugins, Markdown rich text
+  store-fs/          @vandra/store-fs: JSON files on disk, with local drafts and history
+  store-memory/      @vandra/store-memory: the reference document store
+  assets-fs/         @vandra/assets-fs: uploads in a local folder, staged until published
+  server/            @vandra/server: the HTTP API
+  client/            @vandra/client: the typed client, over HTTP or in-process
+  mcp/               @vandra/mcp: the MCP server for coding agents
+  studio/            @vandra/studio: the editing UI
+  vandra/            vandra: the package projects install, and the vandra command line
+  create-vandra/     create-vandra: npm create vandra, with Next.js, Astro and content-only starters
+  connector-testkit/ @vandra/connector-testkit: conformance tests for stores
 benchmarks/
   type-perf/      type-check cost of 20, 100 and 200 type schemas, run in CI
   store-fs/       queries, index memory and start-up on a 10,000-document content folder
-examples/         one runnable project per deployment mode and framework
+examples/         the starters as create-vandra writes them, built in pnpm check
 docs/             the documentation site
 rfcs/             proposals for changes to core interfaces
 ```
 
 ## Working on it
 
-Node 22.12 or later (`.nvmrc` says 24) and pnpm.
+Node 22.12 or later (`.nvmrc` says 24, and the repository's own tools want 24) and pnpm.
 
 ```bash
 pnpm install

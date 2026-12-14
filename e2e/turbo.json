@@ -1,0 +1,20 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/examples/hosted/**",
+        "!$TURBO_ROOT$/examples/hosted/node_modules/**"
+      ]
+    },
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/examples/hosted/**",
+        "!$TURBO_ROOT$/examples/hosted/node_modules/**"
+      ],
+      "env": ["VANDRA_TEST_POSTGRES_URL"]
+    }
+  }
+}

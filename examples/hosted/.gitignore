@@ -1,0 +1,7 @@
+node_modules/
+# Local drafts, unpublished uploads and cache (mode A).
+.vandra/
+# The database and uploads of a local mode C or D run.
+data/
+*.log
+.DS_Store

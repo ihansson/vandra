@@ -1,0 +1,19 @@
+{
+  "_id": "settings",
+  "_type": "settings",
+  "description": "An example of Vandra in modes A, C and D.",
+  "homepage": {
+    "_ref": "home"
+  },
+  "navigation": [
+    {
+      "_key": "home",
+      "_ref": "home"
+    },
+    {
+      "_key": "about",
+      "_ref": "about"
+    }
+  ],
+  "title": "Vandra example"
+}

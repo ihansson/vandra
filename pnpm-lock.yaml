@@ -238,6 +238,118 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  e2e:
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: 0.6.3
+        version: 0.6.3
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/pg':
+        specifier: 8.11.10
+        version: 8.11.10
+      '@vandra/assets-fs':
+        specifier: workspace:*
+        version: link:../packages/assets-fs
+      '@vandra/assets-s3':
+        specifier: workspace:*
+        version: link:../packages/assets-s3
+      '@vandra/auth-github':
+        specifier: workspace:*
+        version: link:../packages/auth-github
+      '@vandra/auth-token':
+        specifier: workspace:*
+        version: link:../packages/auth-token
+      '@vandra/client':
+        specifier: workspace:*
+        version: link:../packages/client
+      '@vandra/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@vandra/mcp':
+        specifier: workspace:*
+        version: link:../packages/mcp
+      '@vandra/server':
+        specifier: workspace:*
+        version: link:../packages/server
+      '@vandra/store-fs':
+        specifier: workspace:*
+        version: link:../packages/store-fs
+      '@vandra/store-memory':
+        specifier: workspace:*
+        version: link:../packages/store-memory
+      '@vandra/store-postgres':
+        specifier: workspace:*
+        version: link:../packages/store-postgres
+      '@vandra/store-sqlite':
+        specifier: workspace:*
+        version: link:../packages/store-sqlite
+      '@vandra/studio':
+        specifier: workspace:*
+        version: link:../packages/studio
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+      vandra:
+        specifier: workspace:*
+        version: link:../packages/vandra
+      vandra-example-hosted:
+        specifier: workspace:*
+        version: link:../examples/hosted
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
+
+  examples/hosted:
+    dependencies:
+      '@vandra/assets-fs':
+        specifier: workspace:*
+        version: link:../../packages/assets-fs
+      '@vandra/assets-s3':
+        specifier: workspace:*
+        version: link:../../packages/assets-s3
+      '@vandra/auth-github':
+        specifier: workspace:*
+        version: link:../../packages/auth-github
+      '@vandra/auth-token':
+        specifier: workspace:*
+        version: link:../../packages/auth-token
+      '@vandra/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@vandra/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@vandra/mcp':
+        specifier: workspace:*
+        version: link:../../packages/mcp
+      '@vandra/server':
+        specifier: workspace:*
+        version: link:../../packages/server
+      '@vandra/store-fs':
+        specifier: workspace:*
+        version: link:../../packages/store-fs
+      '@vandra/store-postgres':
+        specifier: workspace:*
+        version: link:../../packages/store-postgres
+      '@vandra/store-sqlite':
+        specifier: workspace:*
+        version: link:../../packages/store-sqlite
+      '@vandra/studio':
+        specifier: workspace:*
+        version: link:../../packages/studio
+      vandra:
+        specifier: workspace:*
+        version: link:../../packages/vandra
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.5
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   examples/mode-a-astro:
     dependencies:
       '@portabletext/to-html':
@@ -4056,7 +4168,7 @@ snapshots:
 
   '@types/pg@8.11.10':
     dependencies:
-      '@types/node': 26.6.12
+      '@types/node': 24.19.5
       pg-protocol: 1.16.1
       pg-types: 4.1.0
 

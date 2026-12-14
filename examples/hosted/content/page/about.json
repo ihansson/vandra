@@ -1,0 +1,23 @@
+{
+  "_id": "about",
+  "_type": "page",
+  "body": [
+    {
+      "_key": "intro",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "intro-text",
+          "_type": "span",
+          "marks": [],
+          "text": "Content edited in the Studio, by an agent over MCP, or through the HTTP API."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "description": "What this example shows.",
+  "slug": "about",
+  "title": "About"
+}

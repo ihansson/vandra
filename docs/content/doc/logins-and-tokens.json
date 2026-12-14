@@ -1,0 +1,472 @@
+{
+  "_createdAt": "2026-12-14T22:35:57.582Z",
+  "_id": "logins-and-tokens",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T22:35:57.599Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "5b7ec498b660",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "617c85dc3173",
+          "_type": "span",
+          "marks": [],
+          "text": "On your own machine every request runs as you. A hosted server has to know who is asking, so it needs at least one auth plugin, and it refuses to start without one. To run a server that only serves published content to everyone, set "
+        },
+        {
+          "_key": "2a92aaaa76a1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "auth: 'none'"
+        },
+        {
+          "_key": "d08d95fcc717",
+          "_type": "span",
+          "marks": [],
+          "text": " in the config; every request is then anonymous."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c0818f861769",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "838cb95bb4e8",
+          "_type": "span",
+          "marks": [],
+          "text": "Who can do what"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1a46494bf7d3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e1a28c2999bc",
+          "_type": "span",
+          "marks": [],
+          "text": "Without an access plugin, the default policy applies:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e94a3562aaaf",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Caller",
+            "Can do"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Nobody signed in",
+            "Read published content"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "A person who signed in",
+            "Everything"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "A token with scope `read`",
+            "Read published content"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "A token with scope `draft`",
+            "Also read and write drafts, and upload"
+          ]
+        },
+        {
+          "_key": "r5",
+          "cells": [
+            "A token with scope `write`",
+            "Also publish, unpublish and delete"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "669e6118b8cf",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fb2ac3684a70",
+          "_type": "span",
+          "marks": [],
+          "text": "A token can also be limited to a list of document types. Set "
+        },
+        {
+          "_key": "20408f8c62f5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "publicRead: false"
+        },
+        {
+          "_key": "d15aaf6d005a",
+          "_type": "span",
+          "marks": [],
+          "text": " in the config to require a login for every read."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5eb318ae4a6e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0d6faea61ed2",
+          "_type": "span",
+          "marks": [],
+          "text": "Sign in with GitHub"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1dbc3f5076ec",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "348aee036909",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/auth-github"
+        },
+        {
+          "_key": "62a8f296e938",
+          "_type": "span",
+          "marks": [],
+          "text": " adds a \"Sign in with GitHub\" button to the Studio. Register an OAuth app whose callback URL is "
+        },
+        {
+          "_key": "1caec1407863",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "https://<your server>/auth/github/callback"
+        },
+        {
+          "_key": "94f30bd33b77",
+          "_type": "span",
+          "marks": [],
+          "text": ", then:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2a98d9a7c10e",
+      "_type": "code",
+      "code": "import { githubAuth } from '@vandra/auth-github'\n\ngithubAuth({\n  clientId: process.env.GITHUB_CLIENT_ID!,\n  clientSecret: process.env.GITHUB_CLIENT_SECRET!,\n  secret: process.env.VANDRA_SECRET!, // 32 characters or more: openssl rand -base64 32\n  allow: { orgs: ['acme'] },\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "dbd5f1557524",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "59ee6cfa7bc0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "allow"
+        },
+        {
+          "_key": "23b329dcb493",
+          "_type": "span",
+          "marks": [],
+          "text": " decides who may sign in: named users, members of an organisation or a team, or people who can push to a repository. Add "
+        },
+        {
+          "_key": "892d2b087713",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "githubSchema()"
+        },
+        {
+          "_key": "469aba4fdf21",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "a1820c9f1549",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/auth-github/schema"
+        },
+        {
+          "_key": "914599abce8e",
+          "_type": "span",
+          "marks": [],
+          "text": " to the schema's plugins, so the server can show people's names in history."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1575bf88c8b2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0031965bdbf8",
+          "_type": "span",
+          "marks": [],
+          "text": "Sessions are cookies that a script cannot read and that other sites cannot use. A browser request carrying one must come from the server's own origin, or one listed in "
+        },
+        {
+          "_key": "2206f73ee9d9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "origins"
+        },
+        {
+          "_key": "dbb0c2da5a54",
+          "_type": "span",
+          "marks": [],
+          "text": " in the config."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "45139b3bd5b3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2f5e00888912",
+          "_type": "span",
+          "marks": [],
+          "text": "API tokens"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f0b3cc1e1849",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "865b1a6a41fb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/auth-token"
+        },
+        {
+          "_key": "420e95459a73",
+          "_type": "span",
+          "marks": [],
+          "text": " gives agents, builds and other servers a token to send as "
+        },
+        {
+          "_key": "8b8ccb19e0b2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Authorization: Bearer <token>"
+        },
+        {
+          "_key": "37af2e859d92",
+          "_type": "span",
+          "marks": [],
+          "text": ". Tokens are stored hashed, and new ones default to the "
+        },
+        {
+          "_key": "cc475f012136",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "draft"
+        },
+        {
+          "_key": "1b762470ddc3",
+          "_type": "span",
+          "marks": [],
+          "text": " scope."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3dfb6575416d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e5470137b879",
+          "_type": "span",
+          "marks": [],
+          "text": "A person who is signed in creates one with the "
+        },
+        {
+          "_key": "0c58ebd66cf9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "authToken.create"
+        },
+        {
+          "_key": "c6b9f26a5673",
+          "_type": "span",
+          "marks": [],
+          "text": " operation, and the token is shown once. Only people can manage tokens: a token can never make another."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "abc206f0e856",
+      "_type": "code",
+      "code": "curl https://cms.example.com/v1/op/authToken.create \\\n  -H 'Content-Type: application/json' -H 'Cookie: ...' \\\n  -d '{ \"name\": \"Site build\", \"scope\": \"read\" }'",
+      "language": "sh"
+    },
+    {
+      "_key": "66097bcacd27",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7426885b8968",
+          "_type": "span",
+          "marks": [],
+          "text": "A server nobody has signed in to yet can take a token from the environment instead. Make one and its hash:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "56a7b08cf0e5",
+      "_type": "code",
+      "code": "node -e \"import('@vandra/auth-token').then(async (t) => { const token = t.newToken('admin'); console.log(token); console.log(await t.hashToken(token)) })\"",
+      "language": "sh"
+    },
+    {
+      "_key": "88628a2a53e5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "962892d2dc94",
+          "_type": "span",
+          "marks": [],
+          "text": "Give the server only the hash:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3a327529e66b",
+      "_type": "code",
+      "code": "tokenAuth({\n  tokens: [{ id: 'admin', name: 'Admin token', hash: process.env.VANDRA_ADMIN_TOKEN_HASH!, scope: 'write' }],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "527c3857f7eb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f19eb80aa195",
+          "_type": "span",
+          "marks": [],
+          "text": "Agents"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ab18331f6c63",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "05b1068b1907",
+          "_type": "span",
+          "marks": [],
+          "text": "An agent connects to "
+        },
+        {
+          "_key": "717f379a4359",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/mcp"
+        },
+        {
+          "_key": "91c3370ffb0e",
+          "_type": "span",
+          "marks": [],
+          "text": " with a token. It sees only the tools its token allows, so a "
+        },
+        {
+          "_key": "11f32d247565",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "draft"
+        },
+        {
+          "_key": "c931d56d7964",
+          "_type": "span",
+          "marks": [],
+          "text": " token's agent can write drafts but has no publish tool. A request without a token is refused, which tells the agent's client to ask for one."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "logins-and-tokens",
+  "summary": "Who can do what on a hosted server: GitHub sign-in for people, API tokens for agents and builds, and anonymous readers.",
+  "title": "Logins and tokens"
+}

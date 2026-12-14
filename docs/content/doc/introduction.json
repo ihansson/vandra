@@ -2,8 +2,8 @@
   "_createdAt": "2026-12-14T20:34:11.956Z",
   "_id": "introduction",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:34:12.019Z",
-  "_updatedBy": "local:ian-hansson:mcp",
+  "_updatedAt": "2026-12-14T22:37:01.911Z",
+  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "e9853c5cacec",
@@ -217,7 +217,7 @@
           "_key": "74a31b89d753",
           "_type": "span",
           "marks": [],
-          "text": "Node 22.12 or newer. No account, no token and no database."
+          "text": "Node 22.13 or newer. No account, no token and no database."
         }
       ],
       "markDefs": [],

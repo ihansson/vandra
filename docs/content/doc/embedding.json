@@ -1,0 +1,492 @@
+{
+  "_createdAt": "2026-12-14T22:35:57.577Z",
+  "_id": "embedding",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T22:36:19.696Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "53685b00ceb7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2d177ae73221",
+          "_type": "span",
+          "marks": [],
+          "text": "The Vandra server is a function from "
+        },
+        {
+          "_key": "38b0d43c786a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Request"
+        },
+        {
+          "_key": "ab3030fd4414",
+          "_type": "span",
+          "marks": [],
+          "text": " to "
+        },
+        {
+          "_key": "4c6aa682ae4d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Response"
+        },
+        {
+          "_key": "a5a8f29953b7",
+          "_type": "span",
+          "marks": [],
+          "text": ", so it can live inside an app you already have. The site and its CMS then deploy together, the Studio is a path on the site, and server-side code reads content in-process with no network hop."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3d6b614042e6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "95646beef878",
+          "_type": "span",
+          "marks": [],
+          "text": "Mount the handler"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1e84f3de0dbb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6c5fb78322ab",
+          "_type": "span",
+          "marks": [],
+          "text": "In a framework that speaks "
+        },
+        {
+          "_key": "9dcb3acecb34",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Request"
+        },
+        {
+          "_key": "e7bcf4c4b494",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "d34865dfdcad",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Response"
+        },
+        {
+          "_key": "d4aa9a1ec981",
+          "_type": "span",
+          "marks": [],
+          "text": ", the mount is one file. In Next.js:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d0df48f63fd6",
+      "_type": "code",
+      "code": "// app/cms/[...vandra]/route.ts\nimport { createHandler } from '@vandra/server'\nimport { downloadUrl } from '@vandra/server/node'\nimport config from '@/vandra.config'\n\nconst handler = createHandler(config, { basePath: '/cms', download: downloadUrl })\nexport { handler as GET, handler as POST, handler as PUT, handler as OPTIONS }",
+      "language": "ts"
+    },
+    {
+      "_key": "3e1b6bd4692d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3efa47eff109",
+          "_type": "span",
+          "marks": [],
+          "text": "The API is then at "
+        },
+        {
+          "_key": "616693fbb133",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/cms/v1/"
+        },
+        {
+          "_key": "7b84ae5f775d",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "da2655102b80",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "download"
+        },
+        {
+          "_key": "86e7907ac561",
+          "_type": "span",
+          "marks": [],
+          "text": " lets editors add an image by URL; it checks that the address is public before it fetches anything. Leave it out on a runtime that is not Node, or pass "
+        },
+        {
+          "_key": "afdd55a1eb04",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "fetchDownload()"
+        },
+        {
+          "_key": "6f2f853a6af3",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "d10e9913105e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/server"
+        },
+        {
+          "_key": "3e3a84136764",
+          "_type": "span",
+          "marks": [],
+          "text": ", which runs anywhere but checks less."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "27c8e19c343a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2fc49470e14b",
+          "_type": "span",
+          "marks": [],
+          "text": "The config is the same one "
+        },
+        {
+          "_key": "2e6a3674b792",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra start"
+        },
+        {
+          "_key": "749fc62537d8",
+          "_type": "span",
+          "marks": [],
+          "text": " uses, with a store chosen by environment. See "
+        },
+        {
+          "_key": "d09160f35285",
+          "_type": "span",
+          "marks": [
+            "5f2db19dacc7"
+          ],
+          "text": "Running a server"
+        },
+        {
+          "_key": "6e4485a5ecb3",
+          "_type": "span",
+          "marks": [],
+          "text": ". A hosted handler refuses to start without an auth plugin, as the server does."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "5f2db19dacc7",
+          "_type": "link",
+          "href": "/docs/running-a-server/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "8bd22acc9b75",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e45c0c0fbc58",
+          "_type": "span",
+          "marks": [],
+          "text": "Add MCP and the Studio"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "939fa465007e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "864599627067",
+          "_type": "span",
+          "marks": [],
+          "text": "Pass an "
+        },
+        {
+          "_key": "d0157ae6ac83",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "mcp"
+        },
+        {
+          "_key": "f53298716578",
+          "_type": "span",
+          "marks": [],
+          "text": " mount to serve agents at "
+        },
+        {
+          "_key": "4eb87aecd384",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/cms/mcp"
+        },
+        {
+          "_key": "b88d61f7e155",
+          "_type": "span",
+          "marks": [],
+          "text": ", and serve the prebuilt Studio from "
+        },
+        {
+          "_key": "19522513196b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/studio/serve"
+        },
+        {
+          "_key": "e911181bb994",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "34db7ed45c09",
+      "_type": "code",
+      "code": "import { createMcpHandler } from '@vandra/mcp'\nimport { createStudioServer } from '@vandra/studio/serve'\n\nconst handler = createHandler(config, {\n  basePath: '/cms',\n  download: downloadUrl,\n  mcp: (host) => ({ handle: createMcpHandler(host, { download: downloadUrl }) }),\n})\nconst studio = await createStudioServer({ basePath: '/cms/studio', apiBasePath: '/cms', projectDir: process.cwd() })\n\n// For each request: the Studio's files first, then the API.\nconst answer = (await studio.handle(request)) ?? (await handler(request))",
+      "language": "ts"
+    },
+    {
+      "_key": "24b7fd88959a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "16ecccec0f05",
+          "_type": "span",
+          "marks": [],
+          "text": "Read content in-process"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1109a2d27cfe",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ead4c1534807",
+          "_type": "span",
+          "marks": [],
+          "text": "Make one host and share it between the handler and your pages, so both use one connection to the store:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b7cecdea345a",
+      "_type": "code",
+      "code": "import { createClient } from '@vandra/client'\nimport { createHost } from '@vandra/core'\n\nconst host = createHost(config, { mode: 'hosted', assetRoute: '/cms/v1/assets/' })\nexport const handler = createHandler(host, { basePath: '/cms' })\nexport const content = createClient<Schema>({ core: host.core })\n\n// In a page, on the server:\nconst page = await content.from('page').select({ title: true, body: true }).where({ slug }).first()",
+      "language": "ts"
+    },
+    {
+      "_key": "2c2404a91d4f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bd1bbd248db1",
+          "_type": "span",
+          "marks": [],
+          "text": "Pass the same "
+        },
+        {
+          "_key": "a1a9d48afe77",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "assetRoute"
+        },
+        {
+          "_key": "2f23235b766a",
+          "_type": "span",
+          "marks": [],
+          "text": " you would get from "
+        },
+        {
+          "_key": "2cd91d2b1692",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "basePath"
+        },
+        {
+          "_key": "9bdeb707d095",
+          "_type": "span",
+          "marks": [],
+          "text": ", so the URLs core hands out for unpublished files point at your mount."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "eaf09059b5e0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fb255e76004b",
+          "_type": "span",
+          "marks": [],
+          "text": "Uploaded files"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a60b4414b550",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9bd309933816",
+          "_type": "span",
+          "marks": [],
+          "text": "When the asset store keeps files on the server, their URLs are "
+        },
+        {
+          "_key": "f54b41661fa9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/media/<key>"
+        },
+        {
+          "_key": "96d43c02254c",
+          "_type": "span",
+          "marks": [],
+          "text": ", outside "
+        },
+        {
+          "_key": "2aaf14363e29",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/cms"
+        },
+        {
+          "_key": "a161cb4ed21d",
+          "_type": "span",
+          "marks": [],
+          "text": ". Either let the framework serve that folder, or send "
+        },
+        {
+          "_key": "b93fa5f2b326",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/media/"
+        },
+        {
+          "_key": "4056c2282f57",
+          "_type": "span",
+          "marks": [],
+          "text": " requests to the handler too, which applies the same read rules as for documents."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d9ba909ea323",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "34f7e40d12d0",
+          "_type": "span",
+          "marks": [],
+          "text": "A complete example"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "5ecf9458ff85",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e42732b97739",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "examples/hosted"
+        },
+        {
+          "_key": "a7ba1e595e7d",
+          "_type": "span",
+          "marks": [],
+          "text": " in the repository is a plain Node app that does all of this in about sixty lines, and the end-to-end suite runs it against SQLite and Postgres."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "embedding",
+  "summary": "Mode D: mount the CMS inside an app you already deploy, with the Studio at /cms.",
+  "title": "Embedding in your app"
+}

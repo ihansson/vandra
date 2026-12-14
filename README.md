@@ -28,14 +28,16 @@ packages/
 benchmarks/
   type-perf/      type-check cost of 20, 100 and 200 type schemas, run in CI
   store-fs/       queries, index memory and start-up on a 10,000-document content folder
-examples/         the starters as create-vandra writes them, built in pnpm check
+examples/         the starters as create-vandra writes them, built in pnpm check, and
+                  hosted/, one project run in modes A, C and D
+e2e/              the end-to-end suite: examples/hosted in every mode, export/import parity
 docs/             the documentation site
 rfcs/             proposals for changes to core interfaces
 ```
 
 ## Working on it
 
-Node 22.12 or later (`.nvmrc` says 24, and the repository's own tools want 24) and pnpm.
+Node 22.13 or later (`.nvmrc` says 24, and the repository's own tools want 24) and pnpm.
 
 ```bash
 pnpm install

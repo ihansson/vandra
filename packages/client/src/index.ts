@@ -14,6 +14,7 @@ export { GET_QUERY_LIMIT, type HttpTransportOptions, httpTransport, UPLOAD_HEADE
 export { SingletonQuery } from './singleton.js'
 export { type CoreTransportOptions, coreTransport, deferredTransport, type Transport } from './transport.js'
 export type {
+  ActorsApi,
   AssetsApi,
   CreatableType,
   CreateInput,

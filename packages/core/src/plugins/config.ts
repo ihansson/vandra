@@ -7,6 +7,7 @@
 import type { CheckOptions } from '../engine/index.js'
 import { VandraError } from '../errors.js'
 import type { UploadOptions } from '../operations/assets.js'
+import { type PreviewOptions, resolvePreview } from '../operations/preview.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AssetStore, DocumentStore } from '../store.js'
 import { isServerPlugin, type ServerPlugin } from './plugin.js'
@@ -33,6 +34,11 @@ export interface ConfigInput<S extends AnySchema = AnySchema> {
   origins?: readonly string[]
   /** Query limits. */
   query?: CheckOptions
+  /**
+   * Preview: where each type's documents are shown on the site, and the
+   * secret that signs preview links. With it the Studio shows a preview pane.
+   */
+  preview?: PreviewOptions
 }
 
 /** A checked config, as the plugin host, the server and the CLI read it. */
@@ -46,6 +52,7 @@ export interface Config<S extends AnySchema = AnySchema> {
   readonly publicRead: boolean
   readonly origins: readonly string[]
   readonly query: CheckOptions | undefined
+  readonly preview: PreviewOptions | undefined
   readonly '~vandra': 'config'
 }
 
@@ -109,6 +116,7 @@ export function defineConfig<const S extends AnySchema>(input: ConfigInput<S>): 
     publicRead: input.publicRead ?? true,
     origins: Object.freeze(origins),
     query: input.query,
+    preview: input.preview ? resolvePreview(input.preview, input.schema).options : undefined,
     '~vandra': 'config' as const,
   })
 }

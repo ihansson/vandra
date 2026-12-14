@@ -30,7 +30,8 @@ export async function loadCopies(ctx: OperationContext, ids: readonly string[]):
   const published = await ctx.store.get(list, { perspective: 'published' })
   const drafts = ctx.capabilities.drafts ? await ctx.store.get(list, { perspective: 'draft' }) : []
   return list.map((id, at) => {
-    const draft = drafts[at] ?? null
+    // A preview actor sees a draft only of the documents its token covers.
+    const draft = ctx.draftIds && !ctx.draftIds.has(id) ? null : (drafts[at] ?? null)
     const pub = published[at] ?? null
     return { id, draft, published: pub, current: draft ?? pub }
   })
@@ -72,7 +73,7 @@ export async function readableIds(
     }
     const found = await ctx.engine.execute(
       { from: type, where: { _id: { in: ids } }, select: { _id: true }, perspective, limit: ids.length },
-      { read: ctx.access.read },
+      ctx.reading,
     )
     for (const row of found.items as Array<{ _id: string }>) visible.add(row._id)
   }

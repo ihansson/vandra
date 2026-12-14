@@ -297,3 +297,27 @@ describe('an in-process client from a config', () => {
     expect(() => make({ actor: 'local', mode: 'hosted' })).toThrow(/needs a local host/)
   })
 })
+
+describe('a client with a preview token', () => {
+  it('reads the draft of the one document the token was issued for', async () => {
+    const { createCore } = await import('@vandra/core')
+    const core = createCore({
+      schema,
+      store: memoryStore(),
+      preview: { secret: 'k'.repeat(32), urls: { person: () => '/team' } },
+    })
+    const author = createClient<Schema>({ core, actor: editor })
+    await author.documents.create({ type: 'person', id: 'ada', document: { name: 'Ada' } })
+    await author.documents.create({ type: 'person', id: 'grace', document: { name: 'Grace' } })
+    const { token } = (await author.call('documents.preview', { id: 'ada' })) as { token: string }
+
+    const site = createClient<Schema>({ core, previewToken: token, perspective: 'draft' })
+    expect(await site.from('person').select({ name: true })).toEqual([{ name: 'Ada', _status: 'draft' }])
+    await expect(site.documents.create({ type: 'person', document: { name: 'X' } })).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    const stale = createClient<Schema>({ core, previewToken: 'vpt_no.no' })
+    await expect(stale.from('person').first()).rejects.toMatchObject({ code: 'unauthenticated' })
+    await core.close()
+  })
+})

@@ -895,7 +895,10 @@ describe('a store that runs queries itself', () => {
     expect(store.pushed[1]!.where).toEqual({ slug: 'about', _status: 'published' })
     const read: ReadRule = () => ({ slug: 'pricing' })
     await run({ ...page, where: { _status: 'draft', slug: 'about' } }, read)
-    expect(store.pushed[2]!.where).toEqual({ $and: [{ slug: 'about' }, { slug: 'pricing' }], _status: 'draft' })
+    expect(store.pushed[2]!.where).toEqual({
+      $and: [{ slug: 'about' }, { slug: 'pricing' }],
+      _status: 'draft',
+    })
     await run({ ...page, where: { _status: 'draft' } }, read)
     expect(store.pushed[3]!.where).toEqual({ slug: 'pricing', _status: 'draft' })
     expect(store.lists).toBe(0)

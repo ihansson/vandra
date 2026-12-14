@@ -3,8 +3,8 @@
  * output and a required permission. Every surface is generated from them.
  */
 import type { AssetUrlResolver } from '../asset-urls.js'
-import type { Actor, StoredDocument } from '../document.js'
-import type { QueryEngine } from '../engine/index.js'
+import type { Actor, ActorProfile, StoredDocument } from '../document.js'
+import type { ExecuteOptions, QueryEngine } from '../engine/index.js'
 import { VandraError } from '../errors.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AssetStore, DocumentStore, Mutation, StoreCapabilities, WriteOptions } from '../store.js'
@@ -12,6 +12,7 @@ import type { ValidationLookups } from '../validation/index.js'
 import type { ActorAccess } from './access.js'
 import type { UploadOptions } from './assets.js'
 import type { AnyInput, Infer } from './input.js'
+import type { Preview } from './preview.js'
 
 /**
  * Dot-separated segments of letters and digits, each starting with a letter.
@@ -86,6 +87,18 @@ export interface OperationContext {
   readonly engine: QueryEngine
   /** What `system.info` reports. Set by the plugin host. */
   readonly info: SystemInfo
+  /** The preview settings from the config, when it has any. */
+  readonly preview: Preview | undefined
+  /**
+   * Set for a preview actor: the only documents its draft reads show as
+   * drafts. Every other document is read as published. Pass it to the engine
+   * as `draftIds`.
+   */
+  readonly draftIds: ReadonlySet<string> | undefined
+  /** What to pass the query engine besides the query: the read rule, and a preview actor's limits. */
+  readonly reading: ExecuteOptions
+  /** Names and avatars for actor ids, from the auth plugins. Ids nobody knows are left out. */
+  resolveActors(ids: readonly string[]): Promise<ActorProfile[]>
   /** The access policy, bound to the actor. */
   readonly access: ActorAccess
   /** Validation lookups answered by the store. */

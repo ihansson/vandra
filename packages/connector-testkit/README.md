@@ -23,8 +23,8 @@ The factory is called once per check and must return a new, empty store. The sui
 | Writes                          | `_rev` assigned and returned, `already_exists`, `not_found`, `ifRev` conflicts with `currentRev`, whole-document replace, delete, order within a write, stop at the first failure, atomic or partial failure as `transactions` says |
 | Drafts                          | Separate copies and revisions per perspective, publish and unpublish, or refusal of draft writes when `drafts` is off                                                                                                               |
 | History, watch, version, search | Each run only when declared                                                                                                                                                                                                         |
-| Query                           | `{ from }` must be answered. Other queries may return `Unsupported`, but an answer must be right                                                                                                                                    |
-| Assets                          | Bytes kept exactly from a `Uint8Array` or a stream, missing keys, repeated puts, delete, `url`, `signedUploadUrl` when declared, `publish` and `unpublish` when `staging` is declared                                               |
+| Query                           | `{ from }` must be answered. Other queries may return `Unsupported`, but an answer must be right, including a top-level `_status` in the draft perspective                                                                          |
+| Assets                          | Bytes kept exactly from a `Uint8Array` or a stream, missing keys, repeated puts, delete, `url`, the upload request from `signedUploadUrl` when declared, `stat` when present, `publish` and `unpublish` when `staging` is declared  |
 
 `concurrentWriters` cannot be tested from one process. The kit records the claim in the capability table and does not verify it.
 

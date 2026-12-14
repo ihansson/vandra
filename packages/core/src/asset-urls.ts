@@ -13,7 +13,18 @@ import type { StoredDocument } from './document.js'
 import { type AssetStore, assetKey } from './store.js'
 
 /** The URL for an asset document's file. `published` is whether the asset document is published. */
-export type AssetUrlResolver = (asset: StoredDocument, published: boolean) => Promise<string>
+/**
+ * `previewToken` is set for a preview actor. It is added to the server's
+ * route, since a browser loading an image sends no `Authorization` header.
+ */
+export type AssetUrlResolver = (
+  asset: StoredDocument,
+  published: boolean,
+  previewToken?: string,
+) => Promise<string>
+
+/** The query parameter the server's asset route takes a preview token in. */
+export const ASSET_PREVIEW_PARAM = 'vandra-preview'
 
 export interface AssetUrlOptions {
   /** The server's asset route, such as `/cms/v1/assets/`. The asset's id is appended. */
@@ -29,9 +40,12 @@ export function assetKeyOf(asset: StoredDocument): string {
 export function assetUrlResolver(store: AssetStore, options: AssetUrlOptions = {}): AssetUrlResolver {
   const { route } = options
   const privateFiles = options.publicRead === false && !store.capabilities.signedRead
-  return async (asset, published) => {
+  return async (asset, published, previewToken) => {
     if (route && (privateFiles || (!published && store.capabilities.staging)))
-      return `${route}${encodeURIComponent(asset._id)}`
+      return (
+        `${route}${encodeURIComponent(asset._id)}` +
+        (previewToken ? `?${ASSET_PREVIEW_PARAM}=${encodeURIComponent(previewToken)}` : '')
+      )
     return store.url(assetKeyOf(asset))
   }
 }

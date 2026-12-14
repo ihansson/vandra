@@ -259,6 +259,138 @@ export async function unpublishFile(ctx: OperationContext, asset: StoredDocument
   await store.unpublish(keyOf(asset))
 }
 
+/** A file as the asset operations describe it. `key` is where the asset store holds it. */
+interface AssetFile {
+  filename: string
+  mimeType: string
+  size: number
+  hash: string
+  key: string
+}
+
+/** Clean up the file name and settle the content type of an upload. */
+function describeFile(input: { filename: string; mimeType?: string | undefined }, declared?: string) {
+  const filename = baseName(input.filename)
+  if (!filename) throw invalid('The file name is empty.', ['filename'])
+  const ext = extensionOf(filename)
+  const mimeType = (
+    input.mimeType ??
+    declared ??
+    (ext ? MIME_TYPES[ext] : undefined) ??
+    'application/octet-stream'
+  ).toLowerCase()
+  if (!MIME_PATTERN.test(mimeType))
+    throw invalid(`"${mimeType}" is not a content type.`, ['mimeType'], { expected: 'type/subtype' })
+  return { filename, mimeType }
+}
+
+/**
+ * The asset the actor can read that already holds this file, as an upload
+ * answers it, or undefined. `put` makes sure the file is in the asset store.
+ */
+async function existingAsset(ctx: OperationContext, file: AssetFile, put?: () => Promise<void>) {
+  const found = await ctx.engine.execute({
+    from: ASSET_TYPE,
+    where: { hash: { eq: file.hash } },
+    select: { _id: true },
+    perspective: 'draft',
+    limit: 20,
+  })
+  const ids = (found.items as Array<{ _id: string }>).map((row) => row._id)
+  for (const copies of await loadCopies(ctx, ids)) {
+    const existing = copies.current
+    if (!existing || keyOf(existing) !== file.key) continue
+    if (!(await readableIds(ctx, [existing], workingPerspective(ctx))).has(existing._id)) continue
+    await put?.()
+    const live = copies.published !== null || !ctx.capabilities.drafts
+    if (live) await publishFiles(ctx, [existing])
+    return {
+      asset: existing,
+      url: await urlOf(ctx, existing, live),
+      existing: true,
+      incomplete: false,
+      issues: [],
+    }
+  }
+  return undefined
+}
+
+/** Create the `vandra.asset` document for a file. `put` stores the file, once the document is known to be valid. */
+async function createAsset(
+  ctx: OperationContext,
+  file: AssetFile,
+  input: { id?: string | undefined; fields?: Record<string, unknown> | undefined },
+  put: () => Promise<void>,
+) {
+  const { filename, mimeType, hash } = file
+  const id = input.id ?? ctx.generateId()
+  if (!isValidId(id)) throw invalid(`"${id}" is not a valid document id.`, ['id'])
+  if (reservedIds(ctx.schema).has(id)) throw invalid(`The id "${id}" is reserved for a singleton.`, ['id'])
+  const [taken] = await loadCopies(ctx, [id])
+  if (taken?.current)
+    throw new VandraError('already_exists', `The id "${id}" is already taken.`, {
+      path: ['id'],
+      details: { id },
+    })
+
+  const fields = input.fields ?? {}
+  for (const name of Object.keys(fields)) {
+    if (name.startsWith('_')) throw invalid(`"${name}" is a system field, which core sets.`, ['fields', name])
+    if ((COMPUTED as readonly string[]).includes(name))
+      throw invalid(`"${name}" is computed from the file and cannot be set.`, ['fields', name])
+    if (!Object.hasOwn(assetCoreFields, name) && !Object.hasOwn(ctx.schema.assetFields, name))
+      throw invalid(`"${name}" is not a field of assets.`, ['fields', name], {
+        expected: `one of: ${[...Object.keys(assetCoreFields), ...Object.keys(ctx.schema.assetFields)]
+          .filter((n) => !(COMPUTED as readonly string[]).includes(n))
+          .join(', ')}`,
+      })
+  }
+  const base: StoredDocument = {
+    _id: id,
+    _type: ASSET_TYPE,
+    _rev: '',
+    _createdAt: '',
+    _updatedAt: '',
+    _updatedBy: '',
+    filename,
+    mimeType,
+    size: file.size,
+    hash,
+  }
+  const withFields = applyPatchSteps(
+    base,
+    Object.entries(fields)
+      .filter(([, value]) => value !== undefined)
+      .map(([name, value]) => ({ set: { path: [name], value } })),
+  )
+  const doc = stamp(ctx, toStoredForm(ctx.schema, withFields, { defaults: true }), true)
+
+  ctx.access.assertWrite(ctx.operation, { id, type: ASSET_TYPE, stored: null, proposed: doc })
+  const issues = await validateForWrite(ctx, doc, writeLevel(ctx))
+
+  // The binary first, then the document (spec section 09). A failure in
+  // between leaves an unreferenced file, which a later upload reuses.
+  // On a store without drafts the asset is live at once, and so is its file.
+  await put()
+  const live = !ctx.capabilities.drafts
+  const undo = live ? await publishFiles(ctx, [doc]) : async () => {}
+  const result = await ctx.write([{ op: 'create', doc, perspective: workingPerspective(ctx) }])
+  const first = result.results[0]
+  if (!result.ok || !first?.ok) {
+    await undo()
+    throw writeFailure(result, ctx.operation)
+  }
+  const asset = { ...doc, _rev: first.rev ?? '' }
+  ctx.emit('document.created', asset, asset._rev)
+  return {
+    asset,
+    url: await urlOf(ctx, asset, live),
+    existing: false,
+    incomplete: issues.length > 0,
+    issues,
+  }
+}
+
 const bodyInput = s.custom<UploadBody>({
   jsonSchema: {
     description:
@@ -306,8 +438,6 @@ export const upload = defineOperation({
   async run(ctx, input) {
     const assets = requireAssets(ctx)
     const limits = { ...DEFAULT_UPLOAD_OPTIONS, ...ctx.uploads }
-    const filename = baseName(input.filename)
-    if (!filename) throw invalid('The file name is empty.', ['filename'])
 
     if ((input.body === undefined) === (input.base64 === undefined))
       throw invalid('Pass the file once: as body, or as base64.', [
@@ -323,113 +453,165 @@ export const upload = defineOperation({
       bytes = await readBody(input.body!, limits.maxSize)
     }
 
-    const ext = extensionOf(filename)
-    const mimeType = (
-      input.mimeType ??
-      declared ??
-      (ext ? MIME_TYPES[ext] : undefined) ??
-      'application/octet-stream'
-    ).toLowerCase()
-    if (!MIME_PATTERN.test(mimeType))
-      throw invalid(`"${mimeType}" is not a content type.`, ['mimeType'], { expected: 'type/subtype' })
+    const { filename, mimeType } = describeFile(input, declared)
     const hash = await sha256(bytes)
     const key = assetKey(hash, filename)
 
+    const file: AssetFile = { filename, mimeType, size: bytes.byteLength, hash, key }
+    const put = () => assets.put(key, bytes, { mimeType, size: bytes.byteLength, filename })
     // Re-uploading the same file is a no-op (spec section 03).
     if (input.id === undefined) {
-      const found = await ctx.engine.execute({
-        from: ASSET_TYPE,
-        where: { hash: { eq: hash } },
-        select: { _id: true },
-        perspective: 'draft',
-        limit: 20,
-      })
-      const ids = (found.items as Array<{ _id: string }>).map((row) => row._id)
-      for (const copies of await loadCopies(ctx, ids)) {
-        const existing = copies.current
-        if (!existing || keyOf(existing) !== key) continue
-        if (!(await readableIds(ctx, [existing], workingPerspective(ctx))).has(existing._id)) continue
-        // The file may have been removed from the asset store by hand. Putting it back is harmless.
-        await assets.put(key, bytes, { mimeType, size: bytes.byteLength, filename })
-        const live = copies.published !== null || !ctx.capabilities.drafts
-        if (live) await publishFiles(ctx, [existing])
-        return {
-          asset: existing,
-          url: await urlOf(ctx, existing, live),
-          existing: true,
-          incomplete: false,
-          issues: [],
-        }
-      }
+      // The file may have been removed from the asset store by hand. Putting it back is harmless.
+      const existing = await existingAsset(ctx, file, put)
+      if (existing) return existing
     }
+    return createAsset(ctx, file, input, put)
+  },
+})
 
-    const id = input.id ?? ctx.generateId()
-    if (!isValidId(id)) throw invalid(`"${id}" is not a valid document id.`, ['id'])
-    if (reservedIds(ctx.schema).has(id)) throw invalid(`The id "${id}" is reserved for a singleton.`, ['id'])
-    const [taken] = await loadCopies(ctx, [id])
-    if (taken?.current)
-      throw new VandraError('already_exists', `The id "${id}" is already taken.`, {
-        path: ['id'],
-        details: { id },
-      })
+const HASH_PATTERN = /^sha256:[0-9a-f]{64}$/
 
-    const fields = input.fields ?? {}
-    for (const name of Object.keys(fields)) {
-      if (name.startsWith('_'))
-        throw invalid(`"${name}" is a system field, which core sets.`, ['fields', name])
-      if ((COMPUTED as readonly string[]).includes(name))
-        throw invalid(`"${name}" is computed from the file and cannot be set.`, ['fields', name])
-      if (!Object.hasOwn(assetCoreFields, name) && !Object.hasOwn(ctx.schema.assetFields, name))
-        throw invalid(`"${name}" is not a field of assets.`, ['fields', name], {
-          expected: `one of: ${[...Object.keys(assetCoreFields), ...Object.keys(ctx.schema.assetFields)]
-            .filter((n) => !(COMPUTED as readonly string[]).includes(n))
-            .join(', ')}`,
-        })
-    }
-    const base: StoredDocument = {
-      _id: id,
-      _type: ASSET_TYPE,
-      _rev: '',
-      _createdAt: '',
-      _updatedAt: '',
-      _updatedBy: '',
-      filename,
-      mimeType,
-      size: bytes.byteLength,
-      hash,
-    }
-    const withFields = applyPatchSteps(
-      base,
-      Object.entries(fields)
-        .filter(([, value]) => value !== undefined)
-        .map(([name, value]) => ({ set: { path: [name], value } })),
+/** What the two direct-upload operations take to describe the file. */
+const fileInput = {
+  filename: s.string().min(1).max(255).describe('The original file name, including its extension.'),
+  mimeType: s
+    .string()
+    .optional()
+    .describe('The content type, such as image/jpeg. Guessed from the extension when left out.'),
+  size: s.number().int().min(1).describe('The size of the file in bytes.'),
+  hash: s.string().describe('The SHA-256 of the file, as "sha256:" followed by 64 lowercase hex digits.'),
+}
+
+/** The asset store, when it takes direct uploads. */
+function requireSignedUpload(
+  ctx: OperationContext,
+): AssetStore & Required<Pick<AssetStore, 'signedUploadUrl'>> {
+  const assets = requireAssets(ctx)
+  if (!assets.capabilities.signedUpload || !assets.signedUploadUrl)
+    throw new VandraError(
+      'unsupported',
+      `${ctx.operation} is not available: the "${assets.name}" asset store does not take direct uploads. Use assets.upload.`,
     )
-    const doc = stamp(ctx, toStoredForm(ctx.schema, withFields, { defaults: true }), true)
+  return assets as AssetStore & Required<Pick<AssetStore, 'signedUploadUrl'>>
+}
 
-    ctx.access.assertWrite(ctx.operation, { id, type: ASSET_TYPE, stored: null, proposed: doc })
-    const issues = await validateForWrite(ctx, doc, writeLevel(ctx))
+function describeDirectFile(
+  ctx: OperationContext,
+  input: { filename: string; mimeType?: string | undefined; size: number; hash: string },
+): AssetFile {
+  const { filename, mimeType } = describeFile(input)
+  if (!HASH_PATTERN.test(input.hash))
+    throw invalid('The hash must be "sha256:" followed by 64 lowercase hex digits.', ['hash'])
+  const limit = { ...DEFAULT_UPLOAD_OPTIONS, ...ctx.uploads }.maxSize
+  if (input.size > limit) throw tooLarge(input.size, limit, 'size')
+  return { filename, mimeType, size: input.size, hash: input.hash, key: assetKey(input.hash, filename) }
+}
 
-    // The binary first, then the document (spec section 09). A failure in
-    // between leaves an unreferenced file, which a later upload reuses.
-    // On a store without drafts the asset is live at once, and so is its file.
-    await assets.put(key, bytes, { mimeType, size: bytes.byteLength, filename })
-    const live = !ctx.capabilities.drafts
-    const undo = live ? await publishFiles(ctx, [doc]) : async () => {}
-    const result = await ctx.write([{ op: 'create', doc, perspective: workingPerspective(ctx) }])
-    const first = result.results[0]
-    if (!result.ok || !first?.ok) {
-      await undo()
-      throw writeFailure(result, ctx.operation)
-    }
-    const asset = { ...doc, _rev: first.rev ?? '' }
-    ctx.emit('document.created', asset, asset._rev)
+export const requestUpload = defineOperation({
+  name: 'assets.requestUpload',
+  description:
+    'Step one of uploading a file straight to the asset store, so a large file never passes through this server. Send the file name, size and SHA-256. Returns the request to upload the file with (URL, method and headers), or the existing asset when the same file was uploaded before. After uploading, call assets.completeUpload with the same values.',
+  input: s.object(fileInput),
+  output: s.object({
+    existing: s.boolean().describe('True when the same file is already an asset. Nothing needs uploading.'),
+    asset: documentOutput.optional().describe('The existing asset.'),
+    url: s.string().optional().describe('Where the existing file is served from.'),
+    upload: s
+      .object({
+        url: s.string(),
+        method: s.enum(['PUT', 'POST']),
+        headers: s.custom<Record<string, string>>({ jsonSchema: { type: 'object' } }),
+        expiresAt: s.string().optional(),
+      })
+      .optional()
+      .describe('Send the file as the body of this request, with exactly these headers.'),
+  }),
+  permission: 'assets.upload',
+  // It writes no document, but it hands out the means to store a file.
+  mutates: true,
+  idempotent: true,
+  // An existing asset may be a draft.
+  readsDrafts: true,
+  async run(ctx, input) {
+    const assets = requireSignedUpload(ctx)
+    const file = describeDirectFile(ctx, input)
+    const existing = await existingAsset(ctx, file)
+    // The document is there. Its file may not be, if it was removed by hand: then it is uploaded again.
+    if (existing && (await hasFile(assets, file.key)))
+      return { existing: true, asset: existing.asset, url: existing.url }
+    const upload = await assets.signedUploadUrl(file.key, {
+      mimeType: file.mimeType,
+      size: file.size,
+      filename: file.filename,
+      hash: file.hash,
+    })
     return {
-      asset,
-      url: await urlOf(ctx, asset, live),
       existing: false,
-      incomplete: issues.length > 0,
-      issues,
+      upload: {
+        url: upload.url,
+        method: upload.method,
+        headers: { ...upload.headers },
+        ...(upload.expiresAt !== undefined ? { expiresAt: upload.expiresAt } : {}),
+      },
     }
+  },
+})
+
+/** Whether the asset store holds a file under `key`, and its size when the store can say. */
+async function hasFile(assets: AssetStore, key: string, size?: number): Promise<boolean> {
+  if (assets.stat) {
+    const found = await assets.stat(key)
+    if (found && size !== undefined && found.size !== size)
+      throw invalid(
+        `The uploaded file is ${found.size} bytes, not the ${size} bytes that were announced.`,
+        ['size'],
+        { size: found.size, expected: size },
+      )
+    return found !== null
+  }
+  const body = await assets.get(key)
+  if (!body) return false
+  await body.cancel().catch(() => {})
+  return true
+}
+
+export const completeUpload = defineOperation({
+  name: 'assets.completeUpload',
+  description:
+    'Step two of a direct upload: after sending the file to the URL from assets.requestUpload, create its vandra.asset document. Takes the same file name, size and hash, plus an optional id and fields. Returns what assets.upload returns.',
+  input: s.object({
+    ...fileInput,
+    id: idInput().optional().describe('Leave out for a generated id.'),
+    fields: fieldsInput
+      .optional()
+      .describe("Values for alt, width, height, lqip and the schema's extra asset fields."),
+  }),
+  output: s.object({
+    asset: documentOutput,
+    url: s.string().describe('Where the file is served from.'),
+    existing: s
+      .boolean()
+      .describe('True when the same file had been uploaded before and nothing was created.'),
+    incomplete: s.boolean().describe('True while the asset does not yet pass complete validation.'),
+    issues: issuesOutput.describe('What is left before it can be published.'),
+  }),
+  permission: 'assets.upload',
+  mutates: true,
+  readsDrafts: true,
+  async run(ctx, input) {
+    const assets = requireSignedUpload(ctx)
+    const file = describeDirectFile(ctx, input)
+    if (!(await hasFile(assets, file.key, file.size)))
+      throw new VandraError(
+        'not_found',
+        'The file is not in the asset store. Upload it to the URL from assets.requestUpload first.',
+        { details: { key: file.key } },
+      )
+    if (input.id === undefined) {
+      const existing = await existingAsset(ctx, file)
+      if (existing) return existing
+    }
+    return createAsset(ctx, file, input, async () => {})
   },
 })
 

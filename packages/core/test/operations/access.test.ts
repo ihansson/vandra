@@ -163,6 +163,8 @@ describe('reading drafts', () => {
       'schema.get': [{}],
       'system.capabilities': [{}],
       'system.info': [{}],
+      'system.check': [{}],
+      'actors.resolve': [{ ids: ['seed'] }],
       'documents.query': [
         { from: 'post', perspective: 'draft' },
         { from: 'post' },

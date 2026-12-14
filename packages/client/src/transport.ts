@@ -17,6 +17,12 @@ export interface Transport {
 export interface CoreTransportOptions {
   /** Who the calls run as. Without one they are anonymous, which reads published content only. */
   actor?: Actor
+  /**
+   * A preview token from `documents.preview`. Calls then run as its preview
+   * actor, which reads the draft of the one document the token was issued
+   * for. Takes the place of `actor`.
+   */
+  previewToken?: string
 }
 
 /**
@@ -24,6 +30,19 @@ export interface CoreTransportOptions {
  * owns the instance, so closing the client does not close it.
  */
 export function coreTransport(core: Core, options: CoreTransportOptions = {}): Transport {
+  const token = options.previewToken
+  if (token !== undefined) {
+    // Checked on first use and then kept. A token that has run out fails every call.
+    let actor: Promise<Actor> | undefined
+    const as = async () => {
+      actor ??= core.previewActor(token)
+      return { actor: await actor }
+    }
+    return {
+      call: async (name, input) => core.call(name as never, input as never, await as()),
+      query: async (query) => core.executor(await as())(query),
+    }
+  }
   const callOptions = options.actor ? { actor: options.actor } : {}
   const query = core.executor(callOptions)
   return {

@@ -14,7 +14,7 @@ import { type AssetStore, type DocumentStore, Unsupported } from '../store.js'
 import { type CheckOptions, planQuery, type QueryPlan } from './check.js'
 import { pickVersions } from './locale.js'
 import { fieldsOf, Shaper } from './shape.js'
-import { DocumentIndex, type IndexOptions, type Source, StoreSource } from './source.js'
+import { DocumentIndex, type IndexOptions, OverlaySource, type Source, StoreSource } from './source.js'
 import { isObj, type Obj, typeOf } from './util.js'
 import { type CompiledWhere, compileWhere, type MatchEnv } from './where.js'
 
@@ -44,6 +44,15 @@ export interface QueryEngineOptions extends CheckOptions {
 export interface ExecuteOptions {
   /** Applied to the queried types and to every document reached through them. */
   read?: ReadRule
+  /**
+   * Narrows the draft perspective: only these documents are shown as their
+   * draft copy, and every other document as its published copy, or not at all
+   * when it has none. Such a query is answered by the engine and not handed
+   * to a store's own `query`.
+   */
+  draftIds?: ReadonlySet<string>
+  /** A preview token, added to asset URLs that go through the server's route. */
+  previewToken?: string
 }
 
 export interface QueryEngine {
@@ -92,9 +101,16 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
   const index = new DocumentIndex(store, schema, options.index)
 
   /** Text search over documents the engine already holds. */
-  async function search(docs: StoredDocument[], plan: QueryPlan, perspective: Perspective, source: Source) {
+  async function search(
+    docs: StoredDocument[],
+    plan: QueryPlan,
+    perspective: Perspective,
+    source: Source,
+    /** False when the documents are not exactly one of the store's perspectives. */
+    useStore = true,
+  ) {
     const term = plan.query.search ?? ''
-    if (store.capabilities.search && store.search) {
+    if (useStore && store.capabilities.search && store.search) {
       const ids = new Set<string>()
       let cursor: string | undefined
       for (let page = 0; page < 20; page++) {
@@ -191,14 +207,18 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
       return docs.filter((doc) => where.match(doc, env))
     }
 
-    const fallback = () => index.source(perspective)
+    const narrowed = perspective === 'draft' ? opts.draftIds : undefined
+    const fallback = async (): Promise<Source> =>
+      narrowed
+        ? new OverlaySource(await index.source('published'), await index.source('draft'), narrowed)
+        : index.source(perspective)
     const types = plan.types.filter((type) => selectFor(plan, type) !== undefined && reader(type) !== false)
 
     let docs: StoredDocument[] | undefined
     let total: number | undefined
     let cursor: string | undefined
 
-    if (store.capabilities.query && store.query && types.length > 0) {
+    if (store.capabilities.query && store.query && types.length > 0 && !narrowed) {
       // Access rules travel inside the query, so the store enforces them itself.
       const rules = types.map((type) => {
         const rule = reader(type)
@@ -249,7 +269,7 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
         }
         docs.push(...list)
       }
-      if (query.search !== undefined) docs = await search(docs, plan, perspective, source)
+      if (query.search !== undefined) docs = await search(docs, plan, perspective, source, !narrowed)
       total = docs.length
       docs.sort(order.compare)
       if (query.cursor !== undefined) docs = docs.filter(order.after(query.cursor, ['cursor']))
@@ -268,7 +288,13 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
       raw: query.raw === true,
       markdown: query.richText === 'markdown',
       assets: options.assets,
-      ...(options.assetUrl ? { assetUrl: options.assetUrl } : {}),
+      ...(options.assetUrl
+        ? {
+            assetUrl: opts.previewToken
+              ? (asset, published) => options.assetUrl!(asset, published, opts.previewToken)
+              : options.assetUrl,
+          }
+        : {}),
       readable,
       matching,
     })

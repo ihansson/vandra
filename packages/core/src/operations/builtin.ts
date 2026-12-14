@@ -1,20 +1,27 @@
-import { get as assetsGet, upload } from './assets.js'
+import { resolveActors } from './actors.js'
+import { get as assetsGet, completeUpload, requestUpload, upload } from './assets.js'
+import { check } from './check.js'
 import type { InputOf, OutputOf } from './define.js'
 import { create, createTranslation } from './documents/create.js'
 import { history, restore } from './documents/history.js'
 import { patch, patchMany, validate } from './documents/patch.js'
 import { discardDraft, publish, remove, unpublish } from './documents/publish.js'
 import { get, query } from './documents/read.js'
+import { preview } from './preview.js'
 import { capabilities, info, schemaGet } from './system.js'
 
 /**
  * The operations core registers. The `assets.` operations are left out when
- * no asset store is configured.
+ * no asset store is configured, the two direct-upload ones unless the asset
+ * store takes direct uploads, and `documents.preview` unless the config has
+ * `preview`.
  */
 export const builtinOperations = [
   schemaGet,
   capabilities,
   info,
+  check,
+  resolveActors,
   query,
   get,
   create,
@@ -28,7 +35,10 @@ export const builtinOperations = [
   remove,
   history,
   restore,
+  preview,
   upload,
+  requestUpload,
+  completeUpload,
   assetsGet,
 ] as const
 

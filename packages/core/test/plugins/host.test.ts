@@ -447,3 +447,69 @@ describe('defineStudioPlugin', () => {
     )
   })
 })
+
+describe('what M2 added to the host', () => {
+  const secret = 'p'.repeat(32)
+  const preview = { secret, urls: { person: () => '/team' } }
+  const hosted = (input: Partial<ConfigInput> = {}) =>
+    createHost(config({ plugins: [headerAuth()], preview, ...input }), { mode: 'hosted' })
+
+  it('answers actors.resolve from the auth plugins', async () => {
+    const host = createHost(
+      config({
+        plugins: [
+          headerAuth('auth-header', 'x-actor', {
+            resolveActors: (ids) => ids.map((id) => ({ id, name: `Name of ${id}` })),
+          }),
+        ],
+      }),
+      { mode: 'local' },
+    )
+    expect(await host.core.call('actors.resolve', { ids: ['github:1', 'local'] }, { actor: ada })).toEqual({
+      actors: [
+        { id: 'github:1', name: 'Name of github:1' },
+        { id: 'local', name: 'Local user' },
+      ],
+    })
+  })
+
+  it('turns a preview token into the preview actor before any auth plugin is asked', async () => {
+    const store = testStore({ documents: [doc('ada', 'person', { name: 'Ada' })] })
+    const host = hosted({ store })
+    const { token } = await host.core.call('documents.preview', { id: 'ada' }, { actor: ada })
+    const bearer = new Request('https://cms.example/v1/query', {
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(await host.authenticate(bearer)).toMatchObject({ id: 'preview:ada', claims: { preview: 'ada' } })
+    const image = new Request(`https://cms.example/v1/assets/img?vandra-preview=${token}`)
+    expect((await host.authenticate(image)).id).toBe('preview:ada')
+    // Only a read carries it in the address.
+    const post = new Request(`https://cms.example/v1/op/x?vandra-preview=${token}`, { method: 'POST' })
+    expect(await host.authenticate(post)).toBe(ANONYMOUS_ACTOR)
+    const bad = new Request('https://cms.example/', { headers: { authorization: 'Bearer vpt_nope.nope' } })
+    expect((await failure(host.authenticate(bad))).code).toBe('unauthenticated')
+    // Any other bearer token is the plugins' business.
+    const other = new Request('https://cms.example/', {
+      headers: { authorization: 'Bearer abc', 'x-actor': 'github:7' },
+    })
+    expect((await host.authenticate(other)).id).toBe('github:7')
+  })
+
+  it('refuses a plugin that hands out a preview actor', async () => {
+    const host = createHost(config({ plugins: [headerAuth()] }), { mode: 'hosted' })
+    const request = new Request('https://cms.example/', { headers: { 'x-actor': 'preview:ada' } })
+    expect((await failure(host.authenticate(request))).message).toContain('core keeps for itself')
+  })
+
+  it('needs a preview secret when hosted, and checks the preview settings', () => {
+    expect(() => hosted({ preview: { urls: preview.urls } })).toThrow(/preview\.secret/)
+    expect(() => createHost(config({ preview: { urls: preview.urls } }), { mode: 'local' })).not.toThrow()
+    expect(() => defineConfig(config({ preview: { secret, urls: { nothing: () => '/' } } }))).toThrow(
+      /not a type/,
+    )
+    expect(() => defineConfig(config({ preview: { secret: 'short', urls: {} } }))).toThrow(/32 characters/)
+    expect(() =>
+      defineConfig(config({ preview: { secret, urls: {}, origin: 'https://a.example/x' } })),
+    ).toThrow(/origin/)
+  })
+})

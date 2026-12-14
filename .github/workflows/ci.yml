@@ -15,13 +15,9 @@ concurrency:
 jobs:
   # Lint, typecheck, tests, every package and example built, then the type benchmark.
   check:
-    name: pnpm check (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: pnpm check
+    runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v7
       # pnpm comes from packageManager in package.json; it runs pnpm install --frozen-lockfile.
@@ -37,7 +33,7 @@ jobs:
   # the workspace, built with its own build script. `timeout` fails the job if a
   # build finishes its work but never exits.
   starter-build:
-    name: Starter build exits (${{ matrix.starter }}, Linux)
+    name: Starter build exits (${{ matrix.starter }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

@@ -1,6 +1,7 @@
 import type { SchemaManifest } from '../schema/manifest.js'
 import type { StoreCapabilities } from '../store.js'
-import { defineOperation } from './define.js'
+import { isAnonymous, SYSTEM_INFO } from './access.js'
+import { defineOperation, type SystemInfo } from './define.js'
 import { s } from './input.js'
 
 export const schemaGet = defineOperation({
@@ -39,5 +40,30 @@ export const capabilities = defineOperation({
   idempotent: true,
   async run(ctx) {
     return { store: ctx.store.name, capabilities: { ...ctx.capabilities }, assets: ctx.assets !== undefined }
+  },
+})
+
+export const info = defineOperation({
+  name: 'system.info',
+  description:
+    'What this server is and who you are on it: local or hosted, whether published content is public, the ways to sign in, the server plugins, and the actor this call runs as. Needs no permission.',
+  input: s.object({}),
+  output: s.custom<
+    SystemInfo & {
+      actor: { id: string; kind: 'person' | 'agent' | 'system'; name?: string; anonymous: boolean }
+    }
+  >({ jsonSchema: { type: 'object' } }),
+  permission: SYSTEM_INFO,
+  mutates: false,
+  idempotent: true,
+  async run(ctx) {
+    const { id, kind, name } = ctx.actor
+    return {
+      mode: ctx.info.mode,
+      publicRead: ctx.info.publicRead,
+      logins: ctx.info.logins.map((login) => ({ ...login })),
+      plugins: ctx.info.plugins.map((plugin) => ({ ...plugin })),
+      actor: { id, kind, ...(name !== undefined ? { name } : {}), anonymous: isAnonymous(ctx.actor) },
+    }
   },
 })

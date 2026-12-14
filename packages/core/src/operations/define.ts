@@ -42,6 +42,26 @@ export interface DocumentEvent {
   time: string
 }
 
+/** A way to sign in, as `system.info` lists it. The Studio draws a button from it. */
+export interface LoginMethod {
+  /** The plugin that provides it. */
+  plugin: string
+  label: string
+  /** The path that starts the login, relative to where the server is mounted. */
+  start: string
+}
+
+/** What a client may know about the server before signing in (spec section 08). */
+export interface SystemInfo {
+  /** `local` trusts whoever can reach the server. `hosted` requires auth plugins. */
+  mode: 'local' | 'hosted'
+  /** Whether published content can be read without signing in. */
+  publicRead: boolean
+  logins: LoginMethod[]
+  /** Server plugins, in the order they run. */
+  plugins: Array<{ name: string; prefix?: string }>
+}
+
 /** What an operation's `run` works with. */
 export interface OperationContext {
   /** The name of the operation being run. */
@@ -52,6 +72,8 @@ export interface OperationContext {
   readonly assets: AssetStore | undefined
   readonly capabilities: StoreCapabilities
   readonly engine: QueryEngine
+  /** What `system.info` reports. Set by the plugin host. */
+  readonly info: SystemInfo
   /** The access policy, bound to the actor. */
   readonly access: ActorAccess
   /** Validation lookups answered by the store. */

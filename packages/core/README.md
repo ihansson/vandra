@@ -18,10 +18,13 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Validation    | `validateDocument`, `validateValue`, `storeLookups`, `assertValid`               | `src/validation`         |
 | Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                        | `src/operations`         |
 | Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                | `src/operations`         |
+| Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`               | `src/plugins`            |
 
 ## Not here yet
 
-The plugin host, `defineConfig`, and the asset operations. The typed builder only produces the JSON query form. `createCore(...).executor({ actor })` is the `QueryExecutor` that runs it in process with the actor's permissions.
+The asset operations and the signed session cookie helper. The typed builder only produces the JSON query form. `createCore(...).executor({ actor })` is the `QueryExecutor` that runs it in process with the actor's permissions.
+
+The plugin host, `defineConfig` and the three plugin entry points are described in [`src/plugins/README.md`](src/plugins/README.md), with the choices made there. A server, MCP or CLI surface starts from `createHost(config, { mode })`.
 
 The operations layer, the content lifecycle and access control are described in [`src/operations/README.md`](src/operations/README.md), with the choices made there.
 

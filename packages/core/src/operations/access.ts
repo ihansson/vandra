@@ -27,6 +27,12 @@ export const READ_DRAFTS = 'documents.readDrafts'
 /** Reading published content. */
 export const READ_DOCUMENTS = 'documents.read'
 
+/**
+ * Asking what the server is and how to sign in. Everyone holds it, whatever
+ * the policies say, because a login screen is drawn before anyone has signed in.
+ */
+export const SYSTEM_INFO = 'system.info'
+
 /** The document a write affects, both as stored and as proposed. */
 export interface WriteTarget {
   id: string
@@ -129,7 +135,8 @@ export function combineAccess(policies: readonly AccessPolicy[]): CombinedAccess
   const granting = list.filter((policy) => policy.permits)
   const permitters = granting.length ? granting : [defaultAccess()]
   return {
-    permits: (actor, permission) => permitters.every((policy) => policy.permits!(actor, permission)),
+    permits: (actor, permission) =>
+      permission === SYSTEM_INFO || permitters.every((policy) => policy.permits!(actor, permission)),
     read(actor, type, context) {
       const filters: WhereForm[] = []
       for (const policy of list) {

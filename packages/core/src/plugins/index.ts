@@ -1,0 +1,22 @@
+export {
+  type AnyConfig,
+  type Config,
+  type ConfigInput,
+  defineConfig,
+  isConfig,
+  type PluginEntry,
+} from './config.js'
+export { createHost, type Host, type HostOptions, LOCAL_ACTOR } from './host.js'
+export {
+  AUTH_ROUTE_ROOT,
+  type AuthProvider,
+  CORE_PREFIXES,
+  definePlugin,
+  isServerPlugin,
+  type PluginContext,
+  type PluginDef,
+  pluginActor,
+  type RouteHandler,
+  type ServerPlugin,
+} from './plugin.js'
+export { defineStudioPlugin, type StudioPlugin, type StudioPluginDef } from './studio.js'

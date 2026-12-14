@@ -4,7 +4,7 @@ import { history, restore } from './documents/history.js'
 import { patch, patchMany, validate } from './documents/patch.js'
 import { discardDraft, publish, remove, unpublish } from './documents/publish.js'
 import { get, query } from './documents/read.js'
-import { capabilities, schemaGet } from './system.js'
+import { capabilities, info, schemaGet } from './system.js'
 
 /**
  * The operations core registers. `assets.upload` and `assets.get` arrive with
@@ -13,6 +13,7 @@ import { capabilities, schemaGet } from './system.js'
 export const builtinOperations = [
   schemaGet,
   capabilities,
+  info,
   query,
   get,
   create,

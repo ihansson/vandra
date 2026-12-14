@@ -1,0 +1,23 @@
+{
+  "_id": "home",
+  "_type": "page",
+  "body": [
+    {
+      "_key": "intro",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "intro-text",
+          "_type": "span",
+          "marks": [],
+          "text": "The same project runs from local files, from a database behind a Vandra server, and inside an app of its own."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "description": "One project, three ways to run it.",
+  "slug": "home",
+  "title": "Home"
+}

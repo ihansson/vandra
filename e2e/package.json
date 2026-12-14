@@ -1,0 +1,33 @@
+{
+  "name": "@vandra/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The end-to-end suite: one example project run in modes A, C and D, and export/import between every pair of stores",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@types/node": "^24.19.5",
+    "@types/pg": "8.11.10",
+    "@vandra/assets-fs": "workspace:*",
+    "@vandra/assets-s3": "workspace:*",
+    "@vandra/auth-github": "workspace:*",
+    "@vandra/auth-token": "workspace:*",
+    "@vandra/client": "workspace:*",
+    "@vandra/core": "workspace:*",
+    "@vandra/mcp": "workspace:*",
+    "@vandra/server": "workspace:*",
+    "@vandra/store-fs": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "@vandra/store-postgres": "workspace:*",
+    "@vandra/store-sqlite": "workspace:*",
+    "@vandra/studio": "workspace:*",
+    "pg": "8.23.1",
+    "vandra": "workspace:*",
+    "vandra-example-hosted": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

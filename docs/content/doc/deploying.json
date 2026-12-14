@@ -2,8 +2,8 @@
   "_createdAt": "2026-12-14T20:34:12.013Z",
   "_id": "deploying",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:34:12.019Z",
-  "_updatedBy": "local:ian-hansson:mcp",
+  "_updatedAt": "2026-12-14T22:36:19.696Z",
+  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "d764b2bc537d",
@@ -306,7 +306,7 @@
           "text": "vandra export"
         },
         {
-          "_key": "4a8cdaeee714",
+          "_key": "636587b9557f",
           "_type": "span",
           "marks": [],
           "text": " and "
@@ -320,13 +320,71 @@
           "text": "vandra import"
         },
         {
-          "_key": "994918bfc305",
+          "_key": "5c2d0a895b8a",
           "_type": "span",
           "marks": [],
-          "text": " move the content. Those set-ups need a host for the Vandra server and are covered in their own guides."
+          "text": " move the content. Those set-ups need a host for the Vandra server: see "
+        },
+        {
+          "_key": "3d86f9bf77bb",
+          "_type": "span",
+          "marks": [
+            "67bc15202cc4"
+          ],
+          "text": "Running a server"
+        },
+        {
+          "_key": "b092514306b7",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "550f6f23c426",
+          "_type": "span",
+          "marks": [
+            "5c0e90a6f4a4"
+          ],
+          "text": "Embedding in your app"
+        },
+        {
+          "_key": "3d0b6bb9c6fa",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "9db17a832147",
+          "_type": "span",
+          "marks": [
+            "2891c9a314be"
+          ],
+          "text": "Moving between modes"
+        },
+        {
+          "_key": "25b57a2923e2",
+          "_type": "span",
+          "marks": [],
+          "text": "."
         }
       ],
-      "markDefs": [],
+      "markDefs": [
+        {
+          "_key": "67bc15202cc4",
+          "_type": "link",
+          "href": "/docs/running-a-server/"
+        },
+        {
+          "_key": "5c0e90a6f4a4",
+          "_type": "link",
+          "href": "/docs/embedding/"
+        },
+        {
+          "_key": "2891c9a314be",
+          "_type": "link",
+          "href": "/docs/moving-between-modes/"
+        }
+      ],
       "style": "normal"
     }
   ],

@@ -72,7 +72,7 @@ These are open to change.
 
 1. **The config is found in the working directory only**, under `vandra.config.ts`, `.mts`, `.js` or `.mjs` in that order, or wherever `--config` points. No search up the folder tree, so a command run in the wrong folder says so instead of quietly using a parent project.
 2. **The working directory moves to the config's folder before the config is loaded**, so `fsStore({ dir: './content' })` means the same folder wherever the command was started.
-3. **On Node the config is loaded with jiti** (2.7.0, pinned exact, the package's only dependency outside the workspace). Node's own type stripping refuses extensionless imports such as `import { schema } from './schema'`, which the spec's examples use, and is not on by default in Node 22.12, the oldest Node the packages support. Bun and Deno import the file themselves.
+3. **On Node the config is loaded with jiti** (2.7.0, pinned exact, the package's only dependency outside the workspace). Node's own type stripping refuses extensionless imports such as `import { schema } from './schema'`, which the spec's examples use, and is not on by default in Node 22.13, the oldest Node the packages support. Bun and Deno import the file themselves.
 4. **A default export that is a plain `{ schema, store }` object is accepted** and run through `defineConfig`, as `createHost` does.
 5. **The local actor is `local:<slug of git user.name>`**, with git's `user.name` as its name, such as `local:ada-lovelace`. Without git or a name it is core's `local`. `VANDRA_USER` overrides git, for CI and tests. The email is never used, so it never lands in `_updatedBy` in committed files.
 

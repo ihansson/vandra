@@ -1,0 +1,280 @@
+{
+  "_createdAt": "2026-12-14T22:35:57.594Z",
+  "_id": "moving-between-modes",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T22:35:57.599Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "bc5d0ed91cf2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c01c07bb2cea",
+          "_type": "span",
+          "marks": [],
+          "text": "Every store holds the same documents in the same format, so moving a project between modes is a change to the config and a copy of the content. "
+        },
+        {
+          "_key": "fd60ab730a7d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra export"
+        },
+        {
+          "_key": "0246d481f55a",
+          "_type": "span",
+          "marks": [],
+          "text": " writes every document, both its draft and published copies, and every uploaded file to a folder. "
+        },
+        {
+          "_key": "8c7279bb7f2c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra import"
+        },
+        {
+          "_key": "b8ca4a630731",
+          "_type": "span",
+          "marks": [],
+          "text": " loads that folder into whichever store the config names."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "107406575220",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1807a05de99f",
+          "_type": "span",
+          "marks": [],
+          "text": "From local files to a database"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "523f3c384891",
+      "_type": "code",
+      "code": "npx vandra export ../archive\nDATABASE_URL=./data/content.db npx vandra import ../archive",
+      "language": "sh"
+    },
+    {
+      "_key": "b58fa29e7c04",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d28bbd5482c1",
+          "_type": "span",
+          "marks": [],
+          "text": "The export runs with the config as it is, reading "
+        },
+        {
+          "_key": "e3f587c50f59",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "2d1469c91525",
+          "_type": "span",
+          "marks": [],
+          "text": " and your local drafts. The import runs with "
+        },
+        {
+          "_key": "c74fafb73865",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DATABASE_URL"
+        },
+        {
+          "_key": "9300aa9197b0",
+          "_type": "span",
+          "marks": [],
+          "text": " set, so the config picks the database. Revisions are the new store's own; ids, timestamps and authors are kept."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "327f38af2669",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a04692741c8e",
+          "_type": "span",
+          "marks": [],
+          "text": "An import refuses to replace documents the store already holds. Pass "
+        },
+        {
+          "_key": "35cbd6e56d27",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--overwrite"
+        },
+        {
+          "_key": "748f6862b0c8",
+          "_type": "span",
+          "marks": [],
+          "text": " to replace them."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "eda1fbd6c399",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9cf3025c8380",
+          "_type": "span",
+          "marks": [],
+          "text": "From a database back to local files"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "54941016d898",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "12a5ad87cf01",
+          "_type": "span",
+          "marks": [],
+          "text": "Export from the server's config, then import into a config whose store is the file store on the repository's content folder. The archive's own layout does not drop straight into "
+        },
+        {
+          "_key": "63233a09621c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "2fd4f983410b",
+          "_type": "span",
+          "marks": [],
+          "text": ", so always import it rather than copying files."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a2137132e4f2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b061c3d61d52",
+          "_type": "span",
+          "marks": [],
+          "text": "Between environments"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "898f46ceddb1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0acc5bcc8624",
+          "_type": "span",
+          "marks": [],
+          "text": "An environment is a deployment with its own store. Copying production content to staging is an export from one and an import into the other."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "47d138d07105",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1775fcc4da02",
+          "_type": "span",
+          "marks": [],
+          "text": "What stays the same"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ee71762ee5d4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cb674f907b72",
+          "_type": "span",
+          "marks": [],
+          "text": "The end-to-end suite exports from every first-party store and imports into every other: memory, local files, SQLite and Postgres. After each move the same set of queries, filters, sorts, references and both perspectives, gives identical results."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7c41b3e4bda4",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "From",
+            "To",
+            "Steps"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Local files",
+            "Server and database",
+            "Export, set the database in the config, import"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Server",
+            "Embedded in your app",
+            "Mount the handler in the app. No content moves"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "Server",
+            "Local files",
+            "Export, then import into a config using the file store"
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "moving-between-modes",
+  "summary": "Export from one store and import into another, with identical query results.",
+  "title": "Moving between modes"
+}

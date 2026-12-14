@@ -1,0 +1,20 @@
+# @vandra/e2e
+
+The end-to-end suite for the M2 exit criteria in spec section 12. Part of `pnpm check`.
+
+| File                  | What it checks                                                                                                                                  |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test/modes.test.ts`  | "The same example project runs unchanged in modes A, C and D": `examples/hosted`, copied, run with `vandra dev`, `vandra start` and its own app |
+| `test/parity.test.ts` | "`vandra export` from any store followed by `vandra import` into any other produces identical query results": memory, files, SQLite, Postgres   |
+
+Every mode runs a copy of the example with only the environment changed, as child processes of the built CLI, so run `pnpm build` (or `pnpm turbo run build --filter=@vandra/e2e^...`) first. Modes C and D start from an export of the example's `content/` imported into the database, which is how spec section 10 moves a project from A to C. Then the same suite runs over HTTP: published reads with `ETag`s and cache tags, drafts kept out of published reads until publish, an upload published with the page that uses it, a stale revision refused, an agent creating and publishing through MCP over HTTP, OpenAPI, the Studio, and for hosted modes what an anonymous caller or a wrong token may not do.
+
+Postgres runs on PGlite in the parity test. Set `VANDRA_TEST_POSTGRES_URL` to a server, as CI does, to also run modes C and D on Postgres (each in a new database, dropped afterwards) and the parity test on that server.
+
+## Choices
+
+1. **The example is one project, `examples/hosted`, not one per mode**, since the criterion is that one project runs unchanged. `DATABASE_URL` picks the store: unset is local files, `postgres://` is Postgres, anything else an SQLite path.
+2. **Mode D is a plain Node app**, not Next.js, so the suite starts it in a second and it shows the whole mount. The Next.js route handler is in the example's README and the docs.
+3. **Hosted modes authenticate with a static `write` token from the environment** (`VANDRA_ADMIN_TOKEN_HASH`), because a new server has nobody signed in who could make one. GitHub sign-in is not exercised here; `@vandra/auth-github` tests it against a fake GitHub.
+4. **The tests in a mode share one server and run in order**, as a person's session would: the draft made in one test is the page later tests edit.
+5. **`_rev` is left out of the parity comparison**, since each store assigns its own. Everything else must match, `_createdAt`, `_updatedAt` and `_updatedBy` included.

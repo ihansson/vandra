@@ -36,6 +36,42 @@ jobs:
         run: pnpm bench:types
         continue-on-error: true
 
+  # The end-to-end suite (e2e/) and the Postgres store's own tests against a
+  # real Postgres server. Locally and in the check job both run on PGlite and
+  # SQLite only; this is where modes C and D also run on Postgres, and where
+  # row locks are taken by several connections at once.
+  postgres:
+    name: End-to-end and Postgres store on a real server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: vandra
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      VANDRA_TEST_POSTGRES_URL: postgres://postgres:vandra@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24
+          cache: true
+          require-lockfile: true
+      - name: Build what the suite runs
+        run: pnpm turbo run build --filter=@vandra/e2e^... --filter=@vandra/store-postgres^...
+      - name: End-to-end suite (modes A, C and D; export and import between every store)
+        run: timeout --kill-after=10s 900s pnpm --filter @vandra/e2e test
+      - name: Postgres store suite
+        run: timeout --kill-after=10s 600s pnpm --filter @vandra/store-postgres test
+
   # A project made the way a contributor makes one (create-vandra --link), outside
   # the workspace, built with its own build script. `timeout` fails the job if a
   # build finishes its work but never exits.

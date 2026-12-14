@@ -1,0 +1,38 @@
+{
+  "name": "vandra-example-hosted",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vandra dev",
+    "start": "vandra start",
+    "app": "node src/app.ts",
+    "export": "vandra export",
+    "import": "vandra import",
+    "check": "vandra check",
+    "typecheck": "tsc --noEmit",
+    "test": "vandra check"
+  },
+  "dependencies": {
+    "@vandra/assets-fs": "workspace:*",
+    "@vandra/assets-s3": "workspace:*",
+    "@vandra/auth-github": "workspace:*",
+    "@vandra/auth-token": "workspace:*",
+    "@vandra/client": "workspace:*",
+    "@vandra/core": "workspace:*",
+    "@vandra/mcp": "workspace:*",
+    "@vandra/server": "workspace:*",
+    "@vandra/store-fs": "workspace:*",
+    "@vandra/store-postgres": "workspace:*",
+    "@vandra/store-sqlite": "workspace:*",
+    "@vandra/studio": "workspace:*",
+    "vandra": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

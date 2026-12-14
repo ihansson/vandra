@@ -1,0 +1,582 @@
+{
+  "_createdAt": "2026-12-14T22:35:57.553Z",
+  "_id": "running-a-server",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T22:36:19.696Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "a6dc66f6f945",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fb86cd657bd2",
+          "_type": "span",
+          "marks": [],
+          "text": "Local files suit a developer working in the repository. When people without a checkout need to edit, or the site reads content at request time, run the Vandra server with a database. Nothing else about the project changes: the schema, the queries and the Studio are the same."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "244d92dcb26e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "961558cfe80d",
+          "_type": "span",
+          "marks": [],
+          "text": "Choose a database"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a40f0326ba5a",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Store",
+            "Package",
+            "Use it for"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "SQLite",
+            "`@vandra/store-sqlite`",
+            "One server instance. A single file is a complete production set-up for most sites"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Postgres",
+            "`@vandra/store-postgres`",
+            "Several server instances, larger teams, a managed database"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "5af557506ee2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "75d277121172",
+          "_type": "span",
+          "marks": [],
+          "text": "SQLite uses the database built into Node, which needs Node 22.13 or later. Postgres uses the "
+        },
+        {
+          "_key": "272e41b9d962",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "pg"
+        },
+        {
+          "_key": "248d0924be79",
+          "_type": "span",
+          "marks": [],
+          "text": " driver. Both keep drafts, history and full-text search in the database, and both create their tables on first start."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "218d5042a435",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4fe5a833d1a3",
+          "_type": "span",
+          "marks": [],
+          "text": "Pick the store from the environment"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3346dd1a9b69",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "688a4dd0c48c",
+          "_type": "span",
+          "marks": [],
+          "text": "One config can serve every mode. This one uses local files on your machine and a database wherever "
+        },
+        {
+          "_key": "175c7363a91f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DATABASE_URL"
+        },
+        {
+          "_key": "7c41756f18b1",
+          "_type": "span",
+          "marks": [],
+          "text": " is set:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bc3fdc8ca501",
+      "_type": "code",
+      "code": "// vandra.config.ts\nimport { fsAssets } from '@vandra/assets-fs'\nimport { tokenAuth } from '@vandra/auth-token'\nimport { fsStore } from '@vandra/store-fs'\nimport { postgresStore } from '@vandra/store-postgres'\nimport { sqliteStore } from '@vandra/store-sqlite'\nimport { defineConfig } from 'vandra'\nimport { schema } from './schema'\n\nconst database = process.env.DATABASE_URL\n\nfunction store() {\n  if (!database) return fsStore({ dir: './content' })\n  if (database.startsWith('postgres')) return postgresStore({ url: database })\n  return sqliteStore({ path: database })\n}\n\nexport default defineConfig({\n  schema,\n  store: store(),\n  assets: database\n    ? fsAssets({ dir: './data/media', stagingDir: './data/media-staging', baseUrl: '/media' })\n    : fsAssets({ dir: './public/media', baseUrl: '/media' }),\n  plugins: [tokenAuth()],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "dcd9d09e8629",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "640f719ca721",
+          "_type": "span",
+          "marks": [],
+          "text": "The token plugin also needs its half of the schema, "
+        },
+        {
+          "_key": "b5b5e0626a77",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "tokenSchema()"
+        },
+        {
+          "_key": "482144f23611",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "bdc2b930f0e2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/auth-token/schema"
+        },
+        {
+          "_key": "8b6bce990dcc",
+          "_type": "span",
+          "marks": [],
+          "text": ", in the "
+        },
+        {
+          "_key": "6d227e1f0093",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "plugins"
+        },
+        {
+          "_key": "11057119a42b",
+          "_type": "span",
+          "marks": [],
+          "text": " of "
+        },
+        {
+          "_key": "8e575a381278",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "defineSchema"
+        },
+        {
+          "_key": "28cd12f05dde",
+          "_type": "span",
+          "marks": [],
+          "text": ". See "
+        },
+        {
+          "_key": "ad276fc2ee2b",
+          "_type": "span",
+          "marks": [
+            "f5bad6684fed"
+          ],
+          "text": "Logins and tokens"
+        },
+        {
+          "_key": "0ca693f43d81",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "f5bad6684fed",
+          "_type": "link",
+          "href": "/docs/logins-and-tokens/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "176bf6eb04d1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "33f25e12563e",
+          "_type": "span",
+          "marks": [],
+          "text": "Start it"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "fd581e1bb06e",
+      "_type": "code",
+      "code": "DATABASE_URL=./data/content.db npx vandra start",
+      "language": "sh"
+    },
+    {
+      "_key": "39fd3ed023a0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f9e5f4b0cd62",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra start"
+        },
+        {
+          "_key": "1281497a0aca",
+          "_type": "span",
+          "marks": [],
+          "text": " is the command a container or a platform runs. It listens on every interface, on "
+        },
+        {
+          "_key": "8543f66c3926",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$PORT"
+        },
+        {
+          "_key": "03b5f91f21bd",
+          "_type": "span",
+          "marks": [],
+          "text": " or 4321, and serves everything from one origin:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "304458be3bf8",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Path",
+            "What it is"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "`/studio/`",
+            "The Studio. `/` redirects here"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`/v1/`",
+            "The HTTP API. Every operation is `POST /v1/op/<name>`"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "`/v1/openapi.json`",
+            "The OpenAPI 3.1 document, listing what the caller may run"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "`/mcp`",
+            "MCP over streamable HTTP, for agents with a token"
+          ]
+        },
+        {
+          "_key": "r5",
+          "cells": [
+            "`/media/`",
+            "Uploaded files, when the asset store keeps them on the server"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "4fd259e8df89",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a731c0741d73",
+          "_type": "span",
+          "marks": [],
+          "text": "It refuses to start without an auth plugin. It prints the logins it found, and whether published content can be read without one."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c211e97bfc5d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a02bde2144df",
+          "_type": "span",
+          "marks": [],
+          "text": "Behind a proxy"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "9a3ef5b6d2f4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e20a8a525478",
+          "_type": "span",
+          "marks": [],
+          "text": "Most hosts end TLS in front of the server. Tell it the address people use, so that the Studio's requests are recognised as coming from the server's own site:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "0e4e7804803c",
+      "_type": "code",
+      "code": "VANDRA_PUBLIC_URL=https://cms.example.com npx vandra start",
+      "language": "sh"
+    },
+    {
+      "_key": "1f1300b40ebd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5ac11d4ab6b9",
+          "_type": "span",
+          "marks": [],
+          "text": "Rate limiting is left to the host or the proxy."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "0b29d2dc3b40",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "de02538a2058",
+          "_type": "span",
+          "marks": [],
+          "text": "Uploads"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "8b589fb0bba6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b355bee108c3",
+          "_type": "span",
+          "marks": [],
+          "text": "On one server, uploads can stay on its disk in a folder that survives restarts. With several instances, or a host whose disk is temporary, keep them in a bucket with "
+        },
+        {
+          "_key": "a76836dad832",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/assets-s3"
+        },
+        {
+          "_key": "e7be3200d328",
+          "_type": "span",
+          "marks": [],
+          "text": ", which works with Amazon S3, Cloudflare R2, MinIO and others. The Studio then sends files straight to the bucket, and the server only signs the upload."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "6d04fd4c1464",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "728d54de908a",
+          "_type": "span",
+          "marks": [],
+          "text": "Reading content from the site"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f0d4856ec591",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f8cfd5890cec",
+          "_type": "span",
+          "marks": [],
+          "text": "A static site reads at build time and a dynamic one at request time, both through the typed client:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "60d7ad7748d1",
+      "_type": "code",
+      "code": "import { createClient } from '@vandra/client'\nimport type { Schema } from '../cms/schema'\n\nconst vandra = createClient<Schema>({ url: 'https://cms.example.com' })\nconst posts = await vandra.from('post').select({ title: true, slug: true }).orderBy('title')",
+      "language": "ts"
+    },
+    {
+      "_key": "379062e51bd4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c91a0ee84c36",
+          "_type": "span",
+          "marks": [],
+          "text": "Published reads over "
+        },
+        {
+          "_key": "5f34915d68e0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "GET"
+        },
+        {
+          "_key": "d364826e5ea0",
+          "_type": "span",
+          "marks": [],
+          "text": " carry an "
+        },
+        {
+          "_key": "ba57a287be94",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "ETag"
+        },
+        {
+          "_key": "7c8f53e4fc48",
+          "_type": "span",
+          "marks": [],
+          "text": " and a "
+        },
+        {
+          "_key": "aeb6329e924a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Vandra-Cache-Tags"
+        },
+        {
+          "_key": "3570ec634d59",
+          "_type": "span",
+          "marks": [],
+          "text": " header naming the types and documents they read, so a CDN can cache them and purge by tag when something is published."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "cd2497f0119a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4bbdfee1ed72",
+          "_type": "span",
+          "marks": [],
+          "text": "Moving your content in"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "b712beb8fd67",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6e74593538f4",
+          "_type": "span",
+          "marks": [],
+          "text": "Export from local files and import into the database. See "
+        },
+        {
+          "_key": "14cff6cd3c69",
+          "_type": "span",
+          "marks": [
+            "f0a6057e476b"
+          ],
+          "text": "Moving between modes"
+        },
+        {
+          "_key": "b9d690f9bd86",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "f0a6057e476b",
+          "_type": "link",
+          "href": "/docs/moving-between-modes/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "running-a-server",
+  "summary": "Mode C: the Vandra server with SQLite or Postgres, for teams of editors and content read at request time.",
+  "title": "Running a server"
+}

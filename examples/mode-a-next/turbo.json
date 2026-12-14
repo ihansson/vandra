@@ -6,6 +6,7 @@
       "outputs": [".next/**", "!.next/cache/**", "out/**"]
     },
     "typecheck": {
+      "dependsOn": ["^build", "build"],
       "inputs": ["$TURBO_DEFAULT$"]
     },
     "test": {

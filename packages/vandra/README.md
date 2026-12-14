@@ -5,6 +5,7 @@ The package most projects install: the `vandra` command line (spec section 11), 
 ```sh
 vandra dev                 # API, and the Studio when installed, on http://127.0.0.1:4321
 vandra check               # validate the schema and every document; exit 1 on errors
+vandra check --fix         # also make public the files of published assets left in staging
 vandra publish hello-world # publish named drafts
 vandra publish --all       # publish every draft that passes validation
 vandra mcp                 # MCP over stdio, for a coding agent
@@ -84,7 +85,7 @@ These are open to change.
 
 10. **There is no `check` operation.** `vandra check` reads the store directly and validates with core's `validateDocument` and `storeLookups`. A diagnostic over every document of every type does not fit one operation's permission and output well; a `system.check` operation for the Studio and agents is a possible follow-up.
 11. **Published copies are validated at the `complete` level**, the level publishing checks, and every issue is an error. Drafts are validated too, but their issues are warnings, and only the structural ones are listed, since drafts are local working copies that are never deployed. A draft that would fail a publish is counted as "not yet valid enough to publish".
-12. **Issues are grouped as drift, dangling references (`reference_missing`) and references to unpublished documents (`reference_unpublished`)**, after the store's own problems, such as an id used under two types. When the store cannot list at all, its error is reported once and the documents are not checked. Asset files are checked against the asset documents (decision review 5.2): a published asset whose file is missing is an error, a draft one a warning, and a file no asset document points at a warning, found when the asset store has the optional `keys()` (`@vandra/assets-fs` does; hidden files, which are uploads in progress, are skipped). The unused-file check runs only when every document could be listed, so a store error never makes every file look unused.
+12. **Issues are grouped as drift, dangling references (`reference_missing`) and references to unpublished documents (`reference_unpublished`)**, after the store's own problems, such as an id used under two types. When the store cannot list at all, its error is reported once and the documents are not checked. Asset files are checked against the asset documents (decision review 5.2): a published asset whose file is missing is an error, a draft one a warning, and a file no asset document points at a warning, found when the asset store has the optional `keys()` (`@vandra/assets-fs` does; hidden files, which are uploads in progress, are skipped). The unused-file check runs only when every document could be listed, so a store error never makes every file look unused. A published asset whose file the asset store still keeps in staging is an error too (`unpublished_asset_file`, decision review 5.2's gap), found when the store has the optional `isPublished()`; `--fix` calls the store's `publish` for each one and lists them under "Fixed". It is the only thing `--fix` changes, since moving a file that a published document already points at is always safe and repeatable.
 13. **`--json` prints the whole report** (`ok`, counts, `errors`, `warnings`, `drafts`) for CI and agents.
 
 ### `vandra publish`

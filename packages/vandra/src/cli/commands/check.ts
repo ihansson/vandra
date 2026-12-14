@@ -30,6 +30,11 @@ export type ProblemKind =
   | 'missing_asset_file'
   /** A file in the asset store that no asset document points at, such as one left by a failed upload. */
   | 'unused_asset_file'
+  /**
+   * A published asset whose file the asset store still keeps private, so the
+   * site cannot serve it. `vandra check --fix` makes the file public.
+   */
+  | 'unpublished_asset_file'
 
 export interface Problem {
   kind: ProblemKind
@@ -51,6 +56,8 @@ export interface DraftInfo {
 
 export interface CheckReport {
   ok: boolean
+  /** Problems `--fix` repaired. They are not in `errors` or `warnings`. */
+  fixed: Problem[]
   documents: { published: number; drafts: number }
   errors: Problem[]
   warnings: Problem[]
@@ -123,16 +130,50 @@ async function checkAssetFiles(
   config: AnyConfig,
   docs: Array<{ doc: StoredDocument; perspective: Perspective }>,
   report: CheckReport,
+  fix: boolean,
 ): Promise<void> {
   if (!config.assets) return
+  const assets = config.assets
   const used = new Set<string>()
   const checked = new Map<string, boolean>()
+  const publicChecked = new Set<string>()
   for (const { doc, perspective } of docs) {
     const key = keyOf(doc)
     if (key === undefined) continue
     used.add(key)
     if (!checked.has(key)) checked.set(key, await hasFile(config, key))
-    if (checked.get(key)) continue
+    if (checked.get(key)) {
+      // A published asset on a staging store must have its file public.
+      if (
+        perspective !== 'published' ||
+        !assets.capabilities.staging ||
+        !assets.isPublished ||
+        !assets.publish ||
+        publicChecked.has(key)
+      )
+        continue
+      publicChecked.add(key)
+      if (await assets.isPublished(key)) continue
+      const problem: Problem = {
+        kind: 'unpublished_asset_file',
+        message: `The asset is published, but its file ${key} is still in staging, so the site cannot serve it. Run \`vandra check --fix\` to make it public.`,
+        id: doc._id,
+        type: doc._type,
+        perspective,
+        files: [key],
+      }
+      if (fix) {
+        try {
+          await assets.publish(key)
+          report.fixed.push({ ...problem, message: `Made the file ${key} public.` })
+          continue
+        } catch (error) {
+          problem.message += ` The fix failed: ${describeError(error)}`
+        }
+      }
+      report.errors.push(problem)
+      continue
+    }
     const problem: Problem = {
       kind: 'missing_asset_file',
       message: `The file ${key} is not in the asset store.`,
@@ -155,9 +196,10 @@ async function checkAssetFiles(
 }
 
 /** Run every check and return what was found. Prints nothing. */
-export async function runCheck(config: AnyConfig): Promise<CheckReport> {
+export async function runCheck(config: AnyConfig, options: { fix?: boolean } = {}): Promise<CheckReport> {
   const report: CheckReport = {
     ok: true,
+    fixed: [],
     documents: { published: 0, drafts: 0 },
     errors: [],
     warnings: [],
@@ -208,7 +250,7 @@ export async function runCheck(config: AnyConfig): Promise<CheckReport> {
   }
 
   // Without every document, any file could look unused.
-  if (listed) await checkAssetFiles(config, seen, report)
+  if (listed) await checkAssetFiles(config, seen, report, options.fix ?? false)
 
   report.ok = report.errors.length === 0
   return report
@@ -228,6 +270,7 @@ const HEADINGS: Record<ProblemKind, string> = {
   unpublished_reference: 'References to unpublished documents',
   missing_asset_file: 'Asset files that are missing',
   unused_asset_file: 'Asset files no document uses',
+  unpublished_asset_file: 'Published assets whose file is still in staging',
 }
 
 function printProblems(io: Io, label: string, problems: Problem[]): void {
@@ -248,6 +291,7 @@ function printProblems(io: Io, label: string, problems: Problem[]): void {
 export function printReport(io: Io, report: CheckReport): void {
   const { published, drafts } = report.documents
   io.out(`Checked ${plural(published, 'published document')} and ${plural(drafts, 'draft')}.`)
+  printProblems(io, 'Fixed', report.fixed)
   printProblems(io, 'Errors', report.errors)
   printProblems(io, 'Warnings', report.warnings)
   if (report.drafts.length) {
@@ -263,8 +307,8 @@ export function printReport(io: Io, report: CheckReport): void {
   io.out(report.ok ? 'No errors.' : `${plural(report.errors.length, 'error')}.`)
 }
 
-export async function check(project: Project, io: Io, options: { json?: boolean }): Promise<void> {
-  const report = await runCheck(project.config)
+export async function check(project: Project, io: Io, options: { json?: boolean; fix?: boolean }): Promise<void> {
+  const report = await runCheck(project.config, { fix: options.fix ?? false })
   if (options.json) io.out(JSON.stringify(report, null, 2))
   else printReport(io, report)
   if (!report.ok) throw new Failed('vandra check found errors.')

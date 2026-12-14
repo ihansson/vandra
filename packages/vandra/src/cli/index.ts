@@ -47,6 +47,8 @@ Options
   --config <file>      The config file. Default: vandra.config.ts in this folder
   --port <n>           dev: the port. Default 4321, or the next free one
   --json               check: print the report as JSON
+  --fix                check: make public the files of published assets
+                       that are still in staging
   --dry-run            publish: say what would be published, change nothing
   --force              publish: publish over a published copy that changed
                        export: replace an earlier export in that folder
@@ -71,6 +73,7 @@ const OPTIONS = {
   config: { type: 'string' },
   port: { type: 'string' },
   json: { type: 'boolean' },
+  fix: { type: 'boolean' },
   all: { type: 'boolean' },
   'dry-run': { type: 'boolean' },
   force: { type: 'boolean' },
@@ -82,7 +85,7 @@ const OPTIONS = {
 /** Which options each command takes, besides --config and --help. */
 const ALLOWED: Record<string, readonly string[]> = {
   dev: ['port'],
-  check: ['json'],
+  check: ['json', 'fix'],
   publish: ['all', 'dry-run', 'force'],
   mcp: [],
   export: ['force'],
@@ -150,7 +153,7 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
     // These read and write the store directly and need no host.
     if (command === 'check') {
       try {
-        await check(project, io, { json: values.json ?? false })
+        await check(project, io, { json: values.json ?? false, fix: values.fix ?? false })
       } finally {
         await project.config.store.close?.()
       }

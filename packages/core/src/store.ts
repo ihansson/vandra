@@ -205,6 +205,12 @@ export interface AssetStore {
   /** Capability `staging`: make a public file private again. Repeating it is harmless. */
   unpublish?(key: string): Promise<void>
   /**
+   * Capability `staging`, optional: whether the file is public at `url`, as
+   * opposed to kept private by `put`. `vandra check` uses it to find a
+   * published asset whose file was never made public.
+   */
+  isPublished?(key: string): Promise<boolean>
+  /**
    * Every key the store holds, in no set order. Optional: `vandra check`
    * uses it to find files that no asset document points at.
    */

@@ -25,8 +25,9 @@ import {
 } from '@portabletext/editor/selectors'
 import { applyAll } from '@portabletext/patches'
 import { applyPatchSteps, type FieldManifest } from '@vandra/core'
-import { createElement, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createElement, type ReactNode, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
+import { PendingContext } from '../ui/context.js'
 import { blankValue, type FieldInputProps, FieldSet } from '../ui/fields.js'
 import { Modal } from '../ui/pickers.js'
 import { fromEditorPatches } from './patches.js'
@@ -430,15 +431,11 @@ function Editor(props: FieldInputProps) {
   const [editing, setEditing] = useState<string>()
   const [broken, setBroken] = useState<string>()
   const sendRef = useRef<Send>(() => {})
-  // True between a keystroke and the batch that reports it, so closing the tab in that moment asks first.
-  const unsent = useRef(false)
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (unsent.current) event.preventDefault()
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [])
+  // The editor reports changes in batches, a moment after they happen. From the
+  // first keystroke until its batch arrives the document counts as unsaved.
+  const pending = useContext(PendingContext)
+  const holdKey = useRef({}).current
+  useEffect(() => () => pending.release(holdKey), [pending, holdKey])
   const nodes = useMemo(
     () => buildNodes(config, readOnly, setEditing, () => sendRef.current),
     [config, readOnly],
@@ -455,16 +452,16 @@ function Editor(props: FieldInputProps) {
       <Bind sendRef={sendRef} />
       <EventListenerPlugin
         on={(event) => {
-          // The editor reports changes in batches, a moment after they happen.
-          if (event.type === 'patch') unsent.current = true
+          if (event.type === 'patch') pending.hold(holdKey)
           if (event.type !== 'mutation') return
-          unsent.current = false
           try {
             const steps = fromEditorPatches(before.current, event.patches)
             before.current = applyAll(before.current ?? [], event.patches) as unknown[] | undefined
             onChange(prefixSteps(path, steps))
           } catch (error) {
             setBroken(error instanceof Error ? error.message : String(error))
+          } finally {
+            pending.release(holdKey)
           }
         }}
       />

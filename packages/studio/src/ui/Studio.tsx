@@ -7,7 +7,7 @@ import { collectInputs, type StudioConfig } from '../define.js'
 import { ASSET_TYPE, findType, typeLabel } from '../model.js'
 import { StudioContext, type StudioContextValue, useHashRoute, useLoad, useStudio } from './context.js'
 import { DocumentEditor } from './DocumentEditor.js'
-import { DocumentList, DraftsScreen, MediaScreen, useDrafts } from './screens.js'
+import { DocumentList, DraftsScreen, MediaScreen, useDraftCount } from './screens.js'
 import { STYLES } from './styles.js'
 
 export interface StudioProps {
@@ -120,11 +120,11 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
 
 function Shell({ title, route, actor }: { title: string; route: string; actor: Boot['actor'] }) {
   const { manifest, capabilities } = useStudio()
-  const drafts = useDrafts()
+  const drafts = useDraftCount()
   const types = manifest.types.filter((type) => type.name !== ASSET_TYPE)
   const hasAssets = manifest.types.some((type) => type.name === ASSET_TYPE)
   const [, section, first] = route.split('/')
-  const draftCount = (drafts.data ?? []).filter((row) => row._type !== ASSET_TYPE).length
+  const draftCount = drafts.data ?? 0
   const current = (name: string) => (section === 'type' || section === 'new') && first === name
 
   return (

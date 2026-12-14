@@ -185,7 +185,8 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
     let total: number | undefined
     let cursor: string | undefined
 
-    if (store.capabilities.query && store.query && types.length > 0) {
+    // A store's own query knows nothing of `_status`, so that filter is answered here.
+    if (store.capabilities.query && store.query && types.length > 0 && !plan.status) {
       // Access rules travel inside the query, so the store enforces them itself.
       const rules = types.map((type) => {
         const rule = reader(type)
@@ -222,6 +223,10 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
         if (plan.where) {
           const where = plan.where.get(type)
           list = where ? await matching(list, where) : []
+        }
+        if (plan.status) {
+          const drafts = plan.status === 'draft'
+          list = list.filter((doc) => source.isDraft(doc._id) === drafts)
         }
         docs.push(...list)
       }

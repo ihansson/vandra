@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { type StudioError, toStudioError } from '../adapter.js'
 import { ASSET_TYPE, documentTitle, findType, humanize, indexIssues, typeLabel } from '../model.js'
 import { DocumentSession } from '../session.js'
-import { formatTime, useStudio } from './context.js'
+import { formatTime, PendingContext, useStudio } from './context.js'
 import { FieldSet } from './fields.js'
 import { AssetThumb, formatSize } from './pickers.js'
 
@@ -350,16 +350,18 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
 
       {type.description ? <p className="vs-help">{type.description}</p> : null}
       <div className="vs-form">
-        <FieldSet
-          fields={fields}
-          path={[]}
-          value={doc}
-          doc={doc}
-          onChange={(steps) => session.change(steps)}
-          issues={issues}
-          readOnly={conflict}
-          epoch={state.epoch}
-        />
+        <PendingContext.Provider value={session}>
+          <FieldSet
+            fields={fields}
+            path={[]}
+            value={doc}
+            doc={doc}
+            onChange={(steps) => session.change(steps)}
+            issues={issues}
+            readOnly={conflict}
+            epoch={state.epoch}
+          />
+        </PendingContext.Provider>
       </div>
     </article>
   )

@@ -52,6 +52,8 @@ export interface QueryPlan {
   multi: boolean
   /** By type. A type the filter does not fit is absent and matches nothing. */
   where: Map<string, CompiledWhere> | undefined
+  /** The top-level `_status` of the filter: only drafts, or only documents without one. */
+  status: 'draft' | 'published' | undefined
   order: CompiledOrder
   locale: LocaleContext | undefined
   perspective: Perspective
@@ -281,8 +283,19 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
     bad('"perspective" must be "published" or "draft".', ['perspective'])
 
   const locale = raw.locale === undefined ? undefined : checkLocale(schema, raw.locale)
-  const where =
-    raw.where === undefined ? undefined : compileWhereForTypes(schema, types, raw.where, { locale })
+  // `_status` is not stored. It says which copy the draft perspective shows, so it is taken out here.
+  let status: QueryPlan['status']
+  let whereRaw: unknown = raw.where
+  if (isObj(whereRaw) && Object.hasOwn(whereRaw, '_status')) {
+    const { _status, ...rest } = whereRaw
+    if (_status !== 'draft' && _status !== 'published')
+      bad('"_status" must be "draft" or "published".', ['where', '_status'])
+    if (perspective !== 'draft')
+      bad('"_status" can only be filtered on in the draft perspective.', ['where', '_status'])
+    status = _status
+    whereRaw = Object.keys(rest).length > 0 ? rest : undefined
+  }
+  const where = whereRaw === undefined ? undefined : compileWhereForTypes(schema, types, whereRaw, { locale })
   const order = compileOrder(schema, types, raw.orderBy, { locale })
   if (raw.select !== undefined)
     checkDocSelect(
@@ -310,6 +323,7 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
   const query: Query = { from: multi ? types : types[0]! }
   const whereForm = where?.values().next().value?.form
   if (whereForm) query.where = whereForm
+  if (status) query.where = { ...query.where, _status: status }
   if (raw.select !== undefined) query.select = raw.select as SelectForm
   if (order.form.length > 0) query.orderBy = order.form
   if (limit !== undefined) query.limit = limit
@@ -322,7 +336,7 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
   if (raw.raw !== undefined) query.raw = raw.raw as boolean
   if (raw.richText !== undefined) query.richText = 'markdown'
 
-  return { query, types, multi, where, order, locale, perspective }
+  return { query, types, multi, where, status, order, locale, perspective }
 }
 
 /**

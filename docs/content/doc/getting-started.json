@@ -2,8 +2,8 @@
   "_createdAt": "2026-12-14T20:34:11.989Z",
   "_id": "getting-started",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:34:12.019Z",
-  "_updatedBy": "local:ian-hansson:mcp",
+  "_updatedAt": "2026-12-14T20:55:04.056Z",
+  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "ea6dc0d02206",
@@ -426,10 +426,24 @@
           "text": "/about"
         },
         {
-          "_key": "1ffd1dc78ad4",
+          "_key": "39d276bcbc5d",
           "_type": "span",
           "marks": [],
-          "text": ". Published changes show up when you reload the page."
+          "text": ", even before you publish it: the dev server previews drafts, with a note at the top of the page. Changes show up when you reload. "
+        },
+        {
+          "_key": "b4206172d7e7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run build"
+        },
+        {
+          "_key": "3be190384f0e",
+          "_type": "span",
+          "marks": [],
+          "text": " uses published content only."
         }
       ],
       "markDefs": [],

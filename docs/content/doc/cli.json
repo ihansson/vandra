@@ -2,8 +2,8 @@
   "_createdAt": "2026-12-14T20:34:12.011Z",
   "_id": "cli",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:34:12.019Z",
-  "_updatedBy": "local:ian-hansson:mcp",
+  "_updatedAt": "2026-12-14T20:55:16.647Z",
+  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "0d837c45e9de",
@@ -69,7 +69,7 @@
           "_key": "r2",
           "cells": [
             "`vandra check`",
-            "Validates the schema and every document. Reports drift, dangling references and unpublished drafts. Exits with 1 on errors. `--json` for a report a script can read"
+            "Validates the schema and every document. Reports drift, dangling references and unpublished drafts. Exits with 1 on errors. `--json` for a report a script can read. `--fix` moves the file of a published upload left in `.vandra/assets` into the public folder"
           ]
         },
         {

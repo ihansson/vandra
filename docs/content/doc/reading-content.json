@@ -2,8 +2,8 @@
   "_createdAt": "2026-12-14T20:34:12.006Z",
   "_id": "reading-content",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:34:12.019Z",
-  "_updatedBy": "local:ian-hansson:mcp",
+  "_updatedAt": "2026-12-14T20:55:04.056Z",
+  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "5fbb0511d40a",
@@ -504,28 +504,146 @@
       "language": "ts"
     },
     {
-      "_key": "f9f862019630",
+      "_key": "0ec47137a040",
       "_type": "block",
       "children": [
         {
-          "_key": "29ae350b3368",
+          "_key": "d09cdc2ef4a9",
           "_type": "span",
           "marks": [],
-          "text": "Published content only"
+          "text": "Drafts in the dev server"
         }
       ],
       "markDefs": [],
       "style": "h2"
     },
     {
-      "_key": "cb648cfa6fdb",
+      "_key": "7e1cdfba67bc",
       "_type": "block",
       "children": [
         {
-          "_key": "3c60af508ebb",
+          "_key": "12741c6ca58c",
           "_type": "span",
           "marks": [],
-          "text": "A client made this way reads published content only, so a build never includes a draft. Previewing drafts in your frontend needs the client to act as a user, which is not yet as simple as it should be. For now, review drafts in the Studio."
+          "text": "A client made with "
+        },
+        {
+          "_key": "96e3679f35c1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "config"
+        },
+        {
+          "_key": "0dbe640d9740",
+          "_type": "span",
+          "marks": [],
+          "text": " alone reads published content only, so a build never includes a draft. To see drafts, the client acts as you, the local user, and reads the draft perspective:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "399166f1eecb",
+      "_type": "code",
+      "code": "const preview = process.env.NODE_ENV === 'development'\nexport const vandra = createClient({\n  config,\n  ...(preview ? ({ actor: 'local', perspective: 'draft' } as const) : {}),\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "a8d2815ac176",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "99788ee65140",
+          "_type": "span",
+          "marks": [],
+          "text": "The starters do this, so "
+        },
+        {
+          "_key": "168f94cadd94",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run dev"
+        },
+        {
+          "_key": "94346f33eb1a",
+          "_type": "span",
+          "marks": [],
+          "text": " shows what the Studio has saved and "
+        },
+        {
+          "_key": "f15f5af16b3b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run build"
+        },
+        {
+          "_key": "3a3bc4c5aa04",
+          "_type": "span",
+          "marks": [],
+          "text": " shows published content only. "
+        },
+        {
+          "_key": "144050280ddc",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "actor: 'local'"
+        },
+        {
+          "_key": "40143b9f0514",
+          "_type": "span",
+          "marks": [],
+          "text": " is refused when "
+        },
+        {
+          "_key": "f56510e165b7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "NODE_ENV"
+        },
+        {
+          "_key": "6676ba374377",
+          "_type": "span",
+          "marks": [],
+          "text": " is "
+        },
+        {
+          "_key": "1c290a7d8e19",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "production"
+        },
+        {
+          "_key": "d6b18bf8748f",
+          "_type": "span",
+          "marks": [],
+          "text": ", so it cannot reach a build by accident. Set "
+        },
+        {
+          "_key": "9f3fac019b6b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "VANDRA_PREVIEW=off"
+        },
+        {
+          "_key": "1ab8c53bd2f5",
+          "_type": "span",
+          "marks": [],
+          "text": " to see the dev server as the build will."
         }
       ],
       "markDefs": [],

@@ -2,8 +2,8 @@
   "_createdAt": "2026-12-14T20:34:12.015Z",
   "_id": "limits",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:34:12.019Z",
-  "_updatedBy": "local:ian-hansson:mcp",
+  "_updatedAt": "2026-12-14T20:55:04.056Z",
+  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "770ad17db7a0",
@@ -34,46 +34,60 @@
       "_type": "block",
       "children": [
         {
-          "_key": "64d9ca73f9ea",
+          "_key": "8c17883a782d",
           "_type": "span",
           "marks": [
             "strong"
           ],
-          "text": "History is git."
+          "text": "History is kept on this machine."
         },
         {
-          "_key": "0e255546d67b",
+          "_key": "445364bb35b3",
           "_type": "span",
           "marks": [],
-          "text": " There is no restore button in the Studio. Use "
+          "text": " Each save is logged in "
         },
         {
-          "_key": "c716cb59a41d",
+          "_key": "61c4296e48b8",
           "_type": "span",
           "marks": [
             "code"
           ],
-          "text": "git log"
+          "text": ".vandra/history"
         },
         {
-          "_key": "d62362819153",
+          "_key": "413f319baeb0",
           "_type": "span",
           "marks": [],
-          "text": " and "
+          "text": ": the newest 100 versions of a document, then one an hour for 30 days. An agent can list and restore versions through MCP ("
         },
         {
-          "_key": "c97e3874a874",
+          "_key": "207ca88b4dc5",
           "_type": "span",
           "marks": [
             "code"
           ],
-          "text": "git checkout"
+          "text": "documents_history"
         },
         {
-          "_key": "3d788e4e11f3",
+          "_key": "64770d2a8dec",
           "_type": "span",
           "marks": [],
-          "text": " on the file."
+          "text": ", "
+        },
+        {
+          "_key": "c959beaf8aa7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents_restore"
+        },
+        {
+          "_key": "a9ec402a6be6",
+          "_type": "span",
+          "marks": [],
+          "text": "). The Studio has no restore button yet, and anything older is in git."
         }
       ],
       "level": 1,
@@ -106,33 +120,75 @@
       "style": "normal"
     },
     {
-      "_key": "63a53dc3a317",
+      "_key": "33d5b6456a7c",
       "_type": "block",
       "children": [
         {
-          "_key": "b806dd8dc0e3",
+          "_key": "66c09b0a0d65",
           "_type": "span",
           "marks": [
             "strong"
           ],
-          "text": "Uploads are public when deployed"
+          "text": "Published uploads are public files."
         },
         {
-          "_key": "ad1f4e7db746",
+          "_key": "51c3c63152f6",
           "_type": "span",
           "marks": [],
-          "text": ", even when only a draft uses them. See "
+          "text": " A new upload stays in "
         },
         {
-          "_key": "b2095200a0e6",
+          "_key": "52d2ce09e229",
           "_type": "span",
           "marks": [
-            "0d45b57848b3"
+            "code"
+          ],
+          "text": ".vandra/assets"
+        },
+        {
+          "_key": "bfa09564627b",
+          "_type": "span",
+          "marks": [],
+          "text": " on your machine until a page that uses it is published. After that it is a plain file in "
+        },
+        {
+          "_key": "8813d9566d2b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "5628c02f7dbc",
+          "_type": "span",
+          "marks": [],
+          "text": ", and once deployed anyone with its URL can fetch it, whatever "
+        },
+        {
+          "_key": "a112fd745eb9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "publicRead"
+        },
+        {
+          "_key": "509c4338660a",
+          "_type": "span",
+          "marks": [],
+          "text": " says. See "
+        },
+        {
+          "_key": "918aeeb47bb2",
+          "_type": "span",
+          "marks": [
+            "d1e03120a7cb"
           ],
           "text": "Save, publish, deploy"
         },
         {
-          "_key": "fcf8fb8e35ee",
+          "_key": "458eaff4dacb",
           "_type": "span",
           "marks": [],
           "text": "."
@@ -142,11 +198,49 @@
       "listItem": "bullet",
       "markDefs": [
         {
-          "_key": "0d45b57848b3",
+          "_key": "d1e03120a7cb",
           "_type": "link",
           "href": "/docs/save-publish-deploy/"
         }
       ],
+      "style": "normal"
+    },
+    {
+      "_key": "96c4f5759e7e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f58069184565",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Preview is on your machine only."
+        },
+        {
+          "_key": "011ddc1cbdec",
+          "_type": "span",
+          "marks": [],
+          "text": " While "
+        },
+        {
+          "_key": "9bb4a79e6145",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run dev"
+        },
+        {
+          "_key": "0281f49106fa",
+          "_type": "span",
+          "marks": [],
+          "text": " runs, the site shows your drafts. There is no preview link to send to someone else."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
       "style": "normal"
     },
     {

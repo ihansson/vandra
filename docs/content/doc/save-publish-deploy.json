@@ -2,8 +2,8 @@
   "_createdAt": "2026-12-14T20:34:12.004Z",
   "_id": "save-publish-deploy",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:34:12.019Z",
-  "_updatedBy": "local:ian-hansson:mcp",
+  "_updatedAt": "2026-12-14T20:55:04.056Z",
+  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "1b9c78f8017e",
@@ -380,7 +380,7 @@
           "text": "A new upload waits in .vandra/assets, on this machine, and moves into "
         },
         {
-          "_key": "a2fbf4c43e86",
+          "_key": "4d3f22d41da8",
           "_type": "span",
           "marks": [
             "code"
@@ -388,10 +388,66 @@
           "text": "public/media/"
         },
         {
-          "_key": "3528e95a4f3a",
+          "_key": "6fee09cfa478",
           "_type": "span",
           "marks": [],
-          "text": " when the first page that uses it is published. Commit it with the page. Until then it is not in the repository and the site cannot serve it."
+          "text": " when the first page that uses it is published. Commit it with the page. Until then it is not in the repository and the built site cannot serve it. If a published page's upload is ever left in "
+        },
+        {
+          "_key": "735c119efd62",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/assets"
+        },
+        {
+          "_key": "672f4a7e442d",
+          "_type": "span",
+          "marks": [],
+          "text": ", for example after a publish was interrupted, "
+        },
+        {
+          "_key": "89906c490388",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run check"
+        },
+        {
+          "_key": "55a71f20b69d",
+          "_type": "span",
+          "marks": [],
+          "text": " reports it and "
+        },
+        {
+          "_key": "2ee851062dde",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npx vandra check --fix"
+        },
+        {
+          "_key": "45d84e1d081a",
+          "_type": "span",
+          "marks": [],
+          "text": " moves it into "
+        },
+        {
+          "_key": "baa70da75a8c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "67ba546d33c7",
+          "_type": "span",
+          "marks": [],
+          "text": "."
         }
       ],
       "markDefs": [],

@@ -11,6 +11,7 @@ import { exportCommand } from './commands/export.js'
 import { importCommand } from './commands/import.js'
 import { mcp } from './commands/mcp.js'
 import { publish } from './commands/publish.js'
+import { startHosted } from './commands/start.js'
 import { describeError, Failed, type Io, processIo, UsageError } from './io.js'
 import { loadProject, localActor, type ModuleImporter } from './project.js'
 import type { StudioLoader } from './studio.js'
@@ -21,6 +22,12 @@ export { countDrafts, type DevServer, startDev } from './commands/dev.js'
 export { runExport } from './commands/export.js'
 export { runImport } from './commands/import.js'
 export { type PublishResult, runPublish } from './commands/publish.js'
+export {
+  DEFAULT_HOSTED_HOSTNAME,
+  DEFAULT_HOSTED_PORT,
+  type StartOptions,
+  startHosted,
+} from './commands/start.js'
 export { Failed, type Io, UsageError } from './io.js'
 export {
   CONFIG_FILES,
@@ -35,7 +42,9 @@ export type { StudioModule, StudioMount, StudioServeOptions } from './studio.js'
 export const HELP = `vandra <command> [options]
 
 Commands
-  dev                  Start the API, and the Studio when installed, on localhost
+  dev                  Start the API, MCP and the Studio when installed, on localhost
+  start                Start the hosted server: API, MCP at /mcp and the Studio,
+                       behind the config's auth plugins
   check                Validate the schema and every document. Exits 1 on errors
   publish <id...>      Publish the named drafts
   publish --all        Publish every draft that passes validation
@@ -46,6 +55,10 @@ Commands
 Options
   --config <file>      The config file. Default: vandra.config.ts in this folder
   --port <n>           dev: the port. Default 4321, or the next free one
+                       start: the port. Default $PORT, else 4321
+  --host <name>        start: the address to bind. Default $HOST, else 0.0.0.0
+  --url <address>      start: the public address behind a proxy, such as
+                       https://cms.example.com. Default $VANDRA_PUBLIC_URL
   --json               check: print the report as JSON
   --fix                check: make public the files of published assets
                        that are still in staging
@@ -64,7 +77,7 @@ export interface MainOptions {
   loadStudio?: StudioLoader
   /**
    * Resolves when a long-running command (`dev`, `mcp`) should stop.
-   * Defaults to SIGINT or SIGTERM for `dev` and stdin closing for `mcp`.
+   * Defaults to SIGINT or SIGTERM for `dev` and `start`, and stdin closing for `mcp`.
    */
   until?: Promise<unknown>
 }
@@ -72,6 +85,8 @@ export interface MainOptions {
 const OPTIONS = {
   config: { type: 'string' },
   port: { type: 'string' },
+  host: { type: 'string' },
+  url: { type: 'string' },
   json: { type: 'boolean' },
   fix: { type: 'boolean' },
   all: { type: 'boolean' },
@@ -85,6 +100,7 @@ const OPTIONS = {
 /** Which options each command takes, besides --config and --help. */
 const ALLOWED: Record<string, readonly string[]> = {
   dev: ['port'],
+  start: ['port', 'host', 'url'],
   check: ['json', 'fix'],
   publish: ['all', 'dry-run', 'force'],
   mcp: [],
@@ -167,6 +183,19 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
       } finally {
         await project.config.store.close?.()
       }
+      return 0
+    }
+
+    if (command === 'start') {
+      const server = await startHosted(project, io, {
+        ...(port !== undefined ? { port } : {}),
+        ...(values.host !== undefined ? { hostname: values.host } : {}),
+        ...(values.url !== undefined ? { publicUrl: values.url } : {}),
+        ...(options.loadStudio ? { loadStudio: options.loadStudio } : {}),
+      })
+      await (options.until ?? signal())
+      io.err('Stopping.')
+      await server.close()
       return 0
     }
 

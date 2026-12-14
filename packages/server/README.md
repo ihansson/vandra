@@ -29,6 +29,8 @@ Paths are relative to `basePath`.
 | `GET /v1/documents/:id`        | `documents.get` in the published perspective. Cacheable                                              |
 | `PUT /v1/assets`               | `assets.upload` with the file as a streamed body                                                     |
 | `GET /v1/assets/:id`           | An asset's file by the asset's id, with the same read rules as documents                             |
+| `GET /v1/openapi.json`         | The OpenAPI 3.1 document, listing the operations the caller may run                                  |
+| `/mcp`, every method           | MCP over streamable HTTP, when the `mcp` option mounts it                                            |
 | `/auth/...`, every method      | The auth plugin route of that exact path, through `host.route`                                       |
 | `GET <asset store path>/<key>` | The file, when the asset store serves from a path on this server, such as `/media`                   |
 | `OPTIONS` anything             | CORS preflight                                                                                       |
@@ -48,7 +50,9 @@ This matches what `@vandra/client` expects (its README, "What the HTTP client ex
 | `serveAssets`      | Serve asset files from the store's path. Default true                                                                               |
 | `download`         | Downloads a file for an upload by URL. Required for it on a hosted server; `serve` uses `downloadUrl`                               |
 | `onError`          | Called with every error answered with a 5xx                                                                                         |
-| `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`                                                                                         |
+| `mcp`              | Mounts MCP at `/mcp`: given the host, returns `{ handle(request), close? }`, such as `{ handle: createMcpHandler(host) }`           |
+| `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`. A hosted server binds to any address                                                   |
+| `publicUrl`        | `serve` only. The public origin behind a TLS proxy, such as `https://cms.example.com`                                               |
 | `wrap`             | `serve` only. Puts something in front of the handler, as `vandra dev` does for the Studio                                           |
 
 ## Choices made where the spec was silent
@@ -65,7 +69,7 @@ These are open to change.
 6. **`GET /v1/documents/:id` for a document that does not exist answers 200 with `{ document: null }`**, as the operation does, tagged `id:<id>` so a later publish purges it.
 7. **Errors that are not `VandraError`s are answered with a generic message**, and the real one goes to `onError`, because it may name files or hosts. `VandraError` messages are shown as core wrote them.
 8. **`assets.get` with `content: 'stream'` is refused over HTTP**, since a stream cannot be JSON.
-9. **There is no route listing operations or the OpenAPI document yet.** OpenAPI is M2 scope. `schema.get`, `system.info` and `system.capabilities` are operations and reachable at `/v1/op/`.
+9. **The OpenAPI document is at `GET /v1/openapi.json`** (choices 33 to 36). `schema.get`, `system.info` and `system.capabilities` are operations and reachable at `/v1/op/`.
 
 ### Uploads
 
@@ -105,6 +109,18 @@ These are open to change.
 31. **`GET /v1/assets/:id` serves an asset's file by its id, below `basePath`** (spec section 06, review 1.4). Core hands out this URL, as `${basePath}/v1/assets/<id>`, for an unpublished upload on a store with the `staging` capability, and for every file under `publicRead: false` when the store cannot sign URLs. The handler sets core's `assetRoute` when it creates the host. When you pass it a `Host` you made yourself under a `basePath`, give `createHost` the same `assetRoute`. In a hosted Studio an image request carries no `Authorization` header, so draft images there load only once the M2 session cookie exists. Local mode is unaffected, since every request runs as the local user.
 32. **`serve` and `downloadUrl` live at `@vandra/server/node`, and the main entry imports nothing from Node** (spec section 02, review 2.5), so Deno and edge runtimes can load `createHandler` as written. `isPrivateAddress` is plain code and stays in the main entry. This moved `serve` out of `@vandra/server`, so imports of it change.
 
+### Added in M2
+
+33. **The OpenAPI document is generated per request from `core.operationsFor(actor)`**, so it lists what the caller may run, as the MCP tool list and `system.info` do: anonymous callers see the reads, an editor's token also sees the writes. Every operation is a `POST /v1/op/<name>` path whose `operationId` is the MCP tool name (`documents_create`), tagged by its first segment, with `x-vandra-permission`, `x-vandra-mutates`, `x-vandra-destructive` and `x-vandra-idempotent`. The `GET` query and document routes, `PUT /v1/assets`, `GET /v1/assets/{id}` and `/mcp` are listed when they exist.
+34. **Inputs are shown as JSON takes them over HTTP**: `assets.upload` without its in-process `body` and with `url`, and `assets.get` without `content: "stream"`, which the server refuses (choice 8).
+35. **The document is OpenAPI 3.1**, whose schemas are JSON Schema 2020-12, so the registry's schemas go in unchanged. The `servers` entry is `basePath`. Security lists anonymous and `bearer`, since cookies are an auth plugin's own.
+36. **It is cached like a read**: an `ETag` from its body, a 304 on a match, `Cache-Control` as for published reads, varying on `Authorization` and `Cookie`.
+37. **`/mcp` is a mount point, not an implementation.** `createHandler` takes `mcp: (host) => ({ handle, close? })`, and `@vandra/server` does not depend on `@vandra/mcp` (which imports `downloadUrl` from here). The mount gets every method at exactly `<basePath>/mcp`, `OPTIONS` included, with the body unread. Only a local server's `Host` check runs first: the mount authenticates, applies the `Origin` rule and answers CORS itself, as `createMcpHandler` does, and its response is passed on untouched. Without a mount, `/mcp` is a 404 that says so. `vandra dev` and `vandra start` mount `createMcpHandler` with the pinned downloader.
+38. **`serve` binds a hosted server wherever it is told.** Refusing to start without an auth plugin is core's (`createHost` in hosted mode, unless `auth: 'none'`), so it applies to `createHandler` in an embedded app too, and happens before anything listens. Only a local server is held to loopback (choice 25).
+39. **`publicUrl` is for a server behind a proxy that ends TLS.** Each request is read as addressed to that origin (its URL and `Host`), so a browser's `Origin: https://cms.example.com` matches the server's own origin and the same-site Studio passes choice 27. Only the origin of the address is used. `X-Forwarded-*` headers are not read, since trusting them depends on the proxy.
+40. **`Handler.close()` closes the MCP mount and then the host.** `serve`'s `close` calls it. When `serve` fails to start, it closes what it created, but not a `Host` the caller passed in, which `vandra dev` reuses on the next port.
+41. **The two-step upload needs no route of its own.** `assets.requestUpload` and `assets.completeUpload` are operations at `/v1/op/`, registered only when the asset store signs uploads (`@vandra/assets-s3`). The browser sends the file straight to the URL with the headers the first step returns, so the bucket's CORS rules, not this server's, decide whether a Studio on another origin may upload. `test/hosted.test.ts` runs the flow end to end over HTTP.
+
 ## Not here yet
 
-OpenAPI, the signed session cookie helper and the two-step signed upload (M2), and `/mcp` over streamable HTTP, which belongs to `@vandra/mcp`.
+Rate limiting, which spec section 10 leaves to the host or a plugin, and reading `X-Forwarded-*` headers (choice 39).

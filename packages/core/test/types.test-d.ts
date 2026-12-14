@@ -8,6 +8,7 @@ import {
   type AssetRef,
   type createQueryApi,
   type Doc,
+  f,
   type PortableTextBlock,
   type Ref,
   type ResolvedAsset,
@@ -235,6 +236,18 @@ async function richText() {
         target: { _type: 'post'; slug: string } | { _type: 'page'; slug: string }
       }
   >()
+}
+
+// --- The default link annotation (review 9.3) -----------------------------
+
+{
+  type Marks<F> = F extends { '~t': { annotations: infer A } } ? keyof A : never
+  const plain = f.richText()
+  expectTypeOf<Marks<typeof plain>>().toEqualTypeOf<'link'>()
+  const styled = f.richText({ styles: ['normal'] })
+  expectTypeOf<Marks<typeof styled>>().toEqualTypeOf<'link'>()
+  const none = f.richText({ annotations: {} })
+  expectTypeOf<Marks<typeof none>>().toBeNever()
 }
 
 // --- Locale -----------------------------------------------------------------

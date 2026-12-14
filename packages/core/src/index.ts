@@ -26,6 +26,8 @@ export {
   type AnyField,
   type ArrayItemField,
   type AssetFieldOptions,
+  type DefaultAnnotations,
+  defaultAnnotations,
   defineFieldType,
   Field,
   type FieldDef,

@@ -1,12 +1,14 @@
 /** The Studio shell: loads the schema, draws the navigation and routes between screens. */
 import type { SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import { createApi } from '../api.js'
 import { collectInputs, type StudioConfig } from '../define.js'
 import { ASSET_TYPE, findType, typeLabel } from '../model.js'
 import { StudioContext, type StudioContextValue, useHashRoute, useLoad, useStudio } from './context.js'
 import { DocumentEditor } from './DocumentEditor.js'
+import { HistoryScreen } from './history.js'
 import { DocumentList, DraftsScreen, MediaScreen, useDraftCount } from './screens.js'
 import { STYLES } from './styles.js'
 
@@ -32,6 +34,7 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
   const [version, setVersion] = useState(0)
   const bump = useCallback(() => setVersion((n) => n + 1), [])
   const inputs = useMemo(() => collectInputs(config), [config])
+  const actors = useMemo(() => new ActorNames(adapter), [adapter])
 
   const boot = useLoad<Boot>(async () => {
     // `system.info` needs no permission, so it also answers before anyone has signed in.
@@ -71,12 +74,14 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
             capabilities: boot.data.capabilities,
             assets: boot.data.assets,
             inputs,
+            actors,
+            self: boot.data.actor,
             version,
             bump,
             navigate,
           }
         : null,
-    [adapter, api, boot.data, inputs, version, bump, navigate],
+    [adapter, api, boot.data, inputs, actors, version, bump, navigate],
   )
 
   let body = null
@@ -199,6 +204,7 @@ function Screen({ route, types }: { route: string; types: TypeManifest[] }) {
       />
     )
   }
+  if (section === 'doc' && first && second === 'history') return <HistoryScreen key={first} id={first} />
   if (section === 'doc' && first)
     return <DocumentEditor key={created.current.get(first) ?? `doc:${first}`} id={first} />
   if (section === 'media') return <MediaScreen />

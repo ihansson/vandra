@@ -1,5 +1,6 @@
 import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
 import { type ComponentType, createContext, useContext, useEffect, useRef, useState } from 'react'
+import type { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import type { StudioApi } from '../api.js'
 import type { FieldInputProps } from './fields.js'
@@ -12,6 +13,10 @@ export interface StudioContextValue {
   /** Whether an asset store is configured. */
   assets: boolean
   inputs: Record<string, ComponentType<FieldInputProps>>
+  /** Names for actor ids, for history. */
+  actors: ActorNames
+  /** Who the Studio runs as, from `system.info`. */
+  self: { id: string; name?: string }
   /** Goes up after every write, so lists and counts read again. */
   version: number
   bump(): void

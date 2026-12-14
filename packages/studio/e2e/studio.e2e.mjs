@@ -387,7 +387,7 @@ await check('a singleton opens straight away, with one input per language', asyn
   )
 })
 
-await check('a conflicting change by someone else is reported, and their version can be loaded', async () => {
+await check('a conflicting change by someone else is reported, and their version can be kept', async () => {
   await go('/doc/grace')
   await page.waitForSelector('.vs-form')
   await call('documents.patch', { id: 'grace', patch: [{ set: { path: ['role'], value: 'Admiral' } }] })
@@ -397,9 +397,9 @@ await check('a conflicting change by someone else is reported, and their version
   )
   await field('role').locator('input').pressSequentially(' and')
   await call('documents.patch', { id: 'grace', patch: [{ set: { path: ['role'], value: 'Rear admiral' } }] })
-  await page.waitForSelector('.vs-banner-danger')
+  await page.waitForSelector('[data-testid="conflict"]')
   expect((await get('grace')).role, 'Rear admiral', 'their change is kept')
-  await page.getByRole('button', { name: 'Load their version' }).click()
+  await page.getByRole('button', { name: 'Keep all of theirs' }).click()
   await page.waitForFunction(
     () => document.querySelector('.vs-form [data-field="role"] input')?.value === 'Rear admiral',
   )
@@ -454,6 +454,71 @@ await check('a file is uploaded, measured in the browser and stays unpublished u
   expect([asset.mimeType, asset.width, asset.height, asset._status], ['image/png', 1, 1, 'draft'], 'asset')
   if (!String(asset.lqip).startsWith('data:image/')) throw new Error('no preview was computed')
   await page.waitForFunction(() => document.querySelector('.vs-media li img')?.naturalWidth > 0)
+})
+
+await check('a conflict shows both versions side by side and keeps a choice per field', async () => {
+  await go('/doc/grace')
+  await page.waitForSelector('.vs-form')
+  const before = await get('grace')
+  for (const name of ['role', 'name']) {
+    await field(name).locator('input').focus()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' (mine)')
+  }
+  await call('documents.patch', {
+    id: 'grace',
+    patch: [
+      { set: { path: ['role'], value: 'Commodore' } },
+      { set: { path: ['name'], value: 'Grace Brewster Hopper' } },
+    ],
+  })
+  await page.waitForSelector('[data-testid="conflict"]')
+  const rows = page.locator('[data-testid="conflict"] tbody tr')
+  expect(await rows.count(), 2, 'one row per field')
+  const role = page.locator('[data-testid="conflict"] tr[data-path="role"]')
+  expect(await role.locator('td[data-side="theirs"] .vs-compare-value').textContent(), 'Commodore', 'theirs')
+  expect(
+    await role.locator('td[data-side="mine"] .vs-compare-value').textContent(),
+    `${before.role} (mine)`,
+    'mine',
+  )
+  await role.getByLabel('Keep theirs').check()
+  await page.getByRole('button', { name: 'Save these choices' }).click()
+  await page.waitForSelector('[data-testid="conflict"]', { state: 'detached' })
+  await saved()
+  const doc = await get('grace')
+  expect([doc.role, doc.name], ['Commodore', `${before.name} (mine)`], 'stored')
+  expect(await field('role').locator('input').inputValue(), 'Commodore', 'the form shows theirs')
+})
+
+await check('history names who changed what and compares two versions', async () => {
+  await go('/doc/ada')
+  await page.getByRole('link', { name: 'History' }).click()
+  await page.waitForSelector('[data-testid="history"] .vs-timeline')
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('[data-testid="actor"]')].some(
+      (node) => node.textContent === 'Margaret Hamilton',
+    ),
+  )
+  const actors = await page.locator('[data-testid="actor"]').allTextContents()
+  for (const name of ['Margaret Hamilton', "Sam Rivera's agent", 'Sam Rivera'])
+    if (!actors.includes(name)) throw new Error(`no ${name} in ${actors.join(', ')}`)
+  const entry = page.locator('.vs-timeline-entry', { hasText: "Sam Rivera's agent" })
+  await entry.click()
+  const row = page.locator('[data-testid="compare"] tr[data-path="role"]')
+  expect(await row.locator('td').allTextContents(), ['Editor', 'Editor at large'], 'the comparison')
+})
+
+await check('restoring an old version makes it the draft and leaves the live copy', async () => {
+  const live = (await get('ada', 'published')).role
+  await page.getByRole('button', { name: 'Restore this version' }).click()
+  await page.waitForFunction(() => window.location.hash === '#/doc/ada')
+  await page.waitForSelector('.vs-form')
+  expect((await get('ada')).role, 'Editor at large', 'draft')
+  expect((await get('ada', 'published')).role, live, 'published')
+  expect(await field('role').locator('input').inputValue(), 'Editor at large', 'the form')
+  const history = await call('documents.history', { id: 'ada' })
+  expect(history.entries[0].operation, 'documents.restore', 'recorded')
 })
 
 await open('/doc/grace', '?drafts=off')

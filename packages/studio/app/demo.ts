@@ -3,13 +3,17 @@
  * that uses every field kind the Studio has an input for.
  */
 import {
+  type Actor,
   type AssetStore,
+  builtinOperations,
   type Core,
   createCore,
+  defineOperation,
   defineSchema,
   defineType,
   f,
   LOCAL_ACTOR,
+  s,
 } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 
@@ -125,6 +129,33 @@ function pageAssets(): AssetStore {
   }
 }
 
+/** People who have edited the demo content, as an auth plugin would name them. */
+const PEOPLE: Record<string, string> = {
+  local: 'Sam Rivera',
+  'github:1936': 'Margaret Hamilton',
+}
+
+/**
+ * `actors.resolve` as the demo has it. In a real project the host answers it
+ * from the auth plugins. Core does not register it yet; the demo does, so the
+ * history screen shows names.
+ */
+export const actorsResolve = defineOperation({
+  name: 'actors.resolve',
+  description: 'Names for actor ids, for history.',
+  input: s.object({ ids: s.array(s.string()).max(100) }),
+  output: s.object({ actors: s.array(s.object({ id: s.string(), name: s.string().optional() })) }),
+  permission: 'documents.history',
+  mutates: false,
+  idempotent: true,
+  async run(_ctx, input) {
+    return { actors: input.ids.filter((id) => PEOPLE[id]).map((id) => ({ id, name: PEOPLE[id] as string })) }
+  },
+})
+
+const MARGARET: Actor = { id: 'github:1936', kind: 'person', name: 'Margaret Hamilton', claims: {} }
+const AGENT: Actor = { id: 'local:mcp', kind: 'agent', claims: {} }
+
 export interface Demo {
   core: Core
 }
@@ -132,7 +163,13 @@ export interface Demo {
 /** A core instance on a memory store, with a few documents in it. `drafts: false` shows the Studio on a store without drafts. */
 export async function createDemo(options: { drafts?: boolean } = {}): Promise<Demo> {
   const store = memoryStore({ capabilities: { drafts: options.drafts ?? true } })
-  const core = createCore({ schema, store, assets: pageAssets() })
+  const registered = builtinOperations.some((operation) => (operation.name as string) === 'actors.resolve')
+  const core = createCore({
+    schema,
+    store,
+    assets: pageAssets(),
+    ...(registered ? {} : { operations: [actorsResolve] }),
+  })
   const actor = LOCAL_ACTOR
   const create = async (type: string, id: string, document: Record<string, unknown>, locale?: string) => {
     await core.call('documents.create', { type, id, document, ...(locale ? { locale } : {}) }, { actor })
@@ -213,6 +250,12 @@ export async function createDemo(options: { drafts?: boolean } = {}): Promise<De
     navigation: [{ label: 'Home', page: { _ref: 'home' } }],
   })
   await publish(['ada', 'grace', 'home', 'signup', 'hello-world', 'settings'])
+  // A little history by other people, which ends where it started.
+  const edit = (id: string, path: string[], value: unknown, by: Actor) =>
+    core.call('documents.patch', { id, patch: [{ set: { path, value } }] }, { actor: by })
+  await edit('ada', ['role'], 'Editor at large', AGENT)
+  await edit('ada', ['role'], 'Editor', MARGARET)
+  if (drafts) await core.call('documents.publish', { documents: [{ id: 'ada' }] }, { actor: MARGARET })
   // One document left as an unfinished draft, where the store can hold one.
   if (drafts) await create('post', 'second-post', { title: 'A second post', status: 'writing' })
   for (let n = 1; n <= 30; n++)

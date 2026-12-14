@@ -2,10 +2,12 @@
 import type { FieldManifest, ValidationIssue } from '@vandra/core'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { type StudioError, toStudioError } from '../adapter.js'
+import { diffDocuments } from '../history.js'
 import { ASSET_TYPE, documentTitle, findType, humanize, indexIssues, typeLabel } from '../model.js'
 import { DocumentSession } from '../session.js'
 import { formatTime, PendingContext, useStudio } from './context.js'
 import { FieldSet } from './fields.js'
+import { Compare, ConflictPanel } from './history.js'
 import { AssetThumb, formatSize } from './pickers.js'
 
 /** Set by upload, not by hand. */
@@ -28,6 +30,8 @@ function issueLabel(issue: ValidationIssue): string {
 interface ActionFailure {
   error: StudioError
   retry?: { label: string; run(): Promise<void> }
+  /** For a publish over a changed published copy: the two versions. */
+  compare?: { published: Record<string, unknown>; draft: Record<string, unknown> }
 }
 
 export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
@@ -107,6 +111,7 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
       const details = failed.details ?? {}
       const documentId = session.documentId as string
       let retry: ActionFailure['retry']
+      let compare: ActionFailure['compare']
       if (Array.isArray(details.publishWith) && details.publishWith.length > 0) {
         const others = details.publishWith as string[]
         retry = {
@@ -119,8 +124,13 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
           label: 'Publish this version anyway',
           run: () => act(() => api['documents.publish']({ documents: [{ id: documentId }], force: true })),
         }
+        if (typeof details.published === 'object' && typeof details.draft === 'object')
+          compare = {
+            published: details.published as Record<string, unknown>,
+            draft: details.draft as Record<string, unknown>,
+          }
       }
-      setFailure({ error: failed, ...(retry ? { retry } : {}) })
+      setFailure({ error: failed, ...(retry ? { retry } : {}), ...(compare ? { compare } : {}) })
       if (failed.code === 'validation') setShowIssues(true)
     } finally {
       setBusy(false)
@@ -178,6 +188,7 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
             ? 'Not created yet'
             : 'Saved'
   const conflict = state.error?.code === 'conflict'
+  const conflictDetail = conflict ? session.conflict : undefined
   const otherLocales =
     type.localized && !state.isNew ? manifest.locales.filter((locale) => locale !== doc._locale) : []
   const failureIssues = Array.isArray(failure?.error.details?.issues)
@@ -242,6 +253,11 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
               Publish
             </button>
           )}
+          {capabilities.history && !state.isNew ? (
+            <a className="vs-button" href={`#/doc/${doc._id}/history`}>
+              History
+            </a>
+          ) : null}
           {state.isNew ? null : (
             <details className="vs-menu">
               <summary className="vs-button">More</summary>
@@ -277,7 +293,9 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
         </div>
       </header>
 
-      {state.error && state.status === 'ready' ? (
+      {conflictDetail ? (
+        <ConflictPanel key={conflictDetail.theirs._rev} session={session} conflict={conflictDetail} />
+      ) : state.error && state.status === 'ready' ? (
         <div className="vs-banner vs-banner-danger" role="alert">
           <p>
             {conflict
@@ -299,6 +317,16 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
       {failure ? (
         <div className="vs-banner vs-banner-danger" role="alert">
           <p>{failure.error.message}</p>
+          {failure.compare ? (
+            <Compare
+              type={doc._type}
+              differences={diffDocuments(failure.compare.published, failure.compare.draft)}
+              left={failure.compare.published}
+              right={failure.compare.draft}
+              leftLabel="Published now"
+              rightLabel="Your draft"
+            />
+          ) : null}
           {failureIssues.length > 0 ? (
             <ul>
               {failureIssues.map((issue) => (

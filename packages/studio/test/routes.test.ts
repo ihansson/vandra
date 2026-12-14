@@ -1,0 +1,198 @@
+/**
+ * The Studio has no private API (spec sections 01 and 02, and an exit
+ * criterion of M2): every request it makes is a registered operation. Checked
+ * two ways. The source is read for every way out of the page, and every
+ * operation name in it. Then everything the Studio does is run over HTTP
+ * against `@vandra/server`, and each request is matched to the operation
+ * behind its route.
+ */
+import { readdir, readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { type AssetStore, createHost, definePlugin } from '@vandra/core'
+import { createHandler } from '@vandra/server'
+import { memoryStore } from '@vandra/store-memory'
+import { describe, expect, it } from 'vitest'
+import { actorsResolve, schema } from '../app/demo.js'
+import {
+  ActorNames,
+  createApi,
+  createHttpAdapter,
+  DocumentSession,
+  OPTIONAL_OPERATIONS,
+  STUDIO_OPERATIONS,
+} from '../src/index.js'
+import { setStep } from '../src/model.js'
+
+const SRC = path.join(import.meta.dirname, '../src')
+const ALLOWED = new Set<string>([...STUDIO_OPERATIONS, ...OPTIONAL_OPERATIONS])
+
+async function sources(dir = SRC): Promise<Array<{ file: string; text: string }>> {
+  const out: Array<{ file: string; text: string }> = []
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...(await sources(full)))
+    else if (/\.tsx?$/.test(entry.name))
+      out.push({ file: path.relative(SRC, full), text: await readFile(full, 'utf8') })
+  }
+  return out
+}
+
+describe('the Studio source', () => {
+  it('reaches the network only through the adapter', async () => {
+    // `serve.ts` is the server half that hands out the static files. It makes no requests.
+    const found: string[] = []
+    for (const { file, text } of await sources())
+      for (const pattern of [
+        /\bfetch\s*\(/,
+        /XMLHttpRequest/,
+        /\bWebSocket\b/,
+        /\bEventSource\b/,
+        /sendBeacon/,
+      ])
+        if (pattern.test(text)) found.push(`${file}: ${pattern}`)
+    expect(found).toEqual([])
+  })
+
+  it('names no operation outside the lists', async () => {
+    const named = new Set<string>()
+    for (const { text } of await sources()) {
+      for (const match of text.matchAll(/api\[\s*'([^']+)'\s*\]/g)) named.add(match[1] as string)
+      for (const match of text.matchAll(/\.call\(\s*'([^']+)'/g)) named.add(match[1] as string)
+    }
+    expect([...named].filter((name) => !ALLOWED.has(name))).toEqual([])
+    // And every listed operation is used somewhere, so the lists say what the Studio does.
+    expect(STUDIO_OPERATIONS.filter((name) => !named.has(name))).toEqual([])
+  })
+})
+
+/** Files in memory, for `assets.upload` over HTTP. */
+function memoryAssets(): AssetStore {
+  const files = new Map<string, Uint8Array>()
+  return {
+    name: 'test',
+    capabilities: {},
+    async put(key, body) {
+      files.set(
+        key,
+        body instanceof Uint8Array ? body : new Uint8Array(await new Response(body).arrayBuffer()),
+      )
+    },
+    async get(key) {
+      const bytes = files.get(key)
+      return bytes ? new Blob([bytes as BlobPart]).stream() : null
+    },
+    async delete(key) {
+      files.delete(key)
+    },
+    async url(key) {
+      return `/files/${key}`
+    },
+  }
+}
+
+/** The operation a server route runs. `undefined` for a route that runs none. */
+function operationOf(method: string, url: URL): string | undefined {
+  const route = url.pathname
+  if (route.startsWith('/v1/op/') && method === 'POST')
+    return decodeURIComponent(route.slice('/v1/op/'.length))
+  if (route === '/v1/query' && (method === 'GET' || method === 'POST')) return 'documents.query'
+  if (route.startsWith('/v1/documents/') && method === 'GET') return 'documents.get'
+  if (route === '/v1/assets' && method === 'PUT') return 'assets.upload'
+  return undefined
+}
+
+async function overHttp(options: { actorNames: boolean }) {
+  const host = createHost(
+    {
+      schema,
+      store: memoryStore(),
+      assets: memoryAssets(),
+      // As an auth plugin could offer it until core does.
+      ...(options.actorNames
+        ? { plugins: [definePlugin({ name: 'actors', prefix: 'actors', operations: [actorsResolve] })] }
+        : {}),
+    },
+    { mode: 'local' },
+  )
+  const handler = createHandler(host)
+  const requests: Array<{ method: string; url: URL; operation: string | undefined }> = []
+  const adapter = createHttpAdapter({
+    url: 'http://localhost:4321',
+    fetch: (input, init) => {
+      const request = new Request(input, init)
+      const url = new URL(request.url)
+      requests.push({ method: request.method, url, operation: operationOf(request.method, url) })
+      return handler(request)
+    },
+  })
+  const registered = new Set(host.core.operations.list().map((operation) => operation.name))
+  return { adapter, api: createApi(adapter), requests, registered }
+}
+
+/** What the Studio does, screen by screen, through its own classes and its typed calls. */
+async function useEverything(setup: Awaited<ReturnType<typeof overHttp>>) {
+  const { api, adapter } = setup
+  // Starting up.
+  await api['system.info']({})
+  await api['schema.get']({})
+  await api['system.capabilities']({})
+  // A list and the drafts count.
+  await api['documents.query']({ from: 'person', perspective: 'draft', raw: true, limit: 25, count: true })
+  // A new document, typed into, saved, published.
+  const created: string[] = []
+  const session = new DocumentSession({
+    api,
+    drafts: true,
+    debounceMs: 1,
+    create: { type: 'person' },
+    onCreated: (id) => created.push(id),
+  })
+  session.change(setStep(session.getState().doc, ['name'], 'Ada'))
+  await session.flush()
+  const id = created[0] as string
+  await api['documents.publish']({ documents: [{ id }] })
+  await session.reload()
+  session.change(setStep(session.getState().doc, ['role'], 'Editor'))
+  await session.flush()
+  await api['documents.discardDraft']({ id })
+  // History, actor names and restore.
+  const history = await api['documents.history']({ id, content: true, limit: 100 })
+  await new ActorNames(adapter).resolve(history.entries.map((entry) => entry.actor))
+  const first = history.entries.find((entry) => entry.document)
+  await api['documents.restore']({ id, rev: first?.rev as string })
+  // A translation, unpublish and delete.
+  const page = await api['documents.create']({ type: 'page', locale: 'en', document: { title: 'Home' } })
+  await api['documents.publish']({ documents: [{ id: page.document._id }] })
+  const german = await api['documents.createTranslation']({ id: page.document._id, locale: 'de' })
+  await api['documents.unpublish']({ id: page.document._id })
+  await api['documents.delete']({ id: german.document._id })
+  // The media library.
+  const uploaded = await api['assets.upload']({
+    filename: 'a.txt',
+    mimeType: 'text/plain',
+    body: new Blob(['hello']),
+  })
+  await api['assets.get']({ id: uploaded.asset._id })
+}
+
+describe('the Studio over HTTP', () => {
+  it('uses only registered operations, and every one it lists', async () => {
+    const setup = await overHttp({ actorNames: true })
+    await useEverything(setup)
+    const unknown = setup.requests.filter(
+      (request) => request.operation === undefined || !setup.registered.has(request.operation),
+    )
+    expect(unknown.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([])
+    const used = new Set(setup.requests.map((request) => request.operation))
+    expect([...ALLOWED].filter((name) => !used.has(name))).toEqual([])
+  })
+
+  it('on a server without actors.resolve, asks for it once and makes no other unknown request', async () => {
+    const setup = await overHttp({ actorNames: false })
+    await useEverything(setup)
+    const unknown = setup.requests.filter(
+      (request) => request.operation === undefined || !setup.registered.has(request.operation),
+    )
+    expect(unknown.map((request) => request.operation)).toEqual(['actors.resolve'])
+  })
+})

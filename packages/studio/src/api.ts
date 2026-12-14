@@ -19,11 +19,23 @@ export const STUDIO_OPERATIONS = [
   'documents.unpublish',
   'documents.discardDraft',
   'documents.delete',
+  'documents.history',
+  'documents.restore',
   'assets.upload',
   'assets.get',
 ] as const
 
 export type StudioOperation = (typeof STUDIO_OPERATIONS)[number]
+
+/**
+ * Operations the Studio uses when the server has them, and does without
+ * otherwise. `actors.resolve` turns actor ids into names for history (spec
+ * section 03). Until core registers it the Studio shows ids. The Studio asks
+ * for it once, and an unknown-operation answer means "not here".
+ */
+export const OPTIONAL_OPERATIONS = ['actors.resolve'] as const
+
+export type OptionalOperation = (typeof OPTIONAL_OPERATIONS)[number]
 
 export type StudioApi = {
   [N in StudioOperation]: (input: BuiltinInput<N>) => Promise<BuiltinOutput<N>>

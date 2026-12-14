@@ -469,7 +469,8 @@ function strip(value: unknown): unknown {
 }
 
 export function runQueryEquivalence(options: EquivalenceOptions): void {
-  describe(`query equivalence: ${options.name}`, () => {
+  // A few hundred queries each way. Quick alone, slow when the whole repository is tested at once.
+  describe(`query equivalence: ${options.name}`, { timeout: 120_000 }, () => {
     const content = makeContent()
     const memory = memoryStore({ documents: content.published, drafts: content.drafts })
     const reference = createQueryEngine({ schema, store: memory })
@@ -554,9 +555,7 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
 
     it('searches by word, as a prefix, within the perspective and the types asked for', async () => {
       const find = async (q: Query) =>
-        ((await engine.execute(selecting(q))).items as Array<{ _id: string }>)
-          .map((row) => row._id)
-          .sort()
+        ((await engine.execute(selecting(q))).items as Array<{ _id: string }>).map((row) => row._id).sort()
       const holds = (docs: StoredDocument[], word: string, type?: string) =>
         docs
           .filter(

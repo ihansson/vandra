@@ -11,6 +11,9 @@ packages/
   core/              @vandra/core: schema, types, queries, operations, validation, plugins, Markdown rich text
   store-fs/          @vandra/store-fs: JSON files on disk, with local drafts and history
   store-memory/      @vandra/store-memory: the reference document store
+  store-sqlite/      @vandra/store-sqlite: one SQLite file, with queries, history and search in the database
+  store-postgres/    @vandra/store-postgres: Postgres, the same, for several server instances
+  store-sql/         the implementation the two SQL stores share (internal)
   assets-fs/         @vandra/assets-fs: uploads in a local folder, staged until published
   assets-s3/         @vandra/assets-s3: uploads in an S3-compatible bucket, direct and signed
   auth-token/        @vandra/auth-token: API and agent tokens, hashed, with action and type scopes

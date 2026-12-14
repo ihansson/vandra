@@ -491,6 +491,9 @@ function localeChain(schema: AnySchema | undefined, form: unknown): { code: stri
       else no('a locale fallback')
     if (schema!.defaultLocale !== undefined) chain.push(schema!.defaultLocale as string)
   }
+  // The codes become part of a JSON path, so only the schema's own are let through.
+  const known = schema!.locales as readonly string[]
+  if (chain.some((code) => !known.includes(code))) no('a locale the schema does not have')
   return { code: form.code as string, chain: [...new Set(chain)] }
 }
 

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.turbo/
+coverage/
+*.tsbuildinfo
+.vandra/
+.DS_Store
+*.log
+benchmarks/type-perf/generated/
+
+# Kept beside the code but out of the repository
+/spec/
+/marketing/

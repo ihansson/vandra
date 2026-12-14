@@ -1,0 +1,12 @@
+{
+  "name": "@vandra/bench-type-perf",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  }
+}

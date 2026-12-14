@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "package.json", "tsconfig*.json", "../../tsconfig.base.json"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "inputs": ["src/**", "test/**", "package.json", "tsconfig*.json", "../../tsconfig.base.json"]
+    },
+    "test": {
+      "inputs": ["src/**", "test/**", "package.json", "vitest.config.ts", "../../vitest.shared.ts"]
+    },
+    "bench": {
+      "cache": false
+    }
+  }
+}

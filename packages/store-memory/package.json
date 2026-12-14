@@ -1,0 +1,26 @@
+{
+  "name": "@vandra/store-memory",
+  "version": "0.0.0",
+  "description": "In-memory document store for Vandra. The reference implementation of the store interface",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  }
+}

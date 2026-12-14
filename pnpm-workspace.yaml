@@ -1,0 +1,10 @@
+packages:
+  - "packages/*"
+  - "examples/*"
+  - "benchmarks/*"
+  - "docs"
+
+# vite 8.4.3 was published inside pnpm's minimum release age window when the
+# lockfile was first written. Drop this once it has aged past the window.
+overrides:
+  vite: 8.4.2

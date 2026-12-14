@@ -1,3 +1,4 @@
+export { ActorNames, type ActorProfile } from './actors.js'
 export {
   type CoreAdapterOptions,
   createCoreAdapter,
@@ -5,10 +6,24 @@ export {
   StudioError,
   toStudioError,
 } from './adapter.js'
-export { createApi, STUDIO_OPERATIONS, type StudioApi, type StudioOperation } from './api.js'
+export {
+  createApi,
+  OPTIONAL_OPERATIONS,
+  type OptionalOperation,
+  STUDIO_OPERATIONS,
+  type StudioApi,
+  type StudioOperation,
+} from './api.js'
 export { defineStudio, type StudioConfig, type StudioInput, type StudioPlugin } from './define.js'
+export { actorLabel, type Difference, diffDocuments, operationLabel } from './history.js'
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js'
 export { mountStudio } from './mount.js'
-export { DocumentSession, type SessionOptions, type SessionState } from './session.js'
+export {
+  type ConflictChoice,
+  DocumentSession,
+  type SessionConflict,
+  type SessionOptions,
+  type SessionState,
+} from './session.js'
 export type { FieldInputProps } from './ui/fields.js'
 export { Studio, type StudioProps } from './ui/Studio.js'

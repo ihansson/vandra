@@ -90,6 +90,24 @@ export const STYLES = /* css */ `
 .vs-banner-danger { background: var(--vs-danger-bg); border-color: var(--vs-danger); }
 .vs-banner .vs-button { margin-right: .5rem; }
 
+.vs-compare { width: 100%; border-collapse: collapse; margin: .5rem 0 1rem; background: var(--vs-surface); table-layout: fixed; }
+.vs-compare th, .vs-compare td { border: 1px solid var(--vs-border); padding: .45rem .6rem; vertical-align: top; text-align: start; }
+.vs-compare thead th { background: var(--vs-hover); font-size: .85rem; }
+.vs-compare tbody th { width: 22%; font-weight: 600; font-size: .9rem; }
+.vs-compare-value { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: .25rem; }
+.vs-compare-chosen { background: var(--vs-ok-bg); }
+.vs-conflict .vs-compare { color: var(--vs-text); }
+.vs-history-body { display: grid; grid-template-columns: minmax(14rem, 18rem) 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 720px) { .vs-history-body { grid-template-columns: 1fr; } }
+.vs-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; max-height: 70vh; overflow: auto; }
+.vs-timeline-entry { display: flex; flex-direction: column; width: 100%; text-align: start; padding: .45rem .6rem; border: 1px solid var(--vs-border);
+  border-radius: 8px; background: var(--vs-surface); cursor: pointer; }
+.vs-timeline-entry:hover:not(:disabled) { background: var(--vs-hover); }
+.vs-timeline-entry[aria-current="true"] { border-color: var(--vs-accent); box-shadow: inset 3px 0 0 var(--vs-accent); }
+.vs-timeline-entry:disabled { cursor: default; opacity: .7; }
+.vs-timeline-what { font-weight: 600; }
+.vs-history-detail { min-width: 0; }
+
 .vs-form { background: var(--vs-surface); border: 1px solid var(--vs-border); border-radius: 10px; padding: 1.25rem; }
 .vs-field { margin-bottom: 1.25rem; min-width: 0; }
 .vs-field:last-child { margin-bottom: 0; }

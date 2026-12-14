@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { Readable } from 'node:stream'
-import { defineSchema, defineType, f } from '@vandra/core'
+import { builtinOperations, defineSchema, defineType, f } from '@vandra/core'
 import { createHandler } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
 import { chromium } from 'playwright'
@@ -20,9 +20,27 @@ const handler = createHandler({ schema, store }, { mode: 'local' })
 const app = join(import.meta.dirname, '../dist/app')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
 
+const registered = new Set(builtinOperations.map((operation) => operation.name))
+/** Every request the page sent to the server, other than for the Studio's own files. */
+const requests = []
+const operationOf = (method, path) => {
+  if (path.startsWith('/v1/op/') && method === 'POST') return decodeURIComponent(path.slice('/v1/op/'.length))
+  if (path === '/v1/query') return 'documents.query'
+  if (path.startsWith('/v1/documents/') && method === 'GET') return 'documents.get'
+  if (path === '/v1/assets' && method === 'PUT') return 'assets.upload'
+  return undefined
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
-  if (req.method === 'GET' && !url.pathname.startsWith('/v1/')) {
+  const isFile = req.method === 'GET' && !url.pathname.startsWith('/v1/')
+  if (!isFile)
+    requests.push({
+      method: req.method,
+      path: url.pathname,
+      operation: operationOf(req.method, url.pathname),
+    })
+  if (isFile) {
     const file = url.pathname === '/' ? '/index.html' : url.pathname
     try {
       res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
@@ -52,6 +70,7 @@ const page = await browser.newPage()
 page.setDefaultTimeout(8000)
 const problems = []
 page.on('pageerror', (error) => problems.push(String(error)))
+page.on('dialog', (dialog) => dialog.accept())
 let failed = false
 try {
   await page.goto(origin)
@@ -70,6 +89,32 @@ try {
     throw new Error(`the store holds ${JSON.stringify(published)}`)
   if (problems.length) throw new Error(problems.join(' | '))
   console.log('✓ the prebuilt Studio creates, saves and publishes through the HTTP server')
+
+  // History and restore, over HTTP.
+  await page.locator('[data-field="title"] input').focus()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' again', { delay: 10 })
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="save-state"]')?.textContent === 'Saved',
+  )
+  await page.getByRole('link', { name: 'History' }).click()
+  await page.waitForSelector('[data-testid="history"] .vs-timeline-entry')
+  await page.locator('.vs-timeline-entry', { hasText: 'Published' }).click()
+  await page.getByRole('button', { name: 'Restore this version' }).click()
+  await page.waitForFunction(() => /^#\/doc\/[^/]+$/.test(window.location.hash))
+  await page.waitForFunction(
+    () => document.querySelector('[data-field="title"] input')?.value === 'Written over HTTP',
+  )
+  if (problems.length) throw new Error(problems.join(' | '))
+  console.log('✓ history and restore work through the HTTP server')
+
+  // The exit criterion of M2: no route that is not a registered operation.
+  // actors.resolve is optional and asked once; this server does not have it.
+  const unknown = requests.filter((request) => !request.operation || !registered.has(request.operation))
+  const extra = unknown.filter((request) => request.operation !== 'actors.resolve')
+  if (extra.length || unknown.length > 1)
+    throw new Error(`requests outside the registered operations: ${JSON.stringify(unknown)}`)
+  console.log(`✓ all ${requests.length} requests went to registered operations`)
 } catch (error) {
   failed = true
   console.log(

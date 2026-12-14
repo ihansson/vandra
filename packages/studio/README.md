@@ -14,17 +14,18 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 
 `vandra dev` serves the prebuilt Studio at `/studio/` once this package is installed in the project. It finds `@vandra/studio/serve`, which answers requests under that path with the static files from `dist/app`.
 
-| Piece                            | Entry points                                                             | Source                                    |
-| -------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------- |
-| The data layer                   | `StudioAdapter`, `createHttpAdapter`, `createCoreAdapter`, `StudioError` | `src/adapter.ts`, `src/http.ts`           |
-| The operations used              | `STUDIO_OPERATIONS`, `createApi`                                         | `src/api.ts`                              |
-| One document being edited        | `DocumentSession`                                                        | `src/session.ts`                          |
-| Manifest helpers and patch steps |                                                                          | `src/model.ts`                            |
-| Forms                            | `FieldInputProps`                                                        | `src/ui/fields.tsx`, `src/ui/pickers.tsx` |
-| Rich text                        |                                                                          | `src/richtext/`                           |
-| Screens                          | `Studio`, `mountStudio`                                                  | `src/ui/`                                 |
-| The prebuilt Studio              | `@vandra/studio/serve`: `createStudioServer`                             | `src/bundle/`, `src/serve.ts`             |
-| Studio config                    | `defineStudio`                                                           | `src/define.ts`                           |
+| Piece                             | Entry points                                                             | Source                                                  |
+| --------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------- |
+| The data layer                    | `StudioAdapter`, `createHttpAdapter`, `createCoreAdapter`, `StudioError` | `src/adapter.ts`, `src/http.ts`                         |
+| The operations used               | `STUDIO_OPERATIONS`, `OPTIONAL_OPERATIONS`, `createApi`                  | `src/api.ts`                                            |
+| History, comparisons, actor names | `diffDocuments`, `operationLabel`, `actorLabel`, `ActorNames`            | `src/history.ts`, `src/actors.ts`, `src/ui/history.tsx` |
+| One document being edited         | `DocumentSession`                                                        | `src/session.ts`                                        |
+| Manifest helpers and patch steps  |                                                                          | `src/model.ts`                                          |
+| Forms                             | `FieldInputProps`                                                        | `src/ui/fields.tsx`, `src/ui/pickers.tsx`               |
+| Rich text                         |                                                                          | `src/richtext/`                                         |
+| Screens                           | `Studio`, `mountStudio`                                                  | `src/ui/`                                               |
+| The prebuilt Studio               | `@vandra/studio/serve`: `createStudioServer`                             | `src/bundle/`, `src/serve.ts`                           |
+| Studio config                     | `defineStudio`                                                           | `src/define.ts`                                         |
 
 ## What it does
 
@@ -37,10 +38,12 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 - **Draft and publish controls**: every change is saved to the draft as it is made, with publish, unpublish, discard and delete, a count of unpublished drafts in the header, and a screen that publishes everything that is ready. Linked documents that must go live together can be published together.
 - **Localisation as core has it**: one input per locale for a field localised per field, and a language per document, with "Translate to", for a type localised per document.
 - **Singletons** open straight into their one document.
+- **History** on stores that keep it: a timeline of every write with who made it, a side-by-side comparison of any two versions, field by field, and **restore**, which writes an old version as a new draft (or live, on a store without drafts). Actor names come from the `actors.resolve` operation.
+- **A conflict screen.** When someone else changed the same fields, their version and yours are shown side by side for each of those fields. Keep either, field by field, or all of one side. Your other changes are kept and saved on top of their version. A publish over a changed published copy shows the published copy and the draft side by side before "Publish this version anyway".
 
 ## How it is put together
 
-**The Studio has no private API.** Everything is `adapter.call(operation, input)`. `STUDIO_OPERATIONS` lists every operation it uses, and a test checks each is a registered operation. Over HTTP the adapter is `@vandra/client`'s transport, so the Studio and a frontend talk to the server the same way.
+**The Studio has no private API.** Everything is `adapter.call(operation, input)`. `STUDIO_OPERATIONS` lists every operation it uses, and `test/routes.test.ts` (part of `pnpm check`) checks it three ways: the source names no other operation and has no other way out of the page, every listed operation is registered, and a run of everything the Studio does over HTTP against `@vandra/server` sends no request whose route is not a registered operation. The prebuilt bundle check does the same for the real page. Over HTTP the adapter is `@vandra/client`'s transport, so the Studio and a frontend talk to the server the same way.
 
 **Every change is patch steps.** An input never sends a new whole value. It sends `set`, `unset`, `insert`, `move` and `remove` steps, each `set` and `unset` with the value it expects to replace and each `remove` with the item it expects to take out, so two people editing different fields or blocks merge and two editing the same field get a clear conflict (spec section 09).
 
@@ -53,7 +56,7 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 ```sh
 pnpm --filter @vandra/studio dev        # the Studio on an in-memory demo project, http://localhost:5175
 pnpm --filter @vandra/studio test       # unit tests: steps, the session on core and over HTTP, the static server
-pnpm --filter @vandra/studio e2e        # 26 browser checks, with the dev server running
+pnpm --filter @vandra/studio e2e        # 29 browser checks, with the dev server running
 node packages/studio/e2e/bundle.e2e.mjs # the prebuilt Studio against @vandra/server, after pnpm build
 pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md after changing dependencies
 ```
@@ -66,8 +69,8 @@ pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md afte
 
 ## Not here yet
 
-- **History, restore and the conflict screen** (M2). A conflict today offers to load the other version. It does not show the two side by side.
-- **The preview pane and the "used by" panel** (M2).
+- **Actor names from the auth plugins.** Core does not register `actors.resolve` yet. Until it does the Studio shows ids, except its own actor's name and an agent acting for it. The demo registers its own `actors.resolve`.
+- **The preview pane, the "used by" panel and the login screen.**
 - **Crop and hotspot** on asset fields. The stored shape allows them. There is no control for them.
 - **Custom inputs, views, tools and `vandra.studio.ts`** (M4). `defineStudio` exists and `inputs` keyed by field type name are honoured by the `Studio` component, but nothing loads a project's Studio file, and `createStudioServer` ignores `studioConfig` with a warning.
 - **Field groups** from the `studio.groups` hint.
@@ -95,6 +98,15 @@ These are open to change.
 15. **The prebuilt page finds the API from a `<meta name="vandra-api">` tag** that the static server writes into it, and otherwise uses the root of its own origin.
 16. **Styles ship as a string in a `<style>` tag** under one root class, so using the package needs no CSS loader.
 17. **What a rich text step expects is read from the saved document**, not from the editor's own copy. The editor is not given what the server added on saving, such as a default computed there, so its own copy of a block would not match the stored one once someone else has saved. A custom block's dialog shows the saved values for the same reason.
+
+18. **`actors.resolve` is optional** (`OPTIONAL_OPERATIONS`): input `{ ids }`, at most 100, output `{ actors: [{ id, name?, avatarUrl? }] }`. The Studio asks for each id once. If the server answers that there is no such operation, it stops asking and shows ids. That one request is the only one the route test allows outside the registered operations.
+19. **An agent acting for a person** (an id ending in `:mcp`) is shown as that person's agent, such as "Sam Rivera's agent". `system` and `system:*` are shown as "Vandra".
+20. **The timeline joins the entries of one operation.** A publish removes the draft and writes the published copy, and the store records both. Entries next to each other with the same operation, actor and time are one row.
+21. **The comparison goes down to the deepest path that means something on its own**: a field, a field of an object, or a keyed array item. A list whose items only moved is one change to the whole list. System fields are left out. Rich text is shown as plain paragraphs.
+22. **By default a version is compared with the one before it.** Any other version can be chosen. Versions whose content the store did not keep (a delete) are listed and cannot be chosen.
+23. **Restore asks first**, and is disabled on the current version. It then opens the document.
+24. **A conflict starts with "keep mine" chosen on every field**, since the person was in the middle of typing. Keeping theirs drops the refused changes on that path. Every other unsaved change is put on top of their version, now expecting what they wrote, and saved at once on a store with drafts. A change that no longer fits their version, such as one inside a block they removed, is dropped.
+25. **A conflict without the current document in its details** (one that is not from a patch) still offers only "Load their version".
 
 ## Known rough edges
 

@@ -9,10 +9,17 @@
  *
  * A new document exists only locally until its first save, which creates it.
  */
-import { applyPatchSteps, type PatchStep, type StoredDocument, type ValidationIssue } from '@vandra/core'
+import {
+  applyPatchSteps,
+  type PatchStep,
+  type Path,
+  type StoredDocument,
+  type ValidationIssue,
+} from '@vandra/core'
 import { type StudioError, toStudioError } from './adapter.js'
 import type { StudioApi } from './api.js'
-import { squashSteps, userFields } from './model.js'
+import { overlaps, stepPath } from './history.js'
+import { expectFrom, squashSteps, userFields } from './model.js'
 
 export type SessionDocument = StoredDocument
 
@@ -46,6 +53,19 @@ export interface SessionOptions {
   onWrite?: () => void
   onCreated?: (id: string) => void
 }
+
+/** A save refused because someone else changed the same part of the document. */
+export interface SessionConflict {
+  /** The document as the server holds it now. */
+  theirs: SessionDocument
+  /** The document as this editor shows it: what was saved before, plus the changes that were refused. */
+  mine: SessionDocument
+  /** Where the two collide, one path per conflicting change, in the order they were made. */
+  paths: Path[]
+}
+
+/** For each path of a conflict, whose version to keep. */
+export type ConflictChoice = 'mine' | 'theirs'
 
 const BLANK = { _rev: '', _createdAt: '', _updatedAt: '', _updatedBy: '' }
 
@@ -270,6 +290,59 @@ export class DocumentSession {
       this.sending = []
       this.update({ save: 'failed', error: toStudioError(error) })
     }
+  }
+
+  /**
+   * The conflict that stopped saving, when the server sent the document as it
+   * is now. Without it the only way on is `reload`.
+   */
+  get conflict(): SessionConflict | undefined {
+    const { error, doc } = this.state
+    if (error?.code !== 'conflict' || !doc) return undefined
+    const current = error.details?.current
+    if (!current || typeof current !== 'object') return undefined
+    const { _status, _incomplete, ...theirs } = current as SessionDocument
+    const raw = Array.isArray(error.details?.paths) ? (error.details.paths as Path[]) : []
+    const paths: Path[] = []
+    for (const path of raw) if (!paths.some((seen) => overlaps(seen, path))) paths.push(path)
+    return { theirs: theirs as SessionDocument, mine: doc, paths }
+  }
+
+  /**
+   * Settle a conflict. Where `choose` says "theirs" the refused changes on
+   * that path are dropped. Everything else this editor changed is put on top
+   * of their version, now expecting what they wrote, and saved. A change that
+   * no longer fits their version, such as one inside a block they removed, is
+   * dropped too.
+   */
+  async resolveConflict(choose: (path: Path) => ConflictChoice): Promise<void> {
+    while (this.running) await this.running
+    const conflict = this.conflict
+    if (!conflict) return
+    clearTimeout(this.timer)
+    const dropped = conflict.paths.filter((path) => choose(path) === 'theirs')
+    const wanted = this.pending.filter((step) => !dropped.some((path) => overlaps(stepPath(step), path)))
+    let doc: SessionDocument = conflict.theirs
+    const kept: PatchStep[] = []
+    for (const step of wanted) {
+      const [rebased] = expectFrom(doc, [step]) as [PatchStep]
+      try {
+        doc = applyPatchSteps(doc, [rebased])
+        kept.push(rebased)
+      } catch {
+        // Their version has nothing for this change to apply to.
+      }
+    }
+    this.pending = squashSteps(kept)
+    this.rev = conflict.theirs._rev
+    const { error: _settled, ...rest } = this.state
+    this.state = rest
+    this.update({
+      doc,
+      save: this.pending.length > 0 ? 'unsaved' : this.idle,
+      epoch: this.state.epoch + 1,
+    })
+    if (this.options.drafts && this.pending.length > 0) await this.flush()
   }
 
   /** After a publish, unpublish or discard made outside the queue: read the document again. */

@@ -1,0 +1,116 @@
+# vandra
+
+The package most projects install: the `vandra` command line (spec section 11), and re-exports of `defineConfig`, `defineSchema`, `defineType`, `f`, `definePlugin` and the other entry points from `@vandra/core`.
+
+```sh
+vandra dev                 # API, and the Studio when installed, on http://127.0.0.1:4321
+vandra check               # validate the schema and every document; exit 1 on errors
+vandra publish hello-world # publish named drafts
+vandra publish --all       # publish every draft that passes validation
+vandra mcp                 # MCP over stdio, for a coding agent
+vandra export ./backup     # write every document and asset to a folder
+vandra import ./backup     # load that folder into the configured store
+```
+
+Every command reads `vandra.config.ts` from the working directory, or the file passed with `--config`. `vandra --help` lists the options.
+
+| Command   | Built on                                                                          |
+| --------- | --------------------------------------------------------------------------------- |
+| `dev`     | `serve()` from `@vandra/server`, local mode, plus the Studio hook below           |
+| `check`   | the store's own `check()` when it has one, and `validateDocument` over every copy |
+| `publish` | the `documents.publish` operation                                                 |
+| `mcp`     | `serveStdio()` from `@vandra/mcp`                                                 |
+| `export`  | `store.list` and `assets.get`                                                     |
+| `import`  | `store.write` and `assets.put`                                                    |
+
+The same commands can be run from code through `vandra/cli`: `main(argv, options)` returns the exit code, and `runCheck`, `runPublish`, `runExport`, `runImport` and `startDev` return results without printing.
+
+Exit codes: `0` done, `1` problems found (`check`) or the command failed, `2` a mistake in how it was called.
+
+## The Studio hook
+
+The Studio is still being built, and nothing depends on `@vandra/studio` (spec section 11), so `vandra dev` looks for it in the project instead. When `@vandra/studio/serve` resolves from the project folder, `vandra dev` loads it and calls:
+
+```ts
+export function createStudioServer(options: {
+  basePath: '/studio' // requests under it go to the Studio first
+  apiBasePath: '/' // the API's routes are under /v1/ on the same origin
+  projectDir: string
+  studioConfig?: string // the absolute path of vandra.studio.ts, when the project has one
+}): StudioMount | Promise<StudioMount>
+
+interface StudioMount {
+  handle(request: Request): Promise<Response | null> // null passes the request on to the API
+  close?(): Promise<void>
+}
+```
+
+`/` redirects to `/studio/` when the Studio is mounted, and shows a short page saying how to add it when it is not. The types are exported from `vandra/cli` as `StudioModule`, `StudioMount` and `StudioServeOptions`. The hook rides on a `wrap` option added to `serve()` in `@vandra/server`.
+
+## The archive
+
+`vandra export <dir>` writes a plain folder:
+
+```
+backup/
+  vandra-export.json        # format, version, counts, asset keys, published revisions
+  content/<type>/<id>.json  # published copies
+  drafts/<type>/<id>.json   # draft copies
+  assets/<key>              # asset files, named by asset store key
+```
+
+Documents are written with sorted keys and two-space indents, as the file store writes them, so `content/` can be copied straight into a file store project.
+
+## Choices made where the spec was silent
+
+These are open to change.
+
+### Loading the project
+
+1. **The config is found in the working directory only**, under `vandra.config.ts`, `.mts`, `.js` or `.mjs` in that order, or wherever `--config` points. No search up the folder tree, so a command run in the wrong folder says so instead of quietly using a parent project.
+2. **The working directory moves to the config's folder before the config is loaded**, so `fsStore({ dir: './content' })` means the same folder wherever the command was started.
+3. **On Node the config is loaded with jiti** (2.7.0, pinned exact, the package's only dependency outside the workspace). Node's own type stripping refuses extensionless imports such as `import { schema } from './schema'`, which the spec's examples use, and is not on by default in Node 22.12, the oldest Node the packages support. Bun and Deno import the file themselves.
+4. **A default export that is a plain `{ schema, store }` object is accepted** and run through `defineConfig`, as `createHost` does.
+5. **The local actor is `local:<slug of git user.name>`**, with git's `user.name` as its name, such as `local:ada-lovelace`. Without git or a name it is core's `local`. `VANDRA_USER` overrides git, for CI and tests. The email is never used, so it never lands in `_updatedBy` in committed files.
+
+### `vandra dev`
+
+6. **The Studio is served at `/studio/`**, beside the API at `/v1/`, auth routes at `/auth/` and asset files at the asset store's path, on one origin.
+7. **When port 4321 is taken, the next free one up to 4340 is used** and printed. A port given with `--port` is used or the command fails, since a script that names a port expects that port.
+8. **The draft count is printed at start and again whenever it changes**, from any process, while the store can watch. The spec asks `vandra dev` to report waiting drafts.
+9. **Studio requests pass the API's `Host` check only when they fall through to the API.** The Studio's own files are static, and the API it calls is guarded as before.
+
+### `vandra check`
+
+10. **There is no `check` operation.** `vandra check` reads the store directly and validates with core's `validateDocument` and `storeLookups`. A diagnostic over every document of every type does not fit one operation's permission and output well; a `system.check` operation for the Studio and agents is a possible follow-up.
+11. **Published copies are validated at the `complete` level**, the level publishing checks, and every issue is an error. Drafts are validated too, but their issues are warnings, and only the structural ones are listed, since drafts are local working copies that are never deployed. A draft that would fail a publish is counted as "not yet valid enough to publish".
+12. **Issues are grouped as drift, dangling references (`reference_missing`) and references to unpublished documents (`reference_unpublished`)**, after the store's own problems, such as an id used under two types. When the store cannot list at all, its error is reported once and the documents are not checked.
+13. **`--json` prints the whole report** (`ok`, counts, `errors`, `warnings`, `drafts`) for CI and agents.
+
+### `vandra publish`
+
+14. **Named documents are published in one `documents.publish` call**, all or nothing, as the operation does.
+15. **`--all` publishes the largest set that passes, in one call.** A dry run of every draft names the drafts that block it; those are set aside with the reason and the rest tried again, until a dry run passes. Drafts that reference each other are therefore still published together. Drafts set aside are listed and the exit code is still 0, since `--all` promises only the drafts that pass; `vandra check` is the gate.
+16. **`--force` and `--dry-run` are passed through** to the operation. Without `--force`, a draft whose published copy changed after it was started is left as a draft with that reason.
+
+### `vandra mcp`
+
+17. **The command writes only to stderr**, one line once it is ready, since stdout is the protocol.
+18. **It stops when stdin ends and every call in flight has answered**, which the SDK's stdio transport does not notice by itself.
+
+### `vandra export` and `vandra import`
+
+19. **The archive is a folder, not a zip or tar file.** It needs no dependency, can be diffed, and any archiver can pack it.
+20. **Both read and write the stores directly, not through operations.** Operations stamp `_updatedAt`, `_updatedBy` and revisions and validate as they write, and an archive must come back exactly as it left, including documents that no longer fit the schema. The spec's "every command is a thin wrapper over operations" therefore does not hold for these two. A `system.export` operation would be the way to offer them over HTTP and MCP.
+21. **`_rev` is left out of the archive.** The new store assigns its own. The manifest keeps each published copy's old revision, and a draft whose `_baseRev` named the published copy that was exported gets the new copy's revision on import, so it publishes without `--force` as it would have before. A draft whose base was already stale keeps it, so publishing still asks for a review.
+22. **`export` refuses a folder that is not empty unless `--force`**, and writes into a temporary folder beside it that is moved into place at the end, so a failed export never leaves half an archive over a good one.
+23. **`import` refuses to touch a store that already holds any of the archive's ids unless `--overwrite`**, which replaces those copies and leaves every other document alone. It never deletes.
+24. **Asset files are imported before documents**, so no asset document exists without its file. An archive with asset files and a config without an asset store is refused before anything is written.
+25. **Drafts imported into a store without drafts are left out with a warning**, not published, since publishing would skip validation.
+26. **Import does not validate.** It copies what was exported; `vandra check` afterwards reports anything that no longer fits.
+27. **Writes are sent in batches of 200 mutations.** A store with transactions applies each batch whole, not the whole import, and a failure part way says how far it got and that `--overwrite` finishes it.
+28. **Names in an archive must look like ids, type names and asset keys** (letters, digits, `.`, `_` and `-`, not starting with a dot), so an archive cannot write outside the store's folders.
+
+## Not here yet
+
+`migrate`, `build`, `typegen` and `token` from the spec's command table belong to later milestones.

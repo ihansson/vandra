@@ -15,6 +15,12 @@ export interface ServeOptions extends HandlerOptions {
   port?: number
   /** Default `127.0.0.1`. A local server only binds to a loopback address. */
   hostname?: string
+  /**
+   * Put something in front of the handler, such as the Studio that
+   * `vandra dev` serves beside the API. It gets each request and the handler,
+   * and answers the request itself or passes it on.
+   */
+  wrap?: (handler: Handler) => (request: Request) => Promise<Response>
 }
 
 export interface RunningServer {
@@ -74,7 +80,9 @@ export async function serve(
   options: ServeOptions = {},
 ): Promise<RunningServer> {
   const hostname = options.hostname ?? '127.0.0.1'
-  const handler = createHandler(config, { mode: 'local', ...options })
+  const { wrap, ...handlerOptions } = options
+  const handler = createHandler(config, { mode: 'local', ...handlerOptions })
+  const answer = wrap ? wrap(handler) : handler
   if (handler.host.mode === 'local' && !isLoopbackHost(hostname.includes(':') ? `[${hostname}]` : hostname))
     throw new Error(
       `A local Vandra server runs every request as you, without a login, so it only binds to localhost, not "${hostname}". Use a hosted config with an auth plugin to serve on the network.`,
@@ -84,7 +92,7 @@ export async function serve(
   const server = createServer((req, res) => {
     void (async () => {
       try {
-        await sendResponse(res, await handler(toRequest(req, origin)))
+        await sendResponse(res, await answer(toRequest(req, origin)))
       } catch (error) {
         if (!res.headersSent) {
           res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })

@@ -5,22 +5,43 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
+  "bin": {
+    "vandra": "./bin/vandra.js"
+  },
   "exports": {
     ".": {
       "@vandra/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./cli": {
+      "@vandra/source": "./src/cli/index.ts",
+      "types": "./dist/cli/index.d.ts",
+      "default": "./dist/cli/index.js"
     }
   },
   "files": [
+    "bin",
     "dist"
   ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
-    "@vandra/core": "workspace:*"
+    "@vandra/core": "workspace:*",
+    "@vandra/mcp": "workspace:*",
+    "@vandra/server": "workspace:*",
+    "jiti": "2.7.0"
+  },
+  "devDependencies": {
+    "@vandra/assets-fs": "workspace:*",
+    "@vandra/store-fs": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "vitest": "^5.1.2"
   }
 }

@@ -8,8 +8,9 @@
  * ```
  *
  * The path is the location of a document: its folder is the type and its file
- * name is the id. `_rev` is never written. It is derived from the bytes of the
- * file, so an edit made outside Vandra changes it like any other write.
+ * name is the id. `_rev` is never written. It is derived from the content of
+ * the file, so an edit made outside Vandra changes it like any other write,
+ * while reformatting the file or converting its line endings does not.
  */
 import { hash } from 'node:crypto'
 import type { Dirent } from 'node:fs'
@@ -57,8 +58,31 @@ export function idOfFileName(name: string): string | null | false {
   return isValidId(id) ? id : false
 }
 
+function digest(data: string | Uint8Array): string {
+  return hash('sha256', data, 'hex').slice(0, 16)
+}
+
+/**
+ * The revision of a document: a hash of its JSON in canonical form (sorted
+ * keys, no white space), leaving out `_rev` itself. Two files that hold the
+ * same document have the same revision however they are laid out.
+ */
+export function revOfValue(value: unknown): string {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return digest(stableStringify(value))
+  const { _rev: _derived, ...rest } = value as Record<string, unknown>
+  return digest(stableStringify(rest))
+}
+
+/** The revision of a file. A file that is not JSON has no content to speak of, so its bytes stand in. */
 export function revOf(bytes: Uint8Array): string {
-  return hash('sha256', bytes, 'hex').slice(0, 16)
+  let value: unknown
+  try {
+    value = JSON.parse(Buffer.from(bytes).toString('utf8'))
+  } catch {
+    return digest(bytes)
+  }
+  return revOfValue(value)
 }
 
 /** The bytes of a document file: pretty-printed JSON with sorted keys and no `_rev`. */
@@ -121,6 +145,8 @@ export async function parseDocument(
     throw new VandraError('validation', `${file} must hold one JSON object.`, {
       details: { file, problem: 'invalid_document' },
     })
+  // Before anything is filled in: the revision is of what the file says.
+  const rev = revOfValue(value)
   const doc = value as StoredDocument
   for (const [key, expected] of [
     ['_id', id],
@@ -150,7 +176,7 @@ export async function parseDocument(
           : doc._updatedAt
     if (typeof doc._updatedBy !== 'string') doc._updatedBy = FILE_ACTOR
   }
-  doc._rev = revOf(bytes)
+  doc._rev = rev
   return doc
 }
 

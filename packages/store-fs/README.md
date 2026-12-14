@@ -24,7 +24,10 @@ my-site/
       post/
         hello-world.json      # unpublished changes to an existing post
         second-post.json      # a post that has never been published
+    history/
+      hello-world.jsonl       # the recent revisions of one document
     store.lock                # present only while a write is in progress
+    store.journal             # present only while a write to several files is in progress
 ```
 
 The folder is the type and the file name is the id. Files are pretty-printed JSON with sorted keys and a final newline, so git diffs are readable.
@@ -35,7 +38,8 @@ The folder is the type and the file name is the id. Files are pretty-printed JSO
 | --------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dir`           | required                       | The folder of published documents                                                                                                                          |
 | `drafts`        | `{ dir: '<stateDir>/drafts' }` | `{ dir }` puts drafts elsewhere, for example `./content/.drafts` to share them through git. `false` turns the draft step off, so every write goes to `dir` |
-| `stateDir`      | `.vandra` beside `dir`         | Where drafts and the lock file live                                                                                                                        |
+| `stateDir`      | `.vandra` beside `dir`         | Where drafts, the revision log and the lock file live                                                                                                      |
+| `history`       | `{ keep: 100, days: 30 }`      | How much the revision log keeps, see "History" below. `false` keeps none and turns the `history` capability off                                            |
 | `watch`         | `true`                         | Watch the folders for changes made outside the store. Turn it off for one-shot work such as a build                                                        |
 | `lockTimeoutMs` | `10000`                        | How long a write waits for another process to finish                                                                                                       |
 
@@ -43,16 +47,16 @@ Beyond the store interface, the store has `contentDir`, `draftsDir`, `count()` (
 
 ## Capabilities
 
-| Capability          | Meaning                                   | Supported                   |
-| ------------------- | ----------------------------------------- | --------------------------- |
-| `query`             | Filters, sorts and pages inside the store | No                          |
-| `transactions`      | Multi-document writes are atomic          | Yes                         |
-| `drafts`            | Separate draft and published copies       | Yes, unless `drafts: false` |
-| `history`           | Revision history                          | No                          |
-| `search`            | Full text search                          | No                          |
-| `watch`             | Change notifications                      | Yes, unless `watch: false`  |
-| `version`           | Cheap version token                       | Yes, unless `watch: false`  |
-| `concurrentWriters` | Safe to write from several processes      | No                          |
+| Capability          | Meaning                                   | Supported                    |
+| ------------------- | ----------------------------------------- | ---------------------------- |
+| `query`             | Filters, sorts and pages inside the store | No                           |
+| `transactions`      | Multi-document writes are atomic          | Yes, see choice 6            |
+| `drafts`            | Separate draft and published copies       | Yes, unless `drafts: false`  |
+| `history`           | Revision history                          | Yes, unless `history: false` |
+| `search`            | Full text search                          | No                           |
+| `watch`             | Change notifications                      | Yes, unless `watch: false`   |
+| `version`           | Cheap version token                       | Yes, unless `watch: false`   |
+| `concurrentWriters` | Safe to write from several processes      | No                           |
 
 Queries are answered by core's engine over its lean index. The benchmark in `benchmarks/store-fs` has the numbers for 10,000 documents.
 
@@ -60,7 +64,7 @@ The store passes `@vandra/connector-testkit` in four set-ups: the default, witho
 
 ## One server, one machine
 
-This store is for one machine. A write takes `.vandra/store.lock` for as long as it runs, so the processes of one local project (the Studio, an agent over MCP, a script) take turns. That does not make it safe on a network drive or behind several server instances. For those, use a database store or the GitHub store.
+This store is for one machine. A write takes `.vandra/store.lock` for as long as it runs, so the processes of one local project (the Studio, an agent over MCP, a script) take turns. The lock is never taken from a process that is still running, however long its write takes. That does not make it safe on a network drive or behind several server instances. For those, use a database store or the GitHub store.
 
 ## The id collision check
 
@@ -70,15 +74,15 @@ Ids are unique across all types, because a reference stores only the id. Files c
 
 All of these are open to change.
 
-1. **`_rev` is not written to the file.** It is the first 16 hex characters of the SHA-256 of the file's bytes. A hand edit, a `git pull` or a merge therefore changes the revision like any other write, and revisions never cause merge conflicts. Reformatting a file changes its revision too. A `_rev` typed into a file is ignored.
+1. **`_rev` is not written to the file.** It is the first 16 hex characters of the SHA-256 of the document's JSON in canonical form: sorted keys, no white space, `_rev` left out. A hand edit, a `git pull` or a merge that changes the content therefore changes the revision like any other write, and revisions never cause merge conflicts. Running a formatter over the folder, or git converting line endings on Windows, does not change it, so a draft's `_baseRev` written on one machine matches the published file checked out on another. A `_rev` typed into a file is ignored. A file that is not valid JSON has no content to hash, so its bytes stand in.
 2. **`_id` and `_type` are written to the file** although the path already says them, so a file still describes itself when it is copied elsewhere. A file that leaves them out gets them from its path. A file that disagrees with its path is an error.
 3. **A hand-written file may leave out the other system fields.** `_createdAt` and `_updatedAt` come from the file's times and `_updatedBy` is `file`. They are filled in when read, not written back.
 4. **`.vandra` sits beside the content folder**, not in the working directory, so the store behaves the same wherever the process was started. `stateDir` moves it.
 5. **The folder name is the type name as written in the schema**, including dots and capitals (`vandra.asset`, `blogPost`). Two types that differ only by case would share a folder on macOS and Windows. The store does not check for that, since it never sees the schema.
-6. **`transactions` is declared**, which the spec's table does not list for this store. A write is worked out in memory first, so a failed condition (`already_exists`, `not_found`, a stale `ifRev`) applies nothing. The files are then written under temporary names, renamed into place and, if that fails part way, put back. A process killed between two renames can still leave half a write. A journal would close that gap and is not built.
-7. **The lock is taken for each write, not for the life of the process.** The spec says the store "takes a lock file". Holding it for the whole process would stop the Studio and an agent from working on one project at the same time, which is the normal local set-up. Every write reads the current files under the lock and never trusts memory, so `ifRev` holds across processes. A lock whose process is gone, or that is older than 30 seconds, is taken over.
+6. **`transactions` is declared**, which the spec's table does not list for this store. A write is worked out in memory first, so a failed condition (`already_exists`, `not_found`, a stale `ifRev`) applies nothing. The files are then written under temporary names, renamed into place and, if that fails part way, put back. A write that touches more than one file first notes itself in `.vandra/store.journal` and removes the note when the last file is in place. A note that is still there was left by a process that died part way. The next process to take the lock, for a write or because it found the note when listing the folders, finishes that write before doing anything else, so a kill leaves a whole write or none. The journal guards against a process that dies, not against a power cut: nothing is forced to the disk.
+7. **The lock is taken for each write, not for the life of the process.** The spec says the store "takes a lock file". Holding it for the whole process would stop the Studio and an agent from working on one project at the same time, which is the normal local set-up. Every write reads the current files under the lock and never trusts memory, so `ifRev` holds across processes. A lock is taken over only when it was left behind. On the same machine that means its process is gone: while the process runs the lock is its own, whether the write is slow or the laptop slept in the middle of it. Age counts only where the process cannot be asked for, which is a lock written from another machine or one that does not say who holds it. Such a lock is taken over after 30 seconds without a sign of life, and a held lock refreshes its time every 5 seconds. If a dead process's number has been given to a new process, the write gives up after `lockTimeoutMs` with an error that names the lock file to delete.
 8. **`concurrentWriters` stays off** even so, because the lock means nothing across machines.
-9. **`history` is off.** The spec's table says "history through git when present". The store never commits, so git knows nothing of a write until the developer commits it, and nothing at all of drafts in the default set-up, which are ignored by git. The interface asks for an entry for every write, which git cannot give. See "History and Markdown merges" below.
+9. **History is a local revision log, not git.** The spec's table says "history through git when present". The store never commits, so git knows nothing of a write until the developer commits it, and nothing at all of drafts in the default set-up, which are ignored by git. The interface asks for an entry for every write, which git cannot give. So the store keeps its own log in `.vandra/history`. See "History" below.
 10. **Strictness about stray files.** Files that do not end in `.json`, files and folders that start with a dot, folders inside a type folder and folders whose name is not a type name are ignored. A `.json` file whose name is not a valid id, such as `Hello World.json`, stops reads like a collision does, because silently skipping a page is worse than a clear error.
 11. **A file that is not valid JSON fails the read that touches it**, naming the file. That includes listing everything, so a file with merge conflict markers stops the index from building. The spec's "reads never fail" is about documents that no longer match the schema, and those are still returned.
 12. **A draft and a published copy of one id must be of one type.** Files that disagree are reported like a collision, and a write that would cause it is refused.
@@ -90,10 +94,13 @@ All of these are open to change.
 18. **Empty type folders are left in place** after their last document is deleted. Git does not track them.
 19. **The on-disk cache in `.vandra/cache` is not built.** The benchmark chose its format, one JSON file, and found that start-up at 10,000 documents does not need it yet. See `benchmarks/store-fs/README.md`.
 
-## History and Markdown merges
+## History
 
-A Markdown write against an older revision is merged using the store's history, and is a conflict on a store without history. On this store it is therefore a conflict.
+Every write adds a line to `.vandra/history/<id>.jsonl`: the revision, the actor, the time, the operation, the patch when core passed one, and the document as it was written. This is what `documents.history` and `documents.restore` read, so a discarded draft, a deleted document that was never published and a bad edit can all be brought back. It is also what a Markdown write against an older revision is merged with, so an agent and a person can edit different parts of one article without the agent having to read it again.
 
-Git cannot fill the gap. Markdown writes go to drafts, drafts are in a folder git ignores, and a draft changes many times between commits even when a project chooses to commit them. Git could supply the published copy a draft was started from, when that copy was committed, because the revision is a hash of the file's bytes and so can be matched against the file at each commit. That covers the first edit of a draft and nothing after it.
-
-What would work is a small log of recent revisions kept by the store itself in `.vandra/history`, written on every write and trimmed by age or count. It would let the store declare `history` honestly and make Markdown merges work locally. It is not built here and is the suggested next step for this package.
+- **It is local, like drafts.** `.vandra` is ignored by git, so the log does not travel with the repository. A fresh clone starts with none. Git remains the history of what was committed.
+- **Changes made outside the store are recorded when the store next writes over them.** Before a write replaces or removes a copy the log has no record of (a hand edit, a file that came with `git pull`, a file from before the log existed), that copy is recorded first, with the operation `external`. The log therefore always holds what a write replaced. A change made outside the store and then changed again outside it is not seen.
+- **A delete is recorded under the revision it removed**, with no content. The content is in the entry before it.
+- **What is kept.** The newest 100 revisions of each document, and of older ones the last of each hour for 30 days. `history: { keep, days }` changes both. A log is trimmed once it is 32 lines over, not on every write. The log of a document that no longer exists is removed 30 days after its last entry.
+- **The log follows the write.** It is written once the files are in place, and a log that cannot be written does not fail the write. A process killed between the two leaves a write with no entry, which the next write records as `external`.
+- **Size.** Each line holds a whole document, so a 20 kB article keeps about 2 MB of recent revisions. A write of one document takes about half as long again with the log on (0.9 ms against 0.6 ms in the benchmark), since each document gets a second file. `history: false` turns the log and the capability off.

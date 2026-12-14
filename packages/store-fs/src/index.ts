@@ -10,10 +10,11 @@
  */
 import { randomBytes } from 'node:crypto'
 import { type FSWatcher, watch as watchFolder } from 'node:fs'
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
   type DocumentStore,
+  type HistoryEntry,
   isValidId,
   type Mutation,
   type MutationResult,
@@ -27,6 +28,15 @@ import {
   type WriteOptions,
   type WriteResult,
 } from '@vandra/core'
+import { EXTERNAL_OPERATION, HistoryLog, type HistoryOptions, type LogLine } from './history.js'
+import {
+  clearJournal,
+  type JournalPut,
+  type JournalRemoval,
+  replayJournal,
+  tempName,
+  writeJournal,
+} from './journal.js'
 import {
   type FsProblem,
   fileOf,
@@ -40,11 +50,13 @@ import {
   readDocument,
   refuse,
   revOf,
+  revOfValue,
   scan,
   serialize,
 } from './layout.js'
 import { acquireLock } from './lock.js'
 
+export { EXTERNAL_OPERATION, type HistoryOptions } from './history.js'
 export { FILE_ACTOR, type FsProblem } from './layout.js'
 
 export interface FsStoreOptions {
@@ -58,10 +70,16 @@ export interface FsStoreOptions {
    */
   drafts?: false | { dir?: string }
   /**
-   * The folder for local state: drafts and the lock file. Defaults to
-   * `.vandra` beside the content folder.
+   * The folder for local state: drafts, the revision log and the lock file.
+   * Defaults to `.vandra` beside the content folder.
    */
   stateDir?: string
+  /**
+   * The local revision log in `history` inside the state folder. It is what
+   * history, restore and Markdown merges against an older revision read.
+   * Give `keep` and `days` to change how much is kept, or `false` to keep none.
+   */
+  history?: false | HistoryOptions
   /**
    * Watch the folders for changes made outside the store, such as a hand edit
    * or a `git pull`. Default true. Turn it off for one-shot work like a build.
@@ -110,13 +128,16 @@ export function fsStore(options: FsStoreOptions): FsStore {
     options.drafts === false ? undefined : path.resolve(options.drafts?.dir ?? path.join(stateDir, 'drafts'))
   const roots: Roots = { published: contentDir, ...(draftsDir ? { draft: draftsDir } : {}) }
   const lockFile = path.join(stateDir, 'store.lock')
+  const journalFile = path.join(stateDir, 'store.journal')
+  const log =
+    options.history === false ? undefined : new HistoryLog(path.join(stateDir, 'history'), options.history)
   const watching = options.watch !== false
 
   const capabilities: StoreCapabilities = Object.freeze({
     query: false,
     transactions: true,
     drafts: draftsDir !== undefined,
-    history: false,
+    history: log !== undefined,
     search: false,
     watch: watching,
     version: watching,
@@ -163,6 +184,9 @@ export function fsStore(options: FsStoreOptions): FsStore {
   async function located(force = false): Promise<Locations> {
     if (watching) startWatching()
     if (force || dirty || !locations) {
+      // A write another process was cut short in is finished before the folders are believed.
+      if (!scanning && (await stat(journalFile).catch(() => undefined)))
+        await exclusive(async () => undefined)
       scanning ??= serial(rescan).finally(() => {
         scanning = undefined
       })
@@ -323,12 +347,16 @@ export function fsStore(options: FsStoreOptions): FsStore {
     return serial(async () => {
       const release = await acquireLock(lockFile, options.lockTimeoutMs ?? 10_000)
       try {
+        if (await replayJournal(journalFile, roots)) dirty = true
         return await work()
       } finally {
         await release()
       }
     })
   }
+
+  /** Whether the logs of documents long gone have been cleared out by this process. */
+  let swept = false
 
   /** What is on disk for one id right now. Read under the lock, never from memory. */
   async function current(id: string): Promise<Held> {
@@ -372,7 +400,7 @@ export function fsStore(options: FsStoreOptions): FsStore {
       )
   }
 
-  async function write(mutations: Mutation[], _opts: WriteOptions = {}): Promise<WriteResult> {
+  async function write(mutations: Mutation[], opts: WriteOptions = {}): Promise<WriteResult> {
     // Refuse what can never be written before anything is touched.
     for (const mutation of mutations) checkMutation(mutation)
     if (mutations.length === 0) return { ok: true, results: [] }
@@ -387,6 +415,8 @@ export function fsStore(options: FsStoreOptions): FsStore {
 
       // Work the whole write out in memory first. Nothing is on disk until every mutation has passed.
       const results: MutationResult[] = []
+      const lines: LogLine[] = []
+      const time = new Date().toISOString()
       for (const mutation of mutations) {
         const perspective = mutation.perspective
         const id = mutation.op === 'delete' ? mutation.id : mutation.doc._id
@@ -413,9 +443,19 @@ export function fsStore(options: FsStoreOptions): FsStore {
               `"${id}" has changed: expected revision ${mutation.ifRev}, found ${copy.rev}.`,
             )
         }
+        const line = {
+          id,
+          perspective,
+          actor: opts.actor ?? (mutation.op === 'delete' ? 'system' : mutation.doc._updatedBy),
+          time,
+          operation: opts.operation ?? `store.${mutation.op}`,
+          ...(opts.patches?.[id] ? { patch: opts.patches[id] } : {}),
+        }
         if (mutation.op === 'delete') {
           delete held[perspective]
           results.push({ ok: true, id, perspective })
+          // A delete is recorded under the revision it removed, with no content.
+          lines.push({ ...line, rev: copy!.rev })
           continue
         }
         const other = held[perspective === 'draft' ? 'published' : 'draft']
@@ -426,14 +466,45 @@ export function fsStore(options: FsStoreOptions): FsStore {
             : fail('conflict', `${taken} Both copies of a document must be of one type.`)
         }
         const bytes = serialize(mutation.doc)
-        const next: Copy = { type: mutation.doc._type, bytes, rev: revOf(bytes) }
+        const next: Copy = { type: mutation.doc._type, bytes, rev: revOfValue(mutation.doc) }
         held[perspective] = next
         results.push({ ok: true, id, perspective, rev: next.rev })
+        lines.push({ ...line, rev: next.rev, doc: { ...mutation.doc, _rev: next.rev } })
+      }
+
+      // A copy about to be replaced or removed that the log has no record of was written outside
+      // the store: by hand, by git, or before the log existed. It is recorded first, so the log
+      // always holds what a write replaced.
+      const found: LogLine[] = []
+      if (log) {
+        for (const [id, held] of before) {
+          for (const perspective of ['published', 'draft'] as const) {
+            const root = roots[perspective]
+            const was = held[perspective]
+            if (!root || !was || sameCopy(was, after.get(id)![perspective])) continue
+            try {
+              if (await log.has(id, was.rev)) continue
+              const doc = await parseDocument(was.bytes, fileOf(root, was.type, id), was.type, id)
+              found.push({
+                id,
+                perspective,
+                rev: was.rev,
+                actor: doc._updatedBy,
+                time: Number.isNaN(Date.parse(doc._updatedAt)) ? time : doc._updatedAt,
+                operation: EXTERNAL_OPERATION,
+                doc,
+              })
+            } catch {
+              // A file that cannot be read as a document has no content to keep.
+            }
+          }
+        }
       }
 
       // Then put it on disk: every new file under a temporary name, then the renames, then the removals.
-      const puts: Array<{ file: string; temp: string; bytes: Buffer }> = []
+      const puts: Array<{ file: string; temp: string; bytes: Buffer; entry: JournalPut }> = []
       const removals: string[] = []
+      const removed: JournalRemoval[] = []
       const changed = new Set<string>()
       for (const [id, held] of after) {
         for (const perspective of ['published', 'draft'] as const) {
@@ -444,13 +515,25 @@ export function fsStore(options: FsStoreOptions): FsStore {
           changed.add(id)
           if (now) {
             const file = fileOf(root, now.type, id)
-            const temp = path.join(path.dirname(file), `.${id}.${randomBytes(4).toString('hex')}.tmp`)
-            puts.push({ file, temp, bytes: now.bytes })
+            const name = tempName(id, randomBytes(4).toString('hex'))
+            const temp = path.join(path.dirname(file), name)
+            puts.push({
+              file,
+              temp,
+              bytes: now.bytes,
+              entry: { perspective, type: now.type, id, temp: name },
+            })
           }
-          if (was && was.type !== now?.type) removals.push(fileOf(root, was.type, id))
+          if (was && was.type !== now?.type) {
+            removals.push(fileOf(root, was.type, id))
+            removed.push({ perspective, type: was.type, id })
+          }
         }
       }
       const renamed: string[] = []
+      // One rename or one removal happens whole. Anything more is noted first, so that a process
+      // killed part way leaves a write the next one can finish.
+      const journaled = puts.length + removals.length > 1
       try {
         await Promise.all(
           puts.map(async (put) => {
@@ -458,11 +541,14 @@ export function fsStore(options: FsStoreOptions): FsStore {
             await writeFile(put.temp, put.bytes)
           }),
         )
+        if (journaled)
+          await writeJournal(journalFile, { puts: puts.map((put) => put.entry), removals: removed })
         for (const put of puts) {
           await rename(put.temp, put.file)
           renamed.push(put.file)
         }
         for (const file of removals) await rm(file, { force: true })
+        if (journaled) await clearJournal(journalFile)
       } catch (error) {
         // Put back what was there, so a failed write leaves the folders as it found them.
         await Promise.all(puts.map((put) => rm(put.temp, { force: true }).catch(() => undefined)))
@@ -478,6 +564,7 @@ export function fsStore(options: FsStoreOptions): FsStore {
             if (was) await writeFile(fileOf(root, was.type, id), was.bytes).catch(() => undefined)
           }
         }
+        if (journaled) await clearJournal(journalFile).catch(() => undefined)
         dirty = true
         throw new VandraError('internal', `The write could not be saved: ${(error as Error).message}`, {
           details: { cause: String(error) },
@@ -494,6 +581,16 @@ export function fsStore(options: FsStoreOptions): FsStore {
           if (held.draft) entry.draft = held.draft.type
           if (entry.published === undefined && entry.draft === undefined) locations.delete(id)
           else locations.set(id, entry)
+        }
+      }
+      // The log is a record of what happened, so it is written once the files are in place. A log
+      // that cannot be written must not fail a write that has landed.
+      if (log) {
+        await log.append([...found, ...lines]).catch(() => undefined)
+        if (!swept && locations) {
+          swept = true
+          const where = locations
+          await log.sweep((id) => where.has(id)).catch(() => undefined)
         }
       }
       notify(changed)
@@ -514,6 +611,14 @@ export function fsStore(options: FsStoreOptions): FsStore {
     get,
     list,
     write,
+
+    ...(log
+      ? {
+          async *history(id: string): AsyncIterable<HistoryEntry> {
+            yield* await log.read(id)
+          },
+        }
+      : {}),
 
     ...(capabilities.watch
       ? {

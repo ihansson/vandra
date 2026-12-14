@@ -6,6 +6,7 @@
 
 import type { CheckOptions } from '../engine/index.js'
 import { VandraError } from '../errors.js'
+import type { UploadOptions } from '../operations/assets.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AssetStore, DocumentStore } from '../store.js'
 import { isServerPlugin, type ServerPlugin } from './plugin.js'
@@ -17,6 +18,8 @@ export interface ConfigInput<S extends AnySchema = AnySchema> {
   schema: S
   store: DocumentStore
   assets?: AssetStore
+  /** Limits on uploaded files: `maxSize` (default 100 MB) and `maxBase64` (default 256 KB). */
+  uploads?: UploadOptions
   /** Server plugins. They run in this order. */
   plugins?: readonly PluginEntry[]
   /**
@@ -37,6 +40,7 @@ export interface Config<S extends AnySchema = AnySchema> {
   readonly schema: S
   readonly store: DocumentStore
   readonly assets: AssetStore | undefined
+  readonly uploads: UploadOptions | undefined
   readonly plugins: readonly ServerPlugin[]
   readonly auth: 'none' | undefined
   readonly publicRead: boolean
@@ -99,6 +103,7 @@ export function defineConfig<const S extends AnySchema>(input: ConfigInput<S>): 
     schema: input.schema,
     store: input.store,
     assets: input.assets,
+    uploads: input.uploads,
     plugins: Object.freeze(plugins),
     auth: input.auth,
     publicRead: input.publicRead ?? true,

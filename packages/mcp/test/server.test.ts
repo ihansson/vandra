@@ -162,6 +162,7 @@ describe('tools', () => {
         'assets_get',
         'documents_get',
         'documents_query',
+        'documents_usedBy',
         'schema_get',
         'system_capabilities',
         'system_info',

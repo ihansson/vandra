@@ -7,6 +7,7 @@ import { history, restore } from './documents/history.js'
 import { patch, patchMany, validate } from './documents/patch.js'
 import { discardDraft, publish, remove, unpublish } from './documents/publish.js'
 import { get, query } from './documents/read.js'
+import { usedBy } from './documents/used-by.js'
 import { preview } from './preview.js'
 import { capabilities, info, schemaGet } from './system.js'
 
@@ -35,6 +36,7 @@ export const builtinOperations = [
   remove,
   history,
   restore,
+  usedBy,
   preview,
   upload,
   requestUpload,

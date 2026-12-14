@@ -1,9 +1,10 @@
 # vandra
 
-The package most projects install: the `vandra` command line (spec section 11), and re-exports of `defineConfig`, `defineSchema`, `defineType`, `f`, `definePlugin` and the other entry points from `@vandra/core`.
+The package most projects install: the `vandra` command line (spec section 11), and re-exports of `defineConfig`, `defineSchema`, `defineType`, `f`, `definePlugin`, `sessionCookie` (for auth plugin authors) and the other entry points from `@vandra/core`.
 
 ```sh
-vandra dev                 # API, and the Studio when installed, on http://127.0.0.1:4321
+vandra dev                 # API, MCP at /mcp, and the Studio when installed, on http://127.0.0.1:4321
+vandra start               # the hosted server on 0.0.0.0:$PORT, behind the config's auth plugins
 vandra check               # validate the schema and every document; exit 1 on errors
 vandra check --fix         # also make public the files of published assets left in staging
 vandra publish hello-world # publish named drafts
@@ -15,16 +16,17 @@ vandra import ./backup     # load that folder into the configured store
 
 Every command reads `vandra.config.ts` from the working directory, or the file passed with `--config`. `vandra --help` lists the options.
 
-| Command   | Built on                                                                          |
-| --------- | --------------------------------------------------------------------------------- |
-| `dev`     | `serve()` from `@vandra/server`, local mode, plus the Studio hook below           |
-| `check`   | the store's own `check()` when it has one, and `validateDocument` over every copy |
-| `publish` | the `documents.publish` operation                                                 |
-| `mcp`     | `serveStdio()` from `@vandra/mcp`                                                 |
-| `export`  | `store.list` and `assets.get`                                                     |
-| `import`  | `store.write` and `assets.put`                                                    |
+| Command   | Built on                                                                      |
+| --------- | ----------------------------------------------------------------------------- |
+| `dev`     | `serve()` from `@vandra/server`, local mode, plus the Studio hook below       |
+| `start`   | `serve()`, hosted mode, with `createMcpHandler` at `/mcp` and the Studio hook |
+| `check`   | core's `checkStore`, the same check `system.check` runs, plus `--fix`         |
+| `publish` | the `documents.publish` operation                                             |
+| `mcp`     | `serveStdio()` from `@vandra/mcp`                                             |
+| `export`  | `store.list` and `assets.get`                                                 |
+| `import`  | `store.write` and `assets.put`                                                |
 
-The same commands can be run from code through `vandra/cli`: `main(argv, options)` returns the exit code, and `runCheck`, `runPublish`, `runExport`, `runImport` and `startDev` return results without printing.
+The same commands can be run from code through `vandra/cli`: `main(argv, options)` returns the exit code, and `runCheck`, `runPublish`, `runExport`, `runImport`, `startDev` and `startHosted` return results without printing.
 
 Exit codes: `0` done, `1` problems found (`check`) or the command failed, `2` a mistake in how it was called.
 
@@ -83,7 +85,7 @@ These are open to change.
 
 ### `vandra check`
 
-10. **There is no `check` operation.** `vandra check` reads the store directly and validates with core's `validateDocument` and `storeLookups`. A diagnostic over every document of every type does not fit one operation's permission and output well; a `system.check` operation for the Studio and agents is a possible follow-up.
+10. **`vandra check` runs core's `checkStore`**, the function behind the `system.check` operation, against the store directly, so the CLI, a hosted Studio and an agent report the same problems in the same words. Only `--fix` and its hint are the CLI's own (choice 12).
 11. **Published copies are validated at the `complete` level**, the level publishing checks, and every issue is an error. Drafts are validated too, but their issues are warnings, and only the structural ones are listed, since drafts are local working copies that are never deployed. A draft that would fail a publish is counted as "not yet valid enough to publish".
 12. **Issues are grouped as drift, dangling references (`reference_missing`) and references to unpublished documents (`reference_unpublished`)**, after the store's own problems, such as an id used under two types. When the store cannot list at all, its error is reported once and the documents are not checked. Asset files are checked against the asset documents (decision review 5.2): a published asset whose file is missing is an error, a draft one a warning, and a file no asset document points at a warning, found when the asset store has the optional `keys()` (`@vandra/assets-fs` does; hidden files, which are uploads in progress, are skipped). The unused-file check runs only when every document could be listed, so a store error never makes every file look unused. A published asset whose file the asset store still keeps in staging is an error too (`unpublished_asset_file`, decision review 5.2's gap), found when the store has the optional `isPublished()`; `--fix` calls the store's `publish` for each one and lists them under "Fixed". It is the only thing `--fix` changes, since moving a file that a published document already points at is always safe and repeatable.
 13. **`--json` prints the whole report** (`ok`, counts, `errors`, `warnings`, `drafts`) for CI and agents.
@@ -113,6 +115,15 @@ Choice 29, added after the decision review: **schema edits are picked up without
 26. **Import does not validate.** It copies what was exported; `vandra check` afterwards reports anything that no longer fits.
 27. **Writes are sent in batches of 200 mutations.** A store with transactions applies each batch whole, not the whole import, and a failure part way says how far it got and that `--overwrite` finishes it.
 28. **Names in an archive must look like ids, type names and asset keys** (letters, digits, `.`, `_` and `-`, not starting with a dot), so an archive cannot write outside the store's folders.
+
+### `vandra start`
+
+30. **`vandra start` is the hosted server**, the command a container or a platform runs for modes B and C. It creates the host in `hosted` mode, so core refuses to start it without an auth plugin unless the config sets `auth: 'none'` (spec section 08), and there is no local user. It serves the API, the OpenAPI document at `/v1/openapi.json`, MCP over streamable HTTP at `/mcp` and the Studio at `/studio/` when it is installed, on one origin. `/` redirects to the Studio when there is one.
+31. **It binds to `0.0.0.0` and port 4321 by default, and reads `PORT` and `HOST`**, which is what most hosts set. `--port` and `--host` win over them. A port in use is an error, not a reason to try the next one.
+32. **Behind a proxy that ends TLS, pass `--url https://cms.example.com` or set `VANDRA_PUBLIC_URL`.** Requests are then read as addressed to that origin, so the Studio's same-origin requests pass the `Origin` rule (`@vandra/server`, `publicUrl`). Without it, requests are read as `http://` with their own `Host`, which suits a server reached directly.
+33. **It prints, at start, whether published content is public** (spec section 10), the login methods, or a warning when `auth: 'none'` makes every request anonymous.
+34. **Studio plugins from `vandra.studio.ts` are not built by `start`**, since that needs a Vite build (M4). The prebuilt Studio is served.
+35. **`vandra dev` serves MCP at `/mcp` too**, beside `vandra mcp` over stdio, through the same `createMcpHandler`. On a local host a request with no credentials runs as the local user wrapped as an agent, and `@vandra/mcp` applies the `Host` and `Origin` checks.
 
 ## Not here yet
 

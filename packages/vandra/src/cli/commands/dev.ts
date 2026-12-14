@@ -4,7 +4,8 @@
  * login. Every request runs as the local user.
  */
 import type { Actor, Host } from '@vandra/core'
-import { type RunningServer, type ServeOptions, serve } from '@vandra/server/node'
+import { createMcpHandler } from '@vandra/mcp'
+import { downloadUrl, type RunningServer, type ServeOptions, serve } from '@vandra/server/node'
 import { describeError, type Io, plural } from '../io.js'
 import type { Project } from '../project.js'
 import {
@@ -62,7 +63,11 @@ async function listen(
   const attempts = options.port === undefined ? PORT_ATTEMPTS : 1
   for (let i = 0; ; i++) {
     try {
-      return await serve(host, { port: first + i, wrap })
+      return await serve(host, {
+        port: first + i,
+        wrap,
+        mcp: (h) => ({ handle: createMcpHandler(h, { download: downloadUrl }) }),
+      })
     } catch (error) {
       const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
       if (!inUse) throw error
@@ -113,6 +118,7 @@ export async function startDev(
       : '  Studio   not installed (npm install @vandra/studio to add it)',
   )
   io.err(`  API      ${server.url}/v1/`)
+  io.err(`  MCP      ${server.url}/mcp (or \`vandra mcp\` over stdio)`)
   io.err(`  Content  ${host.config.store.name}, as ${actor.name ?? actor.id}`)
 
   let last = await countDrafts(host).catch(() => null)

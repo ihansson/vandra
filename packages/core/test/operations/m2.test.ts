@@ -31,6 +31,38 @@ describe('actors.resolve', () => {
   })
 })
 
+describe('documents.usedBy', () => {
+  it('lists the documents that reference one, drafts first-hand, and only those the caller reads', async () => {
+    const { ed, as } = setup({
+      documents: [
+        ada,
+        hello,
+        doc('old', 'post', { _locale: 'en', title: 'Old', slug: 'old', author: { _ref: 'ada' } }),
+      ],
+      drafts: [
+        // The draft of "old" no longer points at ada, and a new draft does.
+        doc('old', 'post', { _locale: 'en', title: 'Old', slug: 'old' }),
+        doc('wip', 'post', { _locale: 'en', title: 'Working', slug: 'wip', author: { _ref: 'ada' } }),
+      ],
+    })
+    const drafts = await ed.call('documents.usedBy', { id: 'ada' })
+    expect(drafts.more).toBe(false)
+    expect(drafts.items.map((item) => [item._id, item._type, item._status])).toEqual([
+      ['hello', 'post', 'published'],
+      ['wip', 'post', 'draft'],
+    ])
+    const live = await ed.call('documents.usedBy', { id: 'ada', perspective: 'published' })
+    expect(live.items.map((item) => item._id)).toEqual(['hello', 'old'])
+    expect(live.items[0]).not.toHaveProperty('_status')
+    expect((await ed.call('documents.usedBy', { id: 'ada', limit: 1 })).more).toBe(true)
+    // A read token has no drafts, and gets the published answer only when it asks for it.
+    expect((await failure(as(readToken).call('documents.usedBy', { id: 'ada' }))).code).toBe('forbidden')
+    const token = await as(readToken).call('documents.usedBy', { id: 'ada', perspective: 'published' })
+    expect(token.items.map((item) => item._id)).toEqual(['hello', 'old'])
+    expect((await failure(ed.call('documents.usedBy', { id: 'nobody' }))).code).toBe('not_found')
+  })
+})
+
 describe('system.check', () => {
   it('reports drift, dangling references, asset files and waiting drafts', async () => {
     const assets = testAssets()

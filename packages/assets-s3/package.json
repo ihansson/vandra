@@ -1,0 +1,39 @@
+{
+  "name": "@vandra/assets-s3",
+  "version": "0.0.0",
+  "description": "Asset store for Vandra that keeps files in an S3-compatible bucket, such as Amazon S3 or Cloudflare R2",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "vandra",
+    "s3",
+    "r2"
+  ],
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vandra/connector-testkit": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

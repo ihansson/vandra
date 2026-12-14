@@ -1,16 +1,17 @@
 # @vandra/server
 
-The HTTP surface of Vandra (spec sections 02, 05, 07 and 10). `createHandler` is a function from `Request` to `Response`, so it runs wherever those exist and mounts inside another app. `serve` runs it on Node's HTTP server, which is what `vandra dev` uses.
+The HTTP surface of Vandra (spec sections 02, 05, 07 and 10). `createHandler` is a function from `Request` to `Response`, so it runs wherever those exist and mounts inside another app. The main entry imports nothing from Node. `@vandra/server/node` has the Node parts: `serve`, which runs the handler on Node's HTTP server and is what `vandra dev` uses, and `downloadUrl`, the address-pinned download for upload by URL.
 
 ```ts
-import { createHandler, serve } from '@vandra/server'
+import { createHandler } from '@vandra/server'
+import { downloadUrl, serve } from '@vandra/server/node'
 import config from './vandra.config'
 
 // Local: bound to 127.0.0.1, no login, every request runs as the local user.
 const server = await serve(config, { port: 4321, localActor })
 
-// Embedded (mode D), e.g. app/cms/[...vandra]/route.ts in Next.js:
-const handler = createHandler(config, { basePath: '/cms' })
+// Embedded (mode D), e.g. app/cms/[...vandra]/route.ts in Next.js on Node:
+const handler = createHandler(config, { basePath: '/cms', download: downloadUrl })
 export { handler as GET, handler as POST, handler as PUT }
 ```
 
@@ -27,6 +28,7 @@ Paths are relative to `basePath`.
 | `POST /v1/query`               | `documents.query` with the JSON form as the body. Never cacheable                                    |
 | `GET /v1/documents/:id`        | `documents.get` in the published perspective. Cacheable                                              |
 | `PUT /v1/assets`               | `assets.upload` with the file as a streamed body                                                     |
+| `GET /v1/assets/:id`           | An asset's file by the asset's id, with the same read rules as documents                             |
 | `/auth/...`, every method      | The auth plugin route of that exact path, through `host.route`                                       |
 | `GET <asset store path>/<key>` | The file, when the asset store serves from a path on this server, such as `/media`                   |
 | `OPTIONS` anything             | CORS preflight                                                                                       |
@@ -44,7 +46,7 @@ This matches what `@vandra/client` expects (its README, "What the HTTP client ex
 | `allowedHosts`     | Names besides localhost that a local server answers to                                             |
 | `maxBodySize`      | Largest JSON body, default 10 MB. Uploads use the config's `uploads` limits                        |
 | `serveAssets`      | Serve asset files from the store's path. Default true                                              |
-| `download`         | The function that downloads a file for an upload by URL. Defaults to one on `node:http`            |
+| `download`         | Downloads a file for an upload by URL. Defaults to `fetchDownload()`; `serve` uses `downloadUrl`   |
 | `onError`          | Called with every error answered with a 5xx                                                        |
 | `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`                                                        |
 | `wrap`             | `serve` only. Puts something in front of the handler, as `vandra dev` does for the Studio          |
@@ -68,16 +70,16 @@ These are open to change.
 ### Uploads
 
 10. **`PUT /v1/assets` takes the other inputs in the query string**: `filename` (required), `mimeType`, `id`, and `fields` as JSON. Without `mimeType`, the request's `Content-Type` is used unless it is `application/octet-stream`. A new asset answers 201, an existing one 200.
-11. **An upload by URL is `POST /v1/op/assets.upload` with `url` instead of `base64`.** Core takes only bytes and base64, so the server downloads the file and passes the bytes. `filename` defaults to the URL's last path segment, `mimeType` to the response's `Content-Type`.
+11. **An upload by URL is `POST /v1/op/assets.upload` with `url` instead of `base64`.** Core takes only bytes and base64, so the server downloads the file and passes the bytes. `filename` defaults to the response's `Content-Disposition`, else the URL's last path segment, and `mimeType` to the response's `Content-Type`.
 12. **The upload permission is checked before anything is downloaded**, so nobody can use the server to fetch files they may not keep.
-13. **A hosted server refuses loopback, private, link-local, carrier-grade NAT, documentation, multicast and reserved addresses**, IPv4 and IPv6, including IPv4 written as IPv6. The check runs inside the socket's DNS lookup, so the address checked is the one connected to and a name cannot change between check and fetch. Literal IP hosts are checked before the request. Redirects are followed by hand, five at most, and each hop is checked again. A local server may download from anywhere, including localhost.
+13. **Downloads refuse loopback, private, link-local, carrier-grade NAT, documentation, multicast and reserved addresses, on a local server too, unless the config sets `uploads.allowPrivateUrls: true`** (review 2.4). IPv4 and IPv6, including IPv4 written as IPv6, and `localhost` by name. The address list is plain code in `addresses.ts`, so every downloader and runtime uses the same one. `downloadUrl` (`@vandra/server/node`) checks inside the socket's DNS lookup, so the address checked is the one connected to and a name cannot change between check and fetch. Redirects are followed by hand, five at most, and each hop is checked again. `@vandra/mcp` uses the same `downloadUrl`, so there is one implementation (review 2.4).
 14. **Downloads time out after 30 seconds** and stop as soon as they pass the config's `uploads.maxSize`.
 
 ### Serving asset files
 
-15. **Files are served when the asset store's `url` is a path**, learnt once by asking it for the URL of a probe key. `@vandra/assets-fs` gives `/media/<key>`. The path is matched on the full request path, not below `basePath`, because that is the URL the store hands out.
-16. **A file is found through its asset document, read as the caller**, so the read rules apply: a file whose asset is still a draft is served only to someone who may read drafts. Without this a hosted server would leak unpublished uploads to anyone who guessed nothing more than a hash.
-17. **The `Content-Type` is the asset document's `mimeType`**, the stored type spec section 10 asks for. Files get `X-Content-Type-Options: nosniff` and a `Content-Security-Policy` with `sandbox`, so an SVG or a mislabelled HTML file cannot run script on the server's origin.
+15. **Files are served when the asset store's `url` is a path**, learnt once by asking it for the URL of a probe key. `@vandra/assets-fs` gives `/media/<key>`. The path is matched on the full request path, not below `basePath`, because that is the URL the store hands out. Where the site or framework serves that folder itself, as in modes A and D, those requests never reach the handler and none of choices 16 and 17 apply to them, which is why unpublished files are not in that folder (`assets-fs` choice 8) and SVG is off there by default (`assets-fs` choice 5). Choice 31 is the route that works in those set-ups.
+16. **A file is found through its asset document, read as the caller**, so the read rules apply: a file whose asset is still a draft is served only to someone who may read drafts, and anyone else gets 404 (or 401 where reading needs a login at all). Without this a hosted server would leak unpublished uploads to anyone who guessed nothing more than a hash.
+17. **The `Content-Type` is the asset document's `mimeType`**, the stored type spec section 10 asks for. Files get `X-Content-Type-Options: nosniff` and a `Content-Security-Policy` with `sandbox`, so an SVG or a mislabelled HTML file cannot run script on the server's origin. Both routes send them.
 18. **A published file read anonymously is `public, max-age=31536000, immutable`**, since its name is its content. Anything else is `private, no-store`.
 
 ### Caching
@@ -96,6 +98,12 @@ These are open to change.
 27. **A `POST` or `PUT` without an `Authorization` header that carries an `Origin` must come from the server's own origin or one listed in `origins`. One that carries a cookie must carry an `Origin`.** The server does not know which auth plugin used a cookie, so any request with one is treated as cookie-authenticated. Token requests are exempt, as the spec says.
 28. **CORS answers only origins listed in `origins`**, with credentials allowed, `ETag` and `Vandra-Cache-Tags` exposed, and a preflight cached for ten minutes. A preflight from any other origin is a 403 with no CORS headers.
 29. **`/auth/` routes are the plugin's business**, including their method and body rules. The JSON and Origin rules above do not apply to them, so an OAuth callback can be a plain redirect.
+
+### Added after the decision review
+
+30. **`createHandler` defaults to `fetchDownload()`, which runs anywhere but cannot pin addresses** (review 2.5). `fetch` does not say which address it connects to, so it refuses private IP literals and local names but not a public name that resolves to a private address. On Node, pass `download: downloadUrl`, as `serve` does (choice 13). Off Node, a project that cares should leave upload by URL to a hosted server on Node, or set `download` to one that refuses everything.
+31. **`GET /v1/assets/:id` serves an asset's file by its id, below `basePath`** (spec section 06, review 1.4). Core hands out this URL, as `${basePath}/v1/assets/<id>`, for an unpublished upload on a store with the `staging` capability, and for every file under `publicRead: false` when the store cannot sign URLs. The handler sets core's `assetRoute` when it creates the host. When you pass it a `Host` you made yourself under a `basePath`, give `createHost` the same `assetRoute`. In a hosted Studio an image request carries no `Authorization` header, so draft images there load only once the M2 session cookie exists. Local mode is unaffected, since every request runs as the local user.
+32. **`serve` and `downloadUrl` live at `@vandra/server/node`, and the main entry imports nothing from Node** (spec section 02, review 2.5), so Deno and edge runtimes can load `createHandler` as written. `isPrivateAddress` is plain code and stays in the main entry. This moved `serve` out of `@vandra/server`, so imports of it change.
 
 ## Not here yet
 

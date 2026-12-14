@@ -4,6 +4,7 @@
  * it from an in-memory index. Either way it then shapes the rows itself:
  * selection, locale rules, references, reverse references and assets.
  */
+import type { AssetUrlResolver } from '../asset-urls.js'
 import type { Perspective, StoredDocument } from '../document.js'
 import { isVandraError, VandraError } from '../errors.js'
 import type { QueryExecutor } from '../query/builder.js'
@@ -29,6 +30,8 @@ export interface QueryEngineOptions extends CheckOptions {
   store: DocumentStore
   /** Gives asset fields their URLs. Without one, a query that returns an asset must be raw. */
   assets?: AssetStore
+  /** Where an asset's file is fetched from. Defaults to the asset store's `url`. */
+  assetUrl?: AssetUrlResolver
   /**
    * Whether a document passes complete validation. Used in the draft
    * perspective to mark rows `_incomplete`. Without it nothing is marked.
@@ -259,6 +262,7 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
       raw: query.raw === true,
       markdown: query.richText === 'markdown',
       assets: options.assets,
+      ...(options.assetUrl ? { assetUrl: options.assetUrl } : {}),
       readable,
       matching,
     })

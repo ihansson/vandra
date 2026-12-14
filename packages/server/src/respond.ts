@@ -36,9 +36,12 @@ export class HttpError extends VandraError {
     status: number,
     code: ErrorCode,
     message: string,
-    options: { headers?: Record<string, string>; details?: Record<string, unknown> } = {},
+    options: { headers?: Record<string, string>; details?: Record<string, unknown>; path?: string[] } = {},
   ) {
-    super(code, message, options.details ? { details: options.details } : {})
+    super(code, message, {
+      ...(options.details ? { details: options.details } : {}),
+      ...(options.path ? { path: options.path } : {}),
+    })
     this.status = status
     this.headers = options.headers ?? {}
   }

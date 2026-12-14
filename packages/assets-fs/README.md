@@ -13,12 +13,17 @@ export default defineConfig({
 })
 ```
 
-| Option    | Meaning                                                                                 |
-| --------- | --------------------------------------------------------------------------------------- |
-| `dir`     | The folder files are kept in. A relative path is resolved against the working directory |
-| `baseUrl` | The URL path or address the folder is served at. Default `/media`                       |
+| Option       | Meaning                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `dir`        | The folder published files are kept in, which the site serves. A relative path is resolved against the working directory |
+| `baseUrl`    | The URL path or address that folder is served at. Default `/media`                                                       |
+| `stagingDir` | The folder unpublished uploads wait in. It must not be served or committed. Default `.vandra/assets`                     |
+| `allowSvg`   | Accept SVG files. Default false. See choice 5                                                                            |
+| `extensions` | More file extensions to accept, beside the default list in choice 5, such as `['glb']`                                   |
 
-It passes the asset store conformance kit in `@vandra/connector-testkit`. It declares neither `signedUpload` nor `signedRead`, so uploads go through the Vandra server and `url` returns the same public path every time.
+**Files in `dir` are public as soon as they are there.** A new upload is kept in `stagingDir` and moved into `dir` when the first document that uses it is published, and moved back when its asset is unpublished or deleted. Keep `.vandra/` out of the repository and out of anything the site serves.
+
+It passes the asset store conformance kit in `@vandra/connector-testkit`. It declares `staging`, and neither `signedUpload` nor `signedRead`, so uploads go through the Vandra server and `url` returns the same public path every time.
 
 ## Choices made where the spec was silent
 
@@ -26,8 +31,12 @@ These are open to change.
 
 1. **Files are stored flat under their key**, such as `public/media/5d41…e2.jpg`. The key is core's: the SHA-256 of the content plus the original extension. No sidecar metadata files, no subfolders. The content type the site serves comes from the extension, and the asset document holds the declared `mimeType`.
 2. **A file is written to a temporary name beside the target and renamed into place.** A reader never sees half a file, and an upload that fails leaves nothing under the key.
-3. **A key that is already there is not written again**, since its name is its content. A stream passed for it is cancelled unread.
-4. **A key must be one file name**: letters, digits, `.`, `_` and `-`, starting with a letter or digit, with no `..`. Anything else is a `validation` error, so a key can never reach outside the folder.
-5. **Files the site would run or show as pages are refused**: `.html`, `.htm`, `.xhtml`, `.shtml`, `.js`, `.mjs`, `.cjs`, `.php`, `.asp`, `.jsp` and similar. Files in this folder are served from the site's own origin, and spec section 10 says uploads are never executed. `.svg` is accepted because it is a common image format; a site that does not trust its editors with SVG should block it with an `accept` list or a plugin.
-6. **`url` is `baseUrl` plus the key**, and ignores `expiresIn`, because a static folder has nothing to sign.
-7. **The folder is created on the first upload**, not when the store is made.
+3. **A key that is already there, published or not, is not written again**, since its name is its content. A stream passed for it is cancelled unread.
+4. **A key must be one file name**: letters, digits, `.`, `_` and `-`, starting with a letter or digit, with no `..`. Anything else is a `validation` error, so a key can never reach outside either folder.
+5. **Only a list of known kinds is accepted**: images (`jpg`, `png`, `gif`, `webp`, `avif`, `heic` and similar), video, audio, PDF, fonts and common documents (`DEFAULT_EXTENSIONS`). A project adds more with `extensions`. Files a site would run or render as pages (`.html`, `.js`, `.php`, `.xml` and similar) cannot be added at all. **SVG is refused unless the store is created with `allowSvg: true`**, because an SVG can carry script and this folder is served from the site's own origin, where the server's sandbox header is usually not sent. A key with no extension is accepted, since a static host serves it as bytes to download. Closes review 2.3, which found SVG on by default and a list of refused extensions that is always one entry short.
+6. **`url` is `baseUrl` plus the key**, and ignores `expiresIn`, because a static folder has nothing to sign. For an unpublished file it is where the file will be once published. Core hands out the server's `GET /v1/assets/:id` route for such files instead, when it knows one.
+7. **The folders are created when first needed**, not when the store is made.
+8. **Unpublished uploads wait in `stagingDir`, `.vandra/assets` by default, and are moved into `dir` on publish** (capability `staging`). This makes "an upload is not published by itself" (spec section 09) true for this store too, as the drafts branch does for the GitHub store. Before, every upload was written straight into `public/media`, where it was committed and deployed while still a draft, and `publicRead: false` did not cover it. Closes review 1.4 (option b). The default is resolved against the working directory, as `dir` is, and sits beside the file store's `.vandra/drafts`. Like those drafts, unpublished uploads are local to the machine, not committed.
+9. **`publish` of a file that is in neither folder is a `not_found` error**, so publishing a document never leaves it pointing at a missing file. Upload the file again to fix it. `unpublish` of a file that is not published does nothing.
+10. **`get` reads either folder and `delete` removes the file from both.** The server and core read unpublished files through `get`, with their own access checks.
+11. **The two folders may be on different disks.** A move falls back to copy and remove when a rename cannot cross devices.

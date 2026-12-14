@@ -10,6 +10,12 @@ const root = mkdtempSync(join(tmpdir(), 'vandra-assets-fs-'))
 let n = 0
 afterAll(() => rm(root, { recursive: true, force: true }))
 
-runAssetStoreConformance(() => fsAssets({ dir: join(root, `store-${++n}`), baseUrl: '/media' }), {
-  name: 'fs',
-})
+runAssetStoreConformance(
+  () => {
+    const dir = join(root, `store-${++n}`)
+    return fsAssets({ dir: join(dir, 'media'), stagingDir: join(dir, 'staging'), baseUrl: '/media' })
+  },
+  {
+    name: 'fs',
+  },
+)

@@ -1,7 +1,8 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createHandler, isPrivateAddress, serve } from '../src/index.js'
+import { createHandler, fetchDownload, isPrivateAddress } from '../src/index.js'
+import { downloadUrl, serve } from '../src/node.js'
 import { EDITOR_TOKEN, LOCAL, makeConfig, post } from './fixtures.js'
 
 const quiet = { onError: () => {} }
@@ -50,19 +51,42 @@ describe('uploads', () => {
       mimeType: 'text/plain',
       alt: 'A note',
     })
-    expect(body.url).toMatch(/^\/media\/[a-f0-9]{64}\.txt$/)
+    // Unpublished, so not yet at the store's public path.
+    expect(body.url).toBe('/v1/assets/note')
 
     const again = await handler(put(`${LOCAL}/v1/assets?filename=note.txt`, 'hello'))
     expect(again.status).toBe(200)
     expect((await again.json()).existing).toBe(true)
   })
 
-  it('serves files at the store’s path even when the API is mounted below another', async () => {
+  it('hands out its own route for unpublished files, below where the API is mounted', async () => {
     const handler = createHandler(makeConfig(), { mode: 'local', basePath: '/cms', ...quiet })
-    const up = await (await handler(put(`${LOCAL}/cms/v1/assets?filename=a.txt`, 'hi'))).json()
-    expect(up.url.startsWith('/media/')).toBe(true)
-    expect(await (await handler(new Request(`${LOCAL}${up.url}`))).text()).toBe('hi')
+    const up = await (await handler(put(`${LOCAL}/cms/v1/assets?filename=a.txt&id=a`, 'hi'))).json()
+    expect(up.url).toBe('/cms/v1/assets/a')
+    const file = await handler(new Request(`${LOCAL}${up.url}`))
+    expect(await file.text()).toBe('hi')
+    expect(file.headers.get('content-security-policy')).toContain('sandbox')
+    // The store's own path still answers, where this server is what serves it.
+    const key = `${String(up.asset.hash).slice('sha256:'.length)}.txt`
+    expect(await (await handler(new Request(`${LOCAL}/media/${key}`))).text()).toBe('hi')
+    expect((await handler(new Request(`${LOCAL}/cms/v1/assets/nothing`))).status).toBe(404)
+    expect((await handler(post(`${LOCAL}/cms/v1/assets/a`, {}))).status).toBe(405)
     expect((await handler(post(`${LOCAL}/media/v1/op/system.info`, {}))).status).toBe(404)
+  })
+
+  it('serves every file through its route when published content is not public', async () => {
+    const handler = createHandler(makeConfig({ auth: true, publicRead: false }), { mode: 'hosted', ...quiet })
+    const up = await (
+      await handler(put(`${LOCAL}/v1/assets?filename=a.txt&id=a`, 'secret', editorHeaders))
+    ).json()
+    await handler(post(`${LOCAL}/v1/op/documents.publish`, { documents: [{ id: 'a' }] }, editorHeaders))
+    const got = await (await handler(post(`${LOCAL}/v1/op/assets.get`, { id: 'a' }, editorHeaders))).json()
+    expect(got.url).toBe('/v1/assets/a')
+    expect(up.url).toBe('/v1/assets/a')
+    expect((await handler(new Request(`${LOCAL}/v1/assets/a`))).status).toBe(401)
+    const asEditor = await handler(new Request(`${LOCAL}/v1/assets/a`, { headers: editorHeaders }))
+    expect(await asEditor.text()).toBe('secret')
+    expect(asEditor.headers.get('cache-control')).toBe('private, no-store')
   })
 
   it('needs Vandra-Upload: 1 and a filename', async () => {
@@ -110,7 +134,11 @@ describe('uploads', () => {
 
   it('downloads a file for assets.upload with url, following redirects', async () => {
     const site = await fileServer()
-    const handler = createHandler(makeConfig(), { mode: 'local', ...quiet })
+    const handler = createHandler(makeConfig({ allowPrivateUrls: true }), {
+      mode: 'local',
+      download: downloadUrl,
+      ...quiet,
+    })
     const response = await handler(post(`${LOCAL}/v1/op/assets.upload`, { url: `${site}/redirect` }))
     expect(response.status).toBe(200)
     expect((await response.json()).asset).toMatchObject({
@@ -120,9 +148,43 @@ describe('uploads', () => {
     })
   })
 
+  it('refuses private addresses on a local server too, unless the project opts in', async () => {
+    const site = await fileServer()
+    for (const download of [downloadUrl, fetchDownload()]) {
+      const handler = createHandler(makeConfig(), { mode: 'local', download, ...quiet })
+      const response = await handler(post(`${LOCAL}/v1/op/assets.upload`, { url: `${site}/pic.png` }))
+      expect(response.status).toBe(400)
+      expect((await response.json()).error.message).toMatch(/uploads\.allowPrivateUrls/)
+    }
+  })
+
+  it('takes the file name from Content-Disposition when there is one', async () => {
+    const download = fetchDownload(
+      (async () =>
+        new Response(new Uint8Array([1]), {
+          headers: { 'content-type': 'image/png', 'content-disposition': 'attachment; filename="cat.png"' },
+        })) as unknown as typeof fetch,
+    )
+    const file = await download('https://example.com/get?id=1', { maxSize: 10, allowPrivate: false })
+    expect(file).toMatchObject({ filename: 'cat.png', mimeType: 'image/png' })
+    await expect(download('https://example.com/a', { maxSize: 0, allowPrivate: false })).rejects.toThrow(
+      /limit/,
+    )
+    await expect(download('http://[::1]/a', { maxSize: 10, allowPrivate: false })).rejects.toThrow(
+      /not a public address/,
+    )
+    await expect(download('http://LocalHost./a', { maxSize: 10, allowPrivate: false })).rejects.toThrow(
+      /not a public address/,
+    )
+  })
+
   it('only downloads from public addresses on a hosted server', async () => {
     const site = await fileServer()
-    const handler = createHandler(makeConfig({ auth: true }), { mode: 'hosted', ...quiet })
+    const handler = createHandler(makeConfig({ auth: true }), {
+      mode: 'hosted',
+      download: downloadUrl,
+      ...quiet,
+    })
     const literal = await handler(
       post(`${LOCAL}/v1/op/assets.upload`, { url: `${site}/pic.png` }, editorHeaders),
     )
@@ -132,7 +194,7 @@ describe('uploads', () => {
       post(`${LOCAL}/v1/op/assets.upload`, { url: site.replace('127.0.0.1', 'localhost') }, editorHeaders),
     )
     expect(named.status).toBe(400)
-    expect((await named.json()).error.message).toMatch(/private address/)
+    expect((await named.json()).error.message).toMatch(/not a public address/)
   })
 
   it('checks the upload permission before downloading anything', async () => {
@@ -159,10 +221,27 @@ describe('uploads', () => {
       '::1',
       'fd00::1',
       '::ffff:10.0.0.1',
+      '::ffff:a00:1',
+      '[::1]',
+      '::',
+      '100.64.0.1',
+      '172.31.255.255',
+      '224.0.0.1',
+      'fe80::1%en0',
+      '64:ff9b::a00:1',
+      '2001:db8::1',
+      'not an address',
+      '1.2.3',
     ])
-      expect(await isPrivateAddress(address)).toBe(true)
-    for (const address of ['93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946'])
-      expect(await isPrivateAddress(address)).toBe(false)
+      expect(isPrivateAddress(address), address).toBe(true)
+    for (const address of [
+      '93.184.216.34',
+      '172.32.0.1',
+      '2606:2800:220:1:248:1893:25c8:1946',
+      '::ffff:93.184.216.34',
+      '2a00:1450:4001:82a::200e',
+    ])
+      expect(isPrivateAddress(address), address).toBe(false)
   })
 })
 

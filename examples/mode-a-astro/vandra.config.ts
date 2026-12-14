@@ -4,8 +4,9 @@ import { defineConfig } from 'vandra'
 import { schema } from './schema'
 
 /**
- * Local files (mode A): published content is committed in content/, uploads
- * in public/media/, and drafts stay on this machine in .vandra/.
+ * Local files (mode A): published content is committed in content/ and
+ * published uploads in public/media/. Drafts and new uploads stay on this
+ * machine in .vandra/ until they are published.
  *
  * A production build reads the files once, so it does not watch them.
  */

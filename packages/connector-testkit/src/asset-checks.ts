@@ -92,7 +92,7 @@ export const ASSET_CHECKS: readonly AssetCheck[] = [
       )
       for (const [name, value] of Object.entries(store.capabilities))
         check(
-          (name === 'signedUpload' || name === 'signedRead') &&
+          (name === 'signedUpload' || name === 'signedRead' || name === 'staging') &&
             (value === undefined || typeof value === 'boolean'),
           `Unknown or non-boolean asset capability "${name}".`,
         )
@@ -110,6 +110,20 @@ export const ASSET_CHECKS: readonly AssetCheck[] = [
       if (declared && !present) fail('`signedUpload` is declared but `signedUploadUrl` is missing.')
       if (!declared && store.signedUploadUrl !== undefined)
         fail('`signedUploadUrl` is present but `signedUpload` is not declared. Leave the method out.')
+    },
+  },
+  {
+    id: 'asset-honest-staging',
+    group: 'interface',
+    title: 'has `publish` and `unpublish` exactly when it declares `staging`',
+    async run(store) {
+      const declared = store.capabilities.staging === true
+      for (const method of ['publish', 'unpublish'] as const) {
+        const present = typeof store[method] === 'function'
+        if (declared && !present) fail(`\`staging\` is declared but \`${method}\` is missing.`)
+        if (!declared && store[method] !== undefined)
+          fail(`\`${method}\` is present but \`staging\` is not declared. Leave the method out.`)
+      }
     },
   },
   {
@@ -169,6 +183,32 @@ export const ASSET_CHECKS: readonly AssetCheck[] = [
       check(looksLikeUrl(url), `\`url\` returned ${JSON.stringify(url)}, which is not a URL or a path.`)
       const expiring = await store.url(KEY, { expiresIn: 60 })
       check(looksLikeUrl(expiring), '`url` with `expiresIn` must also return a URL.')
+    },
+  },
+  {
+    id: 'asset-staging',
+    group: 'writes',
+    title: '`publish` and `unpublish` keep the bytes, leave others, and are safe to repeat',
+    applies: (caps) => caps.staging === true,
+    async run(store) {
+      const body = allBytes()
+      await store.put(KEY, body, meta(body))
+      await store.put(OTHER, body, meta(body, 'application/octet-stream', 'other'))
+      sameBytes(await readKey(store, KEY), body, 'An unpublished file must still be readable with `get`:')
+      await store.publish!(KEY)
+      await store.publish!(KEY)
+      sameBytes(await readKey(store, KEY), body, 'After publish:')
+      await store.put(KEY, body, meta(body))
+      sameBytes(await readKey(store, KEY), body, 'After putting a published file again:')
+      await store.unpublish!(KEY)
+      await store.unpublish!(KEY)
+      sameBytes(await readKey(store, KEY), body, 'After unpublish:')
+      await store.unpublish!(OTHER)
+      sameBytes(await readKey(store, OTHER), body, 'Unpublishing a file that was never published:')
+      await store.publish!(KEY)
+      await store.delete(KEY)
+      equal(await store.get(KEY), null, 'A published file is still there after delete.')
+      sameBytes(await readKey(store, OTHER), body, 'Publishing one key changed another:')
     },
   },
   {

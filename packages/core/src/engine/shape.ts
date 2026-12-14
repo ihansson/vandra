@@ -4,6 +4,8 @@
  * references and running reverse lookups. It mirrors `QueryRow` in
  * `query/typed.ts` and assumes the selection has passed `checkQuery`.
  */
+
+import { type AssetUrlResolver, assetKeyOf } from '../asset-urls.js'
 import { ASSET_TYPE, ASSET_USE_RESERVED, type StoredDocument } from '../document.js'
 import { VandraError } from '../errors.js'
 import {
@@ -15,7 +17,7 @@ import {
 import type { AnyField, FieldDef } from '../schema/fields.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AnyTypeDef } from '../schema/type.js'
-import { type AssetStore, assetKey } from '../store.js'
+import type { AssetStore } from '../store.js'
 import { planReferencedBy, type ReferencedByPlan } from './check.js'
 import { collapse, type LocaleContext, localeOfDoc, pickVersion } from './locale.js'
 import { getOne, type Source } from './source.js'
@@ -45,6 +47,8 @@ export interface ShaperOptions {
   /** Return rich text fields as Markdown. */
   markdown?: boolean
   assets: AssetStore | undefined
+  /** Where an asset's file is fetched from. Defaults to the asset store's `url`. */
+  assetUrl?: AssetUrlResolver
   /** Keep the documents the caller may read. */
   readable(docs: StoredDocument[]): Promise<StoredDocument[]>
   /** Keep the documents a compiled filter matches. */
@@ -284,14 +288,14 @@ export class Shaper {
         'unsupported',
         'This query returns an asset, and no asset store is configured to give it a URL. Add one, or use raw.',
       )
-    const key = assetKey(
-      String(asset.hash ?? ''),
-      typeof asset.filename === 'string' ? asset.filename : undefined,
-    )
-    let url = this.#urls.get(key)
+    // A draft copy of an asset is one that was never published.
+    const published = !this.#o.source.isDraft(asset._id)
+    const key = assetKeyOf(asset)
+    const cacheKey = `${published ? 'p' : 'd'}:${asset._id}:${key}`
+    let url = this.#urls.get(cacheKey)
     if (!url) {
-      url = store.url(key)
-      this.#urls.set(key, url)
+      url = this.#o.assetUrl ? this.#o.assetUrl(asset, published) : store.url(key)
+      this.#urls.set(cacheKey, url)
     }
     return url
   }

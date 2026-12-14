@@ -180,6 +180,13 @@ export interface AssetMeta {
 export interface AssetStoreCapabilities {
   signedUpload?: boolean
   signedRead?: boolean
+  /**
+   * `put` keeps a file private, and `publish` makes it public at `url`. Core
+   * publishes a file with its asset document and unpublishes it with the
+   * document. Until then `url` does not serve it, so core hands out the
+   * server's `GET /v1/assets/:id` route instead, when it knows one.
+   */
+  staging?: boolean
 }
 
 export interface AssetStore {
@@ -193,6 +200,10 @@ export interface AssetStore {
   url(key: string, opts?: { expiresIn?: number }): Promise<string>
   /** Capability `signedUpload`: a URL the browser uploads to directly. */
   signedUploadUrl?(key: string, meta: AssetMeta): Promise<string>
+  /** Capability `staging`: make a file that `put` kept private public at `url`. Repeating it is harmless. */
+  publish?(key: string): Promise<void>
+  /** Capability `staging`: make a public file private again. Repeating it is harmless. */
+  unpublish?(key: string): Promise<void>
 }
 
 /** The asset store key for a file: its content hash plus the original extension. */

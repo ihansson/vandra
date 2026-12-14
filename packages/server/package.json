@@ -1,7 +1,7 @@
 {
   "name": "@vandra/server",
   "version": "0.0.0",
-  "description": "The HTTP surface of Vandra: createHandler, a function from Request to Response, and a serve helper for Node",
+  "description": "The HTTP surface of Vandra: createHandler, a function from Request to Response, and serve for Node at @vandra/server/node",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -13,6 +13,11 @@
       "@vandra/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./node": {
+      "@vandra/source": "./src/node.ts",
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
     }
   },
   "files": [

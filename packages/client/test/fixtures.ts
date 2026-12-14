@@ -133,7 +133,13 @@ export function testServer(core: Core) {
 
 /** A fresh asset folder for one test. */
 export function makeAssets() {
-  return fsAssets({ dir: mkdtempSync(join(tmpdir(), 'vandra-client-')), baseUrl: '/media' })
+  const root = mkdtempSync(join(tmpdir(), 'vandra-client-'))
+  return fsAssets({
+    dir: join(root, 'media'),
+    stagingDir: join(root, 'staging'),
+    baseUrl: '/media',
+    allowSvg: true,
+  })
 }
 
 export function makeCore(): Core {

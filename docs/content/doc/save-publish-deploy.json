@@ -363,7 +363,7 @@
           "_key": "eb10ad36f52c",
           "_type": "span",
           "marks": [],
-          "text": "Uploads are public as soon as they are uploaded"
+          "text": "Uploads go public when they are published"
         }
       ],
       "markDefs": [],
@@ -377,7 +377,7 @@
           "_key": "08aa7b9e7de0",
           "_type": "span",
           "marks": [],
-          "text": "An uploaded file goes straight into "
+          "text": "A new upload waits in .vandra/assets, on this machine, and moves into "
         },
         {
           "_key": "a2fbf4c43e86",
@@ -391,7 +391,7 @@
           "_key": "3528e95a4f3a",
           "_type": "span",
           "marks": [],
-          "text": ". If you commit and deploy it, it is public, even while the page that uses it is still a draft. Its name is a hash, so nobody can guess it, but do not upload anything that must stay private until a page goes live."
+          "text": " when the first page that uses it is published. Commit it with the page. Until then it is not in the repository and the site cannot serve it."
         }
       ],
       "markDefs": [],

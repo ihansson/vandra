@@ -24,7 +24,7 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 
 ## Not here yet
 
-The asset operations and the signed session cookie helper. The typed builder only produces the JSON query form. `createCore(...).executor({ actor })` is the `QueryExecutor` that runs it in process with the actor's permissions.
+The signed session cookie helper. The typed builder only produces the JSON query form. `createCore(...).executor({ actor })` is the `QueryExecutor` that runs it in process with the actor's permissions.
 
 The plugin host, `defineConfig` and the three plugin entry points are described in [`src/plugins/README.md`](src/plugins/README.md), with the choices made there. A server, MCP or CLI surface starts from `createHost(config, { mode })`.
 
@@ -53,7 +53,7 @@ These were made while implementing and are open to change.
 14. **`_rev`, `_createdAt`, `_updatedAt` and `_updatedBy` may be absent**, because core sets them on write. `_id` and `_type` are required, and so are `_locale` and `_translationKey` on a document-localised type.
 15. **Array items without `_key` (scalars) are addressed by position in issue paths.** That is the only place a number appears. The `validation` error's `path` is cut before it, since error paths address items by key. Every issue is in `details.issues`.
 16. **`_key` is letters, digits, `_` and `-`, up to 64 characters**, wide enough for keys made by other Portable Text editors.
-17. **An asset field's `accept` is checked when the lookup reports the asset's MIME type.** It is a structural check, rule `asset_type`.
+17. **An asset field's `accept` is checked when the lookup reports the asset's MIME type.** It is a structural check, rule `asset_type`. It is not a security check: the MIME type is the one the uploader declared (operations choice 50).
 18. **`min` and `max` count characters by code point**, items for arrays and blocks for rich text.
 19. **`storeLookups` checks uniqueness by reading every published document of the type.** It is correct on every store. A pushed-down check can replace it once the query engine exists.
 

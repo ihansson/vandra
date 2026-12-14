@@ -7,8 +7,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 import type { AnyConfig, ConfigInput, Host } from '@vandra/core'
-import { isLoopbackHost } from './guard.js'
-import { createHandler, type Handler, type HandlerOptions } from './handler.js'
+import { isLoopbackHost } from '../guard.js'
+import { createHandler, type Handler, type HandlerOptions } from '../handler.js'
+import { downloadUrl } from './download.js'
 
 export interface ServeOptions extends HandlerOptions {
   /** Default 4321. 0 picks a free port. */
@@ -81,7 +82,7 @@ export async function serve(
 ): Promise<RunningServer> {
   const hostname = options.hostname ?? '127.0.0.1'
   const { wrap, ...handlerOptions } = options
-  const handler = createHandler(config, { mode: 'local', ...handlerOptions })
+  const handler = createHandler(config, { mode: 'local', download: downloadUrl, ...handlerOptions })
   const answer = wrap ? wrap(handler) : handler
   if (handler.host.mode === 'local' && !isLoopbackHost(hostname.includes(':') ? `[${hostname}]` : hostname))
     throw new Error(

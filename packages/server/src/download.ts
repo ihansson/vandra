@@ -1,20 +1,24 @@
 /**
- * Upload by URL (spec section 07): the server downloads the file. A hosted
- * server only fetches public addresses and enforces a size limit (section
- * 10), so an editor cannot use it to reach the server's own network.
+ * Upload by URL (spec section 07): the server downloads the file. Only public
+ * addresses are fetched unless the project opts in with
+ * `uploads.allowPrivateUrls`, and a size limit applies (section 10), so an
+ * editor or an agent cannot use the server to reach its own network.
  *
- * The address is checked inside the socket's DNS lookup, so the address
- * that is checked is the one that is connected to. Checking first and then
- * calling `fetch` would let a name resolve to a public address for the check
- * and a private one for the request. That needs `node:http`, which is loaded
- * only when a download happens.
+ * Two downloaders share the rules here. `downloadUrl` in
+ * `@vandra/server/node` checks the address inside the socket's DNS lookup,
+ * so the address checked is the one connected to. That is the one to use on
+ * Node, and `serve` and `@vandra/mcp` use it. `fetchDownload` below runs
+ * anywhere, but `fetch` cannot say which address it connects to: it refuses
+ * private IP literals and local names, and cannot stop a public name that
+ * resolves to a private address.
  */
+import { ipVersion, isPrivateAddress } from './addresses.js'
 import { HttpError } from './respond.js'
 
 export interface DownloadOptions {
   /** Bytes. Larger files fail with a validation error. */
   maxSize: number
-  /** Allow loopback, private and link-local addresses. Only a local server does. */
+  /** Allow loopback, private and link-local addresses. Only when the project opts in. */
   allowPrivate: boolean
   timeoutMs?: number
   maxRedirects?: number
@@ -22,175 +26,156 @@ export interface DownloadOptions {
 
 export interface Downloaded {
   bytes: Uint8Array
-  /** From the response's `Content-Type`, when it sent one. */
+  /** From the response's `Content-Type`, when it sent one other than `application/octet-stream`. */
   mimeType?: string
-  /** The last path segment of the final URL, when it has one. */
+  /** From `Content-Disposition`, else the last path segment of the final URL, when there is one. */
   filename?: string
 }
 
 export type Downloader = (url: string, options: DownloadOptions) => Promise<Downloaded>
 
-function refused(message: string): HttpError {
-  return new HttpError(400, 'validation', message, { details: { path: ['url'] } })
+export const DEFAULT_DOWNLOAD_TIMEOUT = 30_000
+export const DEFAULT_MAX_REDIRECTS = 5
+
+export function refused(message: string): HttpError {
+  return new HttpError(400, 'validation', message, { path: ['url'] })
 }
 
-type BlockList = import('node:net').BlockList
-
-let blocked: BlockList | undefined
-async function blockList(): Promise<BlockList> {
-  if (blocked) return blocked
-  const { BlockList } = await import('node:net')
-  const list = new BlockList()
-  for (const [net, prefix] of [
-    ['0.0.0.0', 8],
-    ['10.0.0.0', 8],
-    ['100.64.0.0', 10],
-    ['127.0.0.0', 8],
-    ['169.254.0.0', 16],
-    ['172.16.0.0', 12],
-    ['192.0.0.0', 24],
-    ['192.0.2.0', 24],
-    ['192.168.0.0', 16],
-    ['198.18.0.0', 15],
-    ['198.51.100.0', 24],
-    ['203.0.113.0', 24],
-    ['224.0.0.0', 4],
-    ['240.0.0.0', 4],
-  ] as const)
-    list.addSubnet(net, prefix, 'ipv4')
-  for (const [net, prefix] of [
-    ['::', 128],
-    ['::1', 128],
-    ['64:ff9b::', 96],
-    ['100::', 64],
-    ['2001:db8::', 32],
-    ['fc00::', 7],
-    ['fe80::', 10],
-    ['ff00::', 8],
-  ] as const)
-    list.addSubnet(net, prefix, 'ipv6')
-  blocked = list
-  return list
+export function tooLarge(size: number | undefined, limit: number): HttpError {
+  return refused(
+    size === undefined
+      ? `The file is larger than the limit of ${limit} bytes.`
+      : `The file is ${size} bytes, more than the limit of ${limit}.`,
+  )
 }
 
-/** Whether an address is loopback, private, link-local or otherwise not on the public internet. */
-export async function isPrivateAddress(address: string): Promise<boolean> {
-  const { isIP } = await import('node:net')
-  const list = await blockList()
-  const family = isIP(address)
-  if (family === 4) return list.check(address, 'ipv4')
-  if (family !== 6) return true
-  const lower = address.toLowerCase()
-  // An IPv4 address written as IPv6 is checked as the IPv4 address it is.
-  const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
-  if (mapped) return list.check(mapped[1]!, 'ipv4')
-  if (lower.startsWith('::ffff:')) return true
-  return list.check(address, 'ipv6')
-}
-
-function filenameOf(url: URL): string | undefined {
-  const last = url.pathname.split('/').pop()
-  if (!last) return undefined
+export function parseUrl(input: string): URL {
   try {
-    return decodeURIComponent(last) || undefined
-  } catch {
-    return last
-  }
-}
-
-/** Download a file with Node's HTTP client, checking every address it connects to. */
-export const downloadUrl: Downloader = async (input, options) => {
-  const http = await import('node:http')
-  const https = await import('node:https')
-  const dns = await import('node:dns')
-  const { isIP } = await import('node:net')
-  const timeoutMs = options.timeoutMs ?? 30_000
-  const maxRedirects = options.maxRedirects ?? 5
-
-  let url: URL
-  try {
-    url = new URL(input)
+    return new URL(input)
   } catch {
     throw refused(`"${input}" is not a URL.`)
   }
+}
 
-  for (let hop = 0; ; hop++) {
-    if (url.protocol !== 'http:' && url.protocol !== 'https:')
-      throw refused('Only http and https URLs can be downloaded.')
-    if (url.username || url.password)
-      throw refused('A URL with a user name or password cannot be downloaded.')
-    const literal = url.hostname.replace(/^\[|\]$/g, '')
-    if (isIP(literal) && !options.allowPrivate && (await isPrivateAddress(literal)))
-      throw refused(`${url.hostname} is not a public address. This server only downloads from the internet.`)
+const OPT_IN =
+  'Only files on the internet can be downloaded, unless the project sets uploads.allowPrivateUrls.'
 
-    const lookup: import('node:net').LookupFunction = (hostname, lookupOptions, callback) => {
-      dns.lookup(hostname, { ...lookupOptions, all: true }, (error, addresses) => {
-        if (error) return callback(error, '', 0)
-        void (async () => {
-          const list = addresses as import('node:dns').LookupAddress[]
-          if (!options.allowPrivate)
-            for (const entry of list)
-              if (await isPrivateAddress(entry.address))
-                return callback(
-                  refused(
-                    `${hostname} resolves to a private address. This server only downloads from the internet.`,
-                  ) as unknown as NodeJS.ErrnoException,
-                  '',
-                  0,
-                )
-          if (lookupOptions.all) callback(null, list as never)
-          else callback(null, list[0]!.address, list[0]!.family)
-        })()
-      })
+/** The checks every hop gets before it is requested. */
+export function checkHop(url: URL, options: DownloadOptions): void {
+  if (url.protocol !== 'http:' && url.protocol !== 'https:')
+    throw refused('Only http and https URLs can be downloaded.')
+  if (url.username || url.password) throw refused('A URL with a user name or password cannot be downloaded.')
+  if (options.allowPrivate) return
+  // A trailing dot names the same host.
+  const host = url.hostname
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.+$/, '')
+    .toLowerCase()
+  const local =
+    ipVersion(host) !== 0 ? isPrivateAddress(host) : host === 'localhost' || host.endsWith('.localhost')
+  if (local) throw refused(`${url.hostname} is not a public address. ${OPT_IN}`)
+}
+
+/** The refusal for a name that resolved to a private address. */
+export function resolvedPrivate(hostname: string): HttpError {
+  return refused(`${hostname} resolves to a private address. ${OPT_IN}`)
+}
+
+/** The file name and type a response gives for a URL. */
+export function describe(
+  url: URL,
+  contentType: string | null | undefined,
+  disposition: string | null | undefined,
+): Omit<Downloaded, 'bytes'> {
+  const type = contentType?.split(';')[0]?.trim().toLowerCase()
+  const fromHeader = disposition?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1]
+  const decode = (text: string) => {
+    try {
+      return decodeURIComponent(text)
+    } catch {
+      return text
     }
+  }
+  const filename = (fromHeader ? decode(fromHeader) : decode(url.pathname.split('/').pop() ?? '')).trim()
+  return {
+    ...(type && type !== 'application/octet-stream' ? { mimeType: type } : {}),
+    ...(filename ? { filename } : {}),
+  }
+}
 
-    const response = await new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
-      const client = url.protocol === 'https:' ? https : http
-      const request = client.get(
-        url,
-        { lookup, timeout: timeoutMs, headers: { 'user-agent': 'vandra' } },
-        resolve,
-      )
-      request.on('timeout', () => request.destroy(refused('The download timed out.')))
-      request.on('error', reject)
-    }).catch((error: unknown) => {
-      if (error instanceof HttpError) throw error
-      throw refused(`The file could not be downloaded: ${(error as Error).message}`)
-    })
+/** Read a body, stopping as soon as it passes the limit. Breaking out of the loop closes the source. */
+export async function readLimited(chunks: AsyncIterable<Uint8Array>, limit: number): Promise<Uint8Array> {
+  const parts: Uint8Array[] = []
+  let size = 0
+  for await (const chunk of chunks) {
+    size += chunk.byteLength
+    if (size > limit) throw tooLarge(undefined, limit)
+    parts.push(chunk)
+  }
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const part of parts) {
+    bytes.set(part, offset)
+    offset += part.byteLength
+  }
+  return bytes
+}
 
-    const status = response.statusCode ?? 0
-    if (status >= 300 && status < 400 && response.headers.location) {
-      response.resume()
-      if (hop >= maxRedirects) throw refused('The download was redirected too many times.')
-      url = new URL(response.headers.location, url)
-      continue
+async function* chunksOf(body: ReadableStream<Uint8Array>): AsyncIterable<Uint8Array> {
+  const reader = body.getReader()
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return
+      yield value
     }
-    if (status < 200 || status >= 300) {
-      response.resume()
-      throw refused(`The file could not be downloaded: the server answered ${status}.`)
-    }
+  } finally {
+    // Stops the download when the reader gave up early. Harmless once done.
+    await reader.cancel().catch(() => {})
+  }
+}
 
-    const declared = Number(response.headers['content-length'])
-    if (Number.isFinite(declared) && declared > options.maxSize) {
-      response.destroy()
-      throw refused(`The file is ${declared} bytes, more than the limit of ${options.maxSize}.`)
-    }
-    const chunks: Buffer[] = []
-    let size = 0
-    for await (const chunk of response as AsyncIterable<Buffer>) {
-      size += chunk.length
-      if (size > options.maxSize) {
-        response.destroy()
-        throw refused(`The file is larger than the limit of ${options.maxSize} bytes.`)
+/**
+ * Download with `fetch`, for runtimes without `node:http`. It cannot pin the
+ * address it connects to, so a public name that resolves to a private
+ * address is not caught. On Node, use `downloadUrl` from `@vandra/server/node`.
+ */
+export function fetchDownload(fetcher: typeof fetch = fetch): Downloader {
+  return async (input, options) => {
+    const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS
+    const signal = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_DOWNLOAD_TIMEOUT)
+    let url = parseUrl(input)
+    for (let hop = 0; ; hop++) {
+      checkHop(url, options)
+      let response: Response
+      try {
+        response = await fetcher(url, { redirect: 'manual', signal, headers: { 'user-agent': 'vandra' } })
+      } catch (error) {
+        throw refused(`The file could not be downloaded: ${(error as Error).message}`)
       }
-      chunks.push(chunk)
-    }
-    const type = response.headers['content-type']?.split(';')[0]?.trim().toLowerCase()
-    const filename = filenameOf(url)
-    return {
-      bytes: new Uint8Array(Buffer.concat(chunks)),
-      ...(type ? { mimeType: type } : {}),
-      ...(filename ? { filename } : {}),
+      const location = response.headers.get('location')
+      if (response.status >= 300 && response.status < 400 && location) {
+        await response.body?.cancel().catch(() => {})
+        if (hop >= maxRedirects) throw refused('The download was redirected too many times.')
+        url = new URL(location, url)
+        continue
+      }
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {})
+        throw refused(`The file could not be downloaded: the server answered ${response.status}.`)
+      }
+      const declared = Number(response.headers.get('content-length'))
+      if (Number.isFinite(declared) && declared > options.maxSize) {
+        await response.body?.cancel().catch(() => {})
+        throw tooLarge(declared, options.maxSize)
+      }
+      const bytes = response.body
+        ? await readLimited(chunksOf(response.body), options.maxSize)
+        : new Uint8Array()
+      return {
+        bytes,
+        ...describe(url, response.headers.get('content-type'), response.headers.get('content-disposition')),
+      }
     }
   }
 }

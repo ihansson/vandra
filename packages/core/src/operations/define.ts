@@ -9,6 +9,7 @@ import type { AnySchema } from '../schema/schema.js'
 import type { AssetStore, DocumentStore, Mutation, StoreCapabilities, WriteOptions } from '../store.js'
 import type { ValidationLookups } from '../validation/index.js'
 import type { ActorAccess } from './access.js'
+import type { UploadOptions } from './assets.js'
 import type { AnyInput, Infer } from './input.js'
 
 /**
@@ -70,6 +71,8 @@ export interface OperationContext {
   readonly schema: AnySchema
   readonly store: DocumentStore
   readonly assets: AssetStore | undefined
+  /** Upload limits from the config. */
+  readonly uploads: UploadOptions
   readonly capabilities: StoreCapabilities
   readonly engine: QueryEngine
   /** What `system.info` reports. Set by the plugin host. */
@@ -115,7 +118,7 @@ export interface OperationDef<
    * checked before `run`. A function decides per input.
    */
   readsDrafts?: boolean | ((input: Infer<I>) => boolean)
-  /** Takes a binary body besides its JSON input. No built-in operation does yet. */
+  /** Takes a binary body besides its JSON input, as `assets.upload` does. */
   binary?: boolean
   run(ctx: OperationContext, input: Infer<I>): Promise<Infer<O>>
 }

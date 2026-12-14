@@ -8,6 +8,7 @@ This repository is at milestone M0. Nothing is published yet.
 
 ```
 packages/
+  assets-fs/      @vandra/assets-fs: asset store in a local folder
   core/           @vandra/core: schema builder, type inference, primitives, query form, store contracts
   store-memory/   @vandra/store-memory: the reference document store
   vandra/         vandra: the package projects install (schema entry points for now)

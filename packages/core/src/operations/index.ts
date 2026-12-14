@@ -11,6 +11,7 @@ export {
   SYSTEM_INFO,
   type WriteTarget,
 } from './access.js'
+export { DEFAULT_UPLOAD_OPTIONS, type UploadBody, type UploadOptions } from './assets.js'
 export {
   type BuiltinInput,
   type BuiltinName,

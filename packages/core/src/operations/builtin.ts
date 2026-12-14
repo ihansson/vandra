@@ -1,3 +1,4 @@
+import { get as assetsGet, upload } from './assets.js'
 import type { InputOf, OutputOf } from './define.js'
 import { create, createTranslation } from './documents/create.js'
 import { history, restore } from './documents/history.js'
@@ -7,8 +8,8 @@ import { get, query } from './documents/read.js'
 import { capabilities, info, schemaGet } from './system.js'
 
 /**
- * The operations core registers. `assets.upload` and `assets.get` arrive with
- * the first asset store.
+ * The operations core registers. The `assets.` operations are left out when
+ * no asset store is configured.
  */
 export const builtinOperations = [
   schemaGet,
@@ -27,6 +28,8 @@ export const builtinOperations = [
   remove,
   history,
   restore,
+  upload,
+  assetsGet,
 ] as const
 
 export type BuiltinOperation = (typeof builtinOperations)[number]

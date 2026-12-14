@@ -324,3 +324,24 @@ describe('the signed upload flow over HTTP', () => {
     await handler.close()
   })
 })
+
+describe('onError', () => {
+  it('is not told about expected unsupported answers, only real faults', async () => {
+    const reported: unknown[] = []
+    const handler = createHandler(makeConfig({ auth: true }), {
+      mode: 'hosted',
+      onError: (error) => reported.push(error),
+    })
+    // No preview settings: documents.preview is not available.
+    const response = await handler(
+      post(`${HOSTED}/v1/op/documents.preview`, { id: 'x' }, { Authorization: `Bearer ${EDITOR_TOKEN}` }),
+    )
+    expect([404, 501]).toContain(response.status)
+    const byUrl = await handler(
+      post(`${HOSTED}/v1/op/assets.upload`, { url: 'https://example.com/a.png' }, editorHeaders),
+    )
+    expect(byUrl.status).toBe(501)
+    expect(reported).toEqual([])
+    await handler.close()
+  })
+})

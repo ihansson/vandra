@@ -1,0 +1,17 @@
+---
+import { toHTML } from '@portabletext/to-html'
+import type { Page } from '../lib/vandra'
+
+interface Props {
+  page: Page
+}
+
+const { page } = Astro.props
+---
+
+<article>
+  <h1>{page.title}</h1>
+  {page.description && <p class="lead">{page.description}</p>}
+  {page.image && <img src={page.image.url} alt={page.image.alt ?? ''} width={page.image.width} height={page.image.height} />}
+  {page.body && <Fragment set:html={toHTML(page.body)} />}
+</article>

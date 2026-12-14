@@ -1,0 +1,24 @@
+{
+  "name": "vandra-example-mode-a-content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "vandra dev",
+    "check": "vandra check",
+    "publish": "vandra publish",
+    "typecheck": "tsc --noEmit",
+    "test": "vandra check"
+  },
+  "dependencies": {
+    "@vandra/assets-fs": "workspace:*",
+    "@vandra/client": "workspace:*",
+    "@vandra/store-fs": "workspace:*",
+    "vandra": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vandra/studio": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

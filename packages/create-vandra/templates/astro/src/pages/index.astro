@@ -1,0 +1,13 @@
+---
+import PageView from '../components/PageView.astro'
+import Base from '../layouts/Base.astro'
+import { getHomepage } from '../lib/vandra'
+
+// "/" shows the page chosen as the homepage in Settings.
+const page = await getHomepage()
+if (!page) throw new Error('Settings has no homepage. Choose one in the Studio.')
+---
+
+<Base description={page.description}>
+  <PageView page={page} />
+</Base>

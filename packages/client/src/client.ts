@@ -162,6 +162,7 @@ const DOCUMENT_OPERATIONS: Record<OperationsIn<'documents'>, true> = {
   delete: true,
   history: true,
   restore: true,
+  usedBy: true,
   preview: true,
 }
 const ACTOR_OPERATIONS: Record<OperationsIn<'actors'>, true> = { resolve: true }

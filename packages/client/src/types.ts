@@ -190,6 +190,8 @@ export interface DocumentsApi<S extends AnySchema> {
   restore<N extends TypeName<S> = never>(
     input: RestoreInput<N>,
   ): Promise<WithDocument<BuiltinOutput<'documents.restore'>, DocOf<S, N>>>
+  /** The documents that reference a document or an asset, anywhere inside them. */
+  usedBy(input: BuiltinInput<'documents.usedBy'>): Promise<BuiltinOutput<'documents.usedBy'>>
   /** Where a document is shown on the site, with a preview token. Only on a server whose config has `preview`. */
   preview(input: BuiltinInput<'documents.preview'>): Promise<BuiltinOutput<'documents.preview'>>
 }

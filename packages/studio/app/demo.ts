@@ -5,15 +5,12 @@
 import {
   type Actor,
   type AssetStore,
-  builtinOperations,
   type Core,
   createCore,
-  defineOperation,
   defineSchema,
   defineType,
   f,
   LOCAL_ACTOR,
-  s,
 } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 
@@ -135,23 +132,9 @@ const PEOPLE: Record<string, string> = {
   'github:1936': 'Margaret Hamilton',
 }
 
-/**
- * `actors.resolve` as the demo has it. In a real project the host answers it
- * from the auth plugins. Core does not register it yet; the demo does, so the
- * history screen shows names.
- */
-export const actorsResolve = defineOperation({
-  name: 'actors.resolve',
-  description: 'Names for actor ids, for history.',
-  input: s.object({ ids: s.array(s.string()).max(100) }),
-  output: s.object({ actors: s.array(s.object({ id: s.string(), name: s.string().optional() })) }),
-  permission: 'documents.history',
-  mutates: false,
-  idempotent: true,
-  async run(_ctx, input) {
-    return { actors: input.ids.filter((id) => PEOPLE[id]).map((id) => ({ id, name: PEOPLE[id] as string })) }
-  },
-})
+/** The names `actors.resolve` gives, as a plugin host would answer from its auth plugins. */
+export const resolveActors = async (ids: readonly string[]) =>
+  ids.filter((id) => PEOPLE[id]).map((id) => ({ id, name: PEOPLE[id] as string }))
 
 const MARGARET: Actor = { id: 'github:1936', kind: 'person', name: 'Margaret Hamilton', claims: {} }
 const AGENT: Actor = { id: 'local:mcp', kind: 'agent', claims: {} }
@@ -163,12 +146,11 @@ export interface Demo {
 /** A core instance on a memory store, with a few documents in it. `drafts: false` shows the Studio on a store without drafts. */
 export async function createDemo(options: { drafts?: boolean } = {}): Promise<Demo> {
   const store = memoryStore({ capabilities: { drafts: options.drafts ?? true } })
-  const registered = builtinOperations.some((operation) => (operation.name as string) === 'actors.resolve')
   const core = createCore({
     schema,
     store,
     assets: pageAssets(),
-    ...(registered ? {} : { operations: [actorsResolve] }),
+    resolveActors,
   })
   const actor = LOCAL_ACTOR
   const create = async (type: string, id: string, document: Record<string, unknown>, locale?: string) => {

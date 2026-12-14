@@ -12,7 +12,7 @@ import { type AssetStore, createHost, definePlugin } from '@vandra/core'
 import { createHandler } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
 import { describe, expect, it } from 'vitest'
-import { actorsResolve, schema } from '../app/demo.js'
+import { resolveActors, schema } from '../app/demo.js'
 import {
   ActorNames,
   createApi,
@@ -101,16 +101,14 @@ function operationOf(method: string, url: URL): string | undefined {
   return undefined
 }
 
-async function overHttp(options: { actorNames: boolean }) {
+async function overHttp() {
   const host = createHost(
     {
       schema,
       store: memoryStore(),
       assets: memoryAssets(),
-      // As an auth plugin could offer it until core does.
-      ...(options.actorNames
-        ? { plugins: [definePlugin({ name: 'actors', prefix: 'actors', operations: [actorsResolve] })] }
-        : {}),
+      // Names come from the auth plugins, through the host.
+      plugins: [definePlugin({ name: 'auth-demo', auth: { authenticate: () => null, resolveActors } })],
     },
     { mode: 'local' },
   )
@@ -177,7 +175,7 @@ async function useEverything(setup: Awaited<ReturnType<typeof overHttp>>) {
 
 describe('the Studio over HTTP', () => {
   it('uses only registered operations, and every one it lists', async () => {
-    const setup = await overHttp({ actorNames: true })
+    const setup = await overHttp()
     await useEverything(setup)
     const unknown = setup.requests.filter(
       (request) => request.operation === undefined || !setup.registered.has(request.operation),
@@ -185,14 +183,5 @@ describe('the Studio over HTTP', () => {
     expect(unknown.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([])
     const used = new Set(setup.requests.map((request) => request.operation))
     expect([...ALLOWED].filter((name) => !used.has(name))).toEqual([])
-  })
-
-  it('on a server without actors.resolve, asks for it once and makes no other unknown request', async () => {
-    const setup = await overHttp({ actorNames: false })
-    await useEverything(setup)
-    const unknown = setup.requests.filter(
-      (request) => request.operation === undefined || !setup.registered.has(request.operation),
-    )
-    expect(unknown.map((request) => request.operation)).toEqual(['actors.resolve'])
   })
 })

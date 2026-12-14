@@ -119,15 +119,15 @@ describe('actor names', () => {
     expect(calls).toHaveLength(1)
   })
 
-  it('are left as ids when the server has no actors.resolve, which is then not asked again', async () => {
-    const schema = defineSchema({ types: [defineType({ name: 'note', fields: { title: f.string() } })] })
-    const core = createCore({ schema, store: memoryStore() })
-    const adapter = createCoreAdapter(core)
+  it('are left as ids when an older server has no actors.resolve, which is then not asked again', async () => {
     let calls = 0
     const names = new ActorNames({
-      call: (name, input) => {
+      call: async () => {
         calls++
-        return adapter.call(name, input)
+        throw Object.assign(new Error('There is no operation named "actors.resolve".'), {
+          code: 'not_found',
+          details: { operation: 'actors.resolve' },
+        })
       },
     })
     expect((await names.resolve(['github:1'])).size).toBe(0)

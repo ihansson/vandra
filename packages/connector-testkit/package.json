@@ -1,0 +1,43 @@
+{
+  "name": "@vandra/connector-testkit",
+  "version": "0.0.0",
+  "description": "Conformance tests for Vandra document stores and asset stores",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./checks": {
+      "@vandra/source": "./src/checks.ts",
+      "types": "./dist/checks.d.ts",
+      "default": "./dist/checks.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "vitest": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@vandra/store-memory": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

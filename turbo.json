@@ -7,9 +7,11 @@
       "outputs": ["dist/**"]
     },
     "typecheck": {
+      "dependsOn": ["^build"],
       "inputs": ["src/**", "test/**", "package.json", "tsconfig*.json", "../../tsconfig.base.json"]
     },
     "test": {
+      "dependsOn": ["^build"],
       "inputs": ["src/**", "test/**", "package.json", "vitest.config.ts", "../../vitest.shared.ts"]
     },
     "bench": {

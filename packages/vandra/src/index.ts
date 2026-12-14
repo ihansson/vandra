@@ -1,7 +1,7 @@
 /**
- * The package most projects install. For now it re-exports the schema entry
- * points and the config and plugin entry points from `@vandra/core`. The CLI
- * arrives with M1.
+ * The package most projects install. It re-exports the schema entry points
+ * and the config and plugin entry points from `@vandra/core`. The CLI lives
+ * in `./cli` and is reachable from code as `vandra/cli`.
  */
 export {
   type AnyDoc,

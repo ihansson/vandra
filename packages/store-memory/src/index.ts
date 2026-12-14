@@ -154,6 +154,9 @@ export function memoryStore(options: MemoryStoreOptions = {}): MemoryStore {
     },
 
     async write(mutations: Mutation[], opts: WriteOptions = {}): Promise<WriteResult> {
+      // Refuse a draft mutation before applying anything, so that a store
+      // without transactions never applies part of a write it then throws on.
+      for (const mutation of mutations) requirePerspective(mutation.perspective)
       // With transactions, work on a copy and swap it in only if everything applied.
       const target: Copies = capabilities.transactions
         ? { published: new Map(copies.published), draft: new Map(copies.draft) }

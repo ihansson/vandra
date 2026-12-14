@@ -49,7 +49,7 @@ This matches what `@vandra/client` expects (its README, "What the HTTP client ex
 | `maxBodySize`      | Largest JSON body, default 10 MB. Uploads use the config's `uploads` limits                                                         |
 | `serveAssets`      | Serve asset files from the store's path. Default true                                                                               |
 | `download`         | Downloads a file for an upload by URL. Required for it on a hosted server; `serve` uses `downloadUrl`                               |
-| `onError`          | Called with every error answered with a 5xx                                                                                         |
+| `onError`          | Called with every fault answered with a 5xx                                                                                         |
 | `mcp`              | Mounts MCP at `/mcp`: given the host, returns `{ handle(request), close? }`, such as `{ handle: createMcpHandler(host) }`           |
 | `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`. A hosted server binds to any address                                                   |
 | `publicUrl`        | `serve` only. The public origin behind a TLS proxy, such as `https://cms.example.com`                                               |
@@ -120,6 +120,8 @@ These are open to change.
 39. **`publicUrl` is for a server behind a proxy that ends TLS.** Each request is read as addressed to that origin (its URL and `Host`), so a browser's `Origin: https://cms.example.com` matches the server's own origin and the same-site Studio passes choice 27. Only the origin of the address is used. `X-Forwarded-*` headers are not read, since trusting them depends on the proxy.
 40. **`Handler.close()` closes the MCP mount and then the host.** `serve`'s `close` calls it. When `serve` fails to start, it closes what it created, but not a `Host` the caller passed in, which `vandra dev` reuses on the next port.
 41. **The two-step upload needs no route of its own.** `assets.requestUpload` and `assets.completeUpload` are operations at `/v1/op/`, registered only when the asset store signs uploads (`@vandra/assets-s3`). The browser sends the file straight to the URL with the headers the first step returns, so the bucket's CORS rules, not this server's, decide whether a Studio on another origin may upload. `test/hosted.test.ts` runs the flow end to end over HTTP.
+
+42. **`onError` gets server faults only**: thrown values that are not `VandraError`s, and `VandraError`s answered with a 5xx other than `unsupported`. A 501 `unsupported` is an expected answer, such as the Studio probing `documents.preview` on a server without preview settings, and is not logged.
 
 ## Not here yet
 

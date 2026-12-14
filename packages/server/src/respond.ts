@@ -48,14 +48,18 @@ export class HttpError extends VandraError {
 }
 
 /**
- * The response for a thrown value. A `VandraError` is shown as it is, since
+ * The response for a thrown value. `onError` gets server faults only:
+ * anything that is not a `VandraError`, and `VandraError`s answered with a
+ * 5xx other than `unsupported`. A `VandraError` is shown as it is, since
  * core writes its messages for the caller. Anything else is an internal error
  * whose message stays in the log, because it may name files or hosts.
  */
 export function errorResponse(error: unknown, onError: (error: unknown) => void): Response {
   if (isVandraError(error)) {
     const status = error instanceof HttpError ? error.status : statusOf(error.code)
-    if (status >= 500) onError(error)
+    // A 501 `unsupported` is an expected answer, such as a client probing
+    // for a feature this server does not have. Only real faults are reported.
+    if (status >= 500 && error.code !== 'unsupported') onError(error)
     const shape: ErrorShape = error.toJSON()
     return json({ error: shape }, { status, headers: error instanceof HttpError ? error.headers : {} })
   }

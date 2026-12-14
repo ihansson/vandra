@@ -39,11 +39,11 @@ node packages/create-vandra/bin/create-vandra.js ../try-vandra --starter astro -
 cd ../try-vandra
 ```
 
-This is `npm create vandra` with the packages taken from this checkout (`--link .`) instead of npm. Try `--starter none` too, for content without a site.
+This is `npm create vandra` with the packages taken from this checkout (`--link .`) instead of npm. Try `--starter next` and `--starter none` too, the second for content without a site.
 
 **Look for:** the time from the command to step 3's Studio (the M1 target is under two minutes from an empty folder), the printed next steps, and the project's `README.md`, which is what a new user reads first.
 
-The Next.js starter cannot be linked this way, because Turbopack refuses packages from outside the project. Try it in the repository instead, in step 10.
+With `--starter next`, `--link` also sets `turbopack.root` in `next.config.ts` to a folder holding both the project and this checkout, since Turbopack reads nothing outside its root. Plain `pnpm dev` and `pnpm build` then work. The site runs on http://localhost:3000.
 
 ## 3. Open the Studio
 
@@ -155,7 +155,7 @@ cd ~/Desktop/Work/vandra-cms/examples/mode-a-next
 pnpm studio
 ```
 
-and `pnpm dev` in a second terminal. It is the same project as the Astro one with a Next.js site. Publishing here changes tracked files in the repository, so finish with `git checkout examples`.
+and `pnpm dev` in a second terminal. It is the same project a linked `--starter next` makes in step 2, kept in the repository so `pnpm check` builds it. Publishing here changes tracked files in the repository, so finish with `git checkout examples`.
 
 ## Stopping
 

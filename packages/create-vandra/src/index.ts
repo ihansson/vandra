@@ -3,11 +3,13 @@ export {
   CreateError,
   type CreateOptions,
   type CreateResult,
+  commonAncestor,
   createProject,
   packageJson,
   packageName,
   TEMPLATES_DIR,
   VERSION,
+  withTurbopackRoot,
 } from './create.js'
 export { EXAMPLES, KEEP, writeExample } from './examples.js'
 export {

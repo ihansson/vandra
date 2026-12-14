@@ -883,6 +883,27 @@ describe('a store that runs queries itself', () => {
     expect(store.pushed).toHaveLength(2)
   })
 
+  it('is handed _status at the top level of the filter, beside any read rule', async () => {
+    const { store, run } = setup({ query: () => ({ documents: [], count: 3 }) })
+    const page = { from: 'page', perspective: 'draft' } as const
+    expect(await run({ ...page, where: { _status: 'draft' }, limit: 0, count: true })).toEqual({
+      items: [],
+      count: 3,
+    })
+    expect(store.pushed[0]!.where).toEqual({ _status: 'draft' })
+    await run({ ...page, where: { _status: 'published', slug: 'about' } })
+    expect(store.pushed[1]!.where).toEqual({ slug: 'about', _status: 'published' })
+    const read: ReadRule = () => ({ slug: 'pricing' })
+    await run({ ...page, where: { _status: 'draft', slug: 'about' } }, read)
+    expect(store.pushed[2]!.where).toEqual({
+      $and: [{ slug: 'about' }, { slug: 'pricing' }],
+      _status: 'draft',
+    })
+    await run({ ...page, where: { _status: 'draft' } }, read)
+    expect(store.pushed[3]!.where).toEqual({ slug: 'pricing', _status: 'draft' })
+    expect(store.lists).toBe(0)
+  })
+
   it('is asked for referrers and translations too', async () => {
     const { store, items } = setup({
       query: (q) => {

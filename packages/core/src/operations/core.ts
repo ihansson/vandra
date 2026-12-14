@@ -8,7 +8,13 @@
  * Nothing here is module-level state. Several instances can share a process.
  */
 import { assetUrlResolver } from '../asset-urls.js'
-import { type Actor, generateId as defaultGenerateId, type StoredDocument, toDatetime } from '../document.js'
+import {
+  type Actor,
+  type ActorProfile,
+  generateId as defaultGenerateId,
+  type StoredDocument,
+  toDatetime,
+} from '../document.js'
 import { type CheckOptions, createQueryEngine, type QueryEngine } from '../engine/index.js'
 import { VandraError } from '../errors.js'
 import type { QueryExecutor } from '../query/builder.js'
@@ -28,10 +34,19 @@ import {
 import type { UploadOptions } from './assets.js'
 import { type BuiltinInput, type BuiltinName, type BuiltinOutput, builtinOperations } from './builtin.js'
 import type { AnyOperation, DocumentEvent, OperationContext, SystemInfo } from './define.js'
+import {
+  PREVIEW_OPERATIONS,
+  type Preview,
+  type PreviewOptions,
+  previewActor,
+  previewDrafts,
+  previewOf,
+  resolvePreview,
+} from './preview.js'
 import { createRegistry, describeOperation, type OperationInfo, type OperationRegistry } from './registry.js'
 
 /** Names core keeps for its own operations. */
-const CORE_PREFIXES = ['documents', 'assets', 'schema', 'system', 'vandra']
+const CORE_PREFIXES = ['documents', 'assets', 'actors', 'schema', 'system', 'vandra']
 
 export interface HookCall {
   operation: string
@@ -73,6 +88,10 @@ export interface CoreConfig {
   operations?: readonly AnyOperation[]
   /** What `system.info` reports. The plugin host fills this in. */
   info?: Partial<SystemInfo>
+  /** Where documents are shown on the site, and the secret preview tokens are signed with. */
+  preview?: PreviewOptions
+  /** Names and avatars for actor ids. The plugin host answers from its auth plugins. */
+  resolveActors?: (ids: readonly string[]) => Promise<ActorProfile[]>
   query?: CheckOptions
   /** The clock, for tests. */
   now?: () => Date | string | number
@@ -108,6 +127,13 @@ export interface Core {
     input: unknown,
     options?: CallOptions,
   ): Promise<unknown>
+  /**
+   * The actor a preview token stands for. It can read, and sees as drafts
+   * only the document the token was issued for and the unpublished assets
+   * that document uses. Rejects with `unauthenticated` for a token that is
+   * wrong or has run out.
+   */
+  previewActor(token: string): Promise<Actor>
   /** The operations this actor holds the permission for, as tool lists show them. */
   operationsFor(actor: Actor): OperationInfo[]
   /** An executor for the typed query builder that runs `documents.query` as this actor. */
@@ -191,10 +217,18 @@ export function createCore(config: CoreConfig): Core {
         `The operation "${operation.name}" uses the prefix "${prefix}.", which belongs to core.`,
       )
   }
-  // The asset operations need an asset store, so without one no surface lists them.
-  const builtins = config.assets
-    ? builtinOperations
-    : builtinOperations.filter((operation) => !operation.name.startsWith('assets.'))
+  const preview: Preview | undefined = config.preview ? resolvePreview(config.preview, schema) : undefined
+  // An operation that cannot work is left out, so no surface lists it: the
+  // asset operations without an asset store, direct uploads unless the asset
+  // store takes them, and the preview link without preview settings.
+  const signedUpload = Boolean(config.assets?.capabilities.signedUpload && config.assets.signedUploadUrl)
+  const builtins = builtinOperations.filter((operation) => {
+    if (operation.name === 'assets.requestUpload' || operation.name === 'assets.completeUpload')
+      return signedUpload
+    if (operation.name.startsWith('assets.')) return config.assets !== undefined
+    if (operation.name === 'documents.preview') return preview !== undefined
+    return true
+  })
   const operations = createRegistry([...builtins, ...(config.operations ?? [])], { capabilities })
   const hooks = [...(config.hooks ?? [])]
   const hooksFor = (name: string) =>
@@ -217,10 +251,17 @@ export function createCore(config: CoreConfig): Core {
     const operation = operations.get(name)
     if (!operation) {
       const missing = operations.unavailable().find((entry) => entry.name === name)
-      if (!config.assets && builtinOperations.some((operation) => operation.name === name))
-        throw new VandraError('unsupported', `${name} is not available: no asset store is configured.`, {
-          details: { operation: name, missing: ['assets'] },
+      if (builtinOperations.some((operation) => operation.name === name)) {
+        const [reason, lacking] =
+          name === 'documents.preview'
+            ? ['the config has no "preview" settings', 'preview']
+            : config.assets
+              ? [`the "${config.assets.name}" asset store does not take direct uploads`, 'signedUpload']
+              : ['no asset store is configured', 'assets']
+        throw new VandraError('unsupported', `${name} is not available: ${reason}.`, {
+          details: { operation: name, missing: [lacking] },
         })
+      }
       if (missing)
         throw new VandraError(
           'unsupported',
@@ -231,6 +272,13 @@ export function createCore(config: CoreConfig): Core {
         details: { operation: name },
       })
     }
+
+    // A preview token reads. Whatever the access policies make of its actor, it does nothing else.
+    const previewed = previewOf(actor)
+    if (previewed !== undefined && (operation.mutates || !PREVIEW_OPERATIONS.has(name)))
+      throw new VandraError('forbidden', `A preview token cannot run ${name}. It only reads.`, {
+        details: { operation: name },
+      })
 
     let input = operation.input.parse(rawInput, `The input to ${name}`)
     const bound = bindAccess(access, actor)
@@ -250,6 +298,14 @@ export function createCore(config: CoreConfig): Core {
         permission: READ_DRAFTS,
       })
 
+    const draftIds =
+      previewed !== undefined && capabilities.drafts
+        ? await previewDrafts(schema, store, previewed)
+        : undefined
+
+    const previewToken = previewed !== undefined ? actor.claims.token : undefined
+    const assetToken = typeof previewToken === 'string' ? previewToken : undefined
+
     const events: DocumentEvent[] = []
     const ctx: OperationContext = {
       operation: name,
@@ -257,11 +313,20 @@ export function createCore(config: CoreConfig): Core {
       schema,
       store,
       assets: config.assets,
-      assetUrl,
+      assetUrl:
+        assetUrl && assetToken ? (asset, published) => assetUrl(asset, published, assetToken) : assetUrl,
       uploads: config.uploads ?? {},
       capabilities,
       engine,
       info,
+      preview,
+      draftIds,
+      reading: {
+        read: bound.read,
+        ...(draftIds ? { draftIds } : {}),
+        ...(assetToken ? { previewToken: assetToken } : {}),
+      },
+      resolveActors: async (ids) => (config.resolveActors ? config.resolveActors(ids) : []),
       access: bound,
       lookups,
       now,
@@ -305,6 +370,7 @@ export function createCore(config: CoreConfig): Core {
     operations,
     engine,
     call: call as Core['call'],
+    previewActor: (token) => previewActor(preview, token, Date.parse(now())),
     operationsFor: (actor) =>
       operations
         .list()

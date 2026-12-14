@@ -19,4 +19,5 @@ export {
   type RouteHandler,
   type ServerPlugin,
 } from './plugin.js'
+export { type Session, type SessionCookie, type SessionCookieOptions, sessionCookie } from './session.js'
 export { defineStudioPlugin, type StudioPlugin, type StudioPluginDef } from './studio.js'

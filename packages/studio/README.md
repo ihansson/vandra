@@ -69,7 +69,6 @@ pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md afte
 
 ## Not here yet
 
-- **Actor names from the auth plugins.** Core does not register `actors.resolve` yet. Until it does the Studio shows ids, except its own actor's name and an agent acting for it. The demo registers its own `actors.resolve`.
 - **The preview pane, the "used by" panel and the login screen.**
 - **Crop and hotspot** on asset fields. The stored shape allows them. There is no control for them.
 - **Custom inputs, views, tools and `vandra.studio.ts`** (M4). `defineStudio` exists and `inputs` keyed by field type name are honoured by the `Studio` component, but nothing loads a project's Studio file, and `createStudioServer` ignores `studioConfig` with a warning.
@@ -99,7 +98,7 @@ These are open to change.
 16. **Styles ship as a string in a `<style>` tag** under one root class, so using the package needs no CSS loader.
 17. **What a rich text step expects is read from the saved document**, not from the editor's own copy. The editor is not given what the server added on saving, such as a default computed there, so its own copy of a block would not match the stored one once someone else has saved. A custom block's dialog shows the saved values for the same reason.
 
-18. **`actors.resolve` is optional** (`OPTIONAL_OPERATIONS`): input `{ ids }`, at most 100, output `{ actors: [{ id, name?, avatarUrl? }] }`. The Studio asks for each id once. If the server answers that there is no such operation, it stops asking and shows ids. That one request is the only one the route test allows outside the registered operations.
+18. **`actors.resolve` is treated as optional** (`OPTIONAL_OPERATIONS`), though core registers it since M2, so that the Studio still works against an older server: input `{ ids }`, at most 100, output `{ actors: [{ id, name?, avatarUrl? }] }`. The Studio asks for each id once. If the server answers that there is no such operation, it stops asking and shows ids. That one request is the only one the route test allows outside the registered operations.
 19. **An agent acting for a person** (an id ending in `:mcp`) is shown as that person's agent, such as "Sam Rivera's agent". `system` and `system:*` are shown as "Vandra".
 20. **The timeline joins the entries of one operation.** A publish removes the draft and writes the published copy, and the store records both. Entries next to each other with the same operation, actor and time are one row.
 21. **The comparison goes down to the deepest path that means something on its own**: a field, a field of an object, or a keyed array item. A list whose items only moved is one change to the whole list. System fields are left out. Rich text is shown as plain paragraphs.

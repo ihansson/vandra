@@ -214,12 +214,47 @@ export const ASSET_CHECKS: readonly AssetCheck[] = [
   {
     id: 'asset-signed-upload',
     group: 'urls',
-    title: '`signedUploadUrl` returns a URL for a key and its details',
+    title: '`signedUploadUrl` returns the request a browser uploads the file with',
     applies: (caps) => caps.signedUpload === true,
     async run(store) {
       const body = allBytes()
-      const url = await store.signedUploadUrl!(KEY, meta(body))
-      check(looksLikeUrl(url), `\`signedUploadUrl\` returned ${JSON.stringify(url)}, which is not a URL.`)
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body as Uint8Array<ArrayBuffer>))
+      const hash = `sha256:${Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')}`
+      const upload = await store.signedUploadUrl!(KEY, { ...meta(body), hash })
+      check(
+        typeof upload === 'object' && upload !== null,
+        `\`signedUploadUrl\` must return { url, method, headers }, not ${JSON.stringify(upload)}.`,
+      )
+      check(
+        looksLikeUrl(upload.url) && /^https?:/.test(upload.url),
+        `\`signedUploadUrl\` returned the URL ${JSON.stringify(upload.url)}, which a browser cannot upload to.`,
+      )
+      check(
+        upload.method === 'PUT' || upload.method === 'POST',
+        `The upload method must be PUT or POST, not ${JSON.stringify(upload.method)}.`,
+      )
+      check(
+        typeof upload.headers === 'object' &&
+          upload.headers !== null &&
+          Object.values(upload.headers).every((value) => typeof value === 'string'),
+        'The upload `headers` must be an object of strings. Use {} for none.',
+      )
+      if (upload.expiresAt !== undefined)
+        check(!Number.isNaN(Date.parse(upload.expiresAt)), '`expiresAt` must be an ISO time.')
+      check((await store.get(KEY)) === null, 'Asking for an upload URL must not create the file.')
+    },
+  },
+  {
+    id: 'asset-stat',
+    group: 'bytes',
+    title: '`stat`, when present, gives the size of a stored file and null for a missing key',
+    applies: () => true,
+    async run(store) {
+      if (store.stat === undefined) return
+      equal(await store.stat(OTHER), null, '`stat` of a missing key must be null.')
+      const body = allBytes()
+      await store.put(KEY, body, meta(body))
+      equal(await store.stat(KEY), { size: body.byteLength }, '`stat` must give the size of the file.')
     },
   },
 ]

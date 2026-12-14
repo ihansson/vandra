@@ -77,7 +77,7 @@ export const query = defineOperation({
   idempotent: true,
   readsDrafts: (input) => input.perspective === 'draft',
   // The read rule is merged into the query before it runs, so pages and counts are correct.
-  run: (ctx, input) => ctx.engine.execute(input, { read: ctx.access.read }),
+  run: (ctx, input) => ctx.engine.execute(input, ctx.reading),
 })
 
 export const get = defineOperation({

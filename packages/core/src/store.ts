@@ -108,6 +108,11 @@ export type Unsupported = typeof Unsupported
  * The answer to a pushed-down query: the matching documents, whole. The store
  * applies `from`, `where`, `orderBy`, paging, `perspective` and `locale`. Core
  * applies `select`, resolves references and assets, and shapes the rows.
+ *
+ * In the draft perspective the filter may carry `_status` at its top level,
+ * and nowhere else. It is not a stored field. `_status: 'draft'` keeps the
+ * documents that have a draft copy, and `_status: 'published'` those that
+ * have none. A store that cannot apply it answers `Unsupported`.
  */
 export interface StoreQueryResult {
   documents: StoredDocument[]
@@ -163,8 +168,20 @@ export interface DocumentStore {
   watch?(onChange: (ids: string[]) => void): Unsubscribe
   /** Capability `version`. */
   version?(): Promise<string>
+  /**
+   * Problems with the store's own folders or tables, such as two files with
+   * one id. Optional. `system.check` reports them.
+   */
+  check?(): Promise<StoreProblem[]>
   /** Release connections, locks and watchers. */
   close?(): Promise<void>
+}
+
+export interface StoreProblem {
+  kind: string
+  message: string
+  id?: string
+  files?: string[]
 }
 
 // ---------------------------------------------------------------------------
@@ -175,6 +192,18 @@ export interface AssetMeta {
   mimeType: string
   size: number
   filename?: string
+  /** The file's content hash, as `sha256:<hex>`. Core passes it to `signedUploadUrl`. */
+  hash?: string
+}
+
+/** Where and how a browser uploads a file straight to the asset store. */
+export interface SignedUpload {
+  url: string
+  method: 'PUT' | 'POST'
+  /** Headers the upload request must carry, such as the content type and a checksum. */
+  headers: Record<string, string>
+  /** When the URL stops working, as an ISO time. */
+  expiresAt?: string
 }
 
 export interface AssetStoreCapabilities {
@@ -198,8 +227,19 @@ export interface AssetStore {
   delete(key: string): Promise<void>
   /** Asynchronous so that a private bucket can return a signed, expiring URL. */
   url(key: string, opts?: { expiresIn?: number }): Promise<string>
-  /** Capability `signedUpload`: a URL the browser uploads to directly. */
-  signedUploadUrl?(key: string, meta: AssetMeta): Promise<string>
+  /**
+   * Capability `signedUpload`: a request the browser sends to put the file
+   * under `key` directly. The file is unpublished, as after `put`. The URL
+   * should accept only a body of `meta.size` bytes whose SHA-256 is
+   * `meta.hash`, where the service can enforce that, because the key is
+   * the hash and core does not read the file back to check it.
+   */
+  signedUploadUrl?(key: string, meta: AssetMeta): Promise<SignedUpload>
+  /**
+   * The size of a stored file, or `null` when the key holds none. Optional:
+   * core uses it to confirm a direct upload without fetching the file.
+   */
+  stat?(key: string): Promise<{ size: number } | null>
   /** Capability `staging`: make a file that `put` kept private public at `url`. Repeating it is harmless. */
   publish?(key: string): Promise<void>
   /** Capability `staging`: make a public file private again. Repeating it is harmless. */

@@ -32,7 +32,7 @@ import { inProcessSetup } from './in-process.js'
 import { patchBuilder } from './patch-builder.js'
 import { SingletonQuery } from './singleton.js'
 import { coreTransport, deferredTransport, type Transport } from './transport.js'
-import type { AssetsApi, DocumentsApi, SchemaApi, SystemApi } from './types.js'
+import type { ActorsApi, AssetsApi, DocumentsApi, SchemaApi, SystemApi } from './types.js'
 
 /** A default locale for every query: a locale code, or a code with fallback options. */
 export type ClientLocale<S extends AnySchema> =
@@ -74,6 +74,12 @@ export interface CoreClientOptions<S extends AnySchema> extends DefaultsOptions<
   /** A core instance made with `createCore`. The client does not close it. */
   core: Core
   actor?: Actor
+  /**
+   * A preview token, as the site received it from the Studio's preview link.
+   * Calls run as its preview actor, in place of `actor`. Make one client per
+   * request over a core instance the app keeps.
+   */
+  previewToken?: string
 }
 
 export interface TransportClientOptions<S extends AnySchema> extends DefaultsOptions<S> {
@@ -114,6 +120,7 @@ export interface Client<S extends AnySchema, C extends OutputContext = DefaultCo
   readonly assets: AssetsApi<S>
   readonly schema: SchemaApi
   readonly system: SystemApi
+  readonly actors: ActorsApi
   /** Run any operation by name. Built-in operations are typed. */
   call<N extends BuiltinName>(name: N, input: BuiltinInput<N>): Promise<BuiltinOutput<N>>
   /** A plugin's operation, or a name only known at run time. */
@@ -130,8 +137,17 @@ type OperationsIn<P extends string> = BuiltinName extends infer N
 
 /** Every built-in operation by namespace. The types make each list complete and exact. */
 const SCHEMA_OPERATIONS: Record<OperationsIn<'schema'>, true> = { get: true }
-const SYSTEM_OPERATIONS: Record<OperationsIn<'system'>, true> = { capabilities: true, info: true }
-const ASSET_OPERATIONS: Record<OperationsIn<'assets'>, true> = { upload: true, get: true }
+const SYSTEM_OPERATIONS: Record<OperationsIn<'system'>, true> = {
+  capabilities: true,
+  info: true,
+  check: true,
+}
+const ASSET_OPERATIONS: Record<OperationsIn<'assets'>, true> = {
+  upload: true,
+  requestUpload: true,
+  completeUpload: true,
+  get: true,
+}
 const DOCUMENT_OPERATIONS: Record<OperationsIn<'documents'>, true> = {
   query: true,
   get: true,
@@ -146,7 +162,9 @@ const DOCUMENT_OPERATIONS: Record<OperationsIn<'documents'>, true> = {
   delete: true,
   history: true,
   restore: true,
+  preview: true,
 }
+const ACTOR_OPERATIONS: Record<OperationsIn<'actors'>, true> = { resolve: true }
 
 /** `Date` values become the stored datetime form, on every transport alike. */
 function toJsonInput(value: unknown): unknown {
@@ -171,7 +189,11 @@ function localeForm(locale: ClientLocale<AnySchema> | undefined): LocaleForm | u
 
 function transportFor(options: ClientOptions<AnySchema>): Transport {
   if ('transport' in options) return options.transport
-  if ('core' in options) return coreTransport(options.core, options.actor ? { actor: options.actor } : {})
+  if ('core' in options)
+    return coreTransport(options.core, {
+      ...(options.actor ? { actor: options.actor } : {}),
+      ...(options.previewToken !== undefined ? { previewToken: options.previewToken } : {}),
+    })
   if ('config' in options) {
     const setup = inProcessSetup(options)
     // Loaded on first use, so that an HTTP-only bundle does not carry core's server half.
@@ -247,6 +269,7 @@ export function createClient(options: ClientOptions<AnySchema>): Client<AnySchem
     assets: namespace('assets', ASSET_OPERATIONS) as unknown as AssetsApi<AnySchema>,
     schema: namespace('schema', SCHEMA_OPERATIONS) as unknown as SchemaApi,
     system: namespace('system', SYSTEM_OPERATIONS) as unknown as SystemApi,
+    actors: namespace('actors', ACTOR_OPERATIONS) as unknown as ActorsApi,
     call: call as Client<AnySchema, OutputContext>['call'],
     close: async () => {
       await transport.close?.()

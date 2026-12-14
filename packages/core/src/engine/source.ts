@@ -242,6 +242,71 @@ class View implements Source {
   }
 }
 
+/**
+ * The published copies, with the draft copy shown for a few named documents
+ * only. This is what a preview token reads: the document it was issued for as
+ * a draft, and everything else as the public sees it.
+ */
+export class OverlaySource implements Source {
+  readonly #published: Source
+  readonly #draft: Source
+  readonly #ids: ReadonlySet<string>
+
+  constructor(published: Source, draft: Source, ids: ReadonlySet<string>) {
+    this.#published = published
+    this.#draft = draft
+    this.#ids = ids
+  }
+
+  #merge(published: StoredDocument[], draft: StoredDocument[]): StoredDocument[] {
+    return [
+      ...published.filter((doc) => !this.#ids.has(doc._id)),
+      ...draft.filter((doc) => this.#ids.has(doc._id)),
+    ]
+  }
+
+  async load(ids: Iterable<string>): Promise<void> {
+    const list = [...ids]
+    await Promise.all([this.#published.load(list), this.#draft.load(list)])
+  }
+  peek(id: string): StoredDocument | undefined {
+    return this.#ids.has(id) ? this.#draft.peek(id) : this.#published.peek(id)
+  }
+  isDraft(id: string): boolean {
+    return this.#ids.has(id) && this.#draft.isDraft(id)
+  }
+  async byType(type: string): Promise<StoredDocument[]> {
+    return this.#merge(await this.#published.byType(type), await this.#draft.byType(type))
+  }
+  async versions(doc: StoredDocument): Promise<StoredDocument[]> {
+    return this.#merge(await this.#published.versions(doc), await this.#draft.versions(doc))
+  }
+  async referrers(
+    id: string,
+    type: string,
+    field: string,
+    def: Readonly<FieldDef>,
+  ): Promise<StoredDocument[]> {
+    return this.#merge(
+      await this.#published.referrers(id, type, field, def),
+      await this.#draft.referrers(id, type, field, def),
+    )
+  }
+  async full(docs: StoredDocument[], fields?: readonly string[]): Promise<StoredDocument[]> {
+    // Each document goes back to the source that holds it.
+    const fromDraft = docs.map((doc) => this.#ids.has(doc._id))
+    const drafts = await this.#draft.full(
+      docs.filter((_doc, at) => fromDraft[at]),
+      fields,
+    )
+    const published = await this.#published.full(
+      docs.filter((_doc, at) => !fromDraft[at]),
+      fields,
+    )
+    return docs.map((_doc, at) => (fromDraft[at] ? drafts.shift()! : published.shift()!))
+  }
+}
+
 export class DocumentIndex {
   readonly #store: DocumentStore
   readonly #views: Partial<Record<Perspective, Promise<View>>> = {}

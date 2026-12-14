@@ -36,12 +36,12 @@ The query builder itself is core's (`createQueryApi`). The client supplies the e
 
 ## Ways to make a client
 
-| Option      | Runs                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| `url`       | HTTP. With `token`, `headers`, `credentials` and `fetch`                                                             |
-| `config`    | In-process through `createHost(config)`, from `defineConfig` or its plain input. The schema type is inferred from it |
-| `core`      | In-process over a core instance you made. The client does not close it                                               |
-| `transport` | Anything implementing `Transport`: `call(name, input)` and `query(form)`                                             |
+| Option      | Runs                                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `url`       | HTTP. With `token`, `headers`, `credentials` and `fetch`                                                                             |
+| `config`    | In-process through `createHost(config)`, from `defineConfig` or its plain input. The schema type is inferred from it                 |
+| `core`      | In-process over a core instance you made. The client does not close it. With `previewToken`, calls run as that token's preview actor |
+| `transport` | Anything implementing `Transport`: `call(name, input)` and `query(form)`                                                             |
 
 `locale` and `perspective` set defaults for every query and singleton read.
 
@@ -83,7 +83,9 @@ These are open to change.
 16. **`client.query(form)` runs an untyped JSON query**, for code that already holds the JSON form.
 17. **An upload's other inputs go in the query string of `PUT /v1/assets`**, with `fields` as JSON, since the body is the file. `mimeType` is also the request's `Content-Type`.
 18. **`client.assets` is there on every client.** Whether an asset store is configured is the server's business, and `system.capabilities` reports it.
+19. **A preview token is an ordinary bearer token over HTTP**: `createClient({ url, token: previewToken, perspective: 'draft' })`. In process it is `createClient({ core, previewToken, perspective: 'draft' })`, one client per request over a core instance the app keeps, since a client made from a `config` builds a whole host. The token is checked on first use, and one that has run out fails every call with `unauthenticated`.
+20. **`client.actors.resolve`, `client.system.check`, `client.documents.preview`, `client.assets.requestUpload` and `client.assets.completeUpload`** are there on every client, like `client.assets`. Whether the server registers them is the server's business.
 
 ## Not here yet
 
-The signed two-step upload (`assets.requestUpload`, `assets.completeUpload`), `ETag` and `If-None-Match`, and a per-request actor for one in-process client.
+`ETag` and `If-None-Match`, a helper that hashes and sends a file through the two-step upload (`assets.requestUpload` and `assets.completeUpload` are there as plain calls), and a per-request actor for one in-process client.

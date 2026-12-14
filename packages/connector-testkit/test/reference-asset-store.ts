@@ -33,6 +33,11 @@ export function referenceAssetStore(options: { signedUpload?: boolean } = {}): A
       return `/media/${key}`
     },
   }
-  if (options.signedUpload) store.signedUploadUrl = async (key) => `https://uploads.example.test/${key}?sig=1`
+  if (options.signedUpload)
+    store.signedUploadUrl = async (key, meta) => ({
+      url: `https://uploads.example.test/${key}?sig=1`,
+      method: 'PUT',
+      headers: { 'content-type': meta.mimeType },
+    })
   return store
 }

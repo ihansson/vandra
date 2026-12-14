@@ -190,6 +190,8 @@ export interface DocumentsApi<S extends AnySchema> {
   restore<N extends TypeName<S> = never>(
     input: RestoreInput<N>,
   ): Promise<WithDocument<BuiltinOutput<'documents.restore'>, DocOf<S, N>>>
+  /** Where a document is shown on the site, with a preview token. Only on a server whose config has `preview`. */
+  preview(input: BuiltinInput<'documents.preview'>): Promise<BuiltinOutput<'documents.preview'>>
 }
 
 /** The `assets.*` operations, with the asset document typed by the schema's asset fields. */
@@ -201,6 +203,14 @@ export interface AssetsApi<S extends AnySchema> {
   upload(
     input: BuiltinInput<'assets.upload'>,
   ): Promise<Omit<BuiltinOutput<'assets.upload'>, 'asset'> & { asset: AssetDoc<S> }>
+  /** Step one of a direct upload. Only where the asset store takes direct uploads. */
+  requestUpload(
+    input: BuiltinInput<'assets.requestUpload'>,
+  ): Promise<Omit<BuiltinOutput<'assets.requestUpload'>, 'asset'> & { asset?: AssetDoc<S> }>
+  /** Step two of a direct upload, once the file is at the URL from `requestUpload`. */
+  completeUpload(
+    input: BuiltinInput<'assets.completeUpload'>,
+  ): Promise<Omit<BuiltinOutput<'assets.completeUpload'>, 'asset'> & { asset: AssetDoc<S> }>
   get(
     input: BuiltinInput<'assets.get'>,
   ): Promise<Omit<BuiltinOutput<'assets.get'>, 'asset'> & { asset: (AssetDoc<S> & DraftStatusFields) | null }>
@@ -214,3 +224,4 @@ type Namespace<P extends string> = {
 
 export type SchemaApi = Namespace<'schema'>
 export type SystemApi = Namespace<'system'>
+export type ActorsApi = Namespace<'actors'>

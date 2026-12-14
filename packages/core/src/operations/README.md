@@ -32,18 +32,22 @@ await core.call('documents.publish', { documents: [{ id }] }, { actor })
 
 ## Built-in operations
 
-| Operation                                                            | Permission         | Needs          |
-| -------------------------------------------------------------------- | ------------------ | -------------- |
-| `schema.get`                                                         | `schema.read`      |                |
-| `system.capabilities`                                                | `system.read`      |                |
-| `documents.query`, `documents.get`                                   | `documents.read`   |                |
-| `documents.create`, `documents.createTranslation`                    | own name           |                |
-| `documents.patch`, `documents.patchMany`, `documents.validate`       | own name           |                |
-| `documents.publish`, `documents.unpublish`, `documents.discardDraft` | own name           | `drafts`       |
-| `documents.delete`                                                   | `documents.delete` |                |
-| `documents.history`, `documents.restore`                             | own name           | `history`      |
-| `assets.upload`                                                      | own name           | an asset store |
-| `assets.get`                                                         | `documents.read`   | an asset store |
+| Operation                                                            | Permission         | Needs                              |
+| -------------------------------------------------------------------- | ------------------ | ---------------------------------- |
+| `schema.get`                                                         | `schema.read`      |                                    |
+| `system.capabilities`                                                | `system.read`      |                                    |
+| `documents.query`, `documents.get`                                   | `documents.read`   |                                    |
+| `documents.create`, `documents.createTranslation`                    | own name           |                                    |
+| `documents.patch`, `documents.patchMany`, `documents.validate`       | own name           |                                    |
+| `documents.publish`, `documents.unpublish`, `documents.discardDraft` | own name           | `drafts`                           |
+| `documents.delete`                                                   | `documents.delete` |                                    |
+| `documents.history`, `documents.restore`                             | own name           | `history`                          |
+| `assets.upload`                                                      | own name           | an asset store                     |
+| `assets.get`                                                         | `documents.read`   | an asset store                     |
+| `assets.requestUpload`, `assets.completeUpload`                      | `assets.upload`    | an asset store with `signedUpload` |
+| `documents.preview`                                                  | own name           | `preview` in the config            |
+| `actors.resolve`                                                     | `actors.read`      |                                    |
+| `system.check`                                                       | own name           |                                    |
 
 `documents.get`, `documents.query`, `documents.create`, `documents.createTranslation`, `documents.patch`, `documents.patchMany` and `documents.validate` take `richText: 'markdown'`. See [`../rich-text/README.md`](../rich-text/README.md).
 
@@ -129,3 +133,16 @@ These are open to change.
 52. **The URL of an unpublished file on such a store is the server's route**, `assetRoute` plus the asset's id, such as `/v1/assets/<id>`. The same goes for every file under `publicRead: false` when the store cannot sign URLs. `assets.upload`, `assets.get` and asset fields in queries all give it. The server sets `assetRoute` when it creates the host (`HostOptions.assetRoute`, `CoreConfig.assetRoute`). Without it, as for an in-process client with no server, the store's own URL is given, and it does not serve an unpublished file. In queries, an asset read as a draft copy counts as unpublished.
 53. **`uploads.allowPrivateUrls`, default false, is where a project lets upload by URL reach private addresses** (review 2.4). Core does not download, but the server and MCP read this one setting, so the rule is the same on both and on a local host as on a hosted one.
 54. **`documents.get`, `patch`, `patchMany`, `restore` and `createTranslation` take an optional `type`** (decision review 2.8), the type the caller expects. A document of another type is refused with a `validation` error at `type`, whose details name the expected and actual type, and nothing is written; `get` refuses too rather than returning `null`, so a wrong type is not mistaken for a missing document. The typed client sends it, so a typed write cannot land on a document of another type.
+
+### Added in M2
+
+55. **`actors.resolve` gives names and avatars for actor ids**, up to 100 at a time, so the Studio can show who made each revision without leaving the operation registry. Its permission is `actors.read`, which `draft` and `write` tokens hold and `read` tokens and anonymous callers do not: the names of a team's editors are not public. It returns `id`, `name` and `avatarUrl` only, in the order asked, and leaves out ids nobody knows. The answers come from the plugin host (`resolveActors` in `createCore`), so a core made without a host knows nobody. `actors` is now a prefix core keeps.
+56. **`system.check` is `vandra check` as an operation** (decision review 5.4). `checkStore({ schema, store, assets })` is exported for the CLI to share. It reads every document and applies no read rules, so it has its own permission, `system.check`, which only people and `write` tokens hold under the default policy, and it needs `documents.readDrafts`. It reports and never repairs: the CLI's `--fix` stays in the CLI. A store may offer `check()` for problems with its own folders or tables, now an optional method of `DocumentStore`.
+57. **A direct upload is two operations, and the client hashes the file first.** `assets.requestUpload` takes `filename`, `size` and `hash` (`sha256:` and 64 hex digits), because the asset store's key is the content hash. It answers with the existing asset when the file is already one, and otherwise with the request to send the file with: `url`, `method` and `headers`. `assets.completeUpload` takes the same values plus `id` and `fields`, checks the file is there, and creates the document as `assets.upload` does. Both are registered only when the asset store declares `signedUpload`.
+58. **Core does not read a directly uploaded file back.** It checks the file exists, and its size when the store has `stat`. Whether the bytes match the announced hash is the asset store's to enforce in the signed request, which is why `signedUploadUrl` is given the hash and the size. A store that cannot bind them lets someone who may upload store a file under the wrong key. That person could already upload any file, so what they gain is a later upload of the real file being taken for theirs.
+59. **`signedUploadUrl` returns `{ url, method, headers, expiresAt? }`, not a bare URL**, since a browser needs the method and the headers the signature covers. No store implemented the old form.
+60. **`documents.preview` returns `{ url, token?, expiresAt? }`.** The URL comes from `preview.urls[type](document)` in the config, resolved against `preview.origin`, with the token in the `vandra-preview` query parameter. It must be a path from the site's root or an http(s) address. A function that returns nothing means the document has no page yet, which is a `validation` error that says so. The caller needs `documents.preview` (people, `draft` and `write` tokens) and `documents.readDrafts`, and must be able to read the document.
+61. **A preview token shows what publishing that one document would show**, which settles decision review section 7. Its actor reads the document's draft, the drafts of assets that draft uses and that have never been published (publishing takes them along), and every other document as published. Another editor's unpublished page, or their unfinished change to a referenced author, is not visible, in queries, by id or through references. A document with no published copy other than those is absent. The engine does this with `draftIds`, and such a query is answered by core's engine and not handed to a store's own `query`.
+62. **A preview actor only reads.** Its id is `preview:<document id>` and its claims hold `preview`, `issuer` and the issuer's `types` limit if it had one. Core refuses it every operation but `documents.query`, `documents.get`, `assets.get`, `schema.get`, `system.info` and `system.capabilities`, before any access policy is asked. The policies then apply as to any actor, so a policy that grants by role has to say what a preview actor may read.
+63. **Preview tokens are signed, not stored**, with `preview.secret` (HMAC-SHA256, at least 32 characters, a list rotates it). They last an hour unless `preview.maxAge` says otherwise and cannot be taken back one at a time: changing the secret ends them all. A hosted server refuses to start with `preview` and no secret. A local one hands out the URL with no token, since its dev site reads drafts as the local user.
+64. **The token travels as `Authorization: Bearer vpt_...`, or in `?vandra-preview=` on a `GET`.** The second is for images: the URL core gives a preview actor for an unpublished file is the server's asset route with the token attached, because a browser loading an image sends no header. The plugin host recognises both before any auth plugin runs.

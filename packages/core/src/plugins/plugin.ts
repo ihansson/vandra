@@ -11,7 +11,14 @@ import type { Core, OperationHooks } from '../operations/core.js'
 import { type AnyOperation, type HostMode, OPERATION_NAME_PATTERN } from '../operations/define.js'
 
 /** Prefixes no plugin may reserve. */
-export const CORE_PREFIXES: readonly string[] = ['documents', 'assets', 'schema', 'system', 'vandra']
+export const CORE_PREFIXES: readonly string[] = [
+  'documents',
+  'assets',
+  'actors',
+  'schema',
+  'system',
+  'vandra',
+]
 
 export const PLUGIN_NAME_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 export const PLUGIN_PREFIX_PATTERN = /^[a-z][a-zA-Z0-9]*$/

@@ -6,11 +6,14 @@
  *
  * Nothing here is module-level state. Several hosts can share a process.
  */
+
+import { ASSET_PREVIEW_PARAM } from '../asset-urls.js'
 import { type Actor, type ActorProfile, SYSTEM_ACTOR } from '../document.js'
 import { VandraError } from '../errors.js'
 import { type AccessPolicy, ANONYMOUS_ACTOR, defaultAccess, isAnonymous } from '../operations/access.js'
 import { type Core, type CoreConfig, createCore } from '../operations/core.js'
 import type { HostMode, SystemInfo } from '../operations/define.js'
+import { PREVIEW_TOKEN_PREFIX } from '../operations/preview.js'
 import { type AnyConfig, type ConfigInput, defineConfig, isConfig } from './config.js'
 import type { PluginContext, RouteHandler, ServerPlugin } from './plugin.js'
 
@@ -84,7 +87,8 @@ function isReservedActorId(id: string): boolean {
     id === SYSTEM_ACTOR.id ||
     id.startsWith('system:') ||
     id === LOCAL_ACTOR.id ||
-    id.startsWith('local:')
+    id.startsWith('local:') ||
+    id.startsWith('preview:')
   )
 }
 
@@ -109,6 +113,21 @@ function checkActor(plugin: string, value: unknown): Actor {
       `The auth plugin "${plugin}" returned the actor id "${actor.id}", which core keeps for itself. Namespace ids by provider, such as "github:1234".`,
     )
   return actor
+}
+
+/**
+ * The preview token a request carries: as a bearer token, or, on a `GET`, in
+ * the `vandra-preview` query parameter, which is how an image in a preview
+ * page reaches an unpublished file.
+ */
+function previewTokenOf(request: Request): string | undefined {
+  const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
+  if (bearer?.startsWith(PREVIEW_TOKEN_PREFIX)) return bearer
+  if (request.method !== 'GET' && request.method !== 'HEAD') return undefined
+  const at = request.url.indexOf('?')
+  if (at === -1) return undefined
+  const param = new URLSearchParams(request.url.slice(at + 1)).get(ASSET_PREVIEW_PARAM)
+  return param?.startsWith(PREVIEW_TOKEN_PREFIX) ? param : undefined
 }
 
 /** Check that the plugins fit each other and the schema. Throws on the first problem. */
@@ -155,6 +174,10 @@ function checkPlugins(config: AnyConfig, mode: HostMode): void {
   if (config.auth === 'none' && authPlugins.length)
     invalid(
       `vandra.config sets auth: "none" and also lists the auth plugin "${authPlugins[0]!.name}". Remove one of them.`,
+    )
+  if (mode === 'hosted' && config.preview && config.preview.secret === undefined)
+    invalid(
+      'A hosted server needs "preview.secret" to sign preview links. Read one of at least 32 characters from the environment, or remove "preview".',
     )
   if (mode === 'hosted' && config.auth !== 'none' && authPlugins.length === 0)
     invalid(
@@ -211,6 +234,8 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     hooks: config.plugins.flatMap((plugin) => plugin.hooks),
     operations: config.plugins.flatMap((plugin) => plugin.operations),
     info,
+    ...(config.preview ? { preview: config.preview } : {}),
+    resolveActors: (ids) => resolveActors(ids),
     ...(config.query ? { query: config.query } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.generateId ? { generateId: options.generateId } : {}),
@@ -228,12 +253,38 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     ((error: unknown, where: { plugin: string; phase: string }) =>
       console.error(`plugin "${where.plugin}" failed in ${where.phase}`, error))
 
+  async function resolveActors(ids: readonly string[]): Promise<ActorProfile[]> {
+    const found = new Map<string, ActorProfile>()
+    const wanted = [...new Set(ids)]
+    for (const id of wanted) {
+      if (id === localActor.id && localActor.name) found.set(id, { id, name: localActor.name })
+      else if (id.startsWith('system:')) found.set(id, { id, name: id.slice('system:'.length) })
+    }
+    for (const plugin of authPlugins) {
+      const missing = wanted.filter((id) => !found.has(id))
+      if (missing.length === 0) break
+      if (!plugin.auth!.resolveActors) continue
+      try {
+        for (const profile of await plugin.auth!.resolveActors(missing, context))
+          if (profile && missing.includes(profile.id) && !found.has(profile.id))
+            found.set(profile.id, profile)
+      } catch (error) {
+        // Names are decoration. A provider that is down must not break history.
+        onPluginError(error, { plugin: plugin.name, phase: 'resolveActors' })
+      }
+    }
+    return wanted.flatMap((id) => (found.has(id) ? [found.get(id)!] : []))
+  }
+
   return {
     config,
     mode,
     core,
     info,
     async authenticate(request) {
+      // A preview token is core's own credential, so no auth plugin is asked about it.
+      const token = previewTokenOf(request)
+      if (token !== undefined) return core.previewActor(token)
       for (const plugin of authPlugins) {
         const actor = await plugin.auth!.authenticate(request, context)
         if (actor !== null && actor !== undefined) return checkActor(plugin.name, actor)
@@ -245,28 +296,7 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
       if (!route) return null
       return route.handler(request, { ...context, path })
     },
-    async resolveActors(ids) {
-      const found = new Map<string, ActorProfile>()
-      const wanted = [...new Set(ids)]
-      for (const id of wanted) {
-        if (id === localActor.id && localActor.name) found.set(id, { id, name: localActor.name })
-        else if (id.startsWith('system:')) found.set(id, { id, name: id.slice('system:'.length) })
-      }
-      for (const plugin of authPlugins) {
-        const missing = wanted.filter((id) => !found.has(id))
-        if (missing.length === 0) break
-        if (!plugin.auth!.resolveActors) continue
-        try {
-          for (const profile of await plugin.auth!.resolveActors(missing, context))
-            if (profile && missing.includes(profile.id) && !found.has(profile.id))
-              found.set(profile.id, profile)
-        } catch (error) {
-          // Names are decoration. A provider that is down must not break history.
-          onPluginError(error, { plugin: plugin.name, phase: 'resolveActors' })
-        }
-      }
-      return wanted.flatMap((id) => (found.has(id) ? [found.get(id)!] : []))
-    },
+    resolveActors,
     close: () => core.close(),
   }
 }

@@ -72,7 +72,11 @@ These are open to change.
 13. **`auth: 'none'` on a hosted server means every request is anonymous.** Under the default policy that is a read-only server for published content. It does not make the server writable by anyone. Setting it together with an auth plugin is an error.
 14. **The ids `anonymous`, `system`, `system:*`, `local` and `local:*` are refused from auth plugins**, so a provider cannot hand out an actor that core or another plugin trusts.
 15. **`resolveActors` returns a list of `ActorProfile`.** Each auth plugin is asked, in order, for the ids still unknown. A plugin that throws is reported to `onPluginError` and skipped, because a provider being down must not break history. The host answers for the local actor and for `system:<plugin>` itself.
-16. **The signed session cookie helper is not here yet.** It belongs with the hosted server in M2, along with the cookie request rules.
+16. **`sessionCookie(options)` is the signed session cookie helper** (M2). The session is the cookie: a JSON value, its issue and expiry times, and an HMAC-SHA256 signature, readable by the browser's owner and by nobody's script. Nothing is stored on the server, so the Studio holds no session of its own and learns who is signed in from `system.info`. The cookie is `HttpOnly`, `Secure`, `SameSite=Lax` and named `__Host-vandra_session`, which makes the browser refuse it from any other host or over http. `secure: false` is there for trying a login over http on localhost and changes the name to `vandra_session`.
+    - `read(request)` returns `null` for a cookie that is missing, altered or expired, and never throws, so a login that runs out mid-edit is an anonymous request whose operation fails with `unauthenticated`. The Studio keeps the unsaved steps and asks the person to sign in again.
+    - A session lasts 14 days unless `maxAge` says otherwise. There is no sliding renewal: a plugin that wants one issues a new cookie from `authenticate`'s caller, or simply on each login.
+    - A session cannot be revoked one at a time. A plugin that needs that keeps a version on the account document and compares it in `authenticate`. Changing the secret ends every session, and `secret` takes a list so it can be rotated without doing so.
+    - The cookie's name is part of what is signed, so a second cookie for an OAuth `state` (`name: 'vandra_oauth'`, `maxAge: 600`) is never accepted as a session.
 
 ### Config
 
@@ -89,3 +93,9 @@ These are open to change.
 ### Studio
 
 23. **`defineStudioPlugin` is a contract only.** Core has no React, so the component type is a parameter. `@vandra/studio` fills it in and owns `defineStudio`. Inputs are keyed by plugin field type name, which always contains a dot. Studio plugins are not loaded by anything until M4.
+
+### Added in M2
+
+24. **The host turns a preview token into its actor before asking any auth plugin**, from `Authorization: Bearer vpt_...` or, on a `GET`, the `vandra-preview` query parameter. A token that is wrong or expired is `unauthenticated`. Actor ids starting with `preview:` are refused from auth plugins, like `local:` and `system:`.
+25. **`preview` is a config key**: `urls` (a function per type), `origin`, `secret`, `maxAge` and `param`. `defineConfig` checks its shape. `createHost` in hosted mode requires the secret. See `../operations/README.md`, choices 60 to 64.
+26. **`host.resolveActors` is also the answer to the `actors.resolve` operation.**

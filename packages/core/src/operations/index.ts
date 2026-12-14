@@ -11,6 +11,7 @@ export {
   SYSTEM_INFO,
   type WriteTarget,
 } from './access.js'
+export { READ_ACTORS } from './actors.js'
 export { DEFAULT_UPLOAD_OPTIONS, type UploadBody, type UploadOptions } from './assets.js'
 export {
   type BuiltinInput,
@@ -19,6 +20,14 @@ export {
   type BuiltinOutput,
   builtinOperations,
 } from './builtin.js'
+export {
+  type CheckDraft,
+  type CheckProblem,
+  type CheckProblemKind,
+  type CheckReport,
+  checkStore,
+  SYSTEM_CHECK,
+} from './check.js'
 export {
   type CallOptions,
   type Core,
@@ -44,6 +53,14 @@ export {
   toolName,
 } from './define.js'
 export { type AnyInput, type Infer, type InputIssue, InputSchema, type JsonSchema, s } from './input.js'
+export {
+  PREVIEW_DOCUMENTS,
+  PREVIEW_OPERATIONS,
+  PREVIEW_PARAM,
+  PREVIEW_TOKEN_PREFIX,
+  type PreviewOptions,
+  previewOf,
+} from './preview.js'
 export {
   createRegistry,
   describeOperation,

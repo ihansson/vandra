@@ -11,6 +11,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./serve": {
+      "@vandra/source": "./src/serve.ts",
+      "types": "./dist/serve.d.ts",
+      "default": "./dist/serve.js"
+    },
     "./app/*": "./dist/app/*"
   },
   "files": [

@@ -52,7 +52,10 @@ export function toStudioError(error: unknown): StudioError {
       ...(error.details ? { details: error.details } : {}),
     })
   }
-  return new StudioError({ code: 'internal', message: error instanceof Error ? error.message : String(error) })
+  return new StudioError({
+    code: 'internal',
+    message: error instanceof Error ? error.message : String(error),
+  })
 }
 
 export interface CoreAdapterOptions {

@@ -41,7 +41,9 @@ export function DocumentList({ type }: { type: TypeManifest }) {
   const sortId = useId()
 
   const title = titleField(type)
-  const sortable = Object.entries(type.fields).filter(([, field]) => SORTABLE.has(field.kind) && !field.localized)
+  const sortable = Object.entries(type.fields).filter(
+    ([, field]) => SORTABLE.has(field.kind) && !field.localized,
+  )
   const filterable = Object.entries(type.fields)
     .filter(([, field]) => (field.kind === 'enum' || field.kind === 'boolean') && !field.localized)
     .slice(0, 3)
@@ -119,7 +121,12 @@ export function DocumentList({ type }: { type: TypeManifest }) {
             Sort by
           </label>
           <span className="vs-row">
-            <select id={sortId} className="vs-input vs-input-auto" value={sort} onChange={(event) => setSort(event.target.value)}>
+            <select
+              id={sortId}
+              className="vs-input vs-input-auto"
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+            >
               <option value="_updatedAt">Last changed</option>
               <option value="_createdAt">Created</option>
               {sortable.map(([name, field]) => (
@@ -131,7 +138,9 @@ export function DocumentList({ type }: { type: TypeManifest }) {
             <button
               type="button"
               className="vs-button"
-              aria-label={direction === 'asc' ? 'Ascending. Switch to descending' : 'Descending. Switch to ascending'}
+              aria-label={
+                direction === 'asc' ? 'Ascending. Switch to descending' : 'Descending. Switch to ascending'
+              }
               onClick={() => setDirection(direction === 'asc' ? 'desc' : 'asc')}
             >
               {direction === 'asc' ? '↑' : '↓'}
@@ -225,7 +234,12 @@ export function DocumentList({ type }: { type: TypeManifest }) {
         </span>
         {total > PAGE ? (
           <span className="vs-row">
-            <button type="button" className="vs-button" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <button
+              type="button"
+              className="vs-button"
+              disabled={page === 0}
+              onClick={() => setPage(page - 1)}
+            >
               Previous
             </button>
             <span className="vs-muted">
@@ -263,7 +277,12 @@ function FilterSelect({
       <label className="vs-label" htmlFor={id}>
         {label}
       </label>
-      <select id={id} className="vs-input vs-input-auto" value={value} onChange={(event) => onChange(event.target.value)}>
+      <select
+        id={id}
+        className="vs-input vs-input-auto"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
         {options.map(([option, text]) => (
           <option key={option} value={option}>
             {text}

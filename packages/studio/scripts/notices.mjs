@@ -17,7 +17,9 @@ const listed = JSON.parse(
 const packages = Object.values(listed)
   .flat()
   .filter((entry) => !entry.name.startsWith('@vandra/'))
-  .flatMap((entry) => entry.versions.map((version, index) => ({ ...entry, version, path: entry.paths[index] })))
+  .flatMap((entry) =>
+    entry.versions.map((version, index) => ({ ...entry, version, path: entry.paths[index] })),
+  )
   .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version))
 
 function readManifest(path) {
@@ -53,10 +55,18 @@ const lines = [
 for (const entry of packages) {
   if (!entry.path || !existsSync(entry.path)) throw new Error(`${entry.name} is not installed`)
   const manifest = readManifest(entry.path)
-  lines.push(`## ${entry.name} ${entry.version}`, '', `Licence: ${entry.license}. Source: ${sourceOf(manifest)}`, '')
+  lines.push(
+    `## ${entry.name} ${entry.version}`,
+    '',
+    `Licence: ${entry.license}. Source: ${sourceOf(manifest)}`,
+    '',
+  )
   const texts = licenceTexts(entry.path)
   if (texts.length === 0) {
-    const where = { 'MPL-2.0': 'https://www.mozilla.org/MPL/2.0/', 'Apache-2.0': 'https://www.apache.org/licenses/LICENSE-2.0' }[entry.license]
+    const where = {
+      'MPL-2.0': 'https://www.mozilla.org/MPL/2.0/',
+      'Apache-2.0': 'https://www.apache.org/licenses/LICENSE-2.0',
+    }[entry.license]
     lines.push(
       `The package ships no licence file. Its \`package.json\` declares ${entry.license}${where ? `, whose text is at ${where}` : ''}.`,
       '',

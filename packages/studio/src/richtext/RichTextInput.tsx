@@ -70,7 +70,12 @@ const DECORATOR_LABELS: Record<string, string> = {
 }
 const LIST_LABELS: Record<string, string> = { bullet: 'Bulleted list', number: 'Numbered list' }
 
-function buildNodes(config: RichTextConfig, readOnly: boolean, edit: (key: string) => void, send: () => Send) {
+function buildNodes(
+  config: RichTextConfig,
+  readOnly: boolean,
+  edit: (key: string) => void,
+  send: () => Send,
+) {
   return [
     defineTextBlock({
       type: 'block',
@@ -91,7 +96,8 @@ function buildNodes(config: RichTextConfig, readOnly: boolean, edit: (key: strin
     ...config.decorators.map((type) =>
       defineDecorator({
         type,
-        render: ({ children }) => createElement(DECORATOR_TAGS[type] ?? 'span', { 'data-mark': type }, children),
+        render: ({ children }) =>
+          createElement(DECORATOR_TAGS[type] ?? 'span', { 'data-mark': type }, children),
       }),
     ),
     ...Object.keys(config.annotations).map((type) =>
@@ -469,8 +475,8 @@ function Editor(props: FieldInputProps) {
       </div>
       {broken ? (
         <p className="vs-issues">
-          A change in this field could not be saved ({broken}). Reload the page to carry on from the last saved
-          version.
+          A change in this field could not be saved ({broken}). Reload the page to carry on from the last
+          saved version.
         </p>
       ) : null}
       {editing ? (

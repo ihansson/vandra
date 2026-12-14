@@ -4,29 +4,29 @@ The Vandra Studio bundle includes the packages below. Vandra itself is MIT licen
 
 One package, `@vercel/stega`, is under the Mozilla Public License 2.0. It is used exactly as published on npm, with no changes, and must stay that way: do not patch it or copy its files into this repository. Its source is at the address listed with it.
 
-| Package | Version | Licence |
-| --- | --- | --- |
-| @portabletext/editor | 8.3.0 | MIT |
-| @portabletext/html | 2.0.4 | MIT |
-| @portabletext/keyboard-shortcuts | 3.0.2 | MIT |
-| @portabletext/patches | 4.0.0 | MIT |
-| @portabletext/repair | 1.0.6 | MIT |
-| @portabletext/schema | 3.1.2 | MIT |
-| @portabletext/to-html | 6.0.0 | MIT |
-| @portabletext/toolkit | 6.1.1 | MIT |
-| @portabletext/types | 4.0.3 | MIT |
-| @sanity/diff-match-patch | 3.2.1 | Apache-2.0 |
-| @vercel/stega | 1.1.0 | MPL-2.0 |
-| @xstate/react | 6.1.0 | MIT |
-| compute-scroll-into-view | 3.2.2 | MIT |
-| obug | 3.0.0 | MIT |
-| react | 19.3.1 | MIT |
-| react-dom | 19.3.1 | MIT |
-| scheduler | 0.28.0 | MIT |
-| scroll-into-view-if-needed | 3.2.1 | MIT |
-| use-isomorphic-layout-effect | 1.2.1 | MIT |
-| use-sync-external-store | 1.7.0 | MIT |
-| xstate | 5.33.5 | MIT |
+| Package                          | Version | Licence    |
+| -------------------------------- | ------- | ---------- |
+| @portabletext/editor             | 8.3.0   | MIT        |
+| @portabletext/html               | 2.0.4   | MIT        |
+| @portabletext/keyboard-shortcuts | 3.0.2   | MIT        |
+| @portabletext/patches            | 4.0.0   | MIT        |
+| @portabletext/repair             | 1.0.6   | MIT        |
+| @portabletext/schema             | 3.1.2   | MIT        |
+| @portabletext/to-html            | 6.0.0   | MIT        |
+| @portabletext/toolkit            | 6.1.1   | MIT        |
+| @portabletext/types              | 4.0.3   | MIT        |
+| @sanity/diff-match-patch         | 3.2.1   | Apache-2.0 |
+| @vercel/stega                    | 1.1.0   | MPL-2.0    |
+| @xstate/react                    | 6.1.0   | MIT        |
+| compute-scroll-into-view         | 3.2.2   | MIT        |
+| obug                             | 3.0.0   | MIT        |
+| react                            | 19.3.1  | MIT        |
+| react-dom                        | 19.3.1  | MIT        |
+| scheduler                        | 0.28.0  | MIT        |
+| scroll-into-view-if-needed       | 3.2.1   | MIT        |
+| use-isomorphic-layout-effect     | 1.2.1   | MIT        |
+| use-sync-external-store          | 1.7.0   | MIT        |
+| xstate                           | 5.33.5  | MIT        |
 
 ## @portabletext/editor 8.3.0
 

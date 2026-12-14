@@ -25,17 +25,29 @@ describe('the operations the Studio uses', () => {
 })
 
 describe('steps', () => {
-  const doc = { title: 'Hello', blocks: [{ _key: 'a', text: 'A' }, { _key: 'b', text: 'B' }] }
+  const doc = {
+    title: 'Hello',
+    blocks: [
+      { _key: 'a', text: 'A' },
+      { _key: 'b', text: 'B' },
+    ],
+  }
 
   it('a set carries the value it replaces, and null for a field that was absent', () => {
-    expect(setStep(doc, ['title'], 'Hi')).toEqual([{ set: { path: ['title'], value: 'Hi', expect: 'Hello' } }])
-    expect(setStep(doc, ['subtitle'], 'New')).toEqual([{ set: { path: ['subtitle'], value: 'New', expect: null } }])
+    expect(setStep(doc, ['title'], 'Hi')).toEqual([
+      { set: { path: ['title'], value: 'Hi', expect: 'Hello' } },
+    ])
+    expect(setStep(doc, ['subtitle'], 'New')).toEqual([
+      { set: { path: ['subtitle'], value: 'New', expect: null } },
+    ])
   })
 
   it('an emptied field is unset, and false is a value', () => {
     expect(setStep(doc, ['title'], '')).toEqual([{ unset: { path: ['title'], expect: 'Hello' } }])
     expect(setStep(doc, ['subtitle'], '')).toEqual([])
-    expect(setStep(doc, ['featured'], false)).toEqual([{ set: { path: ['featured'], value: false, expect: null } }])
+    expect(setStep(doc, ['featured'], false)).toEqual([
+      { set: { path: ['featured'], value: false, expect: null } },
+    ])
   })
 
   it('typing in one field folds into one step with the first expectation', () => {
@@ -57,20 +69,30 @@ describe('steps', () => {
   })
 
   it('an inserted item gets a key the editor knows, and lands after the named item', () => {
-    const [step] = insertStep(doc, ['blocks'], { text: 'C' }, 'a') as unknown as [{ insert: { value: { _key: string }; after: string } }]
+    const [step] = insertStep(doc, ['blocks'], { text: 'C' }, 'a') as unknown as [
+      { insert: { value: { _key: string }; after: string } },
+    ]
     expect(step.insert.after).toBe('a')
     expect(step.insert.value._key).toMatch(/.+/)
     expect(applyPatchSteps(doc, [step as PatchStep]).blocks.map((b) => b.text)).toEqual(['A', 'C', 'B'])
   })
 
   it('moves by neighbour, and not past the ends', () => {
-    expect(moveStep(doc, ['blocks'], 'b', -1)).toEqual([{ move: { path: ['blocks'], key: 'b', before: 'a' } }])
+    expect(moveStep(doc, ['blocks'], 'b', -1)).toEqual([
+      { move: { path: ['blocks'], key: 'b', before: 'a' } },
+    ])
     expect(moveStep(doc, ['blocks'], 'a', -1)).toEqual([])
     expect(moveStep(doc, ['blocks'], 'b', 1)).toEqual([])
   })
 
   it('a duplicate gets fresh keys at every depth', () => {
-    const item = { _key: 'a', items: [{ _key: 'x', n: 1 }, { _key: 'y', n: 2 }] }
+    const item = {
+      _key: 'a',
+      items: [
+        { _key: 'x', n: 1 },
+        { _key: 'y', n: 2 },
+      ],
+    }
     const copy = rekey(item)
     expect(copy.items.map((i) => i.n)).toEqual([1, 2])
     expect(copy.items.some((i) => i._key === 'x' || i._key === 'y')).toBe(false)
@@ -78,7 +100,9 @@ describe('steps', () => {
   })
 
   it('steps relative to a field are put under its path', () => {
-    expect(prefixSteps(['body'], [{ remove: { path: [], key: 'k' } }])).toEqual([{ remove: { path: ['body'], key: 'k' } }])
+    expect(prefixSteps(['body'], [{ remove: { path: [], key: 'k' } }])).toEqual([
+      { remove: { path: ['body'], key: 'k' } },
+    ])
   })
 })
 
@@ -116,8 +140,18 @@ describe('labels', () => {
       defaultLocale: 'en',
       plugins: [],
       types: [
-        { name: 'post', localized: false, singleton: false, fields: { slug: { kind: 'string' }, title: { kind: 'string' } } },
-        { name: 'site', localized: false, singleton: true, fields: { name: { kind: 'string', localized: true } } },
+        {
+          name: 'post',
+          localized: false,
+          singleton: false,
+          fields: { slug: { kind: 'string' }, title: { kind: 'string' } },
+        },
+        {
+          name: 'site',
+          localized: false,
+          singleton: true,
+          fields: { name: { kind: 'string', localized: true } },
+        },
       ],
     }
     expect(documentTitle(manifest, { _type: 'post', slug: 'a', title: 'A post' })).toBe('A post')
@@ -138,11 +172,22 @@ describe('the rich text schema from the manifest', () => {
     const definition = toSchemaDefinition({
       kind: 'richText',
       annotations: { link: { kind: 'object', fields: { href: { kind: 'string' } } } },
-      blocks: { callToAction: { kind: 'object', fields: { label: { kind: 'string' }, page: { kind: 'reference', to: ['page'] } } } },
+      blocks: {
+        callToAction: {
+          kind: 'object',
+          fields: { label: { kind: 'string' }, page: { kind: 'reference', to: ['page'] } },
+        },
+      },
     })
     expect(definition.annotations).toEqual([{ name: 'link', fields: [{ name: 'href', type: 'string' }] }])
     expect(definition.blockObjects).toEqual([
-      { name: 'callToAction', fields: [{ name: 'label', type: 'string' }, { name: 'page', type: 'object' }] },
+      {
+        name: 'callToAction',
+        fields: [
+          { name: 'label', type: 'string' },
+          { name: 'page', type: 'object' },
+        ],
+      },
     ])
   })
 

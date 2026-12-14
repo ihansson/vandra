@@ -36,7 +36,9 @@ function toFieldDefinition(name: string, field: FieldManifest): FieldDefinition 
 function members(record: Record<string, FieldManifest> | undefined) {
   return Object.entries(record ?? {}).map(([name, member]) => ({
     name,
-    fields: Object.entries(member.fields ?? {}).map(([fieldName, field]) => toFieldDefinition(fieldName, field)),
+    fields: Object.entries(member.fields ?? {}).map(([fieldName, field]) =>
+      toFieldDefinition(fieldName, field),
+    ),
   }))
 }
 

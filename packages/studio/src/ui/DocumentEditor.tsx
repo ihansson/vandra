@@ -111,7 +111,8 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
         const others = details.publishWith as string[]
         retry = {
           label: `Publish together with ${others.length} linked ${others.length === 1 ? 'document' : 'documents'}`,
-          run: () => act(() => api['documents.publish']({ documents: [documentId, ...others].map((id) => ({ id })) })),
+          run: () =>
+            act(() => api['documents.publish']({ documents: [documentId, ...others].map((id) => ({ id })) })),
         }
       } else if (failed.code === 'conflict' && details.reason === 'base_changed') {
         retry = {
@@ -193,18 +194,32 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
           </p>
           <h1>{isAsset ? String(doc.filename ?? 'Asset') : documentTitle(manifest, doc)}</h1>
           <p className="vs-status-line">
-            <span className={`vs-badge${status === 'Published' || status === 'Live' ? ' vs-badge-ok' : ''}`} data-testid="status">
+            <span
+              className={`vs-badge${status === 'Published' || status === 'Live' ? ' vs-badge-ok' : ''}`}
+              data-testid="status"
+            >
               {status}
             </span>
-            <span className={state.save === 'failed' ? 'vs-text-danger' : 'vs-muted'} data-testid="save-state" aria-live="polite">
+            <span
+              className={state.save === 'failed' ? 'vs-text-danger' : 'vs-muted'}
+              data-testid="save-state"
+              aria-live="polite"
+            >
               {saveText}
             </span>
-            {doc._updatedAt ? <span className="vs-muted">Last changed {formatTime(doc._updatedAt)}</span> : null}
+            {doc._updatedAt ? (
+              <span className="vs-muted">Last changed {formatTime(doc._updatedAt)}</span>
+            ) : null}
           </p>
         </div>
         <div className="vs-actions">
           {state.issues.length > 0 ? (
-            <button type="button" className="vs-button" aria-expanded={showIssues} onClick={() => setShowIssues(!showIssues)}>
+            <button
+              type="button"
+              className="vs-button"
+              aria-expanded={showIssues}
+              onClick={() => setShowIssues(!showIssues)}
+            >
               {state.issues.length} to fix before publishing
             </button>
           ) : null}
@@ -295,7 +310,12 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
             </ul>
           ) : null}
           {failure.retry ? (
-            <button type="button" className="vs-button" disabled={busy} onClick={() => void failure.retry?.run()}>
+            <button
+              type="button"
+              className="vs-button"
+              disabled={busy}
+              onClick={() => void failure.retry?.run()}
+            >
               {failure.retry.label}
             </button>
           ) : null}

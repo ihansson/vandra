@@ -2,7 +2,15 @@
  * The demo project the development harness runs on: a small marketing site
  * that uses every field kind the Studio has an input for.
  */
-import { type AssetStore, type Core, createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'
+import {
+  type AssetStore,
+  type Core,
+  createCore,
+  defineSchema,
+  defineType,
+  f,
+  LOCAL_ACTOR,
+} from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 
 const link = f.object({ href: f.string().required().describe('A path such as /pricing, or a full address.') })
@@ -27,7 +35,11 @@ export const schema = defineSchema({
         publishedAt: f.datetime(),
         author: f.reference('person').required(),
         cover: f.asset(),
-        excerpt: f.string().max(200).studio({ multiline: true }).describe('One or two sentences for lists and search results.'),
+        excerpt: f
+          .string()
+          .max(200)
+          .studio({ multiline: true })
+          .describe('One or two sentences for lists and search results.'),
         tags: f.array(f.string()),
         body: f.richText({
           styles: ['normal', 'h2', 'h3', 'blockquote'],
@@ -95,7 +107,10 @@ function pageAssets(): AssetStore {
     async put(key, body, meta) {
       if (files.has(key)) return
       const bytes = body instanceof Uint8Array ? body : new Uint8Array(await new Response(body).arrayBuffer())
-      files.set(key, { bytes, url: URL.createObjectURL(new Blob([bytes as BlobPart], { type: meta.mimeType })) })
+      files.set(key, {
+        bytes,
+        url: URL.createObjectURL(new Blob([bytes as BlobPart], { type: meta.mimeType })),
+      })
     },
     async get(key) {
       const file = files.get(key)
@@ -130,7 +145,11 @@ export async function createDemo(options: { drafts?: boolean } = {}): Promise<De
 
   const upload = (id: string, filename: string, base64: string, fields: Record<string, unknown> = {}) =>
     core.call('assets.upload', { id, filename, base64, fields }, { actor })
-  await upload('asset-team', 'team.svg', swatch('#7aa7ff'), { alt: 'The team at the 2026 offsite', width: 400, height: 300 })
+  await upload('asset-team', 'team.svg', swatch('#7aa7ff'), {
+    alt: 'The team at the 2026 offsite',
+    width: 400,
+    height: 300,
+  })
   await upload('asset-desk', 'desk.svg', swatch('#e0a458'), { width: 400, height: 300 })
   await upload('asset-terms', 'terms.txt', btoa('Terms and conditions.'))
 
@@ -142,9 +161,18 @@ export async function createDemo(options: { drafts?: boolean } = {}): Promise<De
     {
       title: 'Home',
       blocks: [
-        { _type: 'hero', heading: 'Welcome', text: 'A site edited in Vandra.', image: { _ref: 'asset-team', alt: '' } },
+        {
+          _type: 'hero',
+          heading: 'Welcome',
+          text: 'A site edited in Vandra.',
+          image: { _ref: 'asset-team', alt: '' },
+        },
         { _type: 'quote', text: 'It works.', by: 'Ada' },
-        { _type: 'features', heading: 'Why', items: [{ title: 'Typed', text: 'Queries are checked against the schema.' }] },
+        {
+          _type: 'features',
+          heading: 'Why',
+          items: [{ title: 'Typed', text: 'Queries are checked against the schema.' }],
+        },
       ],
     },
     'en',
@@ -161,7 +189,12 @@ export async function createDemo(options: { drafts?: boolean } = {}): Promise<De
     excerpt: 'The first post.',
     tags: ['news'],
     body: [
-      { _type: 'block', style: 'h2', markDefs: [], children: [{ _type: 'span', text: 'Pricing', marks: [] }] },
+      {
+        _type: 'block',
+        style: 'h2',
+        markDefs: [],
+        children: [{ _type: 'span', text: 'Pricing', marks: [] }],
+      },
       {
         _type: 'block',
         style: 'normal',
@@ -175,11 +208,18 @@ export async function createDemo(options: { drafts?: boolean } = {}): Promise<De
       { _type: 'callToAction', label: 'Start now', page: { _ref: 'signup' } },
     ],
   })
-  await create('settings', 'settings', { siteName: { en: 'Example', de: 'Beispiel' }, navigation: [{ label: 'Home', page: { _ref: 'home' } }] })
+  await create('settings', 'settings', {
+    siteName: { en: 'Example', de: 'Beispiel' },
+    navigation: [{ label: 'Home', page: { _ref: 'home' } }],
+  })
   await publish(['ada', 'grace', 'home', 'signup', 'hello-world', 'settings'])
   // One document left as an unfinished draft, where the store can hold one.
   if (drafts) await create('post', 'second-post', { title: 'A second post', status: 'writing' })
-  for (let n = 1; n <= 30; n++) await create('person', `guest-${String(n).padStart(2, '0')}`, { name: `Guest writer ${n}`, role: 'Guest' })
+  for (let n = 1; n <= 30; n++)
+    await create('person', `guest-${String(n).padStart(2, '0')}`, {
+      name: `Guest writer ${n}`,
+      role: 'Guest',
+    })
   await publish(Array.from({ length: 30 }, (_, n) => `guest-${String(n + 1).padStart(2, '0')}`))
   return { core }
 }

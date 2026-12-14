@@ -34,7 +34,12 @@ const server = createServer(async (req, res) => {
   }
   const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Readable.toWeb(req)
   const response = await handler(
-    new Request(`http://localhost${req.url}`, { method: req.method, headers: req.headers, body, duplex: 'half' }),
+    new Request(`http://localhost${req.url}`, {
+      method: req.method,
+      headers: req.headers,
+      body,
+      duplex: 'half',
+    }),
   )
   res.writeHead(response.status, Object.fromEntries(response.headers))
   res.end(Buffer.from(await response.arrayBuffer()))
@@ -53,9 +58,13 @@ try {
   await page.getByRole('button', { name: 'New note' }).click()
   await page.locator('[data-field="title"] input').pressSequentially('Written over HTTP', { delay: 10 })
   await page.waitForFunction(() => window.location.hash.startsWith('#/doc/'))
-  await page.waitForFunction(() => document.querySelector('[data-testid="save-state"]')?.textContent === 'Saved')
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="save-state"]')?.textContent === 'Saved',
+  )
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
-  await page.waitForFunction(() => document.querySelector('[data-testid="status"]')?.textContent === 'Published')
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
+  )
   const published = store.snapshot().published
   if (published.length !== 1 || published[0].title !== 'Written over HTTP')
     throw new Error(`the store holds ${JSON.stringify(published)}`)
@@ -63,7 +72,12 @@ try {
   console.log('✓ the prebuilt Studio creates, saves and publishes through the HTTP server')
 } catch (error) {
   failed = true
-  console.log(`✗ ${String(error.message ?? error).split('\n').slice(0, 3).join(' ')}`)
+  console.log(
+    `✗ ${String(error.message ?? error)
+      .split('\n')
+      .slice(0, 3)
+      .join(' ')}`,
+  )
 }
 await browser.close()
 server.close()

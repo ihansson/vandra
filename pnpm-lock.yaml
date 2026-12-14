@@ -305,19 +305,6 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/store-fs:
-    dependencies:
-      '@vandra/core':
-        specifier: workspace:*
-        version: link:../core
-    devDependencies:
-      '@vandra/connector-testkit':
-        specifier: workspace:*
-        version: link:../connector-testkit
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(yaml@2.9.1))
-
   packages/store-memory:
     dependencies:
       '@vandra/core':
@@ -365,13 +352,13 @@ importers:
         version: link:../store-memory
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))
+        version: 6.3.1(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       playwright:
         specifier: 1.55.0
         version: 1.55.0
       vite:
         specifier: 8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
+        version: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
 
   packages/vandra:
     dependencies:

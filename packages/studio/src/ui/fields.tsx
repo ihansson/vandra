@@ -515,7 +515,13 @@ function ArrayInput(props: FieldInputProps) {
           const key = item._key
           const itemPath: Path = [...path, { _key: key }]
           const tag = typeof item._type === 'string' ? item._type : undefined
-          const kind = members ? (tag ? humanize(tag) : 'Unknown block') : of.kind === 'object' ? 'Item' : humanize(of.kind)
+          const kind = members
+            ? tag
+              ? humanize(tag)
+              : 'Unknown block'
+            : of.kind === 'object'
+              ? 'Item'
+              : humanize(of.kind)
           const isOpen = open.has(key) || of.kind === 'reference' || of.kind === 'asset'
           const problems = issuesUnder(issues, itemPath)
           const itemField: FieldManifest | undefined = members ? (tag ? members[tag] : undefined) : of

@@ -1,5 +1,5 @@
 import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
-import { type ComponentType, createContext, useContext, useEffect, useState } from 'react'
+import { type ComponentType, createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { StudioAdapter } from '../adapter.js'
 import type { StudioApi } from '../api.js'
 import type { FieldInputProps } from './fields.js'
@@ -32,30 +32,37 @@ export interface Loaded<T> {
   loading: boolean
 }
 
-/** Run an async read and run it again whenever `deps` change. A late answer to an old request is dropped. */
+/**
+ * Run an async read, and run it again whenever `deps` change. `deps` are plain
+ * values, compared by what they hold. A late answer to an old request is dropped.
+ */
 export function useLoad<T>(load: () => Promise<T>, deps: readonly unknown[]): Loaded<T> {
   const [state, setState] = useState<Loaded<T>>({ loading: true })
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the caller lists what the read depends on
+  const latest = useRef(load)
+  latest.current = load
+  const key = JSON.stringify(deps)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for everything the read depends on
   useEffect(() => {
     let current = true
     setState((previous) => ({ ...previous, loading: true }))
-    load().then(
+    latest.current().then(
       (data) => current && setState({ data, loading: false }),
       (error: Error) => current && setState({ error, loading: false }),
     )
     return () => {
       current = false
     }
-  }, deps)
+  }, [key])
   return state
 }
 
+const readRoute = () => window.location.hash.replace(/^#/, '') || '/'
+
 /** The current location hash as a route, without the leading `#`. */
 export function useHashRoute(): [string, (route: string) => void] {
-  const read = () => window.location.hash.replace(/^#/, '') || '/'
-  const [route, setRoute] = useState(read)
+  const [route, setRoute] = useState(readRoute)
   useEffect(() => {
-    const onChange = () => setRoute(read())
+    const onChange = () => setRoute(readRoute())
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])

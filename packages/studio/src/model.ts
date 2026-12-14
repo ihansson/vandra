@@ -46,7 +46,8 @@ export function findType(manifest: SchemaManifest, name: string): TypeManifest |
 export function titleField(type: TypeManifest): string | undefined {
   const hint = type.studio?.title
   if (typeof hint === 'string' && type.fields[hint]) return hint
-  for (const name of ['title', 'name', 'label', 'heading', 'filename']) if (type.fields[name]?.kind === 'string') return name
+  for (const name of ['title', 'name', 'label', 'heading', 'filename'])
+    if (type.fields[name]?.kind === 'string') return name
   return Object.entries(type.fields).find(([, field]) => field.kind === 'string')?.[0]
 }
 
@@ -57,7 +58,8 @@ function plainText(value: unknown, manifest?: SchemaManifest): string | undefine
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const map = value as Record<string, unknown>
     const preferred = manifest?.defaultLocale ? map[manifest.defaultLocale] : undefined
-    for (const candidate of [preferred, ...Object.values(map)]) if (typeof candidate === 'string' && candidate) return candidate
+    for (const candidate of [preferred, ...Object.values(map)])
+      if (typeof candidate === 'string' && candidate) return candidate
   }
   return undefined
 }
@@ -88,7 +90,9 @@ export function summarize(value: unknown, manifest?: SchemaManifest): string {
 // ---------------------------------------------------------------------------
 
 export function pathKey(path: ReadonlyArray<PathSegment | number>): string {
-  return path.map((segment) => (typeof segment === 'object' ? `[${segment._key}]` : String(segment))).join('/')
+  return path
+    .map((segment) => (typeof segment === 'object' ? `[${segment._key}]` : String(segment)))
+    .join('/')
 }
 
 /** Issues by the key of their path, so an input can find its own. */
@@ -148,7 +152,8 @@ export function rekey<T>(value: T, top = true): T {
   }
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {}
-    for (const [name, entry] of Object.entries(value)) out[name] = name === '_key' && top ? entry : rekey(entry, false)
+    for (const [name, entry] of Object.entries(value))
+      out[name] = name === '_key' && top ? entry : rekey(entry, false)
     return out as T
   }
   return value
@@ -156,10 +161,17 @@ export function rekey<T>(value: T, top = true): T {
 
 type Keyed = { _key: string }
 const keysOf = (items: readonly unknown[]) =>
-  items.filter((item): item is Keyed => !!item && typeof (item as Keyed)._key === 'string').map((item) => item._key)
+  items
+    .filter((item): item is Keyed => !!item && typeof (item as Keyed)._key === 'string')
+    .map((item) => item._key)
 
 /** Append an object to the array at `path`, or put it after the item with `after`. */
-export function insertStep(doc: unknown, path: Path, value: Record<string, unknown>, after?: string): PatchStep[] {
+export function insertStep(
+  doc: unknown,
+  path: Path,
+  value: Record<string, unknown>,
+  after?: string,
+): PatchStep[] {
   const existing = getAtPath(doc, path)
   const taken = Array.isArray(existing) ? keysOf(existing) : []
   const item = { ...value, _key: typeof value._key === 'string' ? value._key : generateKey(taken) }
@@ -187,7 +199,8 @@ export function squashSteps(steps: readonly PatchStep[]): PatchStep[] {
   const out: PatchStep[] = []
   for (const step of steps) {
     const previous = out[out.length - 1]
-    const prevWrite = previous && ('set' in previous ? previous.set : 'unset' in previous ? previous.unset : undefined)
+    const prevWrite =
+      previous && ('set' in previous ? previous.set : 'unset' in previous ? previous.unset : undefined)
     const write = 'set' in step ? step.set : 'unset' in step ? step.unset : undefined
     if (prevWrite && write && samePath(prevWrite.path, write.path)) {
       const expect = prevWrite.expect

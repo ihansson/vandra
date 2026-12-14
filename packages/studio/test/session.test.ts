@@ -3,7 +3,13 @@ import { createHandler } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
 import { describe, expect, it } from 'vitest'
 import { createDemo, schema } from '../app/demo.js'
-import { createApi, createCoreAdapter, createHttpAdapter, DocumentSession, type StudioAdapter } from '../src/index.js'
+import {
+  createApi,
+  createCoreAdapter,
+  createHttpAdapter,
+  DocumentSession,
+  type StudioAdapter,
+} from '../src/index.js'
 import { setStep } from '../src/model.js'
 
 async function setup(options: { drafts?: boolean } = {}) {
@@ -27,10 +33,21 @@ describe('a document session on a store with drafts', () => {
   it('loads the working copy and what is left before publishing', async () => {
     const { open } = await setup()
     const published = await open('hello-world')
-    expect(published.getState()).toMatchObject({ status: 'ready', hasDraft: false, hasPublished: true, save: 'saved', issues: [] })
+    expect(published.getState()).toMatchObject({
+      status: 'ready',
+      hasDraft: false,
+      hasPublished: true,
+      save: 'saved',
+      issues: [],
+    })
     const draft = await open('second-post')
     expect(draft.getState()).toMatchObject({ hasDraft: true, hasPublished: false })
-    expect(draft.getState().issues.map((issue) => issue.path.join('.')).sort()).toEqual(['author', 'slug'])
+    expect(
+      draft
+        .getState()
+        .issues.map((issue) => issue.path.join('.'))
+        .sort(),
+    ).toEqual(['author', 'slug'])
     expect((await open('nothing-here')).getState().status).toBe('missing')
   })
 
@@ -70,7 +87,10 @@ describe('a document session on a store with drafts', () => {
   it('merges with a change someone else made to another field', async () => {
     const { open, stored, api } = await setup()
     const session = await open('ada')
-    await api['documents.patch']({ id: 'ada', patch: [{ set: { path: ['role'], value: 'Editor in chief' } }] })
+    await api['documents.patch']({
+      id: 'ada',
+      patch: [{ set: { path: ['role'], value: 'Editor in chief' } }],
+    })
     session.change(setStep(doc(session), ['name'], 'Ada, Countess of Lovelace'))
     await session.flush()
     expect(session.getState().save).toBe('saved')
@@ -127,7 +147,12 @@ describe('a document session on a store with drafts', () => {
     await saving
     const id = session.documentId as string
     expect(created).toEqual([id])
-    expect(session.getState()).toMatchObject({ isNew: false, hasDraft: true, hasPublished: false, save: 'saved' })
+    expect(session.getState()).toMatchObject({
+      isNew: false,
+      hasDraft: true,
+      hasPublished: false,
+      save: 'saved',
+    })
     // The default from the schema arrived with the create.
     expect(await stored(id)).toMatchObject({ title: 'Brand new', slug: 'brand-new', status: 'idea' })
     expect(doc(session).status).toBe('idea')
@@ -178,7 +203,10 @@ describe('a document session on a store without drafts', () => {
     session.change(setStep(doc(session), ['name'], 'Linus'))
     await session.flush()
     expect(session.getState()).toMatchObject({ isNew: false, save: 'saved' })
-    expect(await stored(session.documentId as string, 'published')).toMatchObject({ name: 'Linus', role: 'Intern' })
+    expect(await stored(session.documentId as string, 'published')).toMatchObject({
+      name: 'Linus',
+      role: 'Intern',
+    })
   })
 })
 
@@ -204,9 +232,17 @@ describe('the same session over HTTP', () => {
     await session.flush()
     expect(session.getState().save).toBe('saved')
     await api['documents.publish']({ documents: [{ id }] })
-    expect((await api['documents.get']({ id })).document).toMatchObject({ name: 'Over the wire', role: 'Tester' })
+    expect((await api['documents.get']({ id })).document).toMatchObject({
+      name: 'Over the wire',
+      role: 'Tester',
+    })
 
-    const list = await api['documents.query']({ from: 'person', perspective: 'draft', raw: true, count: true })
+    const list = await api['documents.query']({
+      from: 'person',
+      perspective: 'draft',
+      raw: true,
+      count: true,
+    })
     expect(list.count).toBe(1)
 
     await api['documents.patch']({ id, patch: [{ set: { path: ['role'], value: 'Theirs' } }] })

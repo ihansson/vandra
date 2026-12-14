@@ -52,7 +52,7 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
       actor: info.actor,
       logins: info.logins,
     }
-  }, [api])
+  }, [])
 
   useEffect(() => {
     if (adapter.watch) return adapter.watch(bump)
@@ -199,7 +199,8 @@ function Screen({ route, types }: { route: string; types: TypeManifest[] }) {
       />
     )
   }
-  if (section === 'doc' && first) return <DocumentEditor key={created.current.get(first) ?? `doc:${first}`} id={first} />
+  if (section === 'doc' && first)
+    return <DocumentEditor key={created.current.get(first) ?? `doc:${first}`} id={first} />
   if (section === 'media') return <MediaScreen />
   if (section === 'drafts') return <DraftsScreen />
 
@@ -208,7 +209,11 @@ function Screen({ route, types }: { route: string; types: TypeManifest[] }) {
     queueMicrotask(() => navigate(`/type/${home.name}`))
     return null
   }
-  return <p className="vs-empty">{types.length === 0 ? 'The schema has no document types yet.' : 'There is nothing at this address.'}</p>
+  return (
+    <p className="vs-empty">
+      {types.length === 0 ? 'The schema has no document types yet.' : 'There is nothing at this address.'}
+    </p>
+  )
 }
 
 /** A type with exactly one document, whose id is the type name: open it, or start it. */

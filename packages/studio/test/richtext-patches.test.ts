@@ -5,15 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { fromEditorPatches } from '../src/richtext/patches.js'
 import { article } from './article.js'
 
-type Keyed = { _key: string; [k: string]: unknown }
-
-function rng(seed: number) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) % 2 ** 32
-    return seed / 2 ** 32
-  }
-}
-
 const check = (before: PortableText, patches: Patch[]) => {
   const steps = fromEditorPatches(before, patches)
   expect(

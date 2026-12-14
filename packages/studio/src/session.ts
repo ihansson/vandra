@@ -9,12 +9,7 @@
  *
  * A new document exists only locally until its first save, which creates it.
  */
-import {
-  applyPatchSteps,
-  type PatchStep,
-  type StoredDocument,
-  type ValidationIssue,
-} from '@vandra/core'
+import { applyPatchSteps, type PatchStep, type StoredDocument, type ValidationIssue } from '@vandra/core'
 import { type StudioError, toStudioError } from './adapter.js'
 import type { StudioApi } from './api.js'
 import { squashSteps, userFields } from './model.js'
@@ -266,7 +261,8 @@ export class DocumentSession {
    */
   async refresh(): Promise<void> {
     while (this.running) await this.running
-    if (this.id === undefined || this.dirty || this.state.save !== 'saved' || this.state.status !== 'ready') return
+    if (this.id === undefined || this.dirty || this.state.save !== 'saved' || this.state.status !== 'ready')
+      return
     try {
       const current = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
       if (this.dirty || this.running) return

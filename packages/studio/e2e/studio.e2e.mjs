@@ -35,7 +35,8 @@ const call = (name, input) =>
     [name, input],
   )
 const get = async (id, perspective = 'draft') => (await call('documents.get', { id, perspective })).document
-const saved = () => page.waitForFunction(() => document.querySelector('[data-testid="save-state"]')?.textContent === 'Saved')
+const saved = () =>
+  page.waitForFunction(() => document.querySelector('[data-testid="save-state"]')?.textContent === 'Saved')
 /** The editor reports typing in batches, so give the batch time to arrive before waiting for the save. */
 const richSaved = async () => {
   await page.waitForTimeout(1500)
@@ -50,8 +51,17 @@ async function check(name, run) {
     if (page.problems.length) throw new Error(`console: ${page.problems.splice(0).join(' | ')}`)
     results.push([true, name])
   } catch (error) {
-    if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/${results.length}.png`, fullPage: true }).catch(() => {})
-    results.push([false, `${name}: ${String(error.message ?? error).split('\n').slice(0, 4).join(' ')}`])
+    if (process.env.STUDIO_SHOTS)
+      await page
+        .screenshot({ path: `${process.env.STUDIO_SHOTS}/${results.length}.png`, fullPage: true })
+        .catch(() => {})
+    results.push([
+      false,
+      `${name}: ${String(error.message ?? error)
+        .split('\n')
+        .slice(0, 4)
+        .join(' ')}`,
+    ])
   }
 }
 const expect = (actual, expected, what) => {
@@ -79,7 +89,9 @@ await check('the list pages and sorts', async () => {
   expect(await page.textContent('[data-testid="count"]'), '32 documents', 'count')
   await page.getByLabel('Sort by').selectOption('name')
   await page.getByRole('button', { name: /Descending/ }).click()
-  await page.waitForFunction(() => document.querySelector('.vs-table tbody a')?.textContent === 'Ada Lovelace')
+  await page.waitForFunction(
+    () => document.querySelector('.vs-table tbody a')?.textContent === 'Ada Lovelace',
+  )
   await page.getByRole('button', { name: 'Next' }).click()
   await page.waitForFunction(() => document.querySelectorAll('.vs-table tbody tr').length === 7)
 })
@@ -113,7 +125,10 @@ await check('scalars, enums, booleans, dates and plain lists save', async () => 
 await check('a reference is chosen from a searchable picker', async () => {
   await field('author').getByRole('button', { name: 'Change' }).click()
   await page.getByRole('dialog').getByLabel('Search').fill('grace')
-  await page.getByRole('dialog').getByRole('button', { name: /Grace Hopper/ }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Grace Hopper/ })
+    .click()
   await saved()
   expect((await get('hello-world')).author, { _ref: 'grace' }, 'author')
   expect(await field('author').locator('.vs-link').textContent(), 'Grace Hopper', 'shown title')
@@ -121,7 +136,10 @@ await check('a reference is chosen from a searchable picker', async () => {
 
 await check('an asset is chosen and its alternative text is kept per use', async () => {
   await field('cover').getByRole('button', { name: 'Change' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /desk\.svg/ }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /desk\.svg/ })
+    .click()
   await field('cover').getByLabel('Alternative text').fill('A tidy desk')
   await saved()
   expect((await get('hello-world')).cover, { _ref: 'asset-desk', alt: 'A tidy desk' }, 'cover')
@@ -148,8 +166,18 @@ await check('rich text: typing, a new paragraph and bold', async () => {
   await field('body').getByRole('button', { name: 'Bold' }).click()
   await richSaved()
   const block = (await get('hello-world')).body[2]
-  expect(block.children.map((c) => [c.text, c.marks]), [['A new ', []], ['paragraph', ['strong']]], 'spans')
-  const keys = (await get('hello-world')).body.flatMap((b) => [b._key, ...(b.children ?? []).map((c) => c._key)])
+  expect(
+    block.children.map((c) => [c.text, c.marks]),
+    [
+      ['A new ', []],
+      ['paragraph', ['strong']],
+    ],
+    'spans',
+  )
+  const keys = (await get('hello-world')).body.flatMap((b) => [
+    b._key,
+    ...(b.children ?? []).map((c) => c._key),
+  ])
   if (keys.some((key) => typeof key !== 'string' || !key)) throw new Error('a block or span has no _key')
 })
 
@@ -165,8 +193,13 @@ await check('rich text: a style, a list and a link with its own fields', async (
   await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click()
   await richSaved()
   const block = (await get('hello-world')).body[2]
-  expect(block.markDefs.map((m) => [m._type, m.href]), [['link', '/docs']], 'markDefs')
-  if (!block.children.at(-1).marks.includes(block.markDefs[0]._key)) throw new Error('the span does not carry the link')
+  expect(
+    block.markDefs.map((m) => [m._type, m.href]),
+    [['link', '/docs']],
+    'markDefs',
+  )
+  if (!block.children.at(-1).marks.includes(block.markDefs[0]._key))
+    throw new Error('the span does not carry the link')
 })
 
 await check('rich text: a custom block is inserted and edited with the generated form', async () => {
@@ -179,7 +212,10 @@ await check('rich text: a custom block is inserted and edited with the generated
   const dialog = page.getByRole('dialog', { name: 'Edit call to action' })
   await dialog.getByLabel(/Label/).fill('Begin')
   await dialog.getByRole('button', { name: 'Choose' }).click()
-  await page.getByRole('dialog', { name: /Choose/ }).getByRole('button', { name: /Home/ }).click()
+  await page
+    .getByRole('dialog', { name: /Choose/ })
+    .getByRole('button', { name: /Home/ })
+    .click()
   await dialog.getByRole('button', { name: 'Save' }).click()
   await richSaved()
   const first = (await get('hello-world')).body.find((b) => b._type === 'callToAction')
@@ -188,7 +224,9 @@ await check('rich text: a custom block is inserted and edited with the generated
 
 await check('publish makes the draft live', async () => {
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
-  await page.waitForFunction(() => document.querySelector('[data-testid="status"]')?.textContent === 'Published')
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
+  )
   const live = await get('hello-world', 'published')
   expect([live.title, live.author], ['Hello again', { _ref: 'grace' }], 'published copy')
 })
@@ -198,7 +236,9 @@ await check('discarding a draft brings the published version back', async () => 
   await saved()
   await page.locator('.vs-menu summary').click()
   await page.getByRole('button', { name: 'Discard draft' }).click()
-  await page.waitForFunction(() => document.querySelector('[data-testid="status"]')?.textContent === 'Published')
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
+  )
   expect(await field('title').locator('input').inputValue(), 'Hello again', 'title')
 })
 
@@ -214,7 +254,11 @@ await check('blocks: add, fill in, move, duplicate and remove', async () => {
   await blocks.locator('.vs-item').nth(2).getByRole('button', { name: 'Duplicate' }).click()
   await blocks.locator('.vs-item').first().getByRole('button', { name: 'Remove' }).click()
   await saved()
-  expect(await types(), ['quote:It works.', 'quote:Added here', 'quote:Added here', 'features:Why'], 'after duplicate and remove')
+  expect(
+    await types(),
+    ['quote:It works.', 'quote:Added here', 'quote:Added here', 'features:Why'],
+    'after duplicate and remove',
+  )
   const keys = (await get('home')).blocks.map((b) => b._key)
   expect(new Set(keys).size, 4, 'distinct keys')
 })
@@ -225,7 +269,11 @@ await check('blocks: a list inside a block', async () => {
   await features.getByRole('button', { name: 'Add item' }).click()
   await features.locator('.vs-item').last().getByLabel(/Title/).fill('Fast')
   await saved()
-  expect((await get('home')).blocks.at(-1).items.map((i) => i.title), ['Typed', 'Fast'], 'items')
+  expect(
+    (await get('home')).blocks.at(-1).items.map((i) => i.title),
+    ['Typed', 'Fast'],
+    'items',
+  )
 })
 
 await check('a translation starts from the source and is its own document', async () => {
@@ -248,7 +296,11 @@ await check('a new document is created by the first change, and says what is mis
   await saved()
   createdId = await page.evaluate(() => window.location.hash.slice('#/doc/'.length))
   expect((await get(createdId)).title, 'Made in the Studio', 'title')
-  expect(await field('title').locator('input').inputValue(), 'Made in the Studio', 'typed text survived the create')
+  expect(
+    await field('title').locator('input').inputValue(),
+    'Made in the Studio',
+    'typed text survived the create',
+  )
   expect(await status(), 'Draft', 'status')
   await page.getByRole('button', { name: /to fix before publishing/ }).click()
   const issues = await page.textContent('[data-testid="issues"]')
@@ -264,10 +316,15 @@ await check('publishing an incomplete document is refused, then works once compl
   await field('slug').locator('input').fill('made-in-the-studio')
   await field('author').getByRole('button', { name: 'Choose' }).click()
   await page.getByRole('dialog').getByLabel('Search').fill('ada')
-  await page.getByRole('dialog').getByRole('button', { name: /Ada Lovelace/ }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Ada Lovelace/ })
+    .click()
   await saved()
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
-  await page.waitForFunction(() => document.querySelector('[data-testid="status"]')?.textContent === 'Published')
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
+  )
   expect((await get(createdId, 'published')).slug, 'made-in-the-studio', 'published')
 })
 
@@ -276,7 +333,11 @@ await check('rich text starts from an empty field', async () => {
   await page.keyboard.type('First words')
   await richSaved()
   const body = (await get(createdId)).body
-  expect(body.map((b) => b.children.map((c) => c.text).join('')), ['First words'], 'body')
+  expect(
+    body.map((b) => b.children.map((c) => c.text).join('')),
+    ['First words'],
+    'body',
+  )
 })
 
 await check('a document is unpublished and deleted', async () => {
@@ -298,12 +359,19 @@ await check('a singleton opens straight away, with one input per language', asyn
   await field('launch').locator('input').fill('2027-01-15')
   await field('related').getByRole('button', { name: 'Add reference' }).click()
   await field('related').getByRole('button', { name: 'Choose' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /Sign up/ }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Sign up/ })
+    .click()
   await saved()
   const doc = await get('settings')
   expect(doc.siteName, { en: 'Example', de: 'Beispielseite' }, 'siteName')
   expect([doc.visitorsPerMonth, doc.launch], [1200, '2027-01-15'], 'number and date')
-  expect(doc.related.map((r) => r._ref), ['signup'], 'related')
+  expect(
+    doc.related.map((r) => r._ref),
+    ['signup'],
+    'related',
+  )
 })
 
 await check('a conflicting change by someone else is reported, and their version can be loaded', async () => {
@@ -311,13 +379,17 @@ await check('a conflicting change by someone else is reported, and their version
   await page.waitForSelector('.vs-form')
   await call('documents.patch', { id: 'grace', patch: [{ set: { path: ['role'], value: 'Admiral' } }] })
   // The Studio hears of the change and reloads when nothing is unsaved.
-  await page.waitForFunction(() => document.querySelector('.vs-form [data-field="role"] input')?.value === 'Admiral')
+  await page.waitForFunction(
+    () => document.querySelector('.vs-form [data-field="role"] input')?.value === 'Admiral',
+  )
   await field('role').locator('input').pressSequentially(' and')
   await call('documents.patch', { id: 'grace', patch: [{ set: { path: ['role'], value: 'Rear admiral' } }] })
   await page.waitForSelector('.vs-banner-danger')
   expect((await get('grace')).role, 'Rear admiral', 'their change is kept')
   await page.getByRole('button', { name: 'Load their version' }).click()
-  await page.waitForFunction(() => document.querySelector('.vs-form [data-field="role"] input')?.value === 'Rear admiral')
+  await page.waitForFunction(
+    () => document.querySelector('.vs-form [data-field="role"] input')?.value === 'Rear admiral',
+  )
 })
 
 await check('a change by someone else to another field merges', async () => {
@@ -354,10 +426,17 @@ await check('the media library lists assets and opens one', async () => {
 
 await check('a file is uploaded, measured in the browser and stays unpublished until used', async () => {
   await go('/media')
-  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
-  await page.locator('input[type="file"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  const png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   await page.waitForFunction(() => document.querySelectorAll('.vs-media li').length === 4)
-  const found = await call('documents.query', { from: 'vandra.asset', where: { filename: 'dot.png' }, perspective: 'draft' })
+  const found = await call('documents.query', {
+    from: 'vandra.asset',
+    where: { filename: 'dot.png' },
+    perspective: 'draft',
+  })
   const asset = found.items[0]
   expect([asset.mimeType, asset.width, asset.height, asset._status], ['image/png', 1, 1, 'draft'], 'asset')
   if (!String(asset.lqip).startsWith('data:image/')) throw new Error('no preview was computed')

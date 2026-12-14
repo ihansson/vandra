@@ -114,7 +114,9 @@ export function leanProjector(schema: AnySchema): (doc: StoredDocument) => Lean 
       if (value === undefined) continue
       state.cut = false
       out[name] = project(value, state)
-      if (state.cut) (cut ??= []).push(name)
+      if (!state.cut) continue
+      cut ??= []
+      cut.push(name)
     }
     if (!cut) return { doc: out as StoredDocument, cut: undefined }
     // Documents of one type mostly leave out the same fields, so the lists are shared.

@@ -1,0 +1,58 @@
+{
+  "name": "@vandra/fields",
+  "version": "0.0.0",
+  "description": "Common Vandra field types: slug, colour, URL and an SEO group, with their Studio inputs",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "vandra"
+  ],
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./studio": {
+      "@vandra/source": "./src/studio/index.ts",
+      "types": "./dist/studio/index.d.ts",
+      "default": "./dist/studio/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vandra/store-memory": "workspace:*",
+    "@vandra/studio": "workspace:*",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2"
+  }
+}

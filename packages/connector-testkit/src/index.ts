@@ -10,6 +10,7 @@
 import type { AssetStore, DocumentStore, StoreCapabilities } from '@vandra/core'
 import { afterAll, describe, it } from 'vitest'
 import { ASSET_CHECKS } from './asset-checks.js'
+import { KIT_SCHEMA } from './fixtures.js'
 import { type ConformanceOptions, capabilityTable, type Factory, resolveEnv } from './report.js'
 import { STORE_CHECKS } from './store-checks.js'
 
@@ -76,7 +77,11 @@ export function runStoreConformance(
   register(
     `store conformance${options.name ? `: ${options.name}` : ''}`,
     STORE_CHECKS,
-    factory,
+    async () => {
+      const store = await factory()
+      store.bind?.({ schema: KIT_SCHEMA })
+      return store
+    },
     (store) => store.capabilities,
     options,
     (caps) => {

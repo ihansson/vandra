@@ -725,6 +725,81 @@ const optional: StoreCheck[] = [
   },
 ]
 
+const references: StoreCheck[] = [
+  {
+    id: 'referencing',
+    group: 'references',
+    title: 'a store with `referencing` lists the documents that point at an id, in exactly one perspective',
+    async run(store) {
+      if (!store.referencing) return
+      const drafts = store.capabilities.drafts
+      await store.write([
+        { op: 'create', doc: makeDoc('ada', 'person'), perspective: 'published' },
+        {
+          op: 'create',
+          doc: makeDoc('direct', 'post', { author: { _ref: 'ada' } }),
+          perspective: 'published',
+        },
+        {
+          op: 'create',
+          doc: makeDoc('nested', 'post', { body: [{ _key: 'k', items: [{ link: { _ref: 'ada' } }] }] }),
+          perspective: 'published',
+        },
+        {
+          op: 'create',
+          doc: makeDoc('other', 'post', { author: { _ref: 'grace' } }),
+          perspective: 'published',
+        },
+        {
+          op: 'create',
+          doc: makeDoc('moving', 'post', { author: { _ref: 'ada' } }),
+          perspective: 'published',
+        },
+      ])
+      equal(
+        sortedIds(await store.referencing('ada')),
+        ['direct', 'moving', 'nested'],
+        '`referencing` must find references at any depth, and only those to the id asked for.',
+      )
+      const direct = (await store.referencing('ada')).find((doc) => doc._id === 'direct')
+      equal(
+        content(direct),
+        content(makeDoc('direct', 'post', { author: { _ref: 'ada' } })),
+        '`referencing` must return whole documents.',
+      )
+      await store.write([
+        {
+          op: 'replace',
+          doc: makeDoc('moving', 'post', { author: { _ref: 'grace' } }),
+          perspective: 'published',
+        },
+        { op: 'delete', id: 'nested', perspective: 'published' },
+      ])
+      equal(
+        sortedIds(await store.referencing('ada')),
+        ['direct'],
+        'A replace or delete must update the references.',
+      )
+      equal(await store.referencing('nobody'), [], 'An id nothing points at must have no referrers.')
+      if (!drafts) return
+      await store.write([
+        { op: 'create', doc: makeDoc('direct', 'post', { author: { _ref: 'grace' } }), perspective: 'draft' },
+        { op: 'create', doc: makeDoc('wip', 'post', { author: { _ref: 'ada' } }), perspective: 'draft' },
+      ])
+      equal(
+        sortedIds(await store.referencing('ada', { perspective: 'published' })),
+        ['direct'],
+        "A draft that drops a reference must not disturb the published copy's.",
+      )
+      equal(
+        sortedIds(await store.referencing('ada', { perspective: 'draft' })),
+        ['wip'],
+        '`referencing` in the draft perspective must return draft copies only.',
+      )
+    },
+  },
+]
+
 // ---------------------------------------------------------------------------
 // Query pushdown
 // ---------------------------------------------------------------------------
@@ -897,4 +972,11 @@ const queries: StoreCheck[] = [
 ]
 
 /** Every check the kit runs against a document store, in order. */
-export const STORE_CHECKS: readonly StoreCheck[] = [...basics, ...writes, ...drafts, ...optional, ...queries]
+export const STORE_CHECKS: readonly StoreCheck[] = [
+  ...basics,
+  ...writes,
+  ...drafts,
+  ...optional,
+  ...references,
+  ...queries,
+]

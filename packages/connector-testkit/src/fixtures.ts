@@ -1,4 +1,4 @@
-import type { StoredDocument } from '@vandra/core'
+import { defineSchema, defineType, f, type StoredDocument } from '@vandra/core'
 
 const TIME = '2026-12-01T09:30:00.000Z'
 
@@ -78,3 +78,18 @@ export function richDoc(id: string): StoredDocument {
     long: 'x'.repeat(100_000),
   })
 }
+
+/**
+ * The schema the kit's own documents follow. A store with `bind` is given it
+ * before the checks run, as core would, so a store that needs the schema to
+ * translate a query can show what it does with one.
+ */
+export const KIT_SCHEMA = defineSchema({
+  types: [
+    defineType({
+      name: 'post',
+      fields: { title: f.string(), rank: f.number(), n: f.number(), tags: f.array(f.string()) },
+    }),
+    defineType({ name: 'page', fields: { title: f.string(), rank: f.number() } }),
+  ],
+})

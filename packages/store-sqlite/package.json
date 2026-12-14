@@ -1,0 +1,32 @@
+{
+  "name": "@vandra/store-sqlite",
+  "version": "0.0.0",
+  "description": "SQLite document store for Vandra: queries, drafts, history and search in one file",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*",
+    "@vandra/store-sql": "workspace:*"
+  },
+  "devDependencies": {
+    "@vandra/connector-testkit": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

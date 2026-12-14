@@ -3,6 +3,7 @@
  * is all testable in Node.
  */
 import {
+  applyPatchSteps,
   type FieldManifest,
   generateKey,
   getAtPath,
@@ -136,6 +137,43 @@ export function setStep(doc: unknown, path: Path, value: unknown): PatchStep[] {
   const expect = current === undefined ? null : structuredClone(current)
   if (isEmpty(value)) return current === undefined ? [] : [{ unset: { path, expect } }]
   return [{ set: { path, value, expect } }]
+}
+
+/**
+ * Rewrite what each step expects from `doc`, the document as last saved plus
+ * the changes made since. An input that keeps its own copy of a value, as the
+ * rich text editor does, never sees what the server added on saving, such as
+ * a default computed there. Its own idea of "before" would then not match the
+ * stored value once someone else has saved too.
+ */
+export function expectFrom<T extends Record<string, unknown>>(
+  doc: T,
+  steps: readonly PatchStep[],
+): PatchStep[] {
+  let current = doc
+  const seen = (path: Path) => {
+    const value = getAtPath(current, path)
+    return value === undefined ? undefined : structuredClone(value)
+  }
+  const out: PatchStep[] = []
+  for (const step of steps) {
+    let next: PatchStep = step
+    if ('set' in step) next = { set: { ...step.set, expect: seen(step.set.path) ?? null } }
+    else if ('unset' in step) next = { unset: { ...step.unset, expect: seen(step.unset.path) ?? null } }
+    else if ('remove' in step) {
+      const item = seen([...step.remove.path, { _key: step.remove.key }])
+      // An item this document never had keeps what the input saw.
+      if (item !== undefined) next = { remove: { ...step.remove, expect: item } }
+    }
+    out.push(next)
+    try {
+      current = applyPatchSteps(current, [next])
+    } catch {
+      // The session reports a step that cannot apply. The rest keep what they have.
+      return [...out, ...steps.slice(out.length)]
+    }
+  }
+  return out
 }
 
 /** Give every object inside an array a fresh `_key`, at any depth. For duplicating items. */

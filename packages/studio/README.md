@@ -94,6 +94,7 @@ These are open to change.
 14. **The media library shows the small stored preview**, and asks the asset store for a file's URL only where one asset is shown on its own.
 15. **The prebuilt page finds the API from a `<meta name="vandra-api">` tag** that the static server writes into it, and otherwise uses the root of its own origin.
 16. **Styles ship as a string in a `<style>` tag** under one root class, so using the package needs no CSS loader.
+17. **What a rich text step expects is read from the saved document**, not from the editor's own copy. The editor is not given what the server added on saving, such as a default computed there, so its own copy of a block would not match the stored one once someone else has saved. A custom block's dialog shows the saved values for the same reason.
 
 ## Known rough edges
 

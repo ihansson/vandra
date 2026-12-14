@@ -26,11 +26,11 @@ import {
 import { applyAll } from '@portabletext/patches'
 import { applyPatchSteps, type FieldManifest } from '@vandra/core'
 import { createElement, type ReactNode, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
+import { expectFrom, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
 import { PendingContext } from '../ui/context.js'
 import { blankValue, type FieldInputProps, FieldSet } from '../ui/fields.js'
 import { Modal } from '../ui/pickers.js'
-import { fromEditorPatches } from './patches.js'
+import { fromEditorPatches, getAt } from './patches.js'
 import { type RichTextConfig, richTextConfig, toSchemaDefinition } from './schema.js'
 
 type Obj = Record<string, unknown>
@@ -400,7 +400,12 @@ function BlockDialog({
   ) as Obj | undefined
   const member = node ? config.blocks[String(node._type)] : undefined
   if (!node || !member) return null
-  const before = ownFields(node)
+  // The saved copy may hold values the editor was never given, such as a default the server computed.
+  const saved = getAt(props.doc, [...props.path, { _key: blockKey }])
+  const before = {
+    ...(typeof saved === 'object' && saved !== null ? ownFields(saved as Obj) : {}),
+    ...ownFields(node),
+  }
   return (
     <ValueDialog
       title={`Edit ${humanize(String(node._type)).toLowerCase()}`}
@@ -433,6 +438,8 @@ function Editor(props: FieldInputProps) {
   const sendRef = useRef<Send>(() => {})
   // The editor reports changes in batches, a moment after they happen. From the
   // first keystroke until its batch arrives the document counts as unsaved.
+  const docRef = useRef(props.doc)
+  docRef.current = props.doc
   const pending = useContext(PendingContext)
   const holdKey = useRef({}).current
   useEffect(() => () => pending.release(holdKey), [pending, holdKey])
@@ -457,7 +464,8 @@ function Editor(props: FieldInputProps) {
           try {
             const steps = fromEditorPatches(before.current, event.patches)
             before.current = applyAll(before.current ?? [], event.patches) as unknown[] | undefined
-            onChange(prefixSteps(path, steps))
+            // What each step expects comes from the saved document, which may hold more than the editor was given.
+            onChange(expectFrom(docRef.current, prefixSteps(path, steps)))
           } catch (error) {
             setBroken(error instanceof Error ? error.message : String(error))
           } finally {

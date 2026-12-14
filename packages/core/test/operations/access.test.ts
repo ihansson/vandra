@@ -10,6 +10,7 @@ import {
   type WriteTarget,
 } from '../../src/index.js'
 import type { schema } from '../fixtures/schema.js'
+import { bytes, sha256, testAssets } from './assets-store.js'
 import { ada, doc, draftToken, editor, failure, grace, hello, readToken, setup } from './helpers.js'
 
 /** Logged in, on a private site: may read published content and nothing else. */
@@ -143,10 +144,19 @@ describe('reading drafts', () => {
     const generous: AccessPolicy = {
       permits: (actor, permission) => (actor.id === viewer.id ? permission !== READ_DRAFTS : true),
     }
+    const image = bytes('unannounced image')
+    const draftAsset = doc('draft-image', 'vandra.asset', {
+      filename: 'a.png',
+      mimeType: 'image/png',
+      size: image.byteLength,
+      hash: await sha256(image),
+      alt: 'Unannounced',
+    })
     const { core, as, store } = setup({
       documents: [ada, grace, hello],
-      drafts: [helloDraft, secret],
+      drafts: [helloDraft, secret, draftAsset],
       access: generous,
+      config: { assets: testAssets() },
     })
     const draftOnly = ['Hello, draft', 'Unannounced', 'draft-hello']
     const inputs: Record<string, unknown[]> = {
@@ -188,6 +198,11 @@ describe('reading drafts', () => {
       'documents.delete': [{ id: 'hello', ifRev: 'old' }],
       'documents.history': [{ id: 'hello', content: true }],
       'documents.restore': [{ id: 'hello', rev: 'draft-hello' }],
+      'assets.upload': [{ filename: 'a.png', body: image }],
+      'assets.get': [
+        { id: 'draft-image', perspective: 'draft' },
+        { id: 'draft-image', content: 'base64' },
+      ],
     }
     // Every registered operation is covered, so a new one cannot slip past this test.
     expect(Object.keys(inputs).sort()).toEqual(

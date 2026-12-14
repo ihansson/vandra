@@ -1,0 +1,13 @@
+{
+  "name": "@vandra/bench-store-fs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*",
+    "@vandra/store-fs": "workspace:*"
+  }
+}

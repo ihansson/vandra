@@ -1,6 +1,6 @@
 # @vandra/core
 
-The contracts everything else builds on. Core depends on nothing in the workspace and uses only web standard APIs.
+The contracts everything else builds on. Core depends on nothing in the workspace and uses only web standard APIs. Its only dependencies are the Portable Text Markdown converter and schema, loaded when a call asks for rich text as Markdown.
 
 | Area          | Entry points                                                                     | Source                   |
 | ------------- | -------------------------------------------------------------------------------- | ------------------------ |
@@ -10,6 +10,7 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Primitives    | `StoredDocument`, `Ref`, `AssetRef`, `Actor`, ids, keys, dates, revisions        | `src/document.ts`        |
 | Query form    | `Query`, `WhereForm`, `SelectForm`, `QueryResponse`                              | `src/query/form.ts`      |
 | Typed queries | `createQueryApi`, `QueryBuilder`, `referencedBy`, `Where`, `QueryRow`            | `src/query`              |
+| GET encoding  | `encodeQuery`, `decodeQuery`, `canonicalJson` for `GET /v1/query?q=`             | `src/query/encode.ts`    |
 | Connectors    | `DocumentStore`, `Mutation`, `StoreCapabilities`, `AssetStore`, `Unsupported`    | `src/store.ts`           |
 | Query engine  | `createQueryEngine`, `checkQuery`, `ReadRule`                                    | `src/engine`             |
 | Patches       | `Patch`, `PatchStep`                                                             | `src/patch.ts`           |
@@ -19,6 +20,7 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                        | `src/operations`         |
 | Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                | `src/operations`         |
 | Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`               | `src/plugins`            |
+| Rich text     | `richText: 'markdown'`, `diffBlocks`, and `@vandra/core/markdown`                | `src/rich-text`          |
 
 ## Not here yet
 
@@ -26,7 +28,7 @@ The asset operations and the signed session cookie helper. The typed builder onl
 
 The plugin host, `defineConfig` and the three plugin entry points are described in [`src/plugins/README.md`](src/plugins/README.md), with the choices made there. A server, MCP or CLI surface starts from `createHost(config, { mode })`.
 
-The operations layer, the content lifecycle and access control are described in [`src/operations/README.md`](src/operations/README.md), with the choices made there.
+The operations layer, the content lifecycle and access control are described in [`src/operations/README.md`](src/operations/README.md), with the choices made there. Markdown rich text and its choices are in [`src/rich-text/README.md`](src/rich-text/README.md).
 
 ## Choices made where the spec was silent
 
@@ -75,4 +77,9 @@ Choices made where the spec was silent, also open to change:
 12. **`_status` is added to top-level rows** in the draft perspective. `_incomplete` needs the `isComplete` option, which validation will supply. On a store without drafts the draft perspective reads published copies.
 13. **Read rules** are passed per call as `execute(query, { read })`, already bound to the actor. They apply to the queried types, reference expansion, reverse lookups, assets and filters through references. A hidden type returns no rows instead of an error. Checking the permission to read drafts is left to the operations layer.
 14. **Search without a search-capable store** is a case-insensitive match of every word against the document's strings. Results keep the query's order, not a relevance order.
-15. **The index holds whole documents.** The lean index the spec describes, which keeps large values out of memory, is M1 work with the benchmark. The index stays current through `watch`, else the store's version token, else `engine.invalidate(ids)`.
+15. **The index is lean.** It keeps system fields, scalar fields, references, lists of scalars or references, the scalar parts of objects and each use of an asset. Rich text, unions, `json` fields, lists of objects and an asset document's `lqip` are left out, and so are fields the schema does not know. A filter can only ask whether a left-out field exists, which the index still answers. The index stays current through `watch`, else the store's version token, else `engine.invalidate(ids)`.
+16. **Scalar strings are kept whole however long they are**, because `contains`, `startsWith` and ordering need them. The index therefore grows with the length of scalar fields, though not with rich text or blocks.
+17. **Whole documents are read from the store when a query returns them**, with `store.get`, and only for the rows on the page being returned. A selection that names only indexed fields reads nothing. The last 256 documents read are kept (`index: { cacheSize }`). `index: { lean: false }` holds every document whole instead.
+18. **Reference edges are taken from the whole document** when it is indexed, so references inside rich text and blocks still count for reverse lookups.
+19. **Text search without a search-capable store reads every candidate document**, 200 at a time, since most text is in the values the index leaves out. It is correct and slow: about 0.4 s for 8,000 posts on the file store.
+20. **A document that has left the store since it was indexed** is returned without its left-out fields until the index hears of the change.

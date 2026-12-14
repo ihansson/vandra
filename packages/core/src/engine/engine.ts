@@ -12,8 +12,8 @@ import type { AnySchema } from '../schema/schema.js'
 import { type AssetStore, type DocumentStore, Unsupported } from '../store.js'
 import { type CheckOptions, planQuery, type QueryPlan } from './check.js'
 import { pickVersions } from './locale.js'
-import { Shaper } from './shape.js'
-import { DocumentIndex, type Source, StoreSource } from './source.js'
+import { fieldsOf, Shaper } from './shape.js'
+import { DocumentIndex, type IndexOptions, type Source, StoreSource } from './source.js'
 import { isObj, type Obj, typeOf } from './util.js'
 import { type CompiledWhere, compileWhere, type MatchEnv } from './where.js'
 
@@ -34,6 +34,8 @@ export interface QueryEngineOptions extends CheckOptions {
    * perspective to mark rows `_incomplete`. Without it nothing is marked.
    */
   isComplete?: (doc: StoredDocument) => boolean | Promise<boolean>
+  /** How the index for stores without `query` is kept. Lean by default. */
+  index?: IndexOptions
 }
 
 export interface ExecuteOptions {
@@ -63,6 +65,8 @@ function textOf(value: unknown, out: string[]): void {
     for (const [key, item] of Object.entries(value)) if (!key.startsWith('_')) textOf(item, out)
 }
 
+const SEARCH_BATCH = 200
+
 function selectFor(plan: QueryPlan, type: string): SelectForm | true | undefined {
   const select = plan.query.select
   if (!plan.multi || select === undefined) return select ?? true
@@ -72,10 +76,10 @@ function selectFor(plan: QueryPlan, type: string): SelectForm | true | undefined
 
 export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
   const { schema, store } = options
-  const index = new DocumentIndex(store)
+  const index = new DocumentIndex(store, schema, options.index)
 
   /** Text search over documents the engine already holds. */
-  async function search(docs: StoredDocument[], plan: QueryPlan, perspective: Perspective) {
+  async function search(docs: StoredDocument[], plan: QueryPlan, perspective: Perspective, source: Source) {
     const term = plan.query.search ?? ''
     if (store.capabilities.search && store.search) {
       const ids = new Set<string>()
@@ -95,11 +99,18 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
       return docs.filter((doc) => ids.has(doc._id))
     }
     const words = term.toLowerCase().split(/\s+/).filter(Boolean)
-    return docs.filter((doc) => {
-      const text: string[] = []
-      textOf(doc, text)
-      return words.every((word) => text.some((part) => part.includes(word)))
-    })
+    // The text of a document is mostly in the values a lean index leaves out,
+    // so the whole documents are read, a few at a time.
+    const found: StoredDocument[] = []
+    for (let start = 0; start < docs.length; start += SEARCH_BATCH) {
+      const batch = docs.slice(start, start + SEARCH_BATCH)
+      for (const [at, doc] of (await source.full(batch)).entries()) {
+        const text: string[] = []
+        textOf(doc, text)
+        if (words.every((word) => text.some((part) => part.includes(word)))) found.push(batch[at]!)
+      }
+    }
+    return found
   }
 
   async function execute(input: Query, opts: ExecuteOptions = {}): Promise<QueryResponse> {
@@ -214,7 +225,7 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
         }
         docs.push(...list)
       }
-      if (query.search !== undefined) docs = await search(docs, plan, perspective)
+      if (query.search !== undefined) docs = await search(docs, plan, perspective, source)
       total = docs.length
       docs.sort(order.compare)
       if (query.cursor !== undefined) docs = docs.filter(order.after(query.cursor, ['cursor']))
@@ -231,12 +242,24 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
       source,
       locale,
       raw: query.raw === true,
+      markdown: query.richText === 'markdown',
       assets: options.assets,
       readable,
       matching,
     })
+    // The rows are shaped from whole documents. Only the documents on this page are read.
+    const marking = plan.perspective === 'draft' && options.isComplete !== undefined
+    const whole = new Map<StoredDocument, StoredDocument>()
+    await Promise.all(
+      [...new Set(docs.map((doc) => doc._type))].map(async (type) => {
+        const ofType = docs.filter((doc) => doc._type === type)
+        const fields = marking ? undefined : fieldsOf(selectFor(plan, type) ?? true)
+        for (const [at, doc] of (await source.full(ofType, fields)).entries()) whole.set(ofType[at]!, doc)
+      }),
+    )
     const items = await Promise.all(
-      docs.map(async (doc) => {
+      docs.map(async (lean) => {
+        const doc = whole.get(lean) ?? lean
         const select = selectFor(plan, doc._type) ?? true
         let row: Obj = await shaper.doc(doc, select)
         if (plan.multi && select !== true) row = { _type: doc._type, ...row }

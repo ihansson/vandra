@@ -30,6 +30,11 @@ import {
 } from './util.js'
 import type { CompiledWhere } from './where.js'
 
+/** The top-level fields a selection reads, or undefined when it reads the whole document. */
+export function fieldsOf(select: SelectForm | true | undefined): string[] | undefined {
+  return select === undefined || select === true || select['*'] === true ? undefined : Object.keys(select)
+}
+
 type Select = SelectForm | true
 
 export interface ShaperOptions {
@@ -37,6 +42,8 @@ export interface ShaperOptions {
   source: Source
   locale: LocaleContext | undefined
   raw: boolean
+  /** Return rich text fields as Markdown. */
+  markdown?: boolean
   assets: AssetStore | undefined
   /** Keep the documents the caller may read. */
   readable(docs: StoredDocument[]): Promise<StoredDocument[]>
@@ -151,9 +158,13 @@ export class Shaper {
       case 'asset':
         return this.#asset(def, stored)
       case 'richText':
-        return Array.isArray(stored)
-          ? mapDefined(stored, (block) => this.#block(def, block, select))
-          : undefined
+        if (!Array.isArray(stored)) return undefined
+        if (this.#o.markdown) {
+          // Loaded on first use, so a query that never asks for Markdown never loads the converter.
+          const { toMarkdown } = await import('../rich-text/markdown.js')
+          return toMarkdown(def, stored)
+        }
+        return mapDefined(stored, (block) => this.#block(def, block, select))
       default:
         return stored
     }
@@ -230,12 +241,18 @@ export class Shaper {
     const target = await this.target(stored._ref)
     const to = def.to ?? []
     if (!target || !to.includes(target._type)) return null
-    if (to.length === 1) return this.doc(target, select)
+    if (to.length === 1) return this.#whole(target, select)
     // A reference to several types is selected by type name, like a union.
     const own_ = select[target._type] as Select | undefined
     if (own_ === undefined && select['*'] !== true) return null
-    if (own_ === undefined || own_ === true) return this.doc(target, true)
-    return { _type: target._type, ...(await this.doc(target, own_)) }
+    if (own_ === undefined || own_ === true) return this.#whole(target, true)
+    return { _type: target._type, ...(await this.#whole(target, own_)) }
+  }
+
+  /** A row for a document the source may hold without its large values. */
+  async #whole(doc: StoredDocument, select: Select | undefined): Promise<Obj> {
+    const [whole] = await this.#o.source.full([doc], fieldsOf(select))
+    return this.doc(whole ?? doc, select)
   }
 
   async #referencedBy(doc: StoredDocument, form: ReferencedByForm): Promise<unknown> {
@@ -252,6 +269,7 @@ export class Shaper {
     if (plan.where) docs = await this.#o.matching(docs, plan.where)
     if (form.count) return docs.length
     docs = [...docs].sort(plan.order.compare).slice(0, form.limit ?? REFERENCED_BY_DEFAULT_LIMIT)
+    docs = await source.full(docs, fieldsOf(form.select))
     return Promise.all(docs.map((other) => this.doc(other, form.select)))
   }
 
@@ -292,8 +310,9 @@ export class Shaper {
       return Object.assign(out, use)
     }
     const found = await getOne(this.#o.source, stored._ref)
-    const asset = found?._type === ASSET_TYPE ? (await this.#o.readable([found]))[0] : undefined
-    if (!asset) return undefined
+    const readable = found?._type === ASSET_TYPE ? (await this.#o.readable([found]))[0] : undefined
+    if (!readable) return undefined
+    const asset = (await this.#o.source.full([readable]))[0] ?? readable
     out.url = await this.#url(asset)
     for (const key of ['mimeType', 'width', 'height', 'lqip']) put(out, key, asset[key])
     Object.assign(out, await this.#fields(this.#o.schema.assetFields, asset, true))

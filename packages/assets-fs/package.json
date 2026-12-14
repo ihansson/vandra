@@ -1,0 +1,37 @@
+{
+  "name": "@vandra/assets-fs",
+  "version": "0.0.0",
+  "description": "Asset store for Vandra that keeps files in a local folder, such as public/media",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "vandra"
+  ],
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vandra/connector-testkit": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

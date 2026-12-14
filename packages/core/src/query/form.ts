@@ -120,6 +120,12 @@ export interface Query {
   count?: boolean
   /** Return asset fields as stored instead of resolved. */
   raw?: boolean
+  /**
+   * `markdown` returns each selected rich text field as a Markdown string,
+   * as stored, without expanding the references inside it. The typed builder
+   * does not set it, so its row types always describe Portable Text.
+   */
+  richText?: 'markdown'
 }
 
 /** What a query returns on every surface. */

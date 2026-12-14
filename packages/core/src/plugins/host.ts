@@ -196,6 +196,7 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     schema: config.schema,
     store: config.store,
     ...(config.assets ? { assets: config.assets } : {}),
+    ...(config.uploads ? { uploads: config.uploads } : {}),
     ...(access ? { access } : {}),
     hooks: config.plugins.flatMap((plugin) => plugin.hooks),
     operations: config.plugins.flatMap((plugin) => plugin.operations),

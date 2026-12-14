@@ -72,6 +72,7 @@ const TOKEN_DRAFT = new Set([
   'documents.discardDraft',
   'documents.history',
   'documents.restore',
+  'assets.upload',
 ])
 
 function tokenTypes(actor: Actor): string[] | undefined {

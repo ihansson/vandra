@@ -1,0 +1,30 @@
+{
+  "name": "@vandra/store-fs",
+  "version": "0.0.0",
+  "description": "File system document store for Vandra: one JSON file per document, with local drafts",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vandra/connector-testkit": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

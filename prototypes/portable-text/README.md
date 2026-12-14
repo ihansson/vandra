@@ -1,5 +1,7 @@
 # Portable Text prototype (M0, workstream 4)
 
+> The Markdown path from this prototype now lives in core: see `packages/core/src/rich-text`. The editor bridge in `src/patches.ts` is still only here, for the Studio to take over.
+
 This answers open question 3 in the spec: are the Portable Text libraries suitable to depend on? It covers the licences read first hand and a prototype that puts the editor and the Markdown converter behind Vandra's own interfaces.
 
 **Short answer: yes, with three things for Vandra to own.** The licences fit an MIT project. The editor and the converter both work against one shared schema that a Vandra `f.richText` field maps onto cleanly. The gaps found are listed under "What Vandra has to own".

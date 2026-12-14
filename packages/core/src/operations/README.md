@@ -1,0 +1,96 @@
+# Operations, lifecycle and access
+
+The operations layer of spec section 02, the content lifecycle of section 09 and the access rules of section 08. Everything a surface can do goes through `createCore(config).call(name, input, { actor })`.
+
+```ts
+import { createCore } from '@vandra/core'
+
+const core = createCore({ schema, store })
+await core.call('documents.create', { type: 'post', document: { title: 'Hello' } }, { actor })
+await core.call('documents.publish', { documents: [{ id }] }, { actor })
+```
+
+| Piece                    | Entry points                                                                       | Source                                  |
+| ------------------------ | ---------------------------------------------------------------------------------- | --------------------------------------- |
+| Input schemas            | `s`, `InputSchema`, `Infer`                                                        | `input.ts`                              |
+| Defining operations      | `defineOperation`, `toolName`, `operationName`                                     | `define.ts`                             |
+| The registry             | `createRegistry`, `OperationInfo`                                                  | `registry.ts`                           |
+| Access                   | `AccessPolicy`, `defaultAccess`, `combineAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS` | `access.ts`                             |
+| The instance             | `createCore`, `Core`, `OperationHooks`                                             | `core.ts`                               |
+| Built-in operations      | `builtinOperations`                                                                | `builtin.ts`, `system.ts`, `documents/` |
+| References in a document | `collectReferences`, `toStoredForm`                                                | `walk.ts`                               |
+
+## One call, end to end
+
+1. The operation is looked up. An unknown name is `not_found`. One the store cannot support is `unsupported`.
+2. The input is checked against the operation's schema.
+3. The actor must hold the operation's permission.
+4. `before` hooks run. A hook may return a new input, which is checked again.
+5. An operation that can return draft content also needs `documents.readDrafts`.
+6. The operation runs. It applies the read rule to what it reads and the write rule to each document it changes.
+7. `after` hooks run with the output and the events.
+
+## Built-in operations
+
+| Operation                                                            | Permission         | Needs     |
+| -------------------------------------------------------------------- | ------------------ | --------- |
+| `schema.get`                                                         | `schema.read`      |           |
+| `system.capabilities`                                                | `system.read`      |           |
+| `documents.query`, `documents.get`                                   | `documents.read`   |           |
+| `documents.create`, `documents.createTranslation`                    | own name           |           |
+| `documents.patch`, `documents.patchMany`, `documents.validate`       | own name           |           |
+| `documents.publish`, `documents.unpublish`, `documents.discardDraft` | own name           | `drafts`  |
+| `documents.delete`                                                   | `documents.delete` |           |
+| `documents.history`, `documents.restore`                             | own name           | `history` |
+
+`assets.upload` and `assets.get` are not here yet. They arrive with the first asset store. Markdown input and output for rich text (`richText: 'markdown'`) is not here either.
+
+## Choices made where the spec was silent
+
+These are open to change.
+
+### The registry and the pipeline
+
+1. **`s` is its own small builder**, not the field builder `f`. It describes JSON input, checks it with structured errors and produces JSON Schema for tool definitions. `null` is never accepted where a value is expected.
+2. **An operation name needs at least two segments**, each starting with a letter. Two names that differ only by case are rejected.
+3. **Plugin operations may not use the prefixes `documents`, `assets`, `schema`, `system` or `vandra`.** Tying a plugin's operations to the prefix it reserved is left to the plugin host.
+4. **A request with no credentials runs as `ANONYMOUS_ACTOR`** (`id: 'anonymous'`), so a policy always receives an actor. A missing permission is `unauthenticated` for that actor and `forbidden` for anyone else.
+5. **Hooks are plain objects on the config** (`{ operations?, before?, after? }`). The plugin host will feed them. An `after` hook that throws does not fail the call. The error goes to `onHookError`, which logs by default.
+6. **Output is not checked at run time.** The output schema is there for types and documentation.
+7. **`core.engine` applies no permissions.** Surfaces use `documents.query`, or `core.executor({ actor })` for the typed builder.
+
+### Access
+
+8. **A policy has three parts**: `permits(actor, permission)`, `read(actor, type, { perspective })` and `write(actor, operation, { id, type, stored, proposed })`. The spec shows `read` and `write`. `permits` is how a policy grants permissions such as `documents.readDrafts`.
+9. **If no configured policy has `permits`, the default policy answers it.** Nothing becomes open because a plugin left it out.
+10. **The default policy reads token scopes from `actor.claims.scope`** (`read`, `draft`, `write`) and type limits from `actor.claims.types`. An unknown scope grants nothing. An anonymous actor holds `documents.read` only, so it cannot fetch the schema manifest.
+11. **You cannot write what you cannot read.** Every write first checks the read rule for the document in the working perspective and reports a hidden document as `not_found`. Without this, a patch result or a conflict error could return content the read rule hides.
+12. **Every operation that touches drafts needs `documents.readDrafts` on a store with drafts**: all the writes, `documents.validate` with a patch, and history. This is what makes "no draft through any operation" hold by construction instead of case by case. A test walks every registered operation.
+13. **On a store without drafts the draft permission is not asked for.** Nothing there is unpublished, and the draft perspective returns the published rows.
+14. **`schema.get` leaves out types the actor's read rule hides.**
+15. **A read rule that is a filter is answered by the query engine** for lookups by id, so it means the same there as in a query.
+
+### Lifecycle
+
+16. **Writes run complete validation once and split the result.** Structural issues block. On a store with drafts the complete issues are returned as `issues`, with `incomplete: true`, so the Studio and agents see what is left before publishing after every save.
+17. **`_incomplete` counts everything publish would check**, including unpublished reference targets and uniqueness.
+18. **Uniqueness is checked through the query engine** when the field and its scope are plain scalars, so it uses the store's query or the in-memory index. Other cases read every published document of the type.
+19. **Field defaults are applied on create only**, at any depth inside values that are present. A default on a localised field is written for the default locale.
+20. **`documents.create` takes the fields under `document`** and rejects any key starting with `_`. The id and locale are separate inputs. The locale defaults to the default locale.
+21. **Incoming datetimes are converted to the stored UTC form** on create and patch.
+22. **Asset documents cannot be made with `documents.create`.**
+23. **A singleton's ids are reserved**: no other type may create a document with one.
+24. **A plain singleton cannot be deleted. One language version of a localised singleton can.** A never-published singleton draft can be discarded.
+25. **A new translation is named after the translation key**, which is the first version's id, so translating `hello-de` into French gives `hello-fr`, not `hello-de-fr`.
+26. **A patch is applied again, up to four times, when another write lands between its read and its write.** The merge rules then decide, as they would for any stale `ifRev`.
+27. **A patch that changes nothing writes nothing** and starts no draft.
+28. **Publishing stamps `_updatedAt` and `_updatedBy` with the time and actor of the publish.**
+29. **Publishing a document with no draft succeeds and reports the current revision**, so a repeated publish is harmless. The same goes for unpublishing with no published copy and discarding with no draft.
+30. **A failed publish reports every issue of every document** in `details.issues`, each with its document `id`, and the unpublished documents to add in `details.publishWith`.
+31. **Unpublished assets are published with the documents that use them** and appear in the result.
+32. **`ifRev` names the copy the operation changes**: the draft for publish and discard, the published copy for unpublish, and what the draft perspective shows for patch and delete.
+33. **Deleting is also refused while a draft references the document**, not only a published copy. The target disappears altogether, and the referring draft could not be saved again. Unpublishing checks published copies only, as the spec says. The same check applies to discarding a draft that was never published.
+34. **Referrers are found by reading every document.** A store-side reverse index can replace this later without changing behaviour.
+35. **`documents.patchMany` without transactions applies each patch on its own** and returns `ok` or an `error` per document. With transactions any failure fails the call.
+36. **`documents.restore` can bring back a deleted document**, for an actor whose read rule allows the whole type.
+37. **Discarding a draft emits `document.updated`**, or `document.deleted` when no copy remains.

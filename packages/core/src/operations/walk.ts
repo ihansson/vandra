@@ -1,0 +1,142 @@
+/**
+ * Schema-guided passes over a stored document: finding every reference it
+ * holds, wherever it occurs, and bringing incoming values to their stored
+ * form (datetimes normalised, field defaults filled in on create).
+ */
+import { isDatetime, type StoredDocument, toDatetime } from '../document.js'
+import type { AnyField, FieldsRecord } from '../schema/fields.js'
+import type { AnySchema } from '../schema/schema.js'
+import type { AnyTypeDef } from '../schema/type.js'
+
+type Obj = Record<string, unknown>
+
+function isObj(value: unknown): value is Obj {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** A reference found inside a document. */
+export interface FoundReference {
+  id: string
+  /** Declared `.weak()`: exempt from the publish and delete checks. */
+  weak: boolean
+  /** Held by an asset field. */
+  asset: boolean
+}
+
+interface Pass {
+  schema: AnySchema
+  /** Fill in field defaults for absent fields. */
+  defaults: boolean
+  refs: FoundReference[]
+}
+
+function defaultValue(field: AnyField): unknown {
+  const def = field.def
+  const value = typeof def.default === 'function' ? (def.default as () => unknown)() : def.default
+  if (value instanceof Date) return def.kind === 'date' ? value.toISOString().slice(0, 10) : toDatetime(value)
+  return value === undefined ? undefined : structuredClone(value)
+}
+
+function fields(pass: Pass, record: FieldsRecord | undefined, value: Obj): Obj {
+  if (!record) return value
+  const out: Obj = { ...value }
+  for (const [name, field] of Object.entries(record as Record<string, AnyField>)) {
+    let item = Object.hasOwn(value, name) ? value[name] : undefined
+    const def = field.def
+    if (item === undefined && pass.defaults && def.default !== undefined) {
+      const made = defaultValue(field)
+      const locale = pass.schema.defaultLocale as string | undefined
+      item = def.localized && made !== undefined && locale !== undefined ? { [locale]: made } : made
+    }
+    if (item === undefined) continue
+    if (def.localized && isObj(item)) {
+      const map: Obj = {}
+      for (const [locale, one] of Object.entries(item)) map[locale] = single(pass, field, one)
+      out[name] = map
+    } else out[name] = single(pass, field, item)
+  }
+  return out
+}
+
+function member(pass: Pass, members: Record<string, AnyField> | undefined, value: Obj): Obj {
+  const tag = value._type
+  const found = typeof tag === 'string' && members && Object.hasOwn(members, tag) ? members[tag] : undefined
+  return found ? fields(pass, found.def.fields, value) : value
+}
+
+function richText(pass: Pass, field: AnyField, blocks: unknown[]): unknown[] {
+  const def = field.def
+  return blocks.map((block) => {
+    if (!isObj(block)) return block
+    if (block._type !== 'block') return member(pass, def.blocks, block)
+    const out: Obj = { ...block }
+    if (Array.isArray(block.markDefs))
+      out.markDefs = block.markDefs.map((mark) => (isObj(mark) ? member(pass, def.annotations, mark) : mark))
+    if (Array.isArray(block.children))
+      out.children = block.children.map((child) =>
+        isObj(child) && child._type !== 'span' ? member(pass, def.blocks, child) : child,
+      )
+    return out
+  })
+}
+
+function single(pass: Pass, field: AnyField, value: unknown): unknown {
+  const def = field.def
+  switch (def.kind) {
+    case 'datetime':
+      if (typeof value === 'string' && !isDatetime(value) && !Number.isNaN(Date.parse(value)))
+        return toDatetime(value)
+      return value
+    case 'reference':
+      if (isObj(value) && typeof value._ref === 'string')
+        pass.refs.push({ id: value._ref, weak: def.weak, asset: false })
+      return value
+    case 'asset':
+      if (!isObj(value)) return value
+      if (typeof value._ref === 'string') pass.refs.push({ id: value._ref, weak: false, asset: true })
+      return fields(pass, def.fields, value)
+    case 'object':
+      return isObj(value) ? fields(pass, def.fields, value) : value
+    case 'union':
+      return isObj(value) ? member(pass, def.members, value) : value
+    case 'array':
+      return Array.isArray(value) && def.of ? value.map((item) => single(pass, def.of!, item)) : value
+    case 'richText':
+      return Array.isArray(value) ? richText(pass, field, value) : value
+    default:
+      return value
+  }
+}
+
+function typeOf(schema: AnySchema, name: unknown): AnyTypeDef | undefined {
+  const types = schema.types as Record<string, AnyTypeDef>
+  return typeof name === 'string' && Object.hasOwn(types, name) ? types[name] : undefined
+}
+
+/**
+ * Every reference a document holds: in reference and asset fields at any
+ * depth, in union members, and in rich text custom blocks and annotations.
+ * A document of a type the schema does not know holds none.
+ */
+export function collectReferences(schema: AnySchema, doc: StoredDocument): FoundReference[] {
+  const type = typeOf(schema, doc._type)
+  if (!type) return []
+  const pass: Pass = { schema, defaults: false, refs: [] }
+  fields(pass, type.fields, doc)
+  return pass.refs
+}
+
+/**
+ * A document in its stored form: datetimes written as UTC ISO strings and,
+ * with `defaults`, absent fields that declare a default filled in. Values the
+ * schema does not describe are left for validation to report.
+ */
+export function toStoredForm<D extends StoredDocument>(
+  schema: AnySchema,
+  doc: D,
+  options: { defaults?: boolean } = {},
+): D {
+  const type = typeOf(schema, doc._type)
+  if (!type) return doc
+  return fields({ schema, defaults: options.defaults ?? false, refs: [] }, type.fields, doc) as D
+}

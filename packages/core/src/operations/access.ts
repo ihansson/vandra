@@ -1,0 +1,180 @@
+/**
+ * Access control (spec section 08). A policy has a read half and a write half,
+ * because reading and writing need different shapes of rule, plus the
+ * permissions an actor holds. Several policies combine by intersection.
+ *
+ * Core ships no login. An actor arrives from an auth plugin, or is the
+ * anonymous actor when the request carried no credentials.
+ */
+import type { Actor, Perspective, StoredDocument } from '../document.js'
+import type { ReadRule } from '../engine/index.js'
+import { VandraError } from '../errors.js'
+import type { WhereForm } from '../query/form.js'
+
+/** The actor for a request with no credentials. */
+export const ANONYMOUS_ACTOR: Actor = Object.freeze({
+  id: 'anonymous',
+  kind: 'person',
+  claims: Object.freeze({}),
+}) as Actor
+
+export function isAnonymous(actor: Actor): boolean {
+  return actor.id === ANONYMOUS_ACTOR.id
+}
+
+/** Reading the draft perspective needs this permission. Being logged in is not enough. */
+export const READ_DRAFTS = 'documents.readDrafts'
+/** Reading published content. */
+export const READ_DOCUMENTS = 'documents.read'
+
+/** The document a write affects, both as stored and as proposed. */
+export interface WriteTarget {
+  id: string
+  type: string
+  /** The copy the write starts from, or `null` when it creates the document. */
+  stored: StoredDocument | null
+  /** The copy the write would leave, or `null` when it removes the document. */
+  proposed: StoredDocument | null
+}
+
+export interface AccessPolicy {
+  name?: string
+  /**
+   * Whether the actor holds a permission, such as `documents.publish` or
+   * `documents.readDrafts`. A policy without this leaves the question to the
+   * other policies, and to the default policy when none of them answers.
+   */
+  permits?(actor: Actor, permission: string): boolean
+  /**
+   * Reads: may this actor read this type at all, and if so, which documents?
+   * Returns `true`, `false` or a filter in the query `where` form.
+   */
+  read?(actor: Actor, type: string, context: { perspective: Perspective }): boolean | WhereForm
+  /** Writes: may this actor run this operation on this document? */
+  write?(actor: Actor, operation: string, doc: WriteTarget): boolean
+}
+
+const TOKEN_READ = new Set([READ_DOCUMENTS, 'schema.read', 'system.read'])
+const TOKEN_DRAFT = new Set([
+  ...TOKEN_READ,
+  READ_DRAFTS,
+  'documents.create',
+  'documents.createTranslation',
+  'documents.patch',
+  'documents.patchMany',
+  'documents.validate',
+  'documents.discardDraft',
+  'documents.history',
+  'documents.restore',
+])
+
+function tokenTypes(actor: Actor): string[] | undefined {
+  const types = actor.claims.types
+  return Array.isArray(types) ? types.filter((type) => typeof type === 'string') : undefined
+}
+
+/**
+ * The policy used when no access plugin is configured (spec section 08).
+ *
+ * | Actor | Can do |
+ * | --- | --- |
+ * | Unauthenticated | Read published content |
+ * | Any authenticated person | Everything |
+ * | `claims.scope: 'read'` | Read published content of its types |
+ * | `claims.scope: 'draft'` | The above, plus read and write drafts |
+ * | `claims.scope: 'write'` | The above, plus publish, unpublish and delete |
+ *
+ * `claims.types`, when present, limits a token to those document types.
+ */
+export function defaultAccess(): AccessPolicy {
+  return {
+    name: 'default',
+    permits(actor, permission) {
+      if (isAnonymous(actor)) return permission === READ_DOCUMENTS
+      switch (actor.claims.scope) {
+        case undefined:
+        case 'write':
+          return true
+        case 'draft':
+          return TOKEN_DRAFT.has(permission)
+        case 'read':
+          return TOKEN_READ.has(permission)
+        default:
+          // A scope this policy does not know grants nothing.
+          return false
+      }
+    },
+    read(actor, type) {
+      const types = tokenTypes(actor)
+      return types ? types.includes(type) : true
+    },
+    write(actor, _operation, doc) {
+      const types = tokenTypes(actor)
+      return types ? types.includes(doc.type) : true
+    },
+  }
+}
+
+/** Policies combined by intersection: a request must pass all of them. */
+export interface CombinedAccess {
+  permits(actor: Actor, permission: string): boolean
+  read(actor: Actor, type: string, context: { perspective: Perspective }): boolean | WhereForm
+  write(actor: Actor, operation: string, doc: WriteTarget): boolean
+}
+
+export function combineAccess(policies: readonly AccessPolicy[]): CombinedAccess {
+  const list = policies.length ? [...policies] : [defaultAccess()]
+  // Permissions must be granted by someone. If no configured policy speaks
+  // about them, the default policy does, so nothing is open by omission.
+  const granting = list.filter((policy) => policy.permits)
+  const permitters = granting.length ? granting : [defaultAccess()]
+  return {
+    permits: (actor, permission) => permitters.every((policy) => policy.permits!(actor, permission)),
+    read(actor, type, context) {
+      const filters: WhereForm[] = []
+      for (const policy of list) {
+        const answer = policy.read ? policy.read(actor, type, context) : true
+        if (answer === false) return false
+        if (answer !== true) filters.push(answer)
+      }
+      if (filters.length === 0) return true
+      return filters.length === 1 ? filters[0]! : { $and: filters }
+    },
+    write: (actor, operation, doc) =>
+      list.every((policy) => (policy.write ? policy.write(actor, operation, doc) : true)),
+  }
+}
+
+/** A combined policy bound to one actor, as operations see it. */
+export interface ActorAccess {
+  permits(permission: string): boolean
+  /** Throws `unauthenticated` or `forbidden` when the permission is missing. */
+  require(permission: string): void
+  /** The read rule, in the form the query engine takes. */
+  read: ReadRule
+  /** Throws `forbidden` when the write rule refuses. */
+  assertWrite(operation: string, doc: WriteTarget): void
+}
+
+export function denied(actor: Actor, message: string, details?: Record<string, unknown>): VandraError {
+  return new VandraError(
+    isAnonymous(actor) ? 'unauthenticated' : 'forbidden',
+    isAnonymous(actor) ? `${message} Sign in first.` : message,
+    details ? { details } : {},
+  )
+}
+
+export function bindAccess(access: CombinedAccess, actor: Actor): ActorAccess {
+  return {
+    permits: (permission) => access.permits(actor, permission),
+    require(permission) {
+      if (!access.permits(actor, permission))
+        throw denied(actor, `This needs the permission "${permission}".`, { permission })
+    },
+    read: (type, context) => access.read(actor, type, context),
+    assertWrite(operation, doc) {
+      if (!access.write(actor, operation, doc))
+        throw denied(actor, `You may not run ${operation} on "${doc.id}".`, { operation, id: doc.id })
+    },
+  }
+}

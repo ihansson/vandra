@@ -80,7 +80,7 @@ describe('removing a custom block whose default the server computed', () => {
     )
     await session.flush()
     const stored = (await api['documents.get']({ id: 'p', perspective: 'draft' })).document
-    expect((stored?.body as unknown[])[0]).toMatchObject({ stamp: 'from the server' })
+    expect(((stored?.body ?? []) as unknown[])[0]).toMatchObject({ stamp: 'from the server' })
     // Someone else saves, so the session's revision is behind and `expect` is looked at.
     await api['documents.patch']({ id: 'p', patch: [{ set: { path: ['title'], value: 'Theirs' } }] })
     const removal = prefixSteps(

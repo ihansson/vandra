@@ -401,7 +401,7 @@ async function measure(file: File): Promise<{ width?: number; height?: number; l
 }
 
 export function MediaScreen() {
-  const { api, adapter, assets, version, bump } = useStudio()
+  const { api, assets, version, bump } = useStudio()
   const [search, setSearch] = useState('')
   const [problem, setProblem] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -421,15 +421,19 @@ export function MediaScreen() {
     [search, version],
   )
   const rows = (result.data?.items ?? []) as Row[]
-  const canUpload = assets && adapter.uploadAsset !== undefined
-
   const upload = async (files: FileList | null) => {
-    if (!files || !adapter.uploadAsset) return
+    if (!files) return
     setBusy(true)
     setProblem(undefined)
     try {
-      for (const file of Array.from(files))
-        await adapter.uploadAsset({ file, filename: file.name, ...(await measure(file)) })
+      for (const file of Array.from(files)) {
+        await api['assets.upload']({
+          filename: file.name,
+          ...(file.type ? { mimeType: file.type } : {}),
+          body: file,
+          fields: await measure(file),
+        })
+      }
       bump()
     } catch (error) {
       setProblem(toStudioError(error).message)
@@ -444,15 +448,11 @@ export function MediaScreen() {
       <header className="vs-editor-head">
         <div>
           <h1>Media</h1>
-          {canUpload ? null : (
-            <p className="vs-help">
-              {assets
-                ? 'Uploading is not available through this connection.'
-                : 'No asset store is configured, so files cannot be uploaded here.'}
-            </p>
+          {assets ? null : (
+            <p className="vs-help">No asset store is configured, so files cannot be uploaded here.</p>
           )}
         </div>
-        {canUpload ? (
+        {assets ? (
           <div className="vs-actions">
             <input
               ref={input}

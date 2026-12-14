@@ -56,7 +56,15 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
 
   // Content changed elsewhere, such as another tab or an agent. Take it when nothing here is unsaved.
   const { adapter } = studio
-  useEffect(() => adapter.watch?.(() => void session.refresh()), [adapter, session])
+  useEffect(() => {
+    const refresh = () => void session.refresh()
+    // Without change notifications, coming back to the window is the moment to look again.
+    if (!adapter.watch) {
+      window.addEventListener('focus', refresh)
+      return () => window.removeEventListener('focus', refresh)
+    }
+    return adapter.watch(refresh)
+  }, [adapter, session])
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -312,7 +320,7 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
 
       {isAsset ? (
         <div className="vs-asset-summary">
-          <AssetThumb asset={doc} />
+          <AssetThumb asset={doc} full />
           <p className="vs-muted">
             {String(doc.mimeType ?? '')} · {formatSize(doc.size)}
             {doc.width && doc.height ? ` · ${String(doc.width)} × ${String(doc.height)}` : ''}

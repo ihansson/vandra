@@ -6,26 +6,17 @@
  */
 import { type Actor, type Core, type ErrorCode, type ErrorShape, LOCAL_ACTOR, type Path } from '@vandra/core'
 
-export interface AssetUpload {
-  file: Blob
-  filename: string
-  /** Computed in the browser, so the server needs no image library (spec section 03). */
-  width?: number
-  height?: number
-  lqip?: string
-  alt?: string
-}
-
 export interface StudioAdapter {
-  /** Run one operation. Rejects with a `StudioError` (or anything shaped like core's `ErrorShape`). */
+  /**
+   * Run one operation. Rejects with a `StudioError` (or anything shaped like
+   * core's `ErrorShape`). The input is JSON, except for `assets.upload`, whose
+   * `body` is the file.
+   */
   call(operation: string, input: unknown): Promise<unknown>
   /**
-   * Send a binary to the asset store. Uploads are a streamed body, not JSON
-   * (spec section 07), so they do not fit `call`. Absent when uploads are not
-   * available, and the Studio then hides the upload control.
+   * Tells the Studio that content changed elsewhere. Returns the unsubscribe
+   * function. Without it the Studio reads again when its window gets focus.
    */
-  uploadAsset?(upload: AssetUpload): Promise<{ id: string }>
-  /** Tells the Studio that content changed elsewhere. Returns the unsubscribe function. */
   watch?(listener: () => void): () => void
 }
 
@@ -76,7 +67,10 @@ export function createCoreAdapter(core: Core, options: CoreAdapterOptions = {}):
   const adapter: StudioAdapter = {
     async call(operation, input) {
       try {
-        return json(await (core.call as (n: string, i: unknown, o: unknown) => Promise<unknown>)(operation, json(input), { actor }))
+        const run = core.call as (name: string, input: unknown, options: unknown) => Promise<unknown>
+        // A file cannot be copied as JSON, and over HTTP it is not sent as JSON either.
+        const sent = operation === 'assets.upload' ? input : json(input)
+        return json(await run(operation, sent, { actor }))
       } catch (error) {
         throw toStudioError(error)
       }

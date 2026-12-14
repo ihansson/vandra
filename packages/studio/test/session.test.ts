@@ -1,0 +1,221 @@
+import type { StoredDocument } from '@vandra/core'
+import { createHandler } from '@vandra/server'
+import { memoryStore } from '@vandra/store-memory'
+import { describe, expect, it } from 'vitest'
+import { createDemo, schema } from '../app/demo.js'
+import { createApi, createCoreAdapter, createHttpAdapter, DocumentSession, type StudioAdapter } from '../src/index.js'
+import { setStep } from '../src/model.js'
+
+async function setup(options: { drafts?: boolean } = {}) {
+  const { core } = await createDemo(options)
+  const adapter = createCoreAdapter(core)
+  const api = createApi(adapter)
+  const drafts = options.drafts ?? true
+  const open = async (id: string) => {
+    const session = new DocumentSession({ api, id, drafts, debounceMs: 5 })
+    await session.load()
+    return session
+  }
+  const stored = async (id: string, perspective: 'draft' | 'published' = 'draft') =>
+    (await api['documents.get']({ id, perspective })).document as StoredDocument | null
+  return { api, open, stored, drafts }
+}
+
+const doc = (session: DocumentSession) => session.getState().doc as StoredDocument
+
+describe('a document session on a store with drafts', () => {
+  it('loads the working copy and what is left before publishing', async () => {
+    const { open } = await setup()
+    const published = await open('hello-world')
+    expect(published.getState()).toMatchObject({ status: 'ready', hasDraft: false, hasPublished: true, save: 'saved', issues: [] })
+    const draft = await open('second-post')
+    expect(draft.getState()).toMatchObject({ hasDraft: true, hasPublished: false })
+    expect(draft.getState().issues.map((issue) => issue.path.join('.')).sort()).toEqual(['author', 'slug'])
+    expect((await open('nothing-here')).getState().status).toBe('missing')
+  })
+
+  it('shows a change at once and saves it to the draft, leaving the published copy', async () => {
+    const { open, stored } = await setup()
+    const session = await open('hello-world')
+    session.change(setStep(doc(session), ['title'], 'Hello again'))
+    expect(doc(session).title).toBe('Hello again')
+    expect(session.getState().save).toBe('unsaved')
+    await session.flush()
+    expect(session.getState()).toMatchObject({ save: 'saved', hasDraft: true, hasPublished: true })
+    expect((await stored('hello-world'))?.title).toBe('Hello again')
+    expect((await stored('hello-world', 'published'))?.title).toBe('Hello, world')
+  })
+
+  it('saves by itself after a pause, in one request for a run of typing', async () => {
+    const { open, stored } = await setup()
+    const session = await open('hello-world')
+    for (const title of ['H', 'He', 'Hey']) session.change(setStep(doc(session), ['title'], title))
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    expect(session.getState().save).toBe('saved')
+    expect((await stored('hello-world'))?.title).toBe('Hey')
+  })
+
+  it('keeps changes made while a save is under way', async () => {
+    const { open, stored } = await setup()
+    const session = await open('hello-world')
+    session.change(setStep(doc(session), ['title'], 'First'))
+    const saving = session.flush()
+    session.change(setStep(doc(session), ['excerpt'], 'Typed meanwhile'))
+    await saving
+    expect(session.getState().save).toBe('saved')
+    expect(await stored('hello-world')).toMatchObject({ title: 'First', excerpt: 'Typed meanwhile' })
+    expect(doc(session)).toMatchObject({ title: 'First', excerpt: 'Typed meanwhile' })
+  })
+
+  it('merges with a change someone else made to another field', async () => {
+    const { open, stored, api } = await setup()
+    const session = await open('ada')
+    await api['documents.patch']({ id: 'ada', patch: [{ set: { path: ['role'], value: 'Editor in chief' } }] })
+    session.change(setStep(doc(session), ['name'], 'Ada, Countess of Lovelace'))
+    await session.flush()
+    expect(session.getState().save).toBe('saved')
+    expect(await stored('ada')).toMatchObject({ name: 'Ada, Countess of Lovelace', role: 'Editor in chief' })
+    // The editor now shows their change too.
+    expect(doc(session).role).toBe('Editor in chief')
+  })
+
+  it('reports a conflict on the same field, writes nothing, and loads their version on request', async () => {
+    const { open, stored, api } = await setup()
+    const session = await open('ada')
+    await api['documents.patch']({ id: 'ada', patch: [{ set: { path: ['role'], value: 'Theirs' } }] })
+    session.change(setStep(doc(session), ['role'], 'Mine'))
+    await session.flush()
+    expect(session.getState()).toMatchObject({ save: 'failed', error: { code: 'conflict' } })
+    expect((await stored('ada'))?.role).toBe('Theirs')
+    // Further typing does not hammer the server while the conflict stands.
+    session.change(setStep(doc(session), ['name'], 'Still typing'))
+    await session.flush()
+    expect((await stored('ada'))?.name).toBe('Ada Lovelace')
+    await session.reload()
+    expect(session.getState()).toMatchObject({ save: 'saved', doc: { role: 'Theirs', name: 'Ada Lovelace' } })
+    expect(session.getState().error).toBeUndefined()
+  })
+
+  it('keeps a refused change and sends it again with the next one', async () => {
+    const { open, stored } = await setup()
+    const session = await open('hello-world')
+    session.change([{ set: { path: ['status'], value: 'nonsense', expect: 'done' } }])
+    await session.flush()
+    expect(session.getState()).toMatchObject({ save: 'failed', error: { code: 'validation' } })
+    expect((await stored('hello-world'))?.status).toBe('done')
+    session.change(setStep(doc(session), ['status'], 'writing'))
+    session.change(setStep(doc(session), ['title'], 'Fixed'))
+    await session.flush()
+    expect(session.getState().save).toBe('saved')
+    expect(await stored('hello-world')).toMatchObject({ status: 'writing', title: 'Fixed' })
+  })
+
+  it('creates a new document with its first save, then patches it', async () => {
+    const { api, stored } = await setup()
+    const created: string[] = []
+    const session = new DocumentSession({
+      api,
+      drafts: true,
+      create: { type: 'post' },
+      debounceMs: 5,
+      onCreated: (id) => created.push(id),
+    })
+    expect(session.getState()).toMatchObject({ status: 'ready', isNew: true })
+    session.change(setStep(doc(session), ['title'], 'Brand new'))
+    const saving = session.flush()
+    session.change(setStep(doc(session), ['slug'], 'brand-new'))
+    await saving
+    const id = session.documentId as string
+    expect(created).toEqual([id])
+    expect(session.getState()).toMatchObject({ isNew: false, hasDraft: true, hasPublished: false, save: 'saved' })
+    // The default from the schema arrived with the create.
+    expect(await stored(id)).toMatchObject({ title: 'Brand new', slug: 'brand-new', status: 'idea' })
+    expect(doc(session).status).toBe('idea')
+    expect(session.getState().issues.map((issue) => issue.path.join('.'))).toEqual(['author'])
+  })
+
+  it('creates a translation-ready document in the chosen language', async () => {
+    const { api, stored } = await setup()
+    const session = new DocumentSession({ api, drafts: true, create: { type: 'page', locale: 'de' } })
+    session.change(setStep(doc(session), ['title'], 'Preise'))
+    await session.flush()
+    expect(await stored(session.documentId as string)).toMatchObject({ _locale: 'de', title: 'Preise' })
+  })
+
+  it('only reads again for a change it has not seen', async () => {
+    const { open, api } = await setup()
+    const session = await open('ada')
+    session.change(setStep(doc(session), ['role'], 'Mine'))
+    await session.flush()
+    const epoch = session.getState().epoch
+    await session.refresh()
+    expect(session.getState().epoch).toBe(epoch)
+    await api['documents.patch']({ id: 'ada', patch: [{ set: { path: ['name'], value: 'Ada L.' } }] })
+    await session.refresh()
+    expect(session.getState().epoch).toBe(epoch + 1)
+    expect(doc(session).name).toBe('Ada L.')
+  })
+})
+
+describe('a document session on a store without drafts', () => {
+  it('writes nothing until asked, and then writes live', async () => {
+    const { open, stored } = await setup({ drafts: false })
+    const session = await open('grace')
+    expect(session.getState()).toMatchObject({ hasDraft: false, hasPublished: true })
+    session.change(setStep(doc(session), ['role'], 'Programmer'))
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    expect((await stored('grace', 'published'))?.role).toBe('Writer')
+    await session.flush()
+    expect((await stored('grace', 'published'))?.role).toBe('Programmer')
+  })
+
+  it('a new document must be complete to be created', async () => {
+    const { api, stored } = await setup({ drafts: false })
+    const session = new DocumentSession({ api, drafts: false, create: { type: 'person' } })
+    session.change(setStep(doc(session), ['role'], 'Intern'))
+    await session.flush()
+    expect(session.getState()).toMatchObject({ isNew: true, save: 'failed', error: { code: 'validation' } })
+    session.change(setStep(doc(session), ['name'], 'Linus'))
+    await session.flush()
+    expect(session.getState()).toMatchObject({ isNew: false, save: 'saved' })
+    expect(await stored(session.documentId as string, 'published')).toMatchObject({ name: 'Linus', role: 'Intern' })
+  })
+})
+
+describe('the same session over HTTP', () => {
+  function overHttp(): StudioAdapter {
+    const handler = createHandler({ schema, store: memoryStore() }, { mode: 'local' })
+    return createHttpAdapter({
+      url: 'http://localhost:4321',
+      fetch: (input, init) => handler(new Request(input, init)),
+    })
+  }
+
+  it('creates, patches, publishes and reports errors in the same shape', async () => {
+    const api = createApi(overHttp())
+    expect((await api['system.info']({})).actor.anonymous).toBe(false)
+    expect((await api['schema.get']({})).types.map((type) => type.name)).toContain('post')
+
+    const session = new DocumentSession({ api, drafts: true, create: { type: 'person' } })
+    session.change(setStep(doc(session), ['name'], 'Over the wire'))
+    await session.flush()
+    const id = session.documentId as string
+    session.change(setStep(doc(session), ['role'], 'Tester'))
+    await session.flush()
+    expect(session.getState().save).toBe('saved')
+    await api['documents.publish']({ documents: [{ id }] })
+    expect((await api['documents.get']({ id })).document).toMatchObject({ name: 'Over the wire', role: 'Tester' })
+
+    const list = await api['documents.query']({ from: 'person', perspective: 'draft', raw: true, count: true })
+    expect(list.count).toBe(1)
+
+    await api['documents.patch']({ id, patch: [{ set: { path: ['role'], value: 'Theirs' } }] })
+    session.change(setStep(doc(session), ['role'], 'Mine'))
+    await session.flush()
+    expect(session.getState()).toMatchObject({ save: 'failed', error: { code: 'conflict' } })
+    await expect(api['documents.publish']({ documents: [{ id: 'nothing-here' }] })).rejects.toMatchObject({
+      name: 'StudioError',
+      code: 'not_found',
+    })
+  })
+})

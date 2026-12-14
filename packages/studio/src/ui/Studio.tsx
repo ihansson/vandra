@@ -54,7 +54,12 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
     }
   }, [api])
 
-  useEffect(() => adapter.watch?.(bump), [adapter, bump])
+  useEffect(() => {
+    if (adapter.watch) return adapter.watch(bump)
+    // A connector without change notifications is polled (spec section 06): here, whenever the window is returned to.
+    window.addEventListener('focus', bump)
+    return () => window.removeEventListener('focus', bump)
+  }, [adapter, bump])
 
   const value = useMemo<StudioContextValue | null>(
     () =>

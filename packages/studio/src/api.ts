@@ -19,6 +19,8 @@ export const STUDIO_OPERATIONS = [
   'documents.unpublish',
   'documents.discardDraft',
   'documents.delete',
+  'assets.upload',
+  'assets.get',
 ] as const
 
 export type StudioOperation = (typeof STUDIO_OPERATIONS)[number]

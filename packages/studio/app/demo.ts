@@ -2,7 +2,7 @@
  * The demo project the development harness runs on: a small marketing site
  * that uses every field kind the Studio has an input for.
  */
-import { type Core, createCore, defineSchema, defineType, f, LOCAL_ACTOR, type StoredDocument } from '@vandra/core'
+import { type AssetStore, type Core, createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 
 const link = f.object({ href: f.string().required().describe('A path such as /pricing, or a full address.') })
@@ -84,15 +84,31 @@ export const schema = defineSchema({
 })
 
 const swatch = (colour: string) =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="${colour}"/></svg>`)}`
+  `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${colour}"/></svg>`)}`
 
-const stamp = { _rev: 'seed', _createdAt: '2026-12-01T09:00:00.000Z', _updatedAt: '2026-12-01T09:00:00.000Z', _updatedBy: 'system' }
-
-const assets: StoredDocument[] = [
-  { ...stamp, _id: 'asset-team', _type: 'vandra.asset', filename: 'team.jpg', mimeType: 'image/jpeg', size: 482113, hash: 'sha256:01', width: 2400, height: 1600, lqip: swatch('#7aa7ff'), alt: 'The team at the 2026 offsite' },
-  { ...stamp, _id: 'asset-desk', _type: 'vandra.asset', filename: 'desk.jpg', mimeType: 'image/jpeg', size: 201776, hash: 'sha256:02', width: 1600, height: 1200, lqip: swatch('#e0a458') },
-  { ...stamp, _id: 'asset-terms', _type: 'vandra.asset', filename: 'terms.pdf', mimeType: 'application/pdf', size: 88213, hash: 'sha256:03' },
-]
+/** An asset store that keeps files in the page, served as object URLs. For the harness only. */
+function pageAssets(): AssetStore {
+  const files = new Map<string, { bytes: Uint8Array; url: string }>()
+  return {
+    name: 'page',
+    capabilities: {},
+    async put(key, body, meta) {
+      if (files.has(key)) return
+      const bytes = body instanceof Uint8Array ? body : new Uint8Array(await new Response(body).arrayBuffer())
+      files.set(key, { bytes, url: URL.createObjectURL(new Blob([bytes as BlobPart], { type: meta.mimeType })) })
+    },
+    async get(key) {
+      const file = files.get(key)
+      return file ? new Blob([file.bytes as BlobPart]).stream() : null
+    },
+    async delete(key) {
+      files.delete(key)
+    },
+    async url(key) {
+      return files.get(key)?.url ?? `/missing/${key}`
+    },
+  }
+}
 
 export interface Demo {
   core: Core
@@ -100,8 +116,8 @@ export interface Demo {
 
 /** A core instance on a memory store, with a few documents in it. `drafts: false` shows the Studio on a store without drafts. */
 export async function createDemo(options: { drafts?: boolean } = {}): Promise<Demo> {
-  const store = memoryStore({ documents: assets, capabilities: { drafts: options.drafts ?? true } })
-  const core = createCore({ schema, store })
+  const store = memoryStore({ capabilities: { drafts: options.drafts ?? true } })
+  const core = createCore({ schema, store, assets: pageAssets() })
   const actor = LOCAL_ACTOR
   const create = async (type: string, id: string, document: Record<string, unknown>, locale?: string) => {
     await core.call('documents.create', { type, id, document, ...(locale ? { locale } : {}) }, { actor })
@@ -111,6 +127,12 @@ export async function createDemo(options: { drafts?: boolean } = {}): Promise<De
   const publish = async (ids: string[]) => {
     if (drafts) await core.call('documents.publish', { documents: ids.map((id) => ({ id })) }, { actor })
   }
+
+  const upload = (id: string, filename: string, base64: string, fields: Record<string, unknown> = {}) =>
+    core.call('assets.upload', { id, filename, base64, fields }, { actor })
+  await upload('asset-team', 'team.svg', swatch('#7aa7ff'), { alt: 'The team at the 2026 offsite', width: 400, height: 300 })
+  await upload('asset-desk', 'desk.svg', swatch('#e0a458'), { width: 400, height: 300 })
+  await upload('asset-terms', 'terms.txt', btoa('Terms and conditions.'))
 
   await create('person', 'ada', { name: 'Ada Lovelace', role: 'Editor', photo: { _ref: 'asset-desk' } })
   await create('person', 'grace', { name: 'Grace Hopper', role: 'Writer' })

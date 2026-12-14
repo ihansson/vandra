@@ -121,7 +121,7 @@ await check('a reference is chosen from a searchable picker', async () => {
 
 await check('an asset is chosen and its alternative text is kept per use', async () => {
   await field('cover').getByRole('button', { name: 'Change' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /desk\.jpg/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /desk\.svg/ }).click()
   await field('cover').getByLabel('Alternative text').fill('A tidy desk')
   await saved()
   expect((await get('hello-world')).cover, { _ref: 'asset-desk', alt: 'A tidy desk' }, 'cover')
@@ -345,11 +345,23 @@ await check('the media library lists assets and opens one', async () => {
   await go('/media')
   await page.waitForSelector('.vs-media li')
   expect(await page.locator('.vs-media li').count(), 3, 'assets')
-  await page.getByRole('link', { name: /team\.jpg/ }).click()
+  await page.getByRole('link', { name: /team\.svg/ }).click()
   await page.waitForSelector('.vs-form')
   await page.getByLabel('Alt').fill('The whole team')
   await saved()
   expect((await get('asset-team')).alt, 'The whole team', 'alt')
+})
+
+await check('a file is uploaded, measured in the browser and stays unpublished until used', async () => {
+  await go('/media')
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+  await page.locator('input[type="file"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await page.waitForFunction(() => document.querySelectorAll('.vs-media li').length === 4)
+  const found = await call('documents.query', { from: 'vandra.asset', where: { filename: 'dot.png' }, perspective: 'draft' })
+  const asset = found.items[0]
+  expect([asset.mimeType, asset.width, asset.height, asset._status], ['image/png', 1, 1, 'draft'], 'asset')
+  if (!String(asset.lqip).startsWith('data:image/')) throw new Error('no preview was computed')
+  await page.waitForFunction(() => document.querySelector('.vs-media li img')?.naturalWidth > 0)
 })
 
 await open('/doc/grace', '?drafts=off')

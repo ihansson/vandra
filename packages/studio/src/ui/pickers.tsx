@@ -33,13 +33,36 @@ export function formatSize(bytes: unknown): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-export function AssetThumb({ asset }: { asset: Record<string, unknown> | null | undefined }) {
-  const source =
-    typeof asset?.url === 'string' ? asset.url : typeof asset?.lqip === 'string' ? asset.lqip : undefined
+/**
+ * A small picture of an asset. Lists show the tiny preview stored on the asset
+ * document. With `full`, or when there is no preview, the file's own URL is
+ * asked for, which is produced by the asset store and never stored (spec section 03).
+ */
+export function AssetThumb({
+  asset,
+  full,
+}: {
+  asset: Record<string, unknown> | null | undefined
+  full?: boolean
+}) {
+  const { api, assets } = useStudio()
+  const id = typeof asset?._id === 'string' ? asset._id : undefined
   const image = typeof asset?.mimeType === 'string' && asset.mimeType.startsWith('image/')
+  const preview = typeof asset?.lqip === 'string' ? asset.lqip : undefined
+  const wanted = assets && image && id !== undefined && (full === true || !preview)
+  const file = useLoad(
+    async () => (wanted && id ? (await api['assets.get']({ id, perspective: 'draft' })).url : null),
+    [id, wanted],
+  )
+  const [failed, setFailed] = useState(false)
+  const source = (failed ? undefined : file.data) ?? preview
   return (
     <span className="vs-thumb">
-      {source && image ? <img src={source} alt="" /> : <span aria-hidden="true">{image ? '🖼' : '📄'}</span>}
+      {source && image ? (
+        <img src={source} alt="" onError={() => setFailed(true)} />
+      ) : (
+        <span aria-hidden="true">{image ? '🖼' : '📄'}</span>
+      )}
     </span>
   )
 }
@@ -188,7 +211,7 @@ export function AssetInput(props: FieldInputProps & { bare?: boolean }) {
       <div className="vs-ref">
         {id ? (
           <>
-            <AssetThumb asset={asset.data} />
+            <AssetThumb asset={asset.data} full />
             <span>
               {typeof asset.data?.filename === 'string' ? asset.data.filename : id}
               <span className="vs-muted"> {formatSize(asset.data?.size)}</span>

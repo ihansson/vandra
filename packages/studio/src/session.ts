@@ -62,6 +62,8 @@ export class DocumentSession {
   private sending: PatchStep[] = []
   private running: Promise<void> | undefined
   private timer: ReturnType<typeof setTimeout> | undefined
+  /** Inputs holding a change they have not reported yet. */
+  private readonly holds = new Set<unknown>()
   /** What a new document is before any change. */
   private readonly blank: SessionDocument
 
@@ -140,13 +142,35 @@ export class DocumentSession {
         isNew: false,
         hasDraft,
         hasPublished: published !== null,
-        save: 'saved',
+        save: this.idle,
         issues,
         epoch: this.state.epoch + 1,
       })
     } catch (error) {
       this.update({ status: 'error', error: toStudioError(error) })
     }
+  }
+
+  /**
+   * An input has a change it will report in a moment, as the rich text editor
+   * does between a keystroke and its batch. Until `release`, the document
+   * counts as unsaved.
+   */
+  hold(key: unknown): void {
+    if (this.holds.has(key)) return
+    this.holds.add(key)
+    if (this.state.save === 'saved') this.update({ save: 'unsaved' })
+  }
+
+  /** The held change was reported through `change`, or there was none after all. */
+  release(key: unknown): void {
+    if (!this.holds.delete(key)) return
+    if (this.state.save === 'unsaved' && !this.dirty) this.update({ save: 'saved' })
+  }
+
+  /** What the save state is once nothing is queued or under way. */
+  private get idle(): 'saved' | 'unsaved' {
+    return this.holds.size > 0 ? 'unsaved' : 'saved'
   }
 
   /** Apply steps to the local copy and queue them for the server. */
@@ -174,7 +198,7 @@ export class DocumentSession {
 
   /** Whether there is anything the server has not seen. */
   get dirty(): boolean {
-    return this.pending.length > 0 || this.sending.length > 0
+    return this.pending.length > 0 || this.sending.length > 0 || this.holds.size > 0
   }
 
   /** Send everything now. Resolves when the server has it, or when a save has failed. */
@@ -235,7 +259,7 @@ export class DocumentSession {
         isNew: false,
         hasDraft: this.options.drafts,
         hasPublished: this.options.drafts ? this.state.hasPublished : true,
-        save: this.pending.length > 0 ? 'unsaved' : 'saved',
+        save: this.pending.length > 0 ? 'unsaved' : this.idle,
         issues,
       })
       if (created) this.options.onCreated?.(saved._id)

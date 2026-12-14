@@ -37,9 +37,16 @@ const call = (name, input) =>
 const get = async (id, perspective = 'draft') => (await call('documents.get', { id, perspective })).document
 const saved = () =>
   page.waitForFunction(() => document.querySelector('[data-testid="save-state"]')?.textContent === 'Saved')
-/** The editor reports typing in batches, so give the batch time to arrive before waiting for the save. */
+/**
+ * The editor reports typing in batches, up to a second late. The page must say
+ * so from the keystroke on: it leaves "Saved" at once and comes back to it.
+ */
 const richSaved = async () => {
-  await page.waitForTimeout(1500)
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="save-state"]')?.textContent !== 'Saved',
+    undefined,
+    { timeout: 300 },
+  )
   await saved()
 }
 const status = () => page.textContent('[data-testid="status"]')
@@ -152,6 +159,12 @@ const bodyText = async () =>
 await check('rich text: typing, a new paragraph and bold', async () => {
   await editable().locator('p').first().click()
   await page.keyboard.press('End')
+  await page.waitForTimeout(1200)
+  expect(
+    await page.textContent('[data-testid="save-state"]'),
+    'Saved',
+    'opening and clicking changes nothing',
+  )
   await page.keyboard.type(' Really.')
   await page.keyboard.press('Enter')
   await page.keyboard.type('A new paragraph')

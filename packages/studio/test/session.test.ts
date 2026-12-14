@@ -63,6 +63,54 @@ describe('a document session on a store with drafts', () => {
     expect((await stored('hello-world', 'published'))?.title).toBe('Hello, world')
   })
 
+  it('counts as unsaved while an input holds a change it has not reported yet', async () => {
+    const { open, stored } = await setup()
+    const session = await open('hello-world')
+    const editor = {}
+    session.hold(editor)
+    expect(session.getState().save).toBe('unsaved')
+    expect(session.dirty).toBe(true)
+    // Nothing else is read over the top of it meanwhile.
+    const before = session.getState().epoch
+    await session.refresh()
+    expect(session.getState().epoch).toBe(before)
+    session.change(setStep(doc(session), ['title'], 'Held, then told'))
+    session.release(editor)
+    expect(session.getState().save).toBe('unsaved')
+    await session.flush()
+    expect(session.getState().save).toBe('saved')
+    expect((await stored('hello-world'))?.title).toBe('Held, then told')
+    // A hold that comes to nothing goes back to saved, and a save does not hide one still held.
+    session.hold(editor)
+    session.release(editor)
+    expect(session.getState().save).toBe('saved')
+    session.change(setStep(doc(session), ['title'], 'Once more'))
+    session.hold(editor)
+    await session.flush()
+    expect(session.getState().save).toBe('unsaved')
+    session.release(editor)
+    expect(session.getState().save).toBe('saved')
+  })
+
+  it('the server counts unpublished drafts without the uploads waiting to be used', async () => {
+    const { api, open } = await setup()
+    const count = async () =>
+      (
+        await api['documents.query']({
+          from: ['post', 'page', 'person', 'settings'],
+          perspective: 'draft',
+          where: { _status: 'draft' },
+          limit: 0,
+          count: true,
+        })
+      ).count
+    const start = (await count()) ?? 0
+    const session = await open('hello-world')
+    session.change(setStep(doc(session), ['title'], 'A draft now'))
+    await session.flush()
+    expect(await count()).toBe(start + 1)
+  })
+
   it('saves by itself after a pause, in one request for a run of typing', async () => {
     const { open, stored } = await setup()
     const session = await open('hello-world')

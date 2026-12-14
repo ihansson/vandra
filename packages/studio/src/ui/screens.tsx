@@ -293,20 +293,52 @@ function FilterSelect({
   )
 }
 
-/** Every document with unpublished changes, across types. Reads at most 500. */
-export function useDrafts() {
+/** The types whose drafts count as unpublished changes. An upload is published with the document that uses it. */
+function draftTypes(manifest: { types: Array<{ name: string }> }): string[] {
+  return manifest.types.map((type) => type.name).filter((name) => name !== ASSET_TYPE)
+}
+
+/** How many documents have unpublished changes. The server counts them and none is read. */
+export function useDraftCount() {
   const { api, manifest, capabilities, version } = useStudio()
-  const types = manifest.types.map((type) => type.name)
+  const types = draftTypes(manifest)
   return useLoad(async () => {
-    if (!capabilities.drafts || types.length === 0) return [] as Row[]
+    if (!capabilities.drafts || types.length === 0) return 0
     const result = await api['documents.query']({
       from: types,
       perspective: 'draft',
-      raw: true,
-      orderBy: [{ field: '_updatedAt', direction: 'desc' }],
-      limit: 500,
+      where: { _status: 'draft' },
+      limit: 0,
+      count: true,
     })
-    return (result.items as Row[]).filter((row) => row._status === 'draft')
+    return result.count ?? 0
+  }, [version, types.join(',')])
+}
+
+const DRAFTS_PAGE = 200
+
+/** Every document with unpublished changes, across types, read a page at a time until there are no more. */
+export function useDrafts() {
+  const { api, manifest, capabilities, version } = useStudio()
+  const types = draftTypes(manifest)
+  return useLoad(async () => {
+    const rows: Row[] = []
+    if (!capabilities.drafts || types.length === 0) return rows
+    let cursor: string | undefined
+    do {
+      const result = await api['documents.query']({
+        from: types,
+        perspective: 'draft',
+        where: { _status: 'draft' },
+        raw: true,
+        orderBy: [{ field: '_updatedAt', direction: 'desc' }],
+        limit: DRAFTS_PAGE,
+        ...(cursor ? { cursor } : {}),
+      })
+      rows.push(...(result.items as Row[]))
+      cursor = result.cursor
+    } while (cursor)
+    return rows
   }, [version, types.join(',')])
 }
 
@@ -315,8 +347,7 @@ export function DraftsScreen() {
   const drafts = useDrafts()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<{ message: string; lines: string[] }>()
-  // An upload is published with the first document that uses it (spec section 09).
-  const rows = (drafts.data ?? []).filter((row) => row._type !== ASSET_TYPE)
+  const rows = drafts.data ?? []
   const ready = rows.filter((row) => !row._incomplete)
 
   const publishAll = async () => {

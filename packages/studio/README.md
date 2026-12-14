@@ -90,14 +90,14 @@ These are open to change.
 10. **The document title** is the field named by the `studio.title` hint, else a string field called `title`, `name`, `label`, `heading` or `filename`, else the first string field. Type labels come from the type name, or a `studio.label` hint.
 11. **A string field is one line** unless it has the hint `studio({ multiline: true })`.
 12. **A custom block in rich text is edited in a dialog**, and written back through the editor so it stays the one owner of the field's value.
-13. **The drafts count reads at most 500 documents** across all types.
+13. **The drafts count is a count query** on `_status: 'draft'` across every type but assets, so no document is read for it. The unpublished changes screen reads the drafts themselves, 200 at a time until there are no more.
 14. **The media library shows the small stored preview**, and asks the asset store for a file's URL only where one asset is shown on its own.
 15. **The prebuilt page finds the API from a `<meta name="vandra-api">` tag** that the static server writes into it, and otherwise uses the root of its own origin.
 16. **Styles ship as a string in a `<style>` tag** under one root class, so using the package needs no CSS loader.
 
 ## Known rough edges
 
-- The rich text editor reports changes in batches, up to about a second after a keystroke. In that moment the page says "Saved" although the last words are not yet sent. Closing the tab then asks first.
+- The rich text editor reports changes in batches, up to about a second after a keystroke. The page says "Unsaved" from the keystroke on, and closing the tab then asks first.
 - A rich text field remounts when its document is reloaded from outside, which loses the caret.
 - Issues shown inside a custom block's dialog are the saved ones, so they stay until the dialog is saved.
 - The bundle is 792 kB minified, 230 kB gzipped, in one chunk.

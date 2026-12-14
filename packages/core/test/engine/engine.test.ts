@@ -665,6 +665,22 @@ describe('perspectives', () => {
     ])
   })
 
+  it('filters on _status in the draft perspective, and counts without reading', async () => {
+    const { ids, run } = setup()
+    const page = { from: 'page', perspective: 'draft' } as const
+    expect(await ids({ ...page, where: { _status: 'draft' } })).toEqual(['about', 'wip'])
+    expect(await ids({ ...page, where: { _status: 'published' } })).toEqual(['pricing'])
+    expect(await ids({ ...page, where: { _status: 'draft', _id: 'about' } })).toEqual(['about'])
+    expect(await run({ ...page, where: { _status: 'draft' }, limit: 0, count: true })).toEqual({
+      items: [],
+      count: 2,
+    })
+    await expect(run({ from: 'page', where: { _status: 'draft' } })).rejects.toMatchObject({
+      code: 'invalid_query',
+    })
+    await expect(run({ ...page, where: { _status: 'old' } })).rejects.toMatchObject({ code: 'invalid_query' })
+  })
+
   it('marks rows that do not pass complete validation when told how to check', async () => {
     const isComplete = (item: StoredDocument) => item.title !== undefined
     const { items } = setup({}, { isComplete })

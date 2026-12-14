@@ -114,6 +114,8 @@ export type Where<S extends AnySchema, N extends TypeName<S>> = N extends any
         $and?: readonly Where<S, N>[]
         $or?: readonly Where<S, N>[]
         $not?: Where<S, N>
+        /** Draft perspective only, at the top level: documents with unpublished changes, or without. */
+        _status?: 'draft' | 'published'
       }
   : never
 

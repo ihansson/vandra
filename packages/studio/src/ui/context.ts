@@ -80,3 +80,11 @@ export function formatTime(value: unknown): string {
   if (Number.isNaN(date.getTime())) return ''
   return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+/** How an input says it has a change it has not reported yet, and later that it has. */
+export interface PendingChanges {
+  hold(key: unknown): void
+  release(key: unknown): void
+}
+
+export const PendingContext = createContext<PendingChanges>({ hold() {}, release() {} })

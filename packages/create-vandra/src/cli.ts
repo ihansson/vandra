@@ -128,6 +128,7 @@ export async function main(argv: string[], io: CliIo): Promise<number> {
       starter,
       name: packageName(path.basename(dir)),
       ...(vandraSpec ? { vandraSpec } : {}),
+      ...(link ? { linkedCheckout: link } : {}),
     })
   } catch (error) {
     if (error instanceof CreateError) {

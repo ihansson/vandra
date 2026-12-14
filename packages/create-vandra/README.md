@@ -44,7 +44,7 @@ pnpm --filter create-vandra build && pnpm --filter create-vandra sync-examples
 node packages/create-vandra/bin/create-vandra.js ../try-it --starter astro --link .
 ```
 
-`--link` writes `file:` paths for npm and Bun and `link:` paths for pnpm and Yarn. Astro and the content-only starter work this way. Next.js does not: Turbopack refuses packages linked from outside the project folder, so try the Next.js starter in `examples/mode-a-next` instead.
+`--link` writes `file:` paths for npm and Bun and `link:` paths for pnpm and Yarn. Every starter works this way. For Next.js, `--link` also writes `turbopack.root` into `next.config.ts`, set to the folder that holds both the project and the checkout, because Turbopack reads nothing outside its root and the linked packages resolve to the checkout (choice 22).
 
 ## Choices made where the spec was silent
 
@@ -82,3 +82,4 @@ These are open to change.
 19. **The examples are generated, not hand-written**, and each gets a `turbo.json` whose inputs are all of its tracked files, since `content/` and `schema.ts` change the build as much as `src/` does.
 20. **`biome.json` turns off the unused-import rules for `.astro` files**, since Biome reads only an Astro component's frontmatter and reports every import the template uses as unused. **It also skips every `content` folder**: Biome puts short arrays on one line and the file store writes one item per line, so the two would rewrite each other's files.
 21. **The starter schema's `body` declares `markdownBlocks`** (code, image by URL, table, horizontal rule) and relies on the default `link` annotation (review 9.3), so an agent's Markdown with a code fence or a table is accepted in a new project. Both sites render the four blocks with a few lines in their page view.
+22. **`--link` with the Next.js starter writes `turbopack.root` into `next.config.ts`**, as an absolute path to the deepest folder holding both the project and the checkout, with a comment saying why. Turbopack (the default for `next dev` and `next build` in Next.js 16) reads no file outside its root, so without it a linked project fails with "Can't resolve 'vandra'". The line is only written with `--link`: a project made from npm never needs it, and the examples in the repository sit inside the workspace already. Paths in `package.json` are absolute with `--link` too, so a linked project is tied to the machine that made it either way.

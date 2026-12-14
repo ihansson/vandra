@@ -13,32 +13,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Lint, typecheck, tests, every package and example built, then the type benchmark.
   check:
-    runs-on: ubuntu-latest
+    name: pnpm check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
-        node: [22, 24]
+        os: [ubuntu-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      # pnpm comes from packageManager in package.json; it runs pnpm install --frozen-lockfile.
+      - uses: pnpm/setup@v3
         with:
-          node-version: ${{ matrix.node }}
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+          runtime: node@24
+          cache: true
+          require-lockfile: true
+      - run: node --version && pnpm --version
+      - run: pnpm check
 
-  type-performance:
+  # A project made the way a contributor makes one (create-vandra --link), outside
+  # the workspace, built with its own build script. `timeout` fails the job if a
+  # build finishes its work but never exits.
+  starter-build:
+    name: Starter build exits (${{ matrix.starter }}, Linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        starter: [next, astro, none]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
         with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm bench:types
+          runtime: node@24
+          cache: true
+          require-lockfile: true
+      - name: Build the packages a project links to
+        run: pnpm turbo run build --filter=create-vandra --filter=vandra --filter=@vandra/studio --filter=@vandra/client --filter=@vandra/store-fs --filter=@vandra/assets-fs
+      - name: Make a linked project
+        run: node packages/create-vandra/bin/create-vandra.js "$RUNNER_TEMP/site" --starter "${{ matrix.starter }}" --link . --pm pnpm
+      - name: Build it, and confirm the build exits
+        working-directory: ${{ runner.temp }}/site
+        run: |
+          if [ "${{ matrix.starter }}" = none ]; then script=check; else script=build; fi
+          timeout --kill-after=10s 300s pnpm run "$script"
+      - name: Confirm a site was written
+        if: matrix.starter != 'none'
+        working-directory: ${{ runner.temp }}/site
+        run: test -f out/index.html || test -f dist/index.html

@@ -48,6 +48,12 @@ export interface CreateOptions {
    * `--link`, so a project can be made before anything is published.
    */
   vandraSpec?: (name: VandraPackage) => string
+  /**
+   * The checkout the Vandra packages are linked from, with `--link`. A
+   * Next.js project then gets a `turbopack.root` that holds both folders,
+   * since Turbopack refuses to read packages from outside its root.
+   */
+  linkedCheckout?: string
   /** More names that may already be in `dir` and are left alone, such as `node_modules`. */
   allowExisting?: readonly string[]
 }
@@ -159,6 +165,34 @@ function readmeText(template: string, name: string, starter: StarterName): strin
     .replaceAll('{{check}}', 'npm run check')
 }
 
+/** The deepest folder that holds every one of `dirs`. */
+export function commonAncestor(...dirs: string[]): string {
+  const split = dirs.map((dir) => path.resolve(dir).split(path.sep))
+  const first = split[0] ?? []
+  let length = 0
+  while (length < first.length && split.every((parts) => parts[length] === first[length])) length++
+  return first.slice(0, length).join(path.sep) || path.sep
+}
+
+/**
+ * Adds `turbopack: { root }` to the starter's next.config.ts, for a project
+ * linked to a checkout. Turbopack reads no file outside its root, and the
+ * linked packages resolve to the checkout, so the root is the folder that
+ * holds both the project and the checkout.
+ */
+export function withTurbopackRoot(config: string, projectDir: string, checkout: string): string {
+  const root = commonAncestor(projectDir, checkout)
+  const marker = '  images: { unoptimized: true },\n'
+  if (!config.includes(marker))
+    throw new CreateError('The Next.js template no longer has the line --link expects.')
+  return config.replace(
+    marker,
+    `${marker}  // Written by create-vandra --link: the Vandra packages are linked from ${checkout},\n` +
+      `  // outside this folder, and Turbopack reads nothing outside its root.\n` +
+      `  turbopack: { root: '${root.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}' },\n`,
+  )
+}
+
 export async function createProject(options: CreateOptions): Promise<CreateResult> {
   const dir = path.resolve(options.dir)
   const starter = starters[options.starter]
@@ -183,6 +217,11 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
 
     const readme = path.join(dir, 'README.md')
     await writeFile(readme, readmeText(await readFile(readme, 'utf8'), name, starter.name))
+
+    if (options.linkedCheckout && starter.name === 'next') {
+      const config = path.join(dir, 'next.config.ts')
+      await writeFile(config, withTurbopackRoot(await readFile(config, 'utf8'), dir, options.linkedCheckout))
+    }
   } catch (error) {
     // Leave nothing half-made behind, and nothing that was there before touched.
     if (existing === null) await rm(dir, { recursive: true, force: true })

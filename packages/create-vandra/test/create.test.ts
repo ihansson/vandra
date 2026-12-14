@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import {
   type CliIo,
   CreateError,
+  commonAncestor,
   createProject,
   detectPackageManager,
   EXAMPLES,
@@ -108,6 +109,23 @@ describe('createProject', () => {
     const pkg = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'))
     expect(pkg.dependencies['@vandra/client']).toBe('link:/x/@vandra/client')
     expect(pkg.dependencies.next).toMatch(/^\^/)
+  })
+
+  it('gives a linked Next.js project a Turbopack root that holds the checkout', async () => {
+    const base = await temp()
+    const dir = path.join(base, 'sites', 'site')
+    const checkout = path.join(base, 'code', 'vandra')
+    await createProject({ dir, starter: 'next', linkedCheckout: checkout })
+    const config = await readFile(path.join(dir, 'next.config.ts'), 'utf8')
+    expect(config).toContain(`turbopack: { root: '${base}' },`)
+    await createProject({ dir: path.join(base, 'plain'), starter: 'next' })
+    expect(await readFile(path.join(base, 'plain', 'next.config.ts'), 'utf8')).not.toContain('turbopack')
+  })
+
+  it('finds the folder two paths share', () => {
+    expect(commonAncestor('/a/b/c', '/a/b/d/e')).toBe('/a/b'.split('/').join(path.sep))
+    expect(commonAncestor('/a/b', '/a/b/c')).toBe('/a/b'.split('/').join(path.sep))
+    expect(commonAncestor('/a', '/b')).toBe(path.sep)
   })
 })
 

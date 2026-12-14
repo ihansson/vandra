@@ -5,11 +5,12 @@
  * what is stored so that the keys of unchanged blocks survive.
  */
 import type { StoredDocument } from '../document.js'
-import { type Path, type PathSegment, VandraError } from '../errors.js'
+import { type Path, VandraError } from '../errors.js'
 import { applyPatchSteps } from '../patch/index.js'
 import type { PatchStep } from '../patch.js'
 import type { PortableText } from '../portable-text.js'
 import type { AnyField, FieldsRecord } from '../schema/fields.js'
+import { resolvePath as resolve } from '../schema/resolve-path.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AnyTypeDef } from '../schema/type.js'
 import { diffBlocks } from './diff.js'
@@ -181,85 +182,6 @@ export function fieldsFromMarkdown(
 }
 
 // ---------------------------------------------------------------------------
-// Finding what a patch path points at
-// ---------------------------------------------------------------------------
-
-type Target =
-  /** A rich text value: the field itself, or one locale of it. */
-  | { at: 'richText'; field: AnyField; value: unknown }
-  /** One block of a rich text value. */
-  | { at: 'block'; field: AnyField; block: unknown }
-  /** Any other field value. `whole` is true when a localised field's every locale is addressed. */
-  | { at: 'value'; field: AnyField; whole: boolean }
-
-function resolve(schema: AnySchema, doc: Obj, path: Path): Target | undefined {
-  let record: Fields | undefined = typeFields(schema, doc._type)
-  let field: AnyField | undefined
-  let block: { field: AnyField } | undefined
-  let localePending = false
-  let value: unknown = doc
-
-  const step = (seg: PathSegment) => (isObj(value) && typeof seg === 'string' ? value[seg] : undefined)
-  const item = (seg: PathSegment) =>
-    Array.isArray(value) && typeof seg !== 'string' ? value.find((one) => keyOf(one) === seg._key) : undefined
-
-  for (const seg of path) {
-    if (block) {
-      // Inside a block, only a custom block's own fields lead to more rich text.
-      record = memberFields(block.field.def.blocks, value)
-      block = undefined
-      field = undefined
-      if (!record) return undefined
-    }
-    if (record) {
-      if (typeof seg !== 'string' || !Object.hasOwn(record, seg)) return undefined
-      field = record[seg]!
-      localePending = field.def.localized === true
-      value = step(seg)
-      record = undefined
-      continue
-    }
-    if (!field) return undefined
-    if (localePending) {
-      if (typeof seg !== 'string') return undefined
-      localePending = false
-      value = step(seg)
-      continue
-    }
-    const def = field.def
-    switch (def.kind) {
-      case 'object':
-      case 'asset':
-      case 'union': {
-        const fields =
-          def.kind === 'union' ? memberFields(def.members, value) : ((def.fields ?? {}) as Fields)
-        if (!fields || typeof seg !== 'string' || !Object.hasOwn(fields, seg)) return undefined
-        field = fields[seg]!
-        localePending = field.def.localized === true
-        value = step(seg)
-        break
-      }
-      case 'array':
-        if (typeof seg === 'string' || !def.of) return undefined
-        value = item(seg)
-        field = def.of
-        break
-      case 'richText':
-        if (typeof seg === 'string') return undefined
-        value = item(seg)
-        block = { field }
-        break
-      default:
-        return undefined
-    }
-  }
-  if (block) return { at: 'block', field: block.field, block: value }
-  if (!field) return undefined
-  if (field.def.kind === 'richText' && !localePending) return { at: 'richText', field, value }
-  return { at: 'value', field, whole: localePending }
-}
-
-// ---------------------------------------------------------------------------
 // Patches
 // ---------------------------------------------------------------------------
 
@@ -270,6 +192,12 @@ export interface ExpandedSteps {
    * right against the copy they were worked out from.
    */
   reconciled: boolean
+  /**
+   * The rich text fields that already had blocks and were given whole as
+   * Markdown. Only the writer's revision says which of the differences are
+   * the writer's own edits.
+   */
+  overwritten: Path[]
 }
 
 type Anchor = { before?: string; after?: string }
@@ -319,6 +247,7 @@ export function expandMarkdownSteps(
   const visit = parseInside(options)
   const out: PatchStep[] = []
   let reconciled = false
+  const overwritten: Path[] = []
   // Each step is read against the result of the ones before it, as applyPatch does.
   let working: Obj = doc
 
@@ -331,6 +260,7 @@ export function expandMarkdownSteps(
         const stored = Array.isArray(target.value) ? (target.value as PortableText) : []
         if (stored.length > 0) {
           reconciled = true
+          overwritten.push(path)
           const next = accept(path, reconcileMarkdown(target.field, stored, value, options))
           expanded = diffBlocks(path, stored, next)
         } else {
@@ -387,5 +317,5 @@ export function expandMarkdownSteps(
     out.push(...expanded)
     working = applyPatchSteps(working as StoredDocument, expanded)
   }
-  return { steps: out, reconciled }
+  return { steps: out, reconciled, overwritten }
 }

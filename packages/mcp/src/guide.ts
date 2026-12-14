@@ -23,7 +23,7 @@ export function usageGuide(options: GuideOptions): string {
     '## Writing',
     '',
     '- `documents_create` makes a document from field values. Leave out fields starting with `_`.',
-    '- `documents_patch` changes fields of one document with steps such as `{ "set": { "path": ["title"], "value": "New title", "expect": "Old title" } }`. Pass `ifRev` with the `_rev` you read, and give each step the value you expect to replace, so your edit merges with anyone else editing other fields at the same time.',
+    '- `documents_patch` changes fields of one document with steps such as `{ "set": { "path": ["title"], "value": "New title", "expect": "Old title" } }`. Pass `ifRev` with the `_rev` you read, and give each step the value you expect to replace, so your edit merges with anyone else editing other fields at the same time. An `expect` is checked even without `ifRev`. A `remove` step takes `expect` too: the item as you read it.',
     '- Array items, including page builder blocks and rich text blocks, are addressed by `{ "_key": "..." }`, never by position.',
     '- `documents_patchMany` applies patches to many documents in one call.',
     '- Every write takes `dryRun: true`, which checks everything and returns the result without saving. Use it when unsure.',

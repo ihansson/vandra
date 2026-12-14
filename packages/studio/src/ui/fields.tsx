@@ -586,7 +586,7 @@ function ArrayInput(props: FieldInputProps) {
                       className="vs-icon"
                       aria-label="Remove"
                       title="Remove"
-                      onClick={() => onChange([{ remove: { path, key } }])}
+                      onClick={() => onChange([{ remove: { path, key, expect: structuredClone(item) } }])}
                     >
                       ✕
                     </button>

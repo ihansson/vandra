@@ -114,6 +114,8 @@ export function testStore(
     },
     copies: (id) => ({ draft: held.draft.get(id), published: held.published.get(id) }),
   }
+  // A token that changes on any write, for the tests that want the engine's index kept current.
+  if (capabilities.version) store.version = async () => `v${store.writes}`
   if (capabilities.history)
     store.history = async function* (id: string) {
       for (const entry of history.get(id) ?? []) yield structuredClone(entry)

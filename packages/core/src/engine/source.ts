@@ -211,6 +211,12 @@ class View implements Source {
     return out
   }
 
+  /** Every document with a reference to `id` anywhere inside it, whole. */
+  async referencing(id: string): Promise<Array<{ doc: StoredDocument; draft: boolean }>> {
+    const whole = await this.full(this.#docs(this.#incoming.get(id)))
+    return whole.map((doc) => ({ doc, draft: this.#drafts.has(doc._id) }))
+  }
+
   async load(): Promise<void> {}
   peek(id: string): StoredDocument | undefined {
     return this.byId.get(id)
@@ -268,6 +274,26 @@ export class DocumentIndex {
 
   close(): void {
     this.#unwatch?.()
+  }
+
+  /**
+   * True when the index hears of every write to the store, through `watch`
+   * or the version token. Without either it only knows of the writes it is
+   * told about, which is not enough to answer for a check that guards a delete.
+   */
+  get tracksStore(): boolean {
+    return Boolean(this.#unwatch) || Boolean(this.#store.capabilities.version && this.#store.version)
+  }
+
+  /**
+   * Every document that holds a reference to `id`, from the reference edges.
+   * In the `draft` perspective each entry says whether it is a draft copy.
+   */
+  async referencing(
+    id: string,
+    perspective: Perspective,
+  ): Promise<Array<{ doc: StoredDocument; draft: boolean }>> {
+    return ((await this.source(perspective)) as View).referencing(id)
   }
 
   /** The current state of one perspective. `draft` is the overlay: the draft copy where one exists. */

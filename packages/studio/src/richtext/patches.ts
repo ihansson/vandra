@@ -68,8 +68,8 @@ const expectAt = (value: Json, path: Path) => {
 
 /**
  * Translates the patches of one editor `mutation` event into Vandra steps.
- * `before` is the field's value before the event. Every `set` and `unset`
- * carries `expect`, as the spec says the Studio always does.
+ * `before` is the field's value before the event. Every `set`, `unset` and
+ * `remove` carries `expect`, as the spec says the Studio always does.
  */
 export function fromEditorPatches(before: Json[] | undefined, patches: EditorPatch[]): PatchStep[] {
   const steps: PatchStep[] = []
@@ -96,7 +96,7 @@ export function fromEditorPatches(before: Json[] | undefined, patches: EditorPat
         anchor = { after: item._key }
       }
       if (patch.position === 'replace' && refKey !== undefined)
-        steps.push({ remove: { path: arrPath, key: refKey } })
+        steps.push({ remove: { path: arrPath, key: refKey, expect: clone(refItem) } })
     } else {
       const path = toKeyedPath(state, patch.path)
       const next = applyAll(state, [patch])
@@ -121,7 +121,7 @@ export function fromEditorPatches(before: Json[] | undefined, patches: EditorPat
           : isKeyed(nextItem)
             ? { before: nextItem._key }
             : {}
-        steps.push({ remove: { path: arrPath, key: owner._key } })
+        steps.push({ remove: { path: arrPath, key: owner._key, expect: clone(arr[i]) } })
         steps.push({ insert: { path: arrPath, value: renamed, ...anchor } })
         state = next
         continue
@@ -131,7 +131,15 @@ export function fromEditorPatches(before: Json[] | undefined, patches: EditorPat
       if (patch.type === 'unset') {
         const last = path.at(-1)
         if (last !== undefined && typeof last !== 'string') {
-          steps.push({ remove: { path: path.slice(0, -1), key: last._key } })
+          // The item as the editor saw it, so that someone else's edit to it is not removed unseen.
+          const seen = getAt(state, path)
+          steps.push({
+            remove: {
+              path: path.slice(0, -1),
+              key: last._key,
+              ...(seen !== undefined ? { expect: clone(seen) } : {}),
+            },
+          })
         } else {
           steps.push({ unset: { path, expect: expectAt(state, path) } })
         }

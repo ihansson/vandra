@@ -1,10 +1,14 @@
 /**
  * Schema-guided passes over a stored document: finding every reference it
  * holds, wherever it occurs, and bringing incoming values to their stored
- * form (datetimes normalised, field defaults filled in on create).
+ * form (datetimes normalised, field defaults filled in on create and on
+ * items a patch inserts).
  */
 import { isDatetime, type StoredDocument, toDatetime } from '../document.js'
+import { applyPatchSteps } from '../patch/index.js'
+import type { PatchStep } from '../patch.js'
 import type { AnyField, FieldsRecord } from '../schema/fields.js'
+import { resolvePath } from '../schema/resolve-path.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AnyTypeDef } from '../schema/type.js'
 
@@ -139,4 +143,48 @@ export function toStoredForm<D extends StoredDocument>(
   const type = typeOf(schema, doc._type)
   if (!type) return doc
   return fields({ schema, defaults: options.defaults ?? false, refs: [] }, type.fields, doc) as D
+}
+
+/**
+ * The steps of a patch with field defaults filled in on every item an
+ * `insert` adds: a block of a union list, an object in a list, or a custom
+ * block in rich text. Defaults apply at any depth inside the item, as they do
+ * on create, so an item gets the same values whoever inserts it.
+ */
+export function insertDefaults(
+  schema: AnySchema,
+  doc: StoredDocument,
+  steps: readonly PatchStep[],
+): PatchStep[] {
+  const isInsert = (step: unknown): step is { insert: { path: unknown[]; value: Obj } } =>
+    isObj(step) && isObj(step.insert) && Array.isArray(step.insert.path) && isObj(step.insert.value)
+  if (!steps.some(isInsert)) return steps as PatchStep[]
+
+  const pass: Pass = { schema, defaults: true, refs: [] }
+  // Each step is read against the result of the ones before it, as applyPatch does.
+  let working: StoredDocument | undefined = doc
+  return steps.map((step) => {
+    let next: PatchStep = step
+    if (working && isInsert(step)) {
+      const { path, value } = step.insert
+      const target = resolvePath(schema, working, path as never)
+      let filled: unknown = value
+      if (target?.at === 'richText') {
+        if (value._type !== 'block') filled = member(pass, target.field.def.blocks, value)
+      } else if (target?.at === 'value' && !target.whole && target.field.def.kind === 'array') {
+        const of = target.field.def.of
+        if (of) filled = single(pass, of, value)
+      }
+      if (filled !== value) next = { insert: { ...step.insert, value: filled } } as PatchStep
+    }
+    if (working) {
+      try {
+        working = applyPatchSteps(working, [next])
+      } catch {
+        // A step that cannot apply is for applyPatch to report. Nothing after it is filled in.
+        working = undefined
+      }
+    }
+    return next
+  })
 }

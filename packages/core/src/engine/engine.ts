@@ -54,6 +54,16 @@ export interface QueryEngine {
    * With no ids, everything is read again.
    */
   invalidate(ids?: Iterable<string>): void
+  /**
+   * Every document that holds a reference to `id` anywhere inside it, from
+   * the index's reference edges. No permissions are applied. Undefined when
+   * the index cannot be sure it has seen every write to the store, in which
+   * case the caller has to read the documents itself.
+   */
+  referencing(
+    id: string,
+    perspective: Perspective,
+  ): Promise<Array<{ doc: StoredDocument; draft: boolean }> | undefined>
   close(): void
 }
 
@@ -290,6 +300,8 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
       (query) =>
         execute(query, opts),
     invalidate: (ids) => index.invalidate(ids),
+    referencing: async (id, perspective) =>
+      index.tracksStore ? index.referencing(id, perspective) : undefined,
     close: () => index.close(),
   }
 }

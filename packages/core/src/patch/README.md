@@ -13,7 +13,7 @@ Applying patch steps and merging concurrent edits by expected values, as describ
 
 `applyPatch` returns `{ document, merged, changed }`. The document keeps its current `_rev`, which is the `ifRev` for the `replace` that stores it. If that `replace` reports a conflict, read the document again and call `applyPatch` again with the same patch.
 
-A conflict error carries `details: { id, ifRev, currentRev, current, paths, conflicts }`. Each conflict has the step index, the path, a reason (`no_expectation`, `changed`, `missing_item` or `duplicate_key`) and, where they apply, `expected` and `actual`, with `null` standing for absent.
+A conflict error carries `details: { id, ifRev, currentRev, current, paths, conflicts }`. `ifRev` is left out when the patch sent none. Each conflict has the step index, the path, a reason (`no_expectation`, `changed`, `missing_item` or `duplicate_key`) and, where they apply, `expected` and `actual`, with `null` standing for absent.
 
 ## Choices made where the spec was silent
 
@@ -30,4 +30,7 @@ These are open to change.
 9. **Objects inside arrays get a `_key` when they arrive without one**, for an inserted item and for arrays anywhere inside a `set` value. A repeated `_key` in one array is rejected.
 10. **Top-level fields starting with `_` cannot be patched**, and neither can the `_key` of an item. Nested `_type` and `_ref` can.
 11. **Values must be JSON with no `null` at any depth.** `set` with `null` is rejected and points to `unset`.
-12. **`expect` is ignored when `ifRev` matches or is left out.** The spec says both, and this records that it was done on purpose.
+12. **`expect` is ignored when `ifRev` matches the current revision.** The writer saw this copy, so there is nothing to compare. When `ifRev` is left out, a step that carries `expect` is checked against the current value and fails with a `conflict` if it does not hold, as spec 09 now says. A step without `expect` is then last-writer-wins.
+13. **`remove` takes an optional `expect`, the item as the writer saw it.** It is checked when the revision has moved and when no `ifRev` was sent. An item that is already gone still counts as done. A `remove` without `expect` goes through as before, so only a writer that states what it saw is protected.
+14. **The value of `expect` on `remove` must be an object.** `null` has no meaning there, since a missing item is already "done".
+15. **A failed `expect` with no `ifRev` is a `conflict`, and every other problem with such a patch stays a `validation` error** (choice 5).

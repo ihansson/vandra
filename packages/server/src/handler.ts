@@ -61,7 +61,7 @@ export interface HandlerOptions extends HostOptions {
    * hosted server refuses upload by URL.
    */
   download?: Downloader
-  /** Called with every error answered with a 5xx status. Defaults to `console.error`. */
+  /** Called with every server fault answered with a 5xx status, but not an expected 501 `unsupported`. Defaults to `console.error`. */
   onError?: (error: unknown, request: Request) => void
   /**
    * MCP over streamable HTTP at `/mcp` below `basePath` (spec section 07).

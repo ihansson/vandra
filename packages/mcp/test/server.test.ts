@@ -386,3 +386,38 @@ describe('uploads', () => {
     expect((await fail('assets_upload', { url: 'file:///etc/passwd' })).message).toContain('http and https')
   })
 })
+
+describe('a host that changes', () => {
+  it('answers from the current host and tells the agent the tools changed', async () => {
+    const make = (types: Parameters<typeof defineSchema>[0]['types']) =>
+      createHost({ schema: defineSchema({ types }), store: memoryStore() }, { mode: 'local' })
+    let host = make([defineType({ name: 'page', fields: { title: f.string() } })])
+    const mcp = createMcpServer(() => host)
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
+    await mcp.connect(serverSide)
+    const client = new Client({ name: 'test-agent', version: '1.0.0' })
+    let notified = 0
+    client.fallbackNotificationHandler = async (notification) => {
+      if (notification.method === 'notifications/tools/list_changed') notified++
+    }
+    await client.connect(clientSide)
+    const describeQuery = async () =>
+      (await client.listTools()).tools.find((tool) => tool.name === 'documents_query')!.description
+    expect(await describeQuery()).not.toContain('event')
+
+    const old = host
+    host = make([defineType({ name: 'event', fields: { title: f.string() } })])
+    await old.close()
+    await mcp.toolsChanged()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(notified).toBe(1)
+    expect(await describeQuery()).toContain('event')
+    await mcp.close()
+    await host.close()
+  })
+
+  it('refuses an in-process host', () => {
+    const host = createHost({ schema, store: memoryStore() }, { mode: 'in-process' })
+    expect(() => createMcpServer(host)).toThrow(/in-process host serves no requests/)
+  })
+})

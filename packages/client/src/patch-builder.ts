@@ -22,7 +22,8 @@ export function patchBuilder(): PatchBuilder<AnySchema, never> {
     insert: (field: string, value: unknown, position?: Position) =>
       builder.insertIn([field], value, position),
     move: (field: string, key: string, position: Position) => builder.moveIn([field], key, position),
-    remove: (field: string, key: string) => builder.removeIn([field], key),
+    remove: (field: string, key: string, options?: { expect?: unknown }) =>
+      builder.removeIn([field], key, options),
     setIn(path: Path, value: unknown, options?: { expect?: unknown }) {
       steps.push({ set: { path: [...path], value, ...expectOf(options) } })
       return builder
@@ -39,8 +40,8 @@ export function patchBuilder(): PatchBuilder<AnySchema, never> {
       steps.push({ move: { path: [...path], key, ...position } })
       return builder
     },
-    removeIn(path: Path, key: string) {
-      steps.push({ remove: { path: [...path], key } })
+    removeIn(path: Path, key: string, options?: { expect?: unknown }) {
+      steps.push({ remove: { path: [...path], key, ...expectOf(options) } })
       return builder
     },
   }

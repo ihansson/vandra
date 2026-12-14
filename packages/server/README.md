@@ -39,7 +39,7 @@ This matches what `@vandra/client` expects (its README, "What the HTTP client ex
 
 | Option             | Meaning                                                                                               |
 | ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `mode`             | `local` or `hosted`, as for `createHost`. `createHandler` defaults to `hosted`, `serve` to `local`    |
+| `mode`             | `local` or `hosted`, as for `createHost`. `createHandler` defaults to `hosted`, `serve` to `local`. An `in-process` host is refused |
 | `localActor`       | The local user, named by the CLI from git config                                                      |
 | `basePath`         | Where the handler is mounted, such as `/cms`                                                          |
 | `cacheControl`     | `Cache-Control` for anonymous published reads on `GET` routes. Default `no-cache`                     |

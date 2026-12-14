@@ -323,3 +323,13 @@ describe('cacheTags', () => {
     ).toEqual(['type:post'])
   })
 })
+
+describe('an in-process host', () => {
+  it('is refused, since it is for code that passes its own actor', async () => {
+    const { createHost } = await import('@vandra/core')
+    const { memoryStore } = await import('@vandra/store-memory')
+    expect(() => createHandler(createHost({ schema, store: memoryStore() }, { mode: 'in-process' }))).toThrow(
+      /in-process host serves no requests/,
+    )
+  })
+})

@@ -40,3 +40,4 @@ These are open to change.
 9. **`publish` of a file that is in neither folder is a `not_found` error**, so publishing a document never leaves it pointing at a missing file. Upload the file again to fix it. `unpublish` of a file that is not published does nothing.
 10. **`get` reads either folder and `delete` removes the file from both.** The server and core read unpublished files through `get`, with their own access checks.
 11. **The two folders may be on different disks.** A move falls back to copy and remove when a rename cannot cross devices.
+12. **`keys()` lists the files in both folders, each key once**, the optional `AssetStore` method `vandra check` uses to find files no asset document points at. Hidden files are left out, since they are uploads in progress or left by one that failed, and so are names that are not valid keys. A missing folder lists nothing.

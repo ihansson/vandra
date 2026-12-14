@@ -46,14 +46,14 @@ type FieldSteps<F, K extends keyof F & string> =
       :
           | { insert: { path: [K]; value: ItemOf<Defined<F[K]>> } & Position }
           | { move: { path: [K]; key: string } & Position }
-          | { remove: { path: [K]; key: string } })
+          | { remove: { path: [K]; key: string; expect?: ItemOf<Defined<F[K]>> } })
 
 type DeepSteps<K extends string> =
   | { set: { path: DeepPath<K>; value: unknown; expect?: unknown } }
   | { unset: { path: DeepPath<K>; expect?: unknown } }
   | { insert: { path: DeepPath<K>; value: unknown } & Position }
   | { move: { path: DeepPath<K>; key: string } & Position }
-  | { remove: { path: DeepPath<K>; key: string } }
+  | { remove: { path: DeepPath<K>; key: string; expect?: unknown } }
 
 /**
  * A patch step on a document of type `N`. A path of one field name checks the
@@ -138,12 +138,17 @@ export interface PatchBuilder<S extends AnySchema, N> {
     position?: Position,
   ): this
   move<K extends keyof FieldsOf<S, N> & string>(field: K, key: string, position: Position): this
-  remove<K extends keyof FieldsOf<S, N> & string>(field: K, key: string): this
+  /** `expect` is the item as you last saw it, so a remove does not drop an item someone else has since changed. */
+  remove<K extends keyof FieldsOf<S, N> & string>(
+    field: K,
+    key: string,
+    options?: { expect?: ItemOf<Defined<FieldsOf<S, N>[K]>> },
+  ): this
   setIn(path: Path, value: unknown, options?: { expect?: unknown }): this
   unsetIn(path: Path, options?: { expect?: unknown }): this
   insertIn(path: Path, value: unknown, position?: Position): this
   moveIn(path: Path, key: string, position: Position): this
-  removeIn(path: Path, key: string): this
+  removeIn(path: Path, key: string, options?: { expect?: unknown }): this
   /** The steps built so far. */
   readonly steps: PatchStepsFor<S, N>
 }

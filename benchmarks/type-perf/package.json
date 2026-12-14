@@ -8,5 +8,8 @@
   },
   "dependencies": {
     "@vandra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript-5.9": "npm:typescript@^5.9.3"
   }
 }

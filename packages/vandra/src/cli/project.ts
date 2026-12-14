@@ -72,7 +72,7 @@ export const importConfigModule: ModuleImporter = async (file) => {
   return jiti.import(file)
 }
 
-function configFrom(module: unknown, file: string): AnyConfig {
+export function configFrom(module: unknown, file: string): AnyConfig {
   const value =
     typeof module === 'object' && module !== null && 'default' in module
       ? (module as { default: unknown }).default

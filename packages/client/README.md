@@ -12,22 +12,25 @@ const vandra = createClient<Schema>({ url: 'https://cms.example.com', locale: 'd
 // A static build or server-side code: core in-process against the store.
 import config from '../vandra.config'
 const local = createClient({ config })
+// Local preview: the dev server reads drafts as the local user.
+const preview = createClient({ config, actor: 'local', perspective: 'draft' })
 
 const posts = await vandra
   .from('post')
   .select({ title: true, author: { name: true } })
   .limit(10)
 const settings = await vandra.singleton('settings')
-await local.documents.patch<'post'>({ id, patch: [{ set: { path: ['title'], value: 'New' } }] })
+const homepage = await vandra.singleton('homepage', { locale: 'de' })
+await preview.documents.patch({ type: 'post', id }, (p) => p.set('title', 'New'))
 ```
 
-| Piece        | Entry points                                             | Source                             |
-| ------------ | -------------------------------------------------------- | ---------------------------------- |
-| The client   | `createClient`, `Client`, `referencedBy`                 | `src/client.ts`                    |
-| Singletons   | `client.singleton(name, locale?)`, `SingletonQuery`      | `src/singleton.ts`                 |
-| Typed writes | `DocumentsApi`, `CreateInput`, `TypedPatchStep`, `DocOf` | `src/types.ts`                     |
-| HTTP         | `httpTransport`, `GET_QUERY_LIMIT`                       | `src/http.ts`                      |
-| In-process   | `coreTransport`, and `configTransport` loaded on demand  | `src/transport.ts`, `src/local.ts` |
+| Piece        | Entry points                                              | Source                                                  |
+| ------------ | --------------------------------------------------------- | ------------------------------------------------------- |
+| The client   | `createClient`, `Client`, `referencedBy`                  | `src/client.ts`                                         |
+| Singletons   | `client.singleton(name, { locale })`, `SingletonQuery`    | `src/singleton.ts`                                      |
+| Typed writes | `DocumentsApi`, `PatchBuilder`, `TypedPatchStep`, `DocOf` | `src/types.ts`, `src/patch-builder.ts`                  |
+| HTTP         | `httpTransport`, `GET_QUERY_LIMIT`                        | `src/http.ts`                                           |
+| In-process   | `coreTransport`, and `configTransport` loaded on demand   | `src/transport.ts`, `src/in-process.ts`, `src/local.ts` |
 
 The query builder itself is core's (`createQueryApi`). The client supplies the executor and the defaults.
 
@@ -67,15 +70,15 @@ These are open to change.
 3. **The client also accepts a bare error shape as the body**, for proxies that strip the wrapper.
 4. **`token` and `headers` may be functions, asked before every request**, so a frontend can refresh a token without making a new client. A token is sent as `Authorization: Bearer`. Every `POST` has `Content-Type: application/json`, which the cookie request rules need.
 5. **`documents.query` through the client goes the same way as `.from()`**, so it gets `GET` caching too. `documents.get` uses its `GET` route only for the published perspective and an input of just `id`.
-6. **In-process calls are anonymous unless the client is given an `actor`.** Anonymous reads published content only. A build that reads drafts, or a script that writes, passes an actor. With `publicRead: false` even published reads need one.
-7. **A `config` client starts its host in `local` mode by default**, because in-process code authenticates no requests and a `hosted` host refuses a config with no auth plugin. `mode` overrides it.
+6. **In-process calls are anonymous unless the client is given an `actor`.** Anonymous reads published content only. A build that reads drafts, or a script that writes, passes an actor. With `publicRead: false` even published reads need one. Since the decision review (1.5), `actor: 'local'` is the one-word opt-in for local preview and scripts: calls run as the local user (core's `local`, or `localActor` when given), on a `local` host. It is refused when `NODE_ENV` is `production`, and with a `mode` other than `local`, when the client is made, not at the first call.
+7. **A `config` client starts its host in `in-process` mode by default**, a mode core added for this (decision review 1.5). It needs no auth plugin, since in-process code authenticates no requests, and it does not claim the caller is the local user, as `local` did. `@vandra/server` and `@vandra/mcp` refuse an in-process host. `mode` overrides it.
 8. **A `config` client loads core's server half with a dynamic import on first use.** A browser bundle that only uses `url` then does not carry the host, operations, validation and engine. Creating the client stays synchronous, and `close()` closes the host and its store.
 9. **Several `config` clients over one config each make their own host.** They share the store, and stay in step only if the store watches or has a version token. Make one client and pass it around where that matters.
 10. **Writes are the operation inputs, unchanged in shape**, so a call reads the same in the client, over HTTP and in MCP. Only the types are narrower: `create` takes `document` as the fields of `type`, takes `locale` only for types localised per document, and refuses `vandra.asset`.
-11. **`get`, `patch`, `restore` and `createTranslation` are typed by a type argument**, as in `patch<'post'>(...)`, because their inputs carry an id, not a type. The argument is not checked at run time. Without it, steps and results are untyped (`StoredDocument`).
+11. **`get`, `patch`, `restore` and `createTranslation` take the type as a value**, as in `patch({ type: 'post', id, ... })` (decision review 2.8, replacing a type argument that nothing checked). The compiler infers the type from it, and the operations refuse a document of another type with a `validation` error at `type`. Without it, steps and results are untyped (`StoredDocument`). An explicit type argument without the value does not compile. `patch(target, (p) => p.set('title', 'New'))` builds the steps with `set`, `unset`, `insert`, `move` and `remove` on a field name, typed as the steps are, and `setIn`, `unsetIn`, `insertIn`, `moveIn` and `removeIn` on a deep path, checked by the server only. `remove` takes `expect`, the item as the writer saw it.
 12. **Typed patch steps check paths of one field name** (value, `expect`, and for arrays the item of `insert`, plus `move` and `remove`). A longer path checks its first segment only. Deeper typing was left out to keep editor speed on large schemas.
 13. **`Date` values in write inputs are sent as ISO strings** on every transport. The input types still say `string` for datetimes, since inference cannot tell them apart from other strings.
-14. **`singleton(name)` takes a locale as its second argument, required for singletons localised per document** unless the client has a default locale. The fallback chain picks the version, as for a field, and `fallback: false` gives the locale or `null`.
+14. **`singleton(name, { locale })` takes the locale as an option**, the spec's form (decision review 2.8), required for singletons localised per document unless the client has a default locale. The option also takes `fallback` and `includeFallback`. The fallback chain picks the version, as for a field, and `fallback: false` gives the locale or `null`.
 15. **`client.schema.*`, `client.system.*` and `client.documents.*` are built from lists that the types hold to the built-in operation names**, so a new built-in operation fails the build until it is added. Plugin operations are reached with `client.call(name, input)`, typed `unknown`.
 16. **`client.query(form)` runs an untyped JSON query**, for code that already holds the JSON form.
 17. **An upload's other inputs go in the query string of `PUT /v1/assets`**, with `fields` as JSON, since the body is the file. `mimeType` is also the request's `Content-Type`.

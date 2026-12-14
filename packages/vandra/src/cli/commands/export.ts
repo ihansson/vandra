@@ -77,7 +77,9 @@ export async function runExport(
         `${target} is not empty and is not a Vandra export (it has no ${MANIFEST_FILE}). Choose a new or empty folder.`,
       )
     if (!options.force)
-      throw new UsageError(`${target} holds an earlier export. Pass --force to replace it, or choose a new folder.`)
+      throw new UsageError(
+        `${target} holds an earlier export. Pass --force to replace it, or choose a new folder.`,
+      )
   }
 
   // Written next to the target and moved into place at the end, so a failed

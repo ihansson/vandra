@@ -115,3 +115,13 @@ expectTypeOf(await vandra.call('seo.audit', { id: 'hi' })).toEqualTypeOf<unknown
 // @ts-expect-error missing required input
 vandra.call('documents.publish', {})
 expectTypeOf((await vandra.system.info()).actor.anonymous).toEqualTypeOf<boolean>()
+
+// remove takes the item as the writer saw it.
+vandra.documents.patch({
+  type: 'post',
+  id: 'hi',
+  patch: [{ remove: { path: ['tags'], key: 'k', expect: 'news' } }],
+})
+vandra.documents.patch({ type: 'post', id: 'hi' }, (p) => p.remove('tags', 'k', { expect: 'news' }))
+// @ts-expect-error tags hold strings
+vandra.documents.patch({ type: 'post', id: 'hi' }, (p) => p.remove('tags', 'k', { expect: 1 }))

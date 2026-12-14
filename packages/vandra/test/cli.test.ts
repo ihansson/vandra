@@ -428,7 +428,13 @@ describe('export --force', () => {
     const contentBefore = await readdir(path.join(project.dir, 'content'), { recursive: true })
     const io = captureIo()
     for (const target of [path.join(project.dir, 'content'), project.dir, path.dirname(project.dir)]) {
-      expect(await main(['export', target, '--force'], { io, cwd: project.dir, importModule: project.importModule })).toBe(2)
+      expect(
+        await main(['export', target, '--force'], {
+          io,
+          cwd: project.dir,
+          importModule: project.importModule,
+        }),
+      ).toBe(2)
     }
     expect(io.text).toContain('is not a Vandra export')
     expect(io.text).toContain('holds the project')
@@ -476,5 +482,56 @@ describe('check and asset files', () => {
       ['unused_asset_file', 'stray.png'],
     ])
     expect(report.ok).toBe(false)
+  })
+})
+
+describe('vandra mcp and schema changes', () => {
+  it('loads the config again after a change, and says so while it does not load', async () => {
+    const { PassThrough } = await import('node:stream')
+    const { defineSchema, defineType, f } = await import('@vandra/core')
+    const { mcp, isSchemaCode } = await import('../src/cli/commands/mcp.js')
+    const dir = await tempDir()
+    const configFile = path.join(dir, 'vandra.config.ts')
+    let next: () => unknown = () => ({ default: defineConfig({ schema, store: memoryStore() }) })
+    const project = { dir, configFile, config: defineConfig({ schema, store: memoryStore() }) }
+    const host = createHost(project.config, { mode: 'local', localActor: ada })
+    const session = await mcp(project, host, {
+      actor: ada,
+      watch: false,
+      importModule: async () => next(),
+      stdin: new PassThrough(),
+      stdout: new PassThrough(),
+    })
+    try {
+      const types = async () =>
+        (
+          (await (await session.current()).core.call('schema.get', {}, { actor: ada })) as {
+            types: { name: string }[]
+          }
+        ).types
+          .map((type) => type.name)
+          .filter((type) => !type.startsWith('vandra.'))
+      expect(await types()).not.toContain('page')
+
+      next = () => {
+        throw new SyntaxError('Unexpected token')
+      }
+      session.changed()
+      await expect(session.current()).rejects.toMatchObject({ code: 'invalid_schema' })
+      // Still refused, until the file changes again.
+      await expect(session.current()).rejects.toThrow(/no longer loads.*Unexpected token/)
+
+      const withPage = defineSchema({ types: [defineType({ name: 'page', fields: { title: f.string() } })] })
+      next = () => ({ default: defineConfig({ schema: withPage, store: memoryStore() }) })
+      session.changed()
+      expect(await types()).toContain('page')
+    } finally {
+      await session.close()
+    }
+
+    expect(isSchemaCode('schema.ts')).toBe(true)
+    expect(isSchemaCode('src/schema/post.mts')).toBe(true)
+    expect(isSchemaCode('content/post/hello.json')).toBe(false)
+    expect(isSchemaCode('node_modules/x/index.js')).toBe(false)
   })
 })

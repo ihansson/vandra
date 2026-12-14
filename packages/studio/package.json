@@ -28,7 +28,9 @@
     "test": "vitest run",
     "dev": "vite",
     "e2e": "node e2e/studio.e2e.mjs",
-    "notices": "node scripts/notices.mjs"
+    "notices": "node scripts/notices.mjs",
+    "e2e:bundle": "node e2e/bundle.e2e.mjs",
+    "e2e:hosted": "node e2e/hosted.e2e.mjs"
   },
   "dependencies": {
     "@portabletext/editor": "8.3.0",
@@ -36,6 +38,7 @@
     "@portabletext/schema": "3.1.2",
     "@vandra/client": "workspace:*",
     "@vandra/core": "workspace:*",
+    "@vandra/fields": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -1,0 +1,122 @@
+/**
+ * The login screen, and signing in again when a sign-in runs out mid-edit.
+ * A login that works by redirect needs no Studio code: `system.info` lists a
+ * label and a start route for each, and the Studio draws a button (spec
+ * section 08).
+ */
+import { useEffect, useRef, useState } from 'react'
+import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, type SignInWatch } from '../auth.js'
+import { useStudio } from './context.js'
+
+type Login = { label: string; start: string }
+
+/** The Studio's own address without the route, which is where a login comes back to. */
+const studioHome = () => `${window.location.origin}${window.location.pathname}${window.location.search}`
+
+export function LoginScreen({
+  title,
+  logins,
+  signIn,
+}: {
+  title: string
+  logins: Login[]
+  signIn: SignInWatch
+}) {
+  // Nothing is open yet, so the login takes the whole window and comes back to the same route.
+  return (
+    <main className="vs-main vs-login" data-testid="login">
+      <h1>Sign in to {title}</h1>
+      {logins.map((login) => (
+        <a
+          key={login.start}
+          className="vs-button vs-button-primary"
+          href={signIn.loginHref(login.start, window.location.href)}
+        >
+          {login.label}
+        </a>
+      ))}
+    </main>
+  )
+}
+
+/**
+ * Shown when a call was refused because the sign-in ran out. The login opens
+ * in a window of its own, so the page with the unsaved work stays as it is.
+ * When that window reports back, closes or gives focus back, the Studio asks
+ * who is signed in, and the editors send what they kept.
+ */
+export function SignInAgain() {
+  const { signIn, logins } = useStudio()
+  const [blocked, setBlocked] = useState<string>()
+  const [still, setStill] = useState(false)
+  const popup = useRef<Window | null>(null)
+
+  useEffect(() => {
+    const look = async (report: boolean) => {
+      const ok = await signIn.check()
+      if (report) setStill(!ok)
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin === window.location.origin && event.data?.type === SIGNED_IN_MESSAGE) void look(true)
+    }
+    const onFocus = () => void look(false)
+    // A login window that closes without a message, such as one that ended on the provider's page.
+    const timer = setInterval(() => {
+      if (popup.current?.closed) {
+        popup.current = null
+        void look(true)
+      }
+    }, 500)
+    window.addEventListener('message', onMessage)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('message', onMessage)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [signIn])
+
+  const open = (login: Login) => {
+    const href = signIn.loginHref(login.start, studioHome())
+    setStill(false)
+    popup.current = window.open(href, LOGIN_WINDOW, 'popup,width=520,height=680')
+    // Pop-ups refused: offer the same login as a link to a new tab.
+    setBlocked(popup.current ? undefined : href)
+  }
+
+  return (
+    <div className="vs-banner vs-banner-danger vs-signin-again" role="alert" data-testid="signed-out">
+      <p>
+        <strong>Your sign-in has run out.</strong> Nothing you typed is lost: it is kept on this page and
+        saved as soon as you sign in again. Keep this page open.
+      </p>
+      {logins.map((login) => (
+        <button
+          key={login.start}
+          type="button"
+          className="vs-button vs-button-primary"
+          onClick={() => open(login)}
+        >
+          {login.label}
+        </button>
+      ))}
+      <button
+        type="button"
+        className="vs-button"
+        onClick={() => void signIn.check().then((ok) => setStill(!ok))}
+      >
+        I have signed in
+      </button>
+      {blocked ? (
+        <p>
+          The sign-in window was blocked.{' '}
+          <a href={blocked} target={LOGIN_WINDOW} rel="opener">
+            Open it in a new tab
+          </a>
+          , then come back here.
+        </p>
+      ) : null}
+      {still ? <p className="vs-muted">You are not signed in yet.</p> : null}
+    </div>
+  )
+}

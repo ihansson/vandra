@@ -189,4 +189,18 @@ export const STYLES = /* css */ `
 .vs-media-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vs-asset-summary { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
 .vs-asset-summary .vs-thumb { width: 6rem; height: 6rem; }
+.vs-signin-again { margin: 0; border-radius: 0; border-width: 0 0 1px; }
+.vs-signin-again p { margin: 0 0 .5rem; }
+.vs-main:has(.vs-with-preview) { max-width: none; }
+.vs-with-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.vs-preview { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: .5rem; height: calc(100vh - 6rem); }
+.vs-preview-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.vs-preview-frame { flex: 1; width: 100%; border: 1px solid var(--vs-border); border-radius: 8px; background: #fff; }
+@media (max-width: 1100px) {
+  .vs-with-preview { grid-template-columns: 1fr; }
+  .vs-preview { position: static; height: 70vh; }
+}
+.vs-used-by { margin-top: 1.5rem; border-top: 1px solid var(--vs-border); padding-top: .75rem; }
+.vs-used-by summary { cursor: pointer; font-weight: 500; }
+.vs-used-by ul { margin: .5rem 0; padding-left: 1.2rem; }
 `

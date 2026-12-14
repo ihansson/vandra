@@ -13,6 +13,7 @@ import {
   LOCAL_ACTOR,
 } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
+import type { StudioAdapter } from '../src/adapter.js'
 
 const link = f.object({ href: f.string().required().describe('A path such as /pricing, or a full address.') })
 const callToAction = f.object({
@@ -99,19 +100,34 @@ export const schema = defineSchema({
 const swatch = (colour: string) =>
   `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${colour}"/></svg>`)}`
 
-/** An asset store that keeps files in the page, served as object URLs. For the harness only. */
-function pageAssets(): AssetStore {
+/** Where the harness's asset store signs direct uploads to. `transfer` below is what receives them. */
+const DIRECT = 'demo-upload:'
+
+/**
+ * An asset store that keeps files in the page, served as object URLs. It
+ * takes direct uploads, which `transfer` carries in the page. For the
+ * harness only.
+ */
+function pageAssets(): { store: AssetStore; transfer: NonNullable<StudioAdapter['transfer']> } {
   const files = new Map<string, { bytes: Uint8Array; url: string }>()
-  return {
+  const keep = (key: string, bytes: Uint8Array, mimeType: string) => {
+    if (files.has(key)) return
+    files.set(key, { bytes, url: URL.createObjectURL(new Blob([bytes as BlobPart], { type: mimeType })) })
+  }
+  const store: AssetStore = {
     name: 'page',
-    capabilities: {},
+    capabilities: { signedUpload: true },
+    async signedUploadUrl(key, meta) {
+      return { url: DIRECT + key, method: 'PUT', headers: { 'Content-Type': meta.mimeType } }
+    },
+    async stat(key) {
+      const file = files.get(key)
+      return file ? { size: file.bytes.byteLength } : null
+    },
     async put(key, body, meta) {
       if (files.has(key)) return
       const bytes = body instanceof Uint8Array ? body : new Uint8Array(await new Response(body).arrayBuffer())
-      files.set(key, {
-        bytes,
-        url: URL.createObjectURL(new Blob([bytes as BlobPart], { type: meta.mimeType })),
-      })
+      keep(key, bytes, meta.mimeType)
     },
     async get(key) {
       const file = files.get(key)
@@ -124,7 +140,17 @@ function pageAssets(): AssetStore {
       return files.get(key)?.url ?? `/missing/${key}`
     },
   }
+  directUploads.length = 0
+  const transfer: NonNullable<StudioAdapter['transfer']> = async (request, file) => {
+    if (!request.url.startsWith(DIRECT)) throw new Error(`Not an address of this store: ${request.url}`)
+    directUploads.push(request.url.slice(DIRECT.length))
+    keep(request.url.slice(DIRECT.length), new Uint8Array(await file.arrayBuffer()), file.type)
+  }
+  return { store, transfer }
 }
+
+/** The keys of files sent straight to the harness's asset store, for the browser checks. */
+export const directUploads: string[] = []
 
 /** People who have edited the demo content, as an auth plugin would name them. */
 const PEOPLE: Record<string, string> = {
@@ -141,16 +167,26 @@ const AGENT: Actor = { id: 'local:mcp', kind: 'agent', claims: {} }
 
 export interface Demo {
   core: Core
+  /** Carries direct uploads to the harness's asset store. */
+  transfer: NonNullable<StudioAdapter['transfer']>
 }
 
 /** A core instance on a memory store, with a few documents in it. `drafts: false` shows the Studio on a store without drafts. */
 export async function createDemo(options: { drafts?: boolean } = {}): Promise<Demo> {
   const store = memoryStore({ capabilities: { drafts: options.drafts ?? true } })
+  const assets = pageAssets()
   const core = createCore({
     schema,
     store,
-    assets: pageAssets(),
+    assets: assets.store,
     resolveActors,
+    // The harness's "site" is `preview.html`, which reads the draft with the token (spec section 09).
+    preview: {
+      urls: {
+        post: (doc) => (doc.slug ? `/preview.html?slug=${encodeURIComponent(String(doc.slug))}` : null),
+      },
+      secret: 'the harness preview secret, not a real one',
+    },
   })
   const actor = LOCAL_ACTOR
   const create = async (type: string, id: string, document: Record<string, unknown>, locale?: string) => {
@@ -246,5 +282,5 @@ export async function createDemo(options: { drafts?: boolean } = {}): Promise<De
       role: 'Guest',
     })
   await publish(Array.from({ length: 30 }, (_, n) => `guest-${String(n + 1).padStart(2, '0')}`))
-  return { core }
+  return { core, transfer: assets.transfer }
 }

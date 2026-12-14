@@ -206,7 +206,8 @@ export class DocumentSession {
       return
     }
     this.pending = squashSteps([...this.pending, ...steps])
-    const blocked = this.state.error?.code === 'conflict'
+    // After a conflict, or while nobody is signed in, saving waits. The changes are kept.
+    const blocked = this.state.error?.code === 'conflict' || this.signedOut
     this.update({ doc: next, save: blocked ? 'failed' : this.running ? 'saving' : 'unsaved' })
     if (this.options.drafts && !blocked) this.schedule()
   }
@@ -214,6 +215,25 @@ export class DocumentSession {
   private schedule(): void {
     clearTimeout(this.timer)
     this.timer = setTimeout(() => void this.flush(), this.options.debounceMs ?? 500)
+  }
+
+  /** The last save was refused because the sign-in ran out. */
+  get signedOut(): boolean {
+    return this.state.error?.code === 'unauthenticated'
+  }
+
+  /**
+   * Someone signed in again after the sign-in ran out: send what was kept.
+   * On a store without drafts the changes wait for Save as before.
+   */
+  async resume(): Promise<void> {
+    if (!this.signedOut) return
+    // It ran out before the document could even be read.
+    if (this.state.status === 'error') return this.load()
+    const { error: _cleared, ...rest } = this.state
+    this.state = rest
+    this.update({ save: this.dirty ? 'unsaved' : this.idle })
+    if (this.options.drafts) await this.flush()
   }
 
   /** Whether there is anything the server has not seen. */

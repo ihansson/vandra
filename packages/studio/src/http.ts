@@ -4,12 +4,15 @@
  * the server in exactly the same way (spec section 08).
  */
 import { type HttpTransportOptions, httpTransport } from '@vandra/client'
-import { type StudioAdapter, toStudioError } from './adapter.js'
+import { type StudioAdapter, StudioError, toStudioError } from './adapter.js'
 
 export type HttpAdapterOptions = HttpTransportOptions
 
 export function createHttpAdapter(options: HttpAdapterOptions): StudioAdapter {
   const transport = httpTransport(options)
+  const send = options.fetch ?? globalThis.fetch.bind(globalThis)
+  // Login routes are relative to where the server is mounted, like the API's own.
+  const base = options.url.endsWith('/') ? options.url : `${options.url}/`
   return {
     async call(operation, input) {
       try {
@@ -17,6 +20,42 @@ export function createHttpAdapter(options: HttpAdapterOptions): StudioAdapter {
       } catch (error) {
         throw toStudioError(error)
       }
+    },
+    /**
+     * The one request that is not an operation: the file itself, sent to the
+     * address `assets.requestUpload` signed for it. That address is the asset
+     * store's, so no cookie or token of this server goes with it.
+     */
+    async transfer(request, file) {
+      let response: Response
+      try {
+        response = await send(request.url, {
+          method: request.method,
+          headers: request.headers,
+          body: file,
+          credentials: 'omit',
+        })
+      } catch (error) {
+        throw new StudioError({
+          code: 'internal',
+          message:
+            `The file could not be sent to the asset store. ${error instanceof Error ? error.message : ''}`.trim(),
+        })
+      }
+      if (!response.ok)
+        throw new StudioError({
+          code: 'internal',
+          message: `The asset store refused the file (HTTP ${response.status}).`,
+          details: { status: response.status },
+        })
+      await response.body?.cancel().catch(() => {})
+    },
+    loginUrl(start) {
+      if (/^https?:\/\//i.test(start)) return start
+      return new URL(
+        start.replace(/^\/+/, ''),
+        new URL(base, globalThis.location?.href ?? 'http://localhost/'),
+      ).href
     },
   }
 }

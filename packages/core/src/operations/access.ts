@@ -124,6 +124,16 @@ export function defaultAccess(): AccessPolicy {
   }
 }
 
+/**
+ * `claims.types` limits an actor to those document types. It is part of the
+ * credential, not of any one policy, so it holds whichever policies are
+ * configured: an access plugin that says nothing about types cannot widen it.
+ */
+function outsideTypes(actor: Actor, type: string): boolean {
+  const types = tokenTypes(actor)
+  return types !== undefined && !types.includes(type)
+}
+
 /** Policies combined by intersection: a request must pass all of them. */
 export interface CombinedAccess {
   permits(actor: Actor, permission: string): boolean
@@ -141,6 +151,7 @@ export function combineAccess(policies: readonly AccessPolicy[]): CombinedAccess
     permits: (actor, permission) =>
       permission === SYSTEM_INFO || permitters.every((policy) => policy.permits!(actor, permission)),
     read(actor, type, context) {
+      if (outsideTypes(actor, type)) return false
       const filters: WhereForm[] = []
       for (const policy of list) {
         const answer = policy.read ? policy.read(actor, type, context) : true
@@ -151,6 +162,7 @@ export function combineAccess(policies: readonly AccessPolicy[]): CombinedAccess
       return filters.length === 1 ? filters[0]! : { $and: filters }
     },
     write: (actor, operation, doc) =>
+      !outsideTypes(actor, doc.type) &&
       list.every((policy) => (policy.write ? policy.write(actor, operation, doc) : true)),
   }
 }

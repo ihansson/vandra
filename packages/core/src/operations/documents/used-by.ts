@@ -36,10 +36,21 @@ async function referencing(
   return [...found.values()]
 }
 
-/** The value of the type's title field, when it is text. A localised title gives the document's or the default locale's. */
+const TITLE_NAMES = ['title', 'name', 'label', 'heading', 'filename']
+
+/**
+ * The text a document is known by, picked as the Studio picks it: the field
+ * `studio.title` names, else a string field called title, name, label,
+ * heading or filename, else the first string field. A localised value gives
+ * the document's locale or the default one.
+ */
 function titleOf(ctx: OperationContext, doc: StoredDocument): string | undefined {
-  const types = ctx.schema.types as Record<string, { studio?: { title?: string } }>
-  const field = Object.hasOwn(types, doc._type) ? types[doc._type]?.studio?.title : undefined
+  type Fields = Record<string, { def: { kind: string } }>
+  const types = ctx.schema.types as Record<string, { fields: Fields; studio?: { title?: string } }>
+  const type = Object.hasOwn(types, doc._type) ? types[doc._type] : undefined
+  if (!type) return undefined
+  const strings = Object.keys(type.fields).filter((name) => type.fields[name]!.def.kind === 'string')
+  const field = type.studio?.title ?? TITLE_NAMES.find((name) => strings.includes(name)) ?? strings[0]
   if (field === undefined) return undefined
   const value = (doc as Record<string, unknown>)[field]
   if (typeof value === 'string') return value

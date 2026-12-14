@@ -47,6 +47,8 @@ describe('documents.usedBy', () => {
     })
     const drafts = await ed.call('documents.usedBy', { id: 'ada' })
     expect(drafts.more).toBe(false)
+    // The post type names no title field, so the string field called `title` is used.
+    expect(drafts.items.map((item) => item.title)).toEqual(['Hello, world', 'Working'])
     expect(drafts.items.map((item) => [item._id, item._type, item._status])).toEqual([
       ['hello', 'post', 'published'],
       ['wip', 'post', 'draft'],

@@ -11,6 +11,7 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Query form    | `Query`, `WhereForm`, `SelectForm`, `QueryResponse`                              | `src/query/form.ts`      |
 | Typed queries | `createQueryApi`, `QueryBuilder`, `referencedBy`, `Where`, `QueryRow`            | `src/query`              |
 | Connectors    | `DocumentStore`, `Mutation`, `StoreCapabilities`, `AssetStore`, `Unsupported`    | `src/store.ts`           |
+| Query engine  | `createQueryEngine`, `checkQuery`, `ReadRule`                                    | `src/engine`             |
 | Patches       | `Patch`, `PatchStep`                                                             | `src/patch.ts`           |
 | Patch merging | `applyPatch`, `applyPatchSteps`, `findPatchConflicts`, `getAtPath`               | `src/patch`              |
 | Errors        | `VandraError`, `ErrorCode`                                                       | `src/errors.ts`          |
@@ -18,7 +19,7 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 
 ## Not here yet
 
-The operation registry, the fallback query engine, access filters and the plugin host. The typed builder only produces the JSON query form. Whoever supplies the `QueryExecutor` runs it.
+The operation registry and the plugin host. The typed builder only produces the JSON query form. `createQueryEngine(...).executor()` is the `QueryExecutor` that runs it in process.
 
 ## Choices made where the spec was silent
 
@@ -46,3 +47,25 @@ These were made while implementing and are open to change.
 17. **An asset field's `accept` is checked when the lookup reports the asset's MIME type.** It is a structural check, rule `asset_type`.
 18. **`min` and `max` count characters by code point**, items for arrays and blocks for rich text.
 19. **`storeLookups` checks uniqueness by reading every published document of the type.** It is correct on every store. A pushed-down check can replace it once the query engine exists.
+
+## The query engine
+
+`createQueryEngine({ schema, store, assets })` checks a JSON query against the schema, hands it to the store when the store declares `query`, and otherwise answers it from an in-memory index built from `list`. It shapes the rows itself in both cases. `checkQuery(schema, query)` runs the check alone and returns the query with defaults filled in and datetimes normalised. Every failure is an `invalid_query` error with a path, such as `['where', 'author', 'nme']`.
+
+Choices made where the spec was silent, also open to change:
+
+1. **A filter on a localised field** sees the value the query's locale would return. With no locale it matches when any locale's value matches.
+2. **Ordering by a localised field** uses the value the query's locale returns, or the default locale's value when the query names no locale.
+3. **Missing values sort last** in both directions, and every order ends with `_id` so paging is stable.
+4. **Cursors are keyset cursors** tied to the `orderBy` they were issued for. Using one with a different order is an `invalid_query` error.
+5. **A filter through a reference tests the stored target**, not its translation in the query's locale. `_id` inside it tests the reference itself, so it works on a dangling reference.
+6. **A filter on several types** has to fit at least one of them, as the `Where` type allows. Types it does not fit match nothing. A reference to several types works the same way.
+7. **A multi-type selection that leaves a type out** drops that type's rows from the results and the count. A reference to several types whose target type is left out resolves to `null`.
+8. **A reference in a list that resolves to nothing is dropped**, so expanded lists hold no `null`. A single reference resolves to `null`.
+9. **An asset field whose asset is missing or unreadable is left out**, since its type is optional. A query that returns an asset needs an asset store unless it is `raw`.
+10. **Union members, custom blocks and annotations the schema no longer knows** are returned as stored when a wildcard or `true` covers them.
+11. **`includeFallback` chooses versions before the filter runs**, so a fallback version never stands in for a requested-locale version the filter removed. Reverse lookups on a localised type return the requested locale only.
+12. **`_status` is added to top-level rows** in the draft perspective. `_incomplete` needs the `isComplete` option, which validation will supply. On a store without drafts the draft perspective reads published copies.
+13. **Read rules** are passed per call as `execute(query, { read })`, already bound to the actor. They apply to the queried types, reference expansion, reverse lookups, assets and filters through references. A hidden type returns no rows instead of an error. Checking the permission to read drafts is left to the operations layer.
+14. **Search without a search-capable store** is a case-insensitive match of every word against the document's strings. Results keep the query's order, not a relevance order.
+15. **The index holds whole documents.** The lean index the spec describes, which keeps large values out of memory, is M1 work with the benchmark. The index stays current through `watch`, else the store's version token, else `engine.invalidate(ids)`.

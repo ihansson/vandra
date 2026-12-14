@@ -1,0 +1,267 @@
+/**
+ * The query engine (spec sections 05 and 06). It checks a JSON query against
+ * the schema, lets the store run it when the store can, and otherwise answers
+ * it from an in-memory index. Either way it then shapes the rows itself:
+ * selection, locale rules, references, reverse references and assets.
+ */
+import type { Perspective, StoredDocument } from '../document.js'
+import { isVandraError, VandraError } from '../errors.js'
+import type { QueryExecutor } from '../query/builder.js'
+import type { Query, QueryResponse, SelectForm, WhereForm } from '../query/form.js'
+import type { AnySchema } from '../schema/schema.js'
+import { type AssetStore, type DocumentStore, Unsupported } from '../store.js'
+import { type CheckOptions, planQuery, type QueryPlan } from './check.js'
+import { pickVersions } from './locale.js'
+import { Shaper } from './shape.js'
+import { DocumentIndex, type Source, StoreSource } from './source.js'
+import { isObj, type Obj, typeOf } from './util.js'
+import { type CompiledWhere, compileWhere, type MatchEnv } from './where.js'
+
+/**
+ * The read half of an access policy, already bound to the actor (spec section
+ * 08). `true` allows the type, `false` hides it, and a filter in the `where`
+ * form limits which of its documents can be read.
+ */
+export type ReadRule = (type: string, context: { perspective: Perspective }) => boolean | WhereForm
+
+export interface QueryEngineOptions extends CheckOptions {
+  schema: AnySchema
+  store: DocumentStore
+  /** Gives asset fields their URLs. Without one, a query that returns an asset must be raw. */
+  assets?: AssetStore
+  /**
+   * Whether a document passes complete validation. Used in the draft
+   * perspective to mark rows `_incomplete`. Without it nothing is marked.
+   */
+  isComplete?: (doc: StoredDocument) => boolean | Promise<boolean>
+}
+
+export interface ExecuteOptions {
+  /** Applied to the queried types and to every document reached through them. */
+  read?: ReadRule
+}
+
+export interface QueryEngine {
+  /** Check a query without running it. Returns it normalised, or throws `invalid_query`. */
+  check(query: unknown): Query
+  execute(query: Query, options?: ExecuteOptions): Promise<QueryResponse>
+  /** An executor for `createQueryApi`, the typed builder. */
+  executor(options?: ExecuteOptions): QueryExecutor
+  /**
+   * Tell the engine that documents changed, for stores that cannot `watch`.
+   * With no ids, everything is read again.
+   */
+  invalidate(ids?: Iterable<string>): void
+  close(): void
+}
+
+/** Every string inside a document's own fields, lowercased, for the basic text match. */
+function textOf(value: unknown, out: string[]): void {
+  if (typeof value === 'string') out.push(value.toLowerCase())
+  else if (Array.isArray(value)) for (const item of value) textOf(item, out)
+  else if (isObj(value))
+    for (const [key, item] of Object.entries(value)) if (!key.startsWith('_')) textOf(item, out)
+}
+
+function selectFor(plan: QueryPlan, type: string): SelectForm | true | undefined {
+  const select = plan.query.select
+  if (!plan.multi || select === undefined) return select ?? true
+  const own = Object.hasOwn(select, type) ? (select[type] as SelectForm | true) : undefined
+  return own ?? (select['*'] === true ? true : undefined)
+}
+
+export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
+  const { schema, store } = options
+  const index = new DocumentIndex(store)
+
+  /** Text search over documents the engine already holds. */
+  async function search(docs: StoredDocument[], plan: QueryPlan, perspective: Perspective) {
+    const term = plan.query.search ?? ''
+    if (store.capabilities.search && store.search) {
+      const ids = new Set<string>()
+      let cursor: string | undefined
+      for (let page = 0; page < 20; page++) {
+        const result = await store.search(term, {
+          types: plan.types,
+          perspective,
+          limit: 500,
+          ...(plan.locale ? { locale: plan.locale.code } : {}),
+          ...(cursor ? { cursor } : {}),
+        })
+        for (const hit of result.hits) ids.add(hit.id)
+        cursor = result.cursor
+        if (!cursor) break
+      }
+      return docs.filter((doc) => ids.has(doc._id))
+    }
+    const words = term.toLowerCase().split(/\s+/).filter(Boolean)
+    return docs.filter((doc) => {
+      const text: string[] = []
+      textOf(doc, text)
+      return words.every((word) => text.some((part) => part.includes(word)))
+    })
+  }
+
+  async function execute(input: Query, opts: ExecuteOptions = {}): Promise<QueryResponse> {
+    const plan = planQuery(schema, input, options)
+    const { query, order, locale } = plan
+    // A store without drafts has only published copies, so the draft perspective reads those.
+    const perspective: Perspective =
+      plan.perspective === 'draft' && store.capabilities.drafts ? 'draft' : 'published'
+
+    // Read rules, by type.
+    const readers = new Map<string, CompiledWhere | boolean>()
+    const reader = (type: string): CompiledWhere | boolean => {
+      let rule = readers.get(type)
+      if (rule !== undefined) return rule
+      const answer = opts.read ? opts.read(type, { perspective: plan.perspective }) : true
+      if (typeof answer === 'boolean') rule = answer
+      else
+        try {
+          rule = compileWhere(schema, type, answer, { locale, path: ['access', type] })
+        } catch (error) {
+          if (!isVandraError(error)) throw error
+          throw new VandraError(
+            'internal',
+            `The read rule for "${type}" returned a filter that does not fit the type: ${error.message}`,
+            error.path ? { path: error.path } : {},
+          )
+        }
+      readers.set(type, rule)
+      return rule
+    }
+
+    let source!: Source
+    const stored: MatchEnv = { target: (id) => source.peek(id) }
+    const visible = (doc: StoredDocument): boolean => {
+      const rule = reader(doc._type)
+      return typeof rule === 'boolean' ? rule : rule.match(doc, stored)
+    }
+    /** Filters see through references only to documents the caller may read. */
+    const env: MatchEnv = {
+      target(id) {
+        const doc = source.peek(id)
+        return doc && visible(doc) ? doc : undefined
+      },
+    }
+    const loadTargets = async (docs: StoredDocument[], where: CompiledWhere | boolean) => {
+      if (typeof where === 'object' && where.needsTargets)
+        await source.load(docs.flatMap((doc) => where.targets(doc)))
+    }
+    const readable = async (docs: StoredDocument[]): Promise<StoredDocument[]> => {
+      if (!opts.read) return docs
+      for (const type of new Set(docs.map((doc) => doc._type)))
+        await loadTargets(
+          docs.filter((doc) => doc._type === type),
+          reader(type),
+        )
+      return docs.filter(visible)
+    }
+    const matching = async (docs: StoredDocument[], where: CompiledWhere): Promise<StoredDocument[]> => {
+      await loadTargets(docs, where)
+      if (opts.read && where.needsTargets) {
+        // The targets' own read rules may look through references too.
+        const targets = docs.flatMap((doc) => where.targets(doc).map((id) => source.peek(id)))
+        await readable(targets.filter((doc) => doc !== undefined))
+      }
+      return docs.filter((doc) => where.match(doc, env))
+    }
+
+    const fallback = () => index.source(perspective)
+    const types = plan.types.filter((type) => selectFor(plan, type) !== undefined && reader(type) !== false)
+
+    let docs: StoredDocument[] | undefined
+    let total: number | undefined
+    let cursor: string | undefined
+
+    if (store.capabilities.query && store.query && types.length > 0) {
+      // Access rules travel inside the query, so the store enforces them itself.
+      const rules = types.map((type) => {
+        const rule = reader(type)
+        return typeof rule === 'object' ? rule.form : undefined
+      })
+      const pushed: Query = { ...query, from: types.length === 1 ? types[0]! : types }
+      if (rules.some((rule) => rule !== undefined)) {
+        const access: WhereForm =
+          types.length === 1
+            ? rules[0]!
+            : {
+                $or: types.map((type, at) =>
+                  rules[at] ? { $and: [{ _type: type }, rules[at]] } : { _type: type },
+                ),
+              }
+        pushed.where = pushed.where ? { $and: [pushed.where, access] } : access
+      }
+      const result = await store.query(pushed)
+      if (result !== Unsupported) {
+        source = new StoreSource(store, perspective, fallback)
+        docs = result.documents
+        total = result.count
+        cursor = result.cursor
+        if (plan.perspective === 'draft') await source.load(docs.map((doc) => doc._id))
+      }
+    }
+
+    if (!docs) {
+      source = await fallback()
+      docs = []
+      for (const type of types) {
+        let list = await readable(await source.byType(type))
+        if (locale && typeOf(schema, type)?.localized) list = pickVersions(schema, list, locale)
+        if (plan.where) {
+          const where = plan.where.get(type)
+          list = where ? await matching(list, where) : []
+        }
+        docs.push(...list)
+      }
+      if (query.search !== undefined) docs = await search(docs, plan, perspective)
+      total = docs.length
+      docs.sort(order.compare)
+      if (query.cursor !== undefined) docs = docs.filter(order.after(query.cursor, ['cursor']))
+      else if (query.offset) docs = docs.slice(query.offset)
+      if (query.limit !== undefined && docs.length > query.limit) {
+        docs = docs.slice(0, query.limit)
+        const last = docs.at(-1)
+        if (last) cursor = order.cursorAfter(last)
+      }
+    }
+
+    const shaper = new Shaper({
+      schema,
+      source,
+      locale,
+      raw: query.raw === true,
+      assets: options.assets,
+      readable,
+      matching,
+    })
+    const items = await Promise.all(
+      docs.map(async (doc) => {
+        const select = selectFor(plan, doc._type) ?? true
+        let row: Obj = await shaper.doc(doc, select)
+        if (plan.multi && select !== true) row = { _type: doc._type, ...row }
+        if (plan.perspective === 'draft') {
+          row._status = source.isDraft(doc._id) ? 'draft' : 'published'
+          if (options.isComplete && !(await options.isComplete(doc))) row._incomplete = true
+        }
+        return row
+      }),
+    )
+
+    const response: QueryResponse = { items }
+    if (query.count) response.count = total ?? items.length
+    if (cursor !== undefined) response.cursor = cursor
+    return response
+  }
+
+  return {
+    check: (query) => planQuery(schema, query, options).query,
+    execute,
+    executor:
+      (opts = {}) =>
+      (query) =>
+        execute(query, opts),
+    invalidate: (ids) => index.invalidate(ids),
+    close: () => index.close(),
+  }
+}

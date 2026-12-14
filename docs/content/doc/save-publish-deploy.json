@@ -1,0 +1,404 @@
+{
+  "_createdAt": "2026-12-14T20:34:12.004Z",
+  "_id": "save-publish-deploy",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "1b9c78f8017e",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Step",
+            "What happens",
+            "Where the content is"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Save",
+            "The Studio saves a draft",
+            "`.vandra/drafts`, on this machine only"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Publish",
+            "The draft passes complete validation and becomes the content file",
+            "`content/`, as an uncommitted change"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "Deploy",
+            "You commit and push",
+            "The repository, and then the live site"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "db0f0d0ea9a7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e2e62dc31748",
+          "_type": "span",
+          "marks": [],
+          "text": "Save"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "d3f1b1053069",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "65e3f7920c52",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio saves while you type. A draft is a local working copy: "
+        },
+        {
+          "_key": "f91f5bee26fc",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/"
+        },
+        {
+          "_key": "cc616f5df9a3",
+          "_type": "span",
+          "marks": [],
+          "text": " is in "
+        },
+        {
+          "_key": "3ea33fcec1a6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".gitignore"
+        },
+        {
+          "_key": "90162e108ff6",
+          "_type": "span",
+          "marks": [],
+          "text": ", so drafts are never committed and an unfinished page cannot leak into the repository or a build. Drafts are not shared with anyone else, including other machines you work on."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8c01efdc6d1b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "651becda9368",
+          "_type": "span",
+          "marks": [],
+          "text": "Publish"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "6d6fee4a4474",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "84b93d240c5d",
+          "_type": "span",
+          "marks": [],
+          "text": "Publishing validates the draft completely, writes it to "
+        },
+        {
+          "_key": "871a490fb816",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "bc403632c382",
+          "_type": "span",
+          "marks": [],
+          "text": ", and removes the draft. Publish from the Studio, or from the command line:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d772f48949c2",
+      "_type": "code",
+      "code": "npx vandra publish about        # named drafts, by id\nnpx vandra publish --all        # every draft that passes validation\nnpx vandra publish --all --dry-run",
+      "language": "sh"
+    },
+    {
+      "_key": "2cc3ee0818b5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "acd89508b58c",
+          "_type": "span",
+          "marks": [],
+          "text": "If the published copy changed after you started your draft, for example because a teammate's change arrived with "
+        },
+        {
+          "_key": "222a61011c96",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "git pull"
+        },
+        {
+          "_key": "fa4d0e7857b9",
+          "_type": "span",
+          "marks": [],
+          "text": ", publishing stops and asks you to review. "
+        },
+        {
+          "_key": "99ac6bb1bdf9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--force"
+        },
+        {
+          "_key": "181dd8ed1b1a",
+          "_type": "span",
+          "marks": [],
+          "text": " publishes anyway."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "f252f3dce779",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "242dcbcb7165",
+          "_type": "span",
+          "marks": [],
+          "text": "Deploy"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f0404db10dd3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5a6523df2350",
+          "_type": "span",
+          "marks": [],
+          "text": "A published change is an ordinary file change. Review it in a pull request like code, then merge and let your host build the site."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "57d501839f29",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "faa47a97a5ae",
+          "_type": "span",
+          "marks": [],
+          "text": "The guard against missing pages"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a5c3e9144c21",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "805ad7a7e72e",
+          "_type": "span",
+          "marks": [],
+          "text": "The one surprise this model allows is pushing while a page is still a draft. The Studio header shows how many drafts are unpublished, and so does "
+        },
+        {
+          "_key": "4e46286b53a9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra check"
+        },
+        {
+          "_key": "6da21b172641",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "db7d7d1d7ec4",
+      "_type": "code",
+      "code": "npx vandra check",
+      "language": "sh"
+    },
+    {
+      "_key": "8b8ec1e3ac3e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "94c37c60eac3",
+          "_type": "span",
+          "marks": [],
+          "text": "It also validates every published document, and reports references to documents that do not exist or are not published. It exits with 1 on errors, so it can gate a build: the starters run it before every production build."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "592499653b58",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c8f3cba13d0d",
+          "_type": "span",
+          "marks": [],
+          "text": "Working without drafts"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "5db93a0dac39",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7c8527a6c848",
+          "_type": "span",
+          "marks": [],
+          "text": "If you would rather use git branches as drafts, turn the draft step off:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b957073f35a6",
+      "_type": "code",
+      "code": "store: fsStore({ dir: './content', drafts: false }),",
+      "language": "ts"
+    },
+    {
+      "_key": "9dbad282532a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0dd8883af7a7",
+          "_type": "span",
+          "marks": [],
+          "text": "Every save then writes to "
+        },
+        {
+          "_key": "0440b2d45f1b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "f2682ab79f08",
+          "_type": "span",
+          "marks": [],
+          "text": " directly, and "
+        },
+        {
+          "_key": "3c2c385e2904",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "git diff"
+        },
+        {
+          "_key": "93a27c61680d",
+          "_type": "span",
+          "marks": [],
+          "text": " shows your changes."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c2931639742d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "eb10ad36f52c",
+          "_type": "span",
+          "marks": [],
+          "text": "Uploads are public as soon as they are uploaded"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "8b6747a25735",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "08aa7b9e7de0",
+          "_type": "span",
+          "marks": [],
+          "text": "An uploaded file goes straight into "
+        },
+        {
+          "_key": "a2fbf4c43e86",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "3528e95a4f3a",
+          "_type": "span",
+          "marks": [],
+          "text": ". If you commit and deploy it, it is public, even while the page that uses it is still a draft. Its name is a hash, so nobody can guess it, but do not upload anything that must stay private until a page goes live."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "save-publish-deploy",
+  "summary": "Content goes through three separate steps, and only the last one reaches your live site.",
+  "title": "Save, publish, deploy"
+}

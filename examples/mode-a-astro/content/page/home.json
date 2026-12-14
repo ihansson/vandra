@@ -1,0 +1,37 @@
+{
+  "_id": "home",
+  "_type": "page",
+  "body": [
+    {
+      "_key": "intro",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "intro-text",
+          "_type": "span",
+          "marks": [],
+          "text": "This page is a JSON file in content/page/home.json. Edit it in the Studio, ask an agent to change it over MCP, or open the file in your editor."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "steps",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "steps-text",
+          "_type": "span",
+          "marks": [],
+          "text": "Saving in the Studio keeps a draft on this machine. Publishing writes the file. Committing and pushing deploys it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "description": "Welcome to your new site. Its content lives in this repository.",
+  "slug": "home",
+  "title": "Home"
+}

@@ -1,0 +1,51 @@
+{
+  "_createdAt": "2026-12-14T20:32:26.529Z",
+  "_id": "settings",
+  "_type": "settings",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "description": "Vandra is a TypeScript-native headless CMS that needs no account, server or database to start.",
+  "sidebar": [
+    {
+      "_key": "introduction",
+      "_ref": "introduction"
+    },
+    {
+      "_key": "getting-started",
+      "_ref": "getting-started"
+    },
+    {
+      "_key": "project-layout",
+      "_ref": "project-layout"
+    },
+    {
+      "_key": "content-model",
+      "_ref": "content-model"
+    },
+    {
+      "_key": "save-publish-deploy",
+      "_ref": "save-publish-deploy"
+    },
+    {
+      "_key": "reading-content",
+      "_ref": "reading-content"
+    },
+    {
+      "_key": "agents",
+      "_ref": "agents"
+    },
+    {
+      "_key": "cli",
+      "_ref": "cli"
+    },
+    {
+      "_key": "deploying",
+      "_ref": "deploying"
+    },
+    {
+      "_key": "limits",
+      "_ref": "limits"
+    }
+  ],
+  "title": "Vandra docs"
+}

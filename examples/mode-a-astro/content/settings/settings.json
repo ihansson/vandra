@@ -1,0 +1,15 @@
+{
+  "_id": "settings",
+  "_type": "settings",
+  "description": "Built with Vandra.",
+  "homepage": {
+    "_ref": "home"
+  },
+  "navigation": [
+    {
+      "_key": "home",
+      "_ref": "home"
+    }
+  ],
+  "title": "My site"
+}

@@ -1,0 +1,474 @@
+{
+  "_createdAt": "2026-12-14T20:34:12.009Z",
+  "_id": "agents",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "6052a1faff05",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "89fee693174e",
+          "_type": "span",
+          "marks": [],
+          "text": "Every project has a "
+        },
+        {
+          "_key": "df7af2a56076",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".mcp.json"
+        },
+        {
+          "_key": "a3ae06f4a48a",
+          "_type": "span",
+          "marks": [],
+          "text": " file:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "adb30e71fbd9",
+      "_type": "code",
+      "code": "{\n  \"mcpServers\": {\n    \"vandra\": { \"command\": \"npx\", \"args\": [\"vandra\", \"mcp\"] }\n  }\n}",
+      "language": "json"
+    },
+    {
+      "_key": "258e4c43cb42",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e4e54fa47839",
+          "_type": "span",
+          "marks": [],
+          "text": "Agents that read "
+        },
+        {
+          "_key": "42f31b7fb775",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".mcp.json"
+        },
+        {
+          "_key": "a89f7d118648",
+          "_type": "span",
+          "marks": [],
+          "text": ", such as Claude Code, find it when they open the project. Others take the same command in their own settings. "
+        },
+        {
+          "_key": "7fb7f0f07016",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra mcp"
+        },
+        {
+          "_key": "c1c2d5207ab2",
+          "_type": "span",
+          "marks": [],
+          "text": " talks over stdin and stdout and starts no network server."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7edd63a234f6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7739c2a77745",
+          "_type": "span",
+          "marks": [],
+          "text": "What the agent can do"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "33c0368c3fe7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e57035682342",
+          "_type": "span",
+          "marks": [],
+          "text": "The agent gets one tool per operation: "
+        },
+        {
+          "_key": "5cf0307cf2a9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents_query"
+        },
+        {
+          "_key": "775fd197b8c5",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "93eb9cedfc76",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents_get"
+        },
+        {
+          "_key": "34ff4991a01d",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "5e1ea2eb6219",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents_create"
+        },
+        {
+          "_key": "b1c8fbc84445",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "697178e657f5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents_patch"
+        },
+        {
+          "_key": "bbf28201137c",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "c58fe3cbb89f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents_publish"
+        },
+        {
+          "_key": "0afd9d13176c",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "c158e644751d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "assets_upload"
+        },
+        {
+          "_key": "64c8cbae865b",
+          "_type": "span",
+          "marks": [],
+          "text": " and the rest. It can do everything the Studio can, with the same validation. The descriptions of "
+        },
+        {
+          "_key": "645b2d5864f6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents_query"
+        },
+        {
+          "_key": "c7cf25d56144",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "c3ac2828943b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents_create"
+        },
+        {
+          "_key": "6cc2e19434d5",
+          "_type": "span",
+          "marks": [],
+          "text": " list your types and their fields, taken from the schema and its descriptions, so a good "
+        },
+        {
+          "_key": "ae5eb29a9603",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "description"
+        },
+        {
+          "_key": "fdfdc4685982",
+          "_type": "span",
+          "marks": [],
+          "text": " on a field is a good prompt."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c49ccb07afef",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "75736ca887aa",
+          "_type": "span",
+          "marks": [],
+          "text": "Edits are recorded as yours with "
+        },
+        {
+          "_key": "b1faf0f4bf52",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ":mcp"
+        },
+        {
+          "_key": "055ad056e45a",
+          "_type": "span",
+          "marks": [],
+          "text": " added, such as "
+        },
+        {
+          "_key": "7be94dbb5d2c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "local:ada-lovelace:mcp"
+        },
+        {
+          "_key": "108c65999c01",
+          "_type": "span",
+          "marks": [],
+          "text": ", so you can tell them from your own."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "09064bb7d04c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5a53007f9df6",
+          "_type": "span",
+          "marks": [],
+          "text": "Rich text as Markdown"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "c453abcf361d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "587bc89f4028",
+          "_type": "span",
+          "marks": [],
+          "text": "Tools that read or write documents take "
+        },
+        {
+          "_key": "6abfbe440000",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "richText: 'markdown'"
+        },
+        {
+          "_key": "6797d66047a0",
+          "_type": "span",
+          "marks": [],
+          "text": ". Rich text then comes and goes as Markdown, which agents write well. When the agent writes back a changed article, only the paragraphs it changed are replaced. Custom blocks appear as fenced JSON and can be edited the same way."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "30be90fcd38a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9f10a783248e",
+          "_type": "span",
+          "marks": [],
+          "text": "Uploads"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "7ef7131cfcd0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f1e83c8e4631",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "assets_upload"
+        },
+        {
+          "_key": "8f22d285b13c",
+          "_type": "span",
+          "marks": [],
+          "text": " takes a "
+        },
+        {
+          "_key": "9dae31653b01",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "filePath"
+        },
+        {
+          "_key": "1a2a5c874c65",
+          "_type": "span",
+          "marks": [],
+          "text": " inside the project or a "
+        },
+        {
+          "_key": "a2065b0d56fd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "url"
+        },
+        {
+          "_key": "055abea1100c",
+          "_type": "span",
+          "marks": [],
+          "text": ". Hidden files and folders, such as "
+        },
+        {
+          "_key": "1bf3f43545ae",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".env"
+        },
+        {
+          "_key": "f01967fad659",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "1995addd08e8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".git"
+        },
+        {
+          "_key": "6ced04c04ef9",
+          "_type": "span",
+          "marks": [],
+          "text": ", are refused."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8f8fe1424df1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b56d6b2c7dca",
+          "_type": "span",
+          "marks": [],
+          "text": "Editing files directly"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "81dbf93065ba",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bef9287f0889",
+          "_type": "span",
+          "marks": [],
+          "text": "An agent can also edit the JSON files in "
+        },
+        {
+          "_key": "3b8a24862b10",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "26ca85ddcaa4",
+          "_type": "span",
+          "marks": [],
+          "text": " itself. That skips the draft step and validation, so run "
+        },
+        {
+          "_key": "ce0acf229dbf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra check"
+        },
+        {
+          "_key": "9ece8849aab0",
+          "_type": "span",
+          "marks": [],
+          "text": " afterwards. MCP is the safer route: drafts, validation and publishing work the same as in the Studio."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "agents",
+  "summary": "A coding agent reads and edits content through MCP, with the same rules as the Studio.",
+  "title": "Working with agents"
+}

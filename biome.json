@@ -1,7 +1,9 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!spec", "!marketing", "!**/dist", "!benchmarks/type-perf/generated"] },
+  "files": {
+    "includes": ["**", "!spec", "!marketing", "!**/dist", "!benchmarks/type-perf/generated", "!**/content"]
+  },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
   "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } },
   "linter": {
@@ -12,5 +14,11 @@
       "complexity": { "noBannedTypes": "off" },
       "style": { "noNonNullAssertion": "off" }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": { "rules": { "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" } } }
+    }
+  ]
 }

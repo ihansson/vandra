@@ -1,0 +1,10 @@
+node_modules/
+# Local drafts and cache. Drafts are never committed, so an unfinished page
+# cannot reach the live site.
+.vandra/
+*.log
+.DS_Store
+
+# Astro
+dist/
+.astro/

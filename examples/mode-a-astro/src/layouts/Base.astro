@@ -1,0 +1,71 @@
+---
+import { getSettings, pagePath } from '../lib/vandra'
+
+interface Props {
+  title?: string
+  description?: string | null
+}
+
+const settings = await getSettings()
+const siteTitle = settings?.title ?? 'My site'
+const { title, description } = Astro.props
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} | ${siteTitle}` : siteTitle}</title>
+    {(description ?? settings?.description) && <meta name="description" content={description ?? settings?.description} />}
+  </head>
+  <body>
+    <header>
+      <a href="/" class="site-title">{siteTitle}</a>
+      <nav>
+        {settings?.navigation?.map((page) => <a href={pagePath(page, settings.homepage._id)}>{page.title}</a>)}
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  body {
+    margin: 0 auto;
+    max-width: 42rem;
+    padding: 2rem 1.25rem;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 3rem;
+  }
+  nav {
+    display: flex;
+    gap: 1rem;
+  }
+  .site-title {
+    font-weight: 600;
+  }
+  a {
+    color: inherit;
+  }
+  .lead {
+    font-size: 1.2rem;
+    opacity: 0.8;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+</style>

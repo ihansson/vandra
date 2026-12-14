@@ -1,0 +1,32 @@
+{
+  "name": "vandra-example-mode-a-next",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "vandra check && next build",
+    "studio": "vandra dev",
+    "check": "vandra check",
+    "publish": "vandra publish",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vandra check"
+  },
+  "dependencies": {
+    "@portabletext/react": "^8.0.2",
+    "@vandra/assets-fs": "workspace:*",
+    "@vandra/client": "workspace:*",
+    "@vandra/store-fs": "workspace:*",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vandra": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vandra/studio": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

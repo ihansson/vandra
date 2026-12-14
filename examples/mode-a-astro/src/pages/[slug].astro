@@ -1,0 +1,17 @@
+---
+import PageView from '../components/PageView.astro'
+import Base from '../layouts/Base.astro'
+import { getPageBySlug, getPageSlugs } from '../lib/vandra'
+
+// "/<slug>" for every page except the homepage.
+export async function getStaticPaths() {
+  return (await getPageSlugs()).map((slug) => ({ params: { slug } }))
+}
+
+const page = await getPageBySlug(Astro.params.slug)
+if (!page) return Astro.redirect('/404')
+---
+
+<Base title={page.title} description={page.description}>
+  <PageView page={page} />
+</Base>

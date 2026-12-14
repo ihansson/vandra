@@ -1,0 +1,17 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import { bodyHtml, getDoc, getSlugs } from '../../lib/vandra'
+
+export async function getStaticPaths() {
+  return (await getSlugs()).map((slug) => ({ params: { slug } }))
+}
+
+const doc = await getDoc(Astro.params.slug)
+if (!doc) return Astro.redirect('/404')
+---
+
+<Docs title={doc.title} description={doc.summary} current={doc.slug}>
+  <h1>{doc.title}</h1>
+  {doc.summary && <p class="summary">{doc.summary}</p>}
+  <Fragment set:html={bodyHtml(doc.body)} />
+</Docs>

@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+}
+body {
+  margin: 0 auto;
+  max-width: 42rem;
+  padding: 2rem 1.25rem;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 3rem;
+}
+nav {
+  display: flex;
+  gap: 1rem;
+}
+.site-title {
+  font-weight: 600;
+}
+a {
+  color: inherit;
+}
+.lead {
+  font-size: 1.2rem;
+  opacity: 0.8;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}

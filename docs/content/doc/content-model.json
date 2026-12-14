@@ -1,0 +1,409 @@
+{
+  "_createdAt": "2026-12-14T20:34:12.001Z",
+  "_id": "content-model",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "0f9fe6715ff6",
+      "_type": "code",
+      "code": "import { defineSchema, defineType, f } from 'vandra'\n\nexport const schema = defineSchema({\n  types: [\n    defineType({\n      name: 'page',\n      fields: {\n        title: f.string().required(),\n        slug: f.string().required().unique(),\n        image: f.asset({ accept: 'image/*' }),\n        body: f.richText({\n          annotations: { link: f.object({ href: f.string().required() }) },\n        }),\n      },\n    }),\n    defineType({\n      name: 'settings',\n      singleton: true,\n      fields: {\n        title: f.string().required(),\n        homepage: f.reference('page').required(),\n        navigation: f.array(f.reference('page')),\n      },\n    }),\n  ],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "63e36fe87f5c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8f34bd5e21bb",
+          "_type": "span",
+          "marks": [],
+          "text": "Fields"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "20564eb8fa49",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Builder",
+            "Stores"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "`f.string()`, `f.number()`, `f.boolean()`",
+            "The value"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`f.date()`, `f.datetime()`",
+            "`YYYY-MM-DD`, or a UTC time in ISO 8601"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "`f.enum(['draft', 'live'])`",
+            "One of the values"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "`f.object({ ... })`",
+            "Nested fields"
+          ]
+        },
+        {
+          "_key": "r5",
+          "cells": [
+            "`f.array(field)`",
+            "A list. Objects and references in a list get a `_key`"
+          ]
+        },
+        {
+          "_key": "r6",
+          "cells": [
+            "`f.union({ hero: f.object(...), quote: f.object(...) })`",
+            "One of several shapes, tagged with `_type`. Good for page sections"
+          ]
+        },
+        {
+          "_key": "r7",
+          "cells": [
+            "`f.reference('page')`",
+            "The id of another document, as `{ \"_ref\": \"about\" }`"
+          ]
+        },
+        {
+          "_key": "r8",
+          "cells": [
+            "`f.asset()`",
+            "An uploaded file, with per-use `alt`, `crop` and `hotspot`"
+          ]
+        },
+        {
+          "_key": "r9",
+          "cells": [
+            "`f.richText()`",
+            "Portable Text: paragraphs, headings, lists and marks such as bold. Links and your own blocks are declared, as below"
+          ]
+        },
+        {
+          "_key": "r10",
+          "cells": [
+            "`f.json()`",
+            "Any JSON value, opaque to queries"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "ddbfba3e8ebe",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d1db57e171de",
+          "_type": "span",
+          "marks": [],
+          "text": "Every field is optional unless you call "
+        },
+        {
+          "_key": "d263f409e85b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".required()"
+        },
+        {
+          "_key": "edfda33518ee",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "eacedf798db3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".unique()"
+        },
+        {
+          "_key": "965894e8af3f",
+          "_type": "span",
+          "marks": [],
+          "text": " makes a value unique among documents of the type. "
+        },
+        {
+          "_key": "37b665042a79",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".describe('...')"
+        },
+        {
+          "_key": "4f604b04df95",
+          "_type": "span",
+          "marks": [],
+          "text": ", or "
+        },
+        {
+          "_key": "995e3ade35e4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "description"
+        },
+        {
+          "_key": "714e296ce1d3",
+          "_type": "span",
+          "marks": [],
+          "text": " in the options, is shown in the Studio and in the tool descriptions agents read, so it is worth writing."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7465a2d4be11",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6ef198afc7e5",
+          "_type": "span",
+          "marks": [],
+          "text": "Required fields and drafts"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a374f67e4d65",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0eb4e113dbb8",
+          "_type": "span",
+          "marks": [],
+          "text": "A draft may be incomplete: the Studio saves whatever you have typed. Publishing checks everything, so a page without its required title cannot be published. "
+        },
+        {
+          "_key": "ee34f75e0972",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra check"
+        },
+        {
+          "_key": "942e727c6229",
+          "_type": "span",
+          "marks": [],
+          "text": " runs the same checks over every published document."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4260c69294b7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "170934c35527",
+          "_type": "span",
+          "marks": [],
+          "text": "Singletons"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "76a6de0fb608",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f9066dbc276c",
+          "_type": "span",
+          "marks": [],
+          "text": "A type with "
+        },
+        {
+          "_key": "91762ecef50a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "singleton: true"
+        },
+        {
+          "_key": "82c5bed58ad7",
+          "_type": "span",
+          "marks": [],
+          "text": " has exactly one document, whose id is the type name. Read it with "
+        },
+        {
+          "_key": "9a4f0afebaa3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.singleton('settings')"
+        },
+        {
+          "_key": "6e1bcc61d72f",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "64113edc0180",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "52e76411bce6",
+          "_type": "span",
+          "marks": [],
+          "text": "Rich text with links and your own blocks"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "4cc00b8101b1",
+      "_type": "code",
+      "code": "body: f.richText({\n  annotations: {\n    link: f.object({ href: f.string().required() }),\n  },\n  blocks: {\n    code: f.object({ language: f.string(), code: f.string().required() }),\n  },\n}),",
+      "language": "ts"
+    },
+    {
+      "_key": "b6d486e54400",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6cbd8460bc0b",
+          "_type": "span",
+          "marks": [],
+          "text": "An annotation marks a span of text. One named "
+        },
+        {
+          "_key": "41e1a9dfc35e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "link"
+        },
+        {
+          "_key": "ed09e031c446",
+          "_type": "span",
+          "marks": [],
+          "text": " with an "
+        },
+        {
+          "_key": "19ff9e726111",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "href"
+        },
+        {
+          "_key": "fc96fb9a4f8c",
+          "_type": "span",
+          "marks": [],
+          "text": " is an ordinary link, in the Studio and in Markdown. A custom block sits between paragraphs, and your frontend decides how to render it. These docs use exactly this block for code samples."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b612224a33d7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f887c95e01a8",
+          "_type": "span",
+          "marks": [],
+          "text": "Changing the model"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "65b4a783dbd4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9b9383771332",
+          "_type": "span",
+          "marks": [],
+          "text": "Add a type or a field and reload the Studio. Your frontend's queries are checked against the new schema by TypeScript. Removing or renaming a field leaves the old values in existing files: "
+        },
+        {
+          "_key": "66ff0b7412c9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra check"
+        },
+        {
+          "_key": "768b09cb8386",
+          "_type": "span",
+          "marks": [],
+          "text": " lists documents that no longer fit, so you can fix them before you deploy."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1785f6977b70",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e0c19c0e96f2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "accept"
+        },
+        {
+          "_key": "b70a7284bbcf",
+          "_type": "span",
+          "marks": [],
+          "text": " on an asset field checks the file type the uploader declared. It helps editors pick the right file, but it is not a security check."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "content-model",
+  "summary": "Types and fields are defined in schema.ts, and everything else is inferred from it.",
+  "title": "The content model"
+}

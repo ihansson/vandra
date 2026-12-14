@@ -1,0 +1,312 @@
+{
+  "_createdAt": "2026-12-14T20:34:12.011Z",
+  "_id": "cli",
+  "_type": "doc",
+  "_updatedAt": "2026-12-14T20:34:12.019Z",
+  "_updatedBy": "local:ian-hansson:mcp",
+  "body": [
+    {
+      "_key": "0d837c45e9de",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b957d7454ad0",
+          "_type": "span",
+          "marks": [],
+          "text": "Every command reads "
+        },
+        {
+          "_key": "b709316b71b3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.config.ts"
+        },
+        {
+          "_key": "eea153a7dd59",
+          "_type": "span",
+          "marks": [],
+          "text": " in the current folder, or the file given with "
+        },
+        {
+          "_key": "156e8968b8af",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--config"
+        },
+        {
+          "_key": "4495026f8a09",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "914d0af0c092",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Command",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "`vandra dev`",
+            "Starts the Studio and the API on `127.0.0.1`. Port 4321, or the next free one. `--port` to choose"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`vandra check`",
+            "Validates the schema and every document. Reports drift, dangling references and unpublished drafts. Exits with 1 on errors. `--json` for a report a script can read"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "`vandra publish <id...>`",
+            "Publishes the named drafts, all or none"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "`vandra publish --all`",
+            "Publishes every draft that passes validation and lists the ones that do not. `--dry-run` and `--force` as above"
+          ]
+        },
+        {
+          "_key": "r5",
+          "cells": [
+            "`vandra mcp`",
+            "Starts the MCP server over stdio"
+          ]
+        },
+        {
+          "_key": "r6",
+          "cells": [
+            "`vandra export <dir>`",
+            "Writes every document, draft and asset to a folder"
+          ]
+        },
+        {
+          "_key": "r7",
+          "cells": [
+            "`vandra import <dir>`",
+            "Loads such a folder into the configured store. `--overwrite` to replace documents that already exist"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "e30c1b2f1d69",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "31d5ba1f74a5",
+          "_type": "span",
+          "marks": [],
+          "text": "The starters add scripts for the common ones: "
+        },
+        {
+          "_key": "ab631a68d97e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run studio"
+        },
+        {
+          "_key": "6a45c1eeda8c",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "9340fd9c1fac",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run check"
+        },
+        {
+          "_key": "ec9362cce586",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "96000dfbebfe",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run publish"
+        },
+        {
+          "_key": "60bf6dc51084",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "783f4a4b9cbc",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "728bc9db117b",
+          "_type": "span",
+          "marks": [],
+          "text": "Export and import"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "01f51a31eb0d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fa50973acf9f",
+          "_type": "span",
+          "marks": [],
+          "text": "An export is a plain folder:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "af04cc58ab45",
+      "_type": "code",
+      "code": "backup/\n  vandra-export.json\n  content/<type>/<id>.json\n  drafts/<type>/<id>.json\n  assets/<key>",
+      "language": "text"
+    },
+    {
+      "_key": "e474ed238091",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "78317d1b8aa1",
+          "_type": "span",
+          "marks": [],
+          "text": "Use it to copy content between projects, or to move to another store later. "
+        },
+        {
+          "_key": "34039fb85ec6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "import"
+        },
+        {
+          "_key": "6e8e38d5b190",
+          "_type": "span",
+          "marks": [],
+          "text": " never deletes anything."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "478e8a675a1f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a5b14957c463",
+          "_type": "span",
+          "marks": [],
+          "text": "Exit codes"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "9496ffc80232",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "694553225945",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "0"
+        },
+        {
+          "_key": "aefeb609f167",
+          "_type": "span",
+          "marks": [],
+          "text": " when done, "
+        },
+        {
+          "_key": "965beeb6db7e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "1"
+        },
+        {
+          "_key": "0503bd3dc17a",
+          "_type": "span",
+          "marks": [],
+          "text": " when "
+        },
+        {
+          "_key": "5a0e4f846202",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "check"
+        },
+        {
+          "_key": "5b17d026e90d",
+          "_type": "span",
+          "marks": [],
+          "text": " found problems or a command failed, "
+        },
+        {
+          "_key": "e5c8fff3b8d6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "2"
+        },
+        {
+          "_key": "e1af771cd85b",
+          "_type": "span",
+          "marks": [],
+          "text": " when the command was called wrongly."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "cli",
+  "summary": "The vandra command, which every starter installs.",
+  "title": "Command line"
+}

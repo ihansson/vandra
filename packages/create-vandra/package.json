@@ -1,0 +1,35 @@
+{
+  "name": "create-vandra",
+  "version": "0.0.0",
+  "description": "Start a Vandra project: npm create vandra",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "create-vandra": "./bin/create-vandra.js"
+  },
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "sync-examples": "node scripts/sync-examples.mjs"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

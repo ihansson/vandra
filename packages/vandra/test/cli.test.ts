@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import path from 'node:path'
-import { type Actor, type AnyConfig, createHost, defineConfig } from '@vandra/core'
+import { type Actor, type AnyConfig, createHost, defineConfig, definePlugin } from '@vandra/core'
 import { fsStore } from '@vandra/store-fs'
 import { memoryStore } from '@vandra/store-memory'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -339,6 +339,17 @@ describe('vandra dev', () => {
     expect(((await info.json()) as { actor: { id: string } }).actor.id).toBe('local:ada-lovelace')
     const home = await fetch(`${url}/`)
     expect(await home.text()).toContain('Vandra is running')
+    const mcp = await fetch(`${url}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } },
+      }),
+    })
+    expect(mcp.status).toBe(200)
 
     stop()
     expect(await running).toBe(0)
@@ -509,7 +520,7 @@ describe('check and asset files', () => {
 
     const report = await runCheck(project.config())
     expect(report.errors.map((p) => [p.kind, p.id])).toEqual([['unpublished_asset_file', up.asset._id]])
-    expect(report.errors[0]?.message).toMatch(/still in staging.*--fix/)
+    expect(report.errors[0]?.message).toMatch(/still kept private.*--fix/)
     expect(await readdir(media)).not.toContain(file)
 
     const fixed = await runCheck(project.config(), { fix: true })
@@ -568,5 +579,125 @@ describe('vandra mcp and schema changes', () => {
     expect(isSchemaCode('src/schema/post.mts')).toBe(true)
     expect(isSchemaCode('content/post/hello.json')).toBe(false)
     expect(isSchemaCode('node_modules/x/index.js')).toBe(false)
+  })
+})
+
+describe('vandra start', () => {
+  const TOKEN = 'start-token'
+  const tokenAuth = definePlugin({
+    name: 'auth-start-test',
+    auth: {
+      authenticate(request) {
+        return request.headers.get('authorization') === `Bearer ${TOKEN}`
+          ? { id: 'test:robot', kind: 'agent', name: 'Robot', claims: {} }
+          : null
+      },
+    },
+  })
+
+  async function project(config: () => AnyConfig) {
+    const dir = await tempDir()
+    await writeFile(path.join(dir, 'vandra.config.ts'), 'export default {}\n')
+    return { dir, importModule: async () => ({ default: config() }) }
+  }
+
+  it('refuses to start without an auth plugin, and names the fix', async () => {
+    const p = await project(() => defineConfig({ schema, store: memoryStore() }))
+    const io = captureIo()
+    expect(
+      await main(['start', '--port', '0', '--host', '127.0.0.1'], {
+        io,
+        cwd: p.dir,
+        importModule: p.importModule,
+      }),
+    ).toBe(1)
+    expect(io.text).toMatch(/needs at least one auth plugin/)
+  })
+
+  it('serves the API, OpenAPI and MCP behind the auth plugin, and says whether reading is public', async () => {
+    const p = await project(() => defineConfig({ schema, store: memoryStore(), plugins: [tokenAuth] }))
+    const io = captureIo({})
+    const { until, stop } = stopper()
+    const running = main(['start', '--port', '0', '--host', '127.0.0.1'], {
+      io,
+      cwd: p.dir,
+      importModule: p.importModule,
+      loadStudio: async () => null,
+      until,
+    })
+    await waitFor(() => io.stderr.some((line) => line.includes('Reading')))
+    const url = /running at (\S+)/.exec(io.stderr.join('\n'))![1]!.replace(/,$/, '')
+    expect(io.text).toContain('published content is public')
+    expect(io.text).toContain('MCP      ')
+
+    const asRobot = await fetch(`${url}/v1/op/system.info`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    })
+    expect(await asRobot.json()).toMatchObject({ mode: 'hosted', actor: { id: 'test:robot' } })
+    const anonymous = await fetch(`${url}/v1/op/documents.create`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'person', document: { name: 'X' } }),
+    })
+    expect(anonymous.status).toBe(401)
+
+    const openapi = (await (await fetch(`${url}/v1/openapi.json`)).json()) as {
+      paths: Record<string, unknown>
+    }
+    expect(openapi.paths['/mcp']).toBeDefined()
+
+    const mcpBody = {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } },
+    }
+    const mcpHeaders = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }
+    const refused = await fetch(`${url}/mcp`, {
+      method: 'POST',
+      headers: mcpHeaders,
+      body: JSON.stringify(mcpBody),
+    })
+    expect(refused.status).toBe(401)
+    const mcp = await fetch(`${url}/mcp`, {
+      method: 'POST',
+      headers: { ...mcpHeaders, authorization: `Bearer ${TOKEN}` },
+      body: JSON.stringify(mcpBody),
+    })
+    expect(mcp.status).toBe(200)
+    expect(await mcp.text()).toContain('serverInfo')
+
+    stop()
+    expect(await running).toBe(0)
+  })
+
+  it('takes PORT, HOST and VANDRA_PUBLIC_URL from the environment', async () => {
+    const p = await project(() =>
+      defineConfig({ schema, store: memoryStore(), auth: 'none', publicRead: false }),
+    )
+    const io = captureIo({ PORT: '0', HOST: '127.0.0.1', VANDRA_PUBLIC_URL: 'https://cms.example.com' })
+    const { until, stop } = stopper()
+    const running = main(['start'], {
+      io,
+      cwd: p.dir,
+      importModule: p.importModule,
+      loadStudio: async () => null,
+      until,
+    })
+    await waitFor(() => io.stderr.some((line) => line.includes('Reading')))
+    expect(io.text).toContain('reached at https://cms.example.com')
+    expect(io.text).toContain('https://cms.example.com/v1/openapi.json')
+    expect(io.text).toContain('every request is anonymous')
+    expect(io.text).toContain('private: every read needs a login')
+    stop()
+    expect(await running).toBe(0)
+  })
+
+  it('refuses a bad PORT as a usage mistake', async () => {
+    const p = await project(() => defineConfig({ schema, store: memoryStore(), auth: 'none' }))
+    const io = captureIo({ PORT: 'eighty' })
+    expect(await main(['start'], { io, cwd: p.dir, importModule: p.importModule })).toBe(2)
+    expect(io.text).toContain('PORT must be a port number')
   })
 })

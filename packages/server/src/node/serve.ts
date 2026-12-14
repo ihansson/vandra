@@ -101,7 +101,9 @@ export async function serve(
     try {
       publicUrl = new URL(publicUrlOption)
     } catch {
-      throw new TypeError(`publicUrl must be an address such as https://cms.example.com, not "${publicUrlOption}".`)
+      throw new TypeError(
+        `publicUrl must be an address such as https://cms.example.com, not "${publicUrlOption}".`,
+      )
     }
     if (publicUrl.protocol !== 'https:' && publicUrl.protocol !== 'http:')
       throw new TypeError(`publicUrl must be an http or https address, not "${publicUrlOption}".`)

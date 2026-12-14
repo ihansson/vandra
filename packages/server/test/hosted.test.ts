@@ -56,7 +56,9 @@ describe('starting hosted', () => {
   })
 
   it('serve still refuses a local server on every interface', async () => {
-    await expect(serve(makeConfig(), { hostname: '0.0.0.0', port: 0 })).rejects.toThrow(/only binds to localhost/)
+    await expect(serve(makeConfig(), { hostname: '0.0.0.0', port: 0 })).rejects.toThrow(
+      /only binds to localhost/,
+    )
   })
 
   it('reads requests as addressed to publicUrl, so the same-site Studio passes the Origin rule', async () => {
@@ -140,7 +142,9 @@ describe('OpenAPI', () => {
     expect(doc.servers).toEqual([{ url: '/cms' }])
     const tag = first.headers.get('etag')!
     expect(tag).toBeTruthy()
-    const again = await handler(new Request(`${HOSTED}/cms${OPENAPI_PATH}`, { headers: { 'If-None-Match': tag } }))
+    const again = await handler(
+      new Request(`${HOSTED}/cms${OPENAPI_PATH}`, { headers: { 'If-None-Match': tag } }),
+    )
     expect(again.status).toBe(304)
     const wrong = await handler(new Request(`${HOSTED}/cms${OPENAPI_PATH}`, { method: 'POST' }))
     expect(wrong.status).toBe(405)
@@ -307,10 +311,14 @@ describe('the signed upload flow over HTTP', () => {
     expect((await handler(new Request(`${HOSTED}/v1/assets/logo`))).status).toBe(404)
 
     // Asking again for the same file needs no upload.
-    const again = await (await handler(post(`${HOSTED}/v1/op/assets.requestUpload`, input, editorHeaders))).json()
+    const again = await (
+      await handler(post(`${HOSTED}/v1/op/assets.requestUpload`, input, editorHeaders))
+    ).json()
     expect(again).toMatchObject({ existing: true, asset: { _id: 'logo' } })
 
-    const doc = await (await handler(new Request(`${HOSTED}${OPENAPI_PATH}`, { headers: editorHeaders }))).json()
+    const doc = await (
+      await handler(new Request(`${HOSTED}${OPENAPI_PATH}`, { headers: editorHeaders }))
+    ).json()
     expect(doc.paths['/v1/op/assets.requestUpload']).toBeDefined()
     expect(doc.paths['/v1/op/assets.completeUpload']).toBeDefined()
     await handler.close()

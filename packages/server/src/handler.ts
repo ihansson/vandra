@@ -24,14 +24,7 @@ import {
 } from '@vandra/core'
 import { bodyTag, CACHE_TAGS_HEADER, cacheTags, cacheTagsHeader, matches, versionTag } from './cache.js'
 import { type Downloader, fetchDownload } from './download.js'
-import {
-  checkHost,
-  checkOrigin,
-  corsHeaders,
-  type OriginPolicy,
-  preflight,
-  requireBody,
-} from './guard.js'
+import { checkHost, checkOrigin, corsHeaders, type OriginPolicy, preflight, requireBody } from './guard.js'
 import { OPENAPI_PATH, openApiDocument } from './openapi.js'
 import { errorResponse, HttpError, json } from './respond.js'
 

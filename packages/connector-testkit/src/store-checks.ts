@@ -845,6 +845,37 @@ const queries: StoreCheck[] = [
     },
   },
   {
+    id: 'query-status',
+    group: 'query',
+    title: 'a top-level `_status` in a draft query keeps documents with, or without, a draft copy',
+    applies: (caps) => caps.query && caps.drafts,
+    async run(store) {
+      await store.write([
+        { op: 'create', doc: makeDoc('a', 'post', { title: 'Live' }), perspective: 'published' },
+        { op: 'create', doc: makeDoc('a', 'post', { title: 'Working' }), perspective: 'draft' },
+        { op: 'create', doc: makeDoc('b', 'post', { title: 'Only live' }), perspective: 'published' },
+        { op: 'create', doc: makeDoc('c', 'post', { title: 'Only draft' }), perspective: 'draft' },
+      ])
+      const cases: Array<[Query, string[]]> = [
+        [{ from: 'post', perspective: 'draft', where: { _status: 'draft' } }, ['Working', 'Only draft']],
+        [{ from: 'post', perspective: 'draft', where: { _status: 'published' } }, ['Only live']],
+        [{ from: 'post', perspective: 'draft', where: { _status: 'draft', title: 'Working' } }, ['Working']],
+        [{ from: 'post', perspective: 'draft', where: { _status: 'published', title: 'Live' } }, []],
+      ]
+      for (const [q, expected] of cases) {
+        // Unsupported is a fine answer. Treating `_status` as a stored field is not.
+        const result = await pushdown(store, { ...q, orderBy: [{ field: '_id' }], count: true })
+        if (!result) continue
+        equal(
+          result.documents.map((d) => d.title),
+          expected,
+          `Wrong result for ${JSON.stringify(q)}`,
+        )
+        equal(result.count, expected.length, `Wrong count for ${JSON.stringify(q)}`)
+      }
+    },
+  },
+  {
     id: 'query-unsupported',
     group: 'query',
     title: 'returns Unsupported, rather than a wrong answer, for a query it cannot translate',

@@ -108,6 +108,11 @@ export type Unsupported = typeof Unsupported
  * The answer to a pushed-down query: the matching documents, whole. The store
  * applies `from`, `where`, `orderBy`, paging, `perspective` and `locale`. Core
  * applies `select`, resolves references and assets, and shapes the rows.
+ *
+ * In the draft perspective the filter may carry `_status` at its top level,
+ * and nowhere else. It is not a stored field. `_status: 'draft'` keeps the
+ * documents that have a draft copy, and `_status: 'published'` those that
+ * have none. A store that cannot apply it answers `Unsupported`.
  */
 export interface StoreQueryResult {
   documents: StoredDocument[]

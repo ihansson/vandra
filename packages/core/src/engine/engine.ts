@@ -198,14 +198,19 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
     let total: number | undefined
     let cursor: string | undefined
 
-    // A store's own query knows nothing of `_status`, so that filter is answered here.
-    if (store.capabilities.query && store.query && types.length > 0 && !plan.status) {
+    if (store.capabilities.query && store.query && types.length > 0) {
       // Access rules travel inside the query, so the store enforces them itself.
       const rules = types.map((type) => {
         const rule = reader(type)
         return typeof rule === 'object' ? rule.form : undefined
       })
       const pushed: Query = { ...query, from: types.length === 1 ? types[0]! : types }
+      // `_status` stays at the top level of the pushed filter, where a store looks for it.
+      const { _status: _, ...content } = pushed.where ?? {}
+      if (plan.status) {
+        if (Object.keys(content).length > 0) pushed.where = content
+        else delete pushed.where
+      }
       if (rules.some((rule) => rule !== undefined)) {
         const access: WhereForm =
           types.length === 1
@@ -217,6 +222,7 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
               }
         pushed.where = pushed.where ? { $and: [pushed.where, access] } : access
       }
+      if (plan.status) pushed.where = { ...pushed.where, _status: plan.status }
       const result = await store.query(pushed)
       if (result !== Unsupported) {
         source = new StoreSource(store, perspective, fallback)

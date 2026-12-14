@@ -1,0 +1,32 @@
+/**
+ * The Studio half of `@vandra/fields` (spec section 08). Register it in the
+ * Studio config:
+ *
+ * ```ts
+ * import { fieldsStudio } from '@vandra/fields/studio'
+ * export default defineStudio({ plugins: [fieldsStudio()] })
+ * ```
+ *
+ * It depends on React and on core's plugin contract, never on
+ * `@vandra/studio`, which nothing may depend on (spec section 11).
+ */
+import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
+import type { ComponentType } from 'react'
+import { FIELD_TYPES } from '../index.js'
+import { ColourInput, SeoTextInput, SlugInput, UrlInput } from './inputs.js'
+
+export { ColourInput, SeoTextInput, SlugInput, UrlInput } from './inputs.js'
+export type { FieldInputProps } from './shell.js'
+
+/** The Studio plugin with an input for every field type in this package. */
+export function fieldsStudio(): StudioPlugin<ComponentType<any>> {
+  return defineStudioPlugin<ComponentType<any>>({
+    name: 'fields',
+    inputs: {
+      [FIELD_TYPES.slug]: SlugInput,
+      [FIELD_TYPES.colour]: ColourInput,
+      [FIELD_TYPES.url]: UrlInput,
+      [FIELD_TYPES.seoText]: SeoTextInput,
+    },
+  })
+}

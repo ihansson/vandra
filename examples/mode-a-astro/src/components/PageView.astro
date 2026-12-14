@@ -1,6 +1,23 @@
 ---
-import { toHTML } from '@portabletext/to-html'
+import { escapeHTML, type PortableTextComponents, toHTML } from '@portabletext/to-html'
 import type { Page } from '../lib/vandra'
+
+// How the body's custom blocks are shown. Text, lists and links need nothing here.
+const cells = (tag: string, row?: { cells?: string[] }) =>
+  `<tr>${(row?.cells ?? []).map((cell) => `<${tag}>${escapeHTML(cell)}</${tag}>`).join('')}</tr>`
+const components: Partial<PortableTextComponents> = {
+  types: {
+    code: ({ value }) =>
+      `<pre><code${value.language ? ` class="language-${escapeHTML(value.language)}"` : ''}>${escapeHTML(value.code)}</code></pre>`,
+    image: ({ value }) =>
+      `<img src="${escapeHTML(value.src)}" alt="${escapeHTML(value.alt ?? '')}"${value.title ? ` title="${escapeHTML(value.title)}"` : ''} />`,
+    table: ({ value }) => {
+      const [head, ...rows] = (value.rows ?? []) as Array<{ cells?: string[] }>
+      return `<table><thead>${cells('th', head)}</thead><tbody>${rows.map((row) => cells('td', row)).join('')}</tbody></table>`
+    },
+    horizontalRule: () => '<hr />',
+  },
+}
 
 interface Props {
   page: Page
@@ -13,5 +30,5 @@ const { page } = Astro.props
   <h1>{page.title}</h1>
   {page.description && <p class="lead">{page.description}</p>}
   {page.image && <img src={page.image.url} alt={page.image.alt ?? ''} width={page.image.width} height={page.image.height} />}
-  {page.body && <Fragment set:html={toHTML(page.body)} />}
+  {page.body && <Fragment set:html={toHTML(page.body, { components })} />}
 </article>

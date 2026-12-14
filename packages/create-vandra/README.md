@@ -63,7 +63,7 @@ These are open to change.
 ### The frontends
 
 8. **Both sites are static.** Next.js uses `output: 'export'` and Astro its default static output, so nothing from Vandra runs in production (spec section 10).
-9. **Content is read with `createClient({ config })` in `src/lib/vandra.ts`**, published content only. Previewing drafts in the site would need the client to act as the local user, which is decision review item 1.5. Until that is settled the starters do not offer draft preview.
+9. **Content is read with `createClient({ config })` in `src/lib/vandra.ts`, and the dev server previews drafts.** While `NODE_ENV` is `development` (`npm run dev`), the client is made with `actor: 'local'` and `perspective: 'draft'` (decision review 1.5), so the site shows what the Studio has saved, with a dashed "Preview" note at the top. A build has `NODE_ENV` set to `production`, reads published content only, and could not use `actor: 'local'` anyway. `VANDRA_PREVIEW=off` turns preview off in the dev server. Draft pages with no slug yet are left out of the page list.
 10. **Rich text is rendered with `@portabletext/react` (Next.js) and `@portabletext/to-html` (Astro)**, the Portable Text project's own renderers, MIT licensed, from the same family as core's converter.
 11. **A Next.js static export needs at least one path for `[slug]`**, so when the homepage is the only page `generateStaticParams` returns a placeholder `_`, which renders as a 404 page.
 12. **The starters use TypeScript 5.9, not the 7.0 the monorepo uses.** The frameworks' type tooling has not been tried with 7.0 here. Astro components are not type-checked (`astro check` needs `@astrojs/check`); `.ts` files are.
@@ -81,3 +81,4 @@ These are open to change.
 
 19. **The examples are generated, not hand-written**, and each gets a `turbo.json` whose inputs are all of its tracked files, since `content/` and `schema.ts` change the build as much as `src/` does.
 20. **`biome.json` turns off the unused-import rules for `.astro` files**, since Biome reads only an Astro component's frontmatter and reports every import the template uses as unused. **It also skips every `content` folder**: Biome puts short arrays on one line and the file store writes one item per line, so the two would rewrite each other's files.
+21. **The starter schema's `body` declares `markdownBlocks`** (code, image by URL, table, horizontal rule) and relies on the default `link` annotation (review 9.3), so an agent's Markdown with a code fence or a table is accepted in a new project. Both sites render the four blocks with a few lines in their page view.

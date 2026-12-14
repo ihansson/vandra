@@ -6,3 +6,4 @@ export {
   type QueryEngineOptions,
   type ReadRule,
 } from './engine.js'
+export type { IndexOptions } from './source.js'

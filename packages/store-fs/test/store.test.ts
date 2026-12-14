@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import type { StoredDocument } from '@vandra/core'
+import type { StoredDocument, WriteResult } from '@vandra/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FILE_ACTOR, type FsStore, type FsStoreOptions, fsStore } from '../src/index.js'
 
@@ -17,6 +17,12 @@ function doc(id: string, type = 'post', fields: Record<string, unknown> = {}): S
     _updatedBy: 'test:1',
     ...fields,
   }
+}
+
+function revFrom(result: WriteResult): string {
+  const first = result.results[0]
+  if (!first?.ok || first.rev === undefined) throw new Error('The write did not return a revision.')
+  return first.rev
 }
 
 const folders: string[] = []
@@ -123,10 +129,10 @@ describe('the folder layout', () => {
     const created = await store.write([
       { op: 'create', doc: doc('a', 'post', { n: 1 }), perspective: 'draft' },
     ])
-    const rev = created.results[0]!.ok ? created.results[0].rev : undefined
+    const rev = revFrom(created)
     const result = await store.write([
       { op: 'create', doc: doc('a', 'post', { n: 1 }), perspective: 'published' },
-      { op: 'delete', id: 'a', perspective: 'draft', ifRev: rev! },
+      { op: 'delete', id: 'a', perspective: 'draft', ifRev: rev },
     ])
     expect(result.ok).toBe(true)
     expect(await readdir(path.join(root, 'content', 'post'))).toEqual(['a.json'])
@@ -196,7 +202,7 @@ describe('files edited outside the store', () => {
     const created = await store.write([
       { op: 'create', doc: doc('a', 'post', { n: 1 }), perspective: 'published' },
     ])
-    const rev = created.results[0]!.ok ? created.results[0].rev! : ''
+    const rev = revFrom(created)
     await put(root, 'content/post/a.json', doc('a', 'post', { n: 2 }))
     const [edited] = await store.get(['a'])
     expect(edited!.n).toBe(2)
@@ -362,7 +368,7 @@ describe('writing from more than one place', () => {
     const created = await one.write([
       { op: 'create', doc: doc('a', 'post', { n: 0 }), perspective: 'published' },
     ])
-    const rev = created.results[0]!.ok ? created.results[0].rev! : ''
+    const rev = revFrom(created)
     const [first, second] = await Promise.all([
       one.write([{ op: 'replace', doc: doc('a', 'post', { n: 1 }), perspective: 'published', ifRev: rev }]),
       two.write([{ op: 'replace', doc: doc('a', 'post', { n: 2 }), perspective: 'published', ifRev: rev }]),

@@ -7,6 +7,7 @@ export * from './patch.js'
 export * from './plugins/index.js'
 export * from './portable-text.js'
 export * from './query/builder.js'
+export * from './query/encode.js'
 export * from './query/form.js'
 export type {
   CheckSelect,

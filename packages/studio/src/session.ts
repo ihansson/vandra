@@ -1,0 +1,281 @@
+/**
+ * One document being edited. Changes are patch steps: they are applied to a
+ * local copy at once, so typing is never held up, and sent to the server in
+ * order, one request at a time. No React here.
+ *
+ * On a store with drafts every change is saved as it is made. On a store
+ * without drafts a write is live at once, so nothing is sent until `flush`
+ * is called (the Save button).
+ *
+ * A new document exists only locally until its first save, which creates it.
+ */
+import { applyPatchSteps, type PatchStep, type StoredDocument, type ValidationIssue } from '@vandra/core'
+import { type StudioError, toStudioError } from './adapter.js'
+import type { StudioApi } from './api.js'
+import { squashSteps, userFields } from './model.js'
+
+export type SessionDocument = StoredDocument
+
+export interface SessionState {
+  status: 'loading' | 'ready' | 'missing' | 'error'
+  /** The document as the editor shows it: the server's copy plus unsent changes. */
+  doc: SessionDocument | null
+  /** A new document that has not been created on the server yet. */
+  isNew: boolean
+  hasDraft: boolean
+  hasPublished: boolean
+  save: 'saved' | 'unsaved' | 'saving' | 'failed'
+  /** What is left before the document can be published. */
+  issues: ValidationIssue[]
+  /** Why loading or the last save failed. A `conflict` stops saving until `reload`. */
+  error?: StudioError
+  /** Changes whenever the document is replaced from outside the editor, so inputs that keep their own state start again. */
+  epoch: number
+}
+
+export interface SessionOptions {
+  api: StudioApi
+  /** An existing document. Leave out, with `create`, for a new one. */
+  id?: string
+  create?: { type: string; id?: string; locale?: string }
+  /** Whether the store keeps drafts. Decides between saving as you go and saving on demand. */
+  drafts: boolean
+  /** How long to wait after a change before saving. Defaults to 500 ms. */
+  debounceMs?: number
+  /** Called after any successful write, so lists and counts can refresh. */
+  onWrite?: () => void
+  onCreated?: (id: string) => void
+}
+
+const BLANK = { _rev: '', _createdAt: '', _updatedAt: '', _updatedBy: '' }
+
+export class DocumentSession {
+  private state: SessionState
+  private readonly listeners = new Set<() => void>()
+  private readonly api: StudioApi
+  private readonly options: SessionOptions
+  private id: string | undefined
+  private rev: string | undefined
+  /** Steps not yet sent, in order. */
+  private pending: PatchStep[] = []
+  /** Steps in the request now under way. */
+  private sending: PatchStep[] = []
+  private running: Promise<void> | undefined
+  private timer: ReturnType<typeof setTimeout> | undefined
+  /** What a new document is before any change. */
+  private readonly blank: SessionDocument
+
+  constructor(options: SessionOptions) {
+    this.options = options
+    this.api = options.api
+    this.id = options.id
+    const fresh = options.id === undefined
+    this.blank = {
+      ...BLANK,
+      _id: options.create?.id ?? '',
+      _type: options.create?.type ?? '',
+      ...(options.create?.locale ? { _locale: options.create.locale } : {}),
+    }
+    this.state = {
+      status: fresh ? 'ready' : 'loading',
+      doc: fresh ? this.blank : null,
+      isNew: fresh,
+      hasDraft: false,
+      hasPublished: false,
+      save: 'saved',
+      issues: [],
+      epoch: 0,
+    }
+  }
+
+  getState = (): SessionState => this.state
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  get documentId(): string | undefined {
+    return this.id
+  }
+
+  /** The revision of the copy last read or written. */
+  get revision(): string | undefined {
+    return this.rev
+  }
+
+  private update(patch: Partial<SessionState>): void {
+    this.state = { ...this.state, ...patch }
+    for (const listener of this.listeners) listener()
+  }
+
+  /** Read the document from the server, dropping any unsent changes. */
+  async load(): Promise<void> {
+    if (this.id === undefined) return
+    clearTimeout(this.timer)
+    this.pending = []
+    try {
+      const working = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
+      if (!working) {
+        this.update({ status: 'missing', doc: null })
+        return
+      }
+      const { _status, _incomplete, ...doc } = working
+      const hasDraft = this.options.drafts && _status === 'draft'
+      // A draft may sit on top of a published copy. Only a second read can tell.
+      const published = hasDraft
+        ? (await this.api['documents.get']({ id: this.id, perspective: 'published' })).document
+        : working
+      this.rev = doc._rev
+      let issues: ValidationIssue[] = []
+      if (_incomplete) {
+        // An empty dry-run patch returns what is left before publishing without writing.
+        issues = (await this.api['documents.patch']({ id: this.id, patch: [], dryRun: true })).issues
+      }
+      const { error: _dropped, ...rest } = this.state
+      this.state = rest
+      this.update({
+        status: 'ready',
+        doc: doc as SessionDocument,
+        isNew: false,
+        hasDraft,
+        hasPublished: published !== null,
+        save: 'saved',
+        issues,
+        epoch: this.state.epoch + 1,
+      })
+    } catch (error) {
+      this.update({ status: 'error', error: toStudioError(error) })
+    }
+  }
+
+  /** Apply steps to the local copy and queue them for the server. */
+  change(steps: readonly PatchStep[]): void {
+    const { doc } = this.state
+    if (!doc || steps.length === 0) return
+    let next: SessionDocument
+    try {
+      next = applyPatchSteps(doc, steps)
+    } catch (error) {
+      // A step that cannot apply, such as one naming an item that is gone. Nothing is queued.
+      this.update({ error: toStudioError(error) })
+      return
+    }
+    this.pending = squashSteps([...this.pending, ...steps])
+    const blocked = this.state.error?.code === 'conflict'
+    this.update({ doc: next, save: blocked ? 'failed' : this.running ? 'saving' : 'unsaved' })
+    if (this.options.drafts && !blocked) this.schedule()
+  }
+
+  private schedule(): void {
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => void this.flush(), this.options.debounceMs ?? 500)
+  }
+
+  /** Whether there is anything the server has not seen. */
+  get dirty(): boolean {
+    return this.pending.length > 0 || this.sending.length > 0
+  }
+
+  /** Send everything now. Resolves when the server has it, or when a save has failed. */
+  async flush(): Promise<void> {
+    clearTimeout(this.timer)
+    while (this.running) await this.running
+    // A new document is created by its first save, even an empty one.
+    if (this.pending.length === 0 && !this.state.isNew) return
+    if (this.state.error?.code === 'conflict') return
+    this.running = this.send().finally(() => {
+      this.running = undefined
+    })
+    await this.running
+    // Changes made while the request was under way.
+    if (this.pending.length > 0 && this.state.save !== 'failed') await this.flush()
+  }
+
+  private async send(): Promise<void> {
+    const steps = this.pending
+    this.pending = []
+    this.sending = steps
+    this.update({ save: 'saving' })
+    try {
+      let saved: StoredDocument
+      let issues: ValidationIssue[]
+      let created = false
+      if (this.id === undefined) {
+        // The first save of a new document creates it with everything typed so far.
+        const local = applyPatchSteps(this.blank, steps)
+        const { create } = this.options
+        const result = await this.api['documents.create']({
+          type: local._type,
+          ...(create?.id ? { id: create.id } : {}),
+          ...(create?.locale ? { locale: create.locale } : {}),
+          document: userFields(local),
+        })
+        saved = result.document
+        issues = result.issues
+        this.id = saved._id
+        created = true
+      } else {
+        const result = await this.api['documents.patch']({
+          id: this.id,
+          ...(this.rev !== undefined ? { ifRev: this.rev } : {}),
+          patch: steps,
+        })
+        saved = result.document
+        issues = result.issues
+      }
+      this.sending = []
+      this.rev = saved._rev
+      const { error: _cleared, ...rest } = this.state
+      this.state = rest
+      // Later changes are already in the local copy. They go on top of what the server returned.
+      const doc = this.pending.length > 0 ? applyPatchSteps(saved, this.pending) : saved
+      this.update({
+        doc,
+        isNew: false,
+        hasDraft: this.options.drafts,
+        hasPublished: this.options.drafts ? this.state.hasPublished : true,
+        save: this.pending.length > 0 ? 'unsaved' : 'saved',
+        issues,
+      })
+      if (created) this.options.onCreated?.(saved._id)
+      this.options.onWrite?.()
+    } catch (error) {
+      // Nothing was written. Keep the steps so the next save sends them again.
+      this.pending = squashSteps([...steps, ...this.pending])
+      this.sending = []
+      this.update({ save: 'failed', error: toStudioError(error) })
+    }
+  }
+
+  /** After a publish, unpublish or discard made outside the queue: read the document again. */
+  async reload(): Promise<void> {
+    while (this.running) await this.running
+    await this.load()
+  }
+
+  /**
+   * Content changed somewhere. Read the document again if it is a change this
+   * editor has not seen and nothing here is unsaved. The editor's own saves
+   * arrive here too, and are told apart by the revision.
+   */
+  async refresh(): Promise<void> {
+    while (this.running) await this.running
+    if (this.id === undefined || this.dirty || this.state.save !== 'saved' || this.state.status !== 'ready')
+      return
+    try {
+      const current = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
+      if (this.dirty || this.running) return
+      if (current && current._rev === this.rev) return
+      await this.load()
+    } catch {
+      // The next save will report whatever is wrong.
+    }
+  }
+
+  /** The editor is going away: send unsent changes now, in the background. */
+  dispose(): void {
+    clearTimeout(this.timer)
+    if (this.options.drafts && this.pending.length > 0) void this.flush()
+  }
+}

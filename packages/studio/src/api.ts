@@ -1,0 +1,36 @@
+/**
+ * Typed calls for the operations the Studio uses. This list is the whole of
+ * what the Studio asks of a server: a test checks that every name is a
+ * registered operation (spec sections 01 and 02).
+ */
+import type { BuiltinInput, BuiltinOutput } from '@vandra/core'
+import type { StudioAdapter } from './adapter.js'
+
+export const STUDIO_OPERATIONS = [
+  'schema.get',
+  'system.capabilities',
+  'system.info',
+  'documents.query',
+  'documents.get',
+  'documents.create',
+  'documents.createTranslation',
+  'documents.patch',
+  'documents.publish',
+  'documents.unpublish',
+  'documents.discardDraft',
+  'documents.delete',
+  'assets.upload',
+  'assets.get',
+] as const
+
+export type StudioOperation = (typeof STUDIO_OPERATIONS)[number]
+
+export type StudioApi = {
+  [N in StudioOperation]: (input: BuiltinInput<N>) => Promise<BuiltinOutput<N>>
+}
+
+export function createApi(adapter: StudioAdapter): StudioApi {
+  const api = {} as Record<string, (input: unknown) => Promise<unknown>>
+  for (const name of STUDIO_OPERATIONS) api[name] = (input) => adapter.call(name, input)
+  return api as unknown as StudioApi
+}

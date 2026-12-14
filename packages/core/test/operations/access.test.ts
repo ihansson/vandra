@@ -152,6 +152,7 @@ describe('reading drafts', () => {
     const inputs: Record<string, unknown[]> = {
       'schema.get': [{}],
       'system.capabilities': [{}],
+      'system.info': [{}],
       'documents.query': [
         { from: 'post', perspective: 'draft' },
         { from: 'post' },

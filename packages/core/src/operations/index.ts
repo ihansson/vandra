@@ -8,6 +8,7 @@ export {
   isAnonymous,
   READ_DOCUMENTS,
   READ_DRAFTS,
+  SYSTEM_INFO,
   type WriteTarget,
 } from './access.js'
 export {
@@ -31,11 +32,13 @@ export {
   type DocumentEventType,
   defineOperation,
   type InputOf,
+  type LoginMethod,
   OPERATION_NAME_PATTERN,
   type OperationContext,
   type OperationDef,
   type OutputOf,
   operationName,
+  type SystemInfo,
   toolName,
 } from './define.js'
 export { type AnyInput, type Infer, type InputIssue, InputSchema, type JsonSchema, s } from './input.js'

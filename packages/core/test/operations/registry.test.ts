@@ -131,6 +131,7 @@ describe('the operation registry', () => {
     expect(core.operationsFor(readToken).map((entry) => entry.name)).toEqual([
       'schema.get',
       'system.capabilities',
+      'system.info',
       'documents.query',
       'documents.get',
     ])

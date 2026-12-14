@@ -1,0 +1,261 @@
+/**
+ * The plugin host. It takes a config, checks that its plugins fit together,
+ * builds the core instance from them and answers the three questions a
+ * surface has that are not operations: who is this request, is this path a
+ * plugin's route, and what are these actors called.
+ *
+ * Nothing here is module-level state. Several hosts can share a process.
+ */
+import { type Actor, type ActorProfile, SYSTEM_ACTOR } from '../document.js'
+import { VandraError } from '../errors.js'
+import { type AccessPolicy, ANONYMOUS_ACTOR, defaultAccess, isAnonymous } from '../operations/access.js'
+import { type Core, type CoreConfig, createCore } from '../operations/core.js'
+import type { SystemInfo } from '../operations/define.js'
+import { type AnyConfig, type ConfigInput, defineConfig, isConfig } from './config.js'
+import type { PluginContext, RouteHandler, ServerPlugin } from './plugin.js'
+
+/** The actor of a local server when no auth plugin recognises the request. */
+export const LOCAL_ACTOR: Actor = Object.freeze({
+  id: 'local',
+  kind: 'person',
+  name: 'Local user',
+  claims: Object.freeze({}),
+}) as Actor
+
+export interface HostOptions {
+  /**
+   * `local` is a server bound to localhost: it needs no auth plugin and a
+   * request no plugin recognises runs as the local actor. `hosted` refuses to
+   * start without an auth plugin unless the config says `auth: 'none'`.
+   * Defaults to `hosted`, the strict one.
+   */
+  mode?: 'local' | 'hosted'
+  /** The local actor, usually named from git config by the CLI. Its id must be `local` or start with `local:`. */
+  localActor?: Actor
+  /** Called when a plugin fails somewhere that must not fail the request. Defaults to `console.error`. */
+  onPluginError?: (error: unknown, where: { plugin: string; phase: 'resolveActors' }) => void
+  /** Passed to the core instance. */
+  now?: CoreConfig['now']
+  generateId?: CoreConfig['generateId']
+  onHookError?: CoreConfig['onHookError']
+}
+
+export interface Host {
+  readonly config: AnyConfig
+  readonly mode: 'local' | 'hosted'
+  /** The core instance, with the plugins' operations, hooks and access rules in place. */
+  readonly core: Core
+  /** What `system.info` reports, without the actor. */
+  readonly info: SystemInfo
+  /**
+   * The actor for a request. Auth plugins are asked in config order and the
+   * first actor wins. With none, the actor is the local actor in local mode
+   * and the anonymous actor in hosted mode. Rejects with `unauthenticated`
+   * when a plugin refuses the credentials.
+   */
+  authenticate(request: Request): Promise<Actor>
+  /**
+   * Answer a plugin route, or `null` when the path is not one. `path` is the
+   * request path relative to where the server is mounted, and defaults to the
+   * path of the request URL.
+   */
+  route(request: Request, path?: string): Promise<Response | null>
+  /** Names and avatars for actor ids. Ids nobody knows are left out. */
+  resolveActors(ids: readonly string[]): Promise<ActorProfile[]>
+  close(): Promise<void>
+}
+
+function invalid(message: string): never {
+  throw new VandraError('invalid_schema', message)
+}
+
+function isReservedActorId(id: string): boolean {
+  return (
+    id === ANONYMOUS_ACTOR.id ||
+    id === SYSTEM_ACTOR.id ||
+    id.startsWith('system:') ||
+    id === LOCAL_ACTOR.id ||
+    id.startsWith('local:')
+  )
+}
+
+function checkActor(plugin: string, value: unknown): Actor {
+  const actor = value as Actor
+  const ok =
+    typeof value === 'object' &&
+    value !== null &&
+    typeof actor.id === 'string' &&
+    actor.id.length > 0 &&
+    ['person', 'agent', 'system'].includes(actor.kind) &&
+    typeof actor.claims === 'object' &&
+    actor.claims !== null
+  if (!ok)
+    throw new VandraError(
+      'internal',
+      `The auth plugin "${plugin}" returned something that is not an actor. An actor has an id, a kind and claims.`,
+    )
+  if (isReservedActorId(actor.id))
+    throw new VandraError(
+      'internal',
+      `The auth plugin "${plugin}" returned the actor id "${actor.id}", which core keeps for itself. Namespace ids by provider, such as "github:1234".`,
+    )
+  return actor
+}
+
+/** Check that the plugins fit each other and the schema. Throws on the first problem. */
+function checkPlugins(config: AnyConfig, mode: 'local' | 'hosted'): void {
+  const schemaPlugins = new Map(config.schema.plugins.map((plugin) => [plugin.name, plugin]))
+  const names = new Set<string>()
+  const prefixes = new Map<string, string>()
+  const routes = new Map<string, string>()
+
+  for (const plugin of config.plugins) {
+    if (names.has(plugin.name)) invalid(`The plugin "${plugin.name}" is listed twice in vandra.config.`)
+    names.add(plugin.name)
+
+    const schemaHalf = schemaPlugins.get(plugin.name)
+    if (plugin.schema && !schemaHalf)
+      invalid(
+        `The plugin "${plugin.name}" needs its schema half, which is missing from schema.ts. Add \`${plugin.schema.import}\` and list it under "plugins" in defineSchema.`,
+      )
+    if (schemaHalf && plugin.prefix !== undefined && schemaHalf.prefix !== plugin.prefix)
+      invalid(
+        `The plugin "${plugin.name}" reserves the prefix "${plugin.prefix}" on the server and "${schemaHalf.prefix}" in the schema. A plugin reserves one prefix.`,
+      )
+
+    if (plugin.prefix !== undefined) {
+      const other = prefixes.get(plugin.prefix)
+      if (other)
+        invalid(`The plugins "${other}" and "${plugin.name}" both reserve the prefix "${plugin.prefix}".`)
+      prefixes.set(plugin.prefix, plugin.name)
+      const owner = config.schema.plugins.find((p) => p.prefix === plugin.prefix && p.name !== plugin.name)
+      if (owner)
+        invalid(
+          `The plugin "${plugin.name}" reserves the prefix "${plugin.prefix}", which the schema plugin "${owner.name}" already holds.`,
+        )
+    }
+
+    for (const path of Object.keys(plugin.auth?.routes ?? {})) {
+      const other = routes.get(path)
+      if (other) invalid(`The plugins "${other}" and "${plugin.name}" both define the route "${path}".`)
+      routes.set(path, plugin.name)
+    }
+  }
+
+  const authPlugins = config.plugins.filter((plugin) => plugin.auth)
+  if (config.auth === 'none' && authPlugins.length)
+    invalid(
+      `vandra.config sets auth: "none" and also lists the auth plugin "${authPlugins[0]!.name}". Remove one of them.`,
+    )
+  if (mode === 'hosted' && config.auth !== 'none' && authPlugins.length === 0)
+    invalid(
+      'A hosted server needs at least one auth plugin. Add one to "plugins" in vandra.config, or set auth: "none" to run with every request anonymous.',
+    )
+}
+
+/** The access policies for the core instance: the plugins' own, plus the private-site rule. */
+function accessPolicies(config: AnyConfig): AccessPolicy[] | undefined {
+  const policies = config.plugins.flatMap((plugin) => (plugin.access ? [plugin.access] : []))
+  if (config.publicRead) return policies.length ? policies : undefined
+  // Policies combine by intersection, so the private-site rule has to sit
+  // beside a policy that grants. When no plugin grants, the default one does.
+  if (policies.length === 0) policies.push(defaultAccess())
+  else if (!policies.some((policy) => policy.permits))
+    policies.push({ name: 'default', permits: defaultAccess().permits! })
+  policies.push({ name: 'private', permits: (actor) => !isAnonymous(actor) })
+  return policies
+}
+
+/**
+ * Build the host for a config. Throws an `invalid_schema` error that says
+ * what to change when the plugins do not fit together.
+ */
+export function createHost(configOrInput: AnyConfig | ConfigInput, options: HostOptions = {}): Host {
+  const config: AnyConfig = isConfig(configOrInput) ? configOrInput : defineConfig(configOrInput)
+  const mode = options.mode ?? 'hosted'
+  checkPlugins(config, mode)
+
+  const localActor = options.localActor ?? LOCAL_ACTOR
+  if (localActor.id !== LOCAL_ACTOR.id && !localActor.id.startsWith('local:'))
+    invalid(`The local actor's id must be "local" or start with "local:", not "${localActor.id}".`)
+
+  const info: SystemInfo = {
+    mode,
+    publicRead: config.publicRead,
+    logins: config.plugins.flatMap((plugin) =>
+      plugin.auth?.login ? [{ plugin: plugin.name, ...plugin.auth.login }] : [],
+    ),
+    plugins: config.plugins.map((plugin) => ({
+      name: plugin.name,
+      ...(plugin.prefix !== undefined ? { prefix: plugin.prefix } : {}),
+    })),
+  }
+
+  const access = accessPolicies(config)
+  const core = createCore({
+    schema: config.schema,
+    store: config.store,
+    ...(config.assets ? { assets: config.assets } : {}),
+    ...(access ? { access } : {}),
+    hooks: config.plugins.flatMap((plugin) => plugin.hooks),
+    operations: config.plugins.flatMap((plugin) => plugin.operations),
+    info,
+    ...(config.query ? { query: config.query } : {}),
+    ...(options.now ? { now: options.now } : {}),
+    ...(options.generateId ? { generateId: options.generateId } : {}),
+    ...(options.onHookError ? { onHookError: options.onHookError } : {}),
+  })
+
+  const context: PluginContext = Object.freeze({ core, mode })
+  const authPlugins = config.plugins.filter((plugin) => plugin.auth)
+  const routes = new Map<string, { plugin: ServerPlugin; handler: RouteHandler }>()
+  for (const plugin of authPlugins)
+    for (const [path, handler] of Object.entries(plugin.auth!.routes ?? {}))
+      routes.set(path, { plugin, handler })
+  const onPluginError =
+    options.onPluginError ??
+    ((error: unknown, where: { plugin: string; phase: string }) =>
+      console.error(`plugin "${where.plugin}" failed in ${where.phase}`, error))
+
+  return {
+    config,
+    mode,
+    core,
+    info,
+    async authenticate(request) {
+      for (const plugin of authPlugins) {
+        const actor = await plugin.auth!.authenticate(request, context)
+        if (actor !== null && actor !== undefined) return checkActor(plugin.name, actor)
+      }
+      return mode === 'local' ? localActor : ANONYMOUS_ACTOR
+    },
+    async route(request, path = new URL(request.url).pathname) {
+      const route = routes.get(path)
+      if (!route) return null
+      return route.handler(request, { ...context, path })
+    },
+    async resolveActors(ids) {
+      const found = new Map<string, ActorProfile>()
+      const wanted = [...new Set(ids)]
+      for (const id of wanted) {
+        if (id === localActor.id && localActor.name) found.set(id, { id, name: localActor.name })
+        else if (id.startsWith('system:')) found.set(id, { id, name: id.slice('system:'.length) })
+      }
+      for (const plugin of authPlugins) {
+        const missing = wanted.filter((id) => !found.has(id))
+        if (missing.length === 0) break
+        if (!plugin.auth!.resolveActors) continue
+        try {
+          for (const profile of await plugin.auth!.resolveActors(missing, context))
+            if (profile && missing.includes(profile.id) && !found.has(profile.id))
+              found.set(profile.id, profile)
+        } catch (error) {
+          // Names are decoration. A provider that is down must not break history.
+          onPluginError(error, { plugin: plugin.name, phase: 'resolveActors' })
+        }
+      }
+      return wanted.flatMap((id) => (found.has(id) ? [found.get(id)!] : []))
+    },
+    close: () => core.close(),
+  }
+}

@@ -25,7 +25,7 @@ import {
   READ_DRAFTS,
 } from './access.js'
 import { type BuiltinInput, type BuiltinName, type BuiltinOutput, builtinOperations } from './builtin.js'
-import type { AnyOperation, DocumentEvent, OperationContext } from './define.js'
+import type { AnyOperation, DocumentEvent, OperationContext, SystemInfo } from './define.js'
 import { createRegistry, describeOperation, type OperationInfo, type OperationRegistry } from './registry.js'
 
 /** Names core keeps for its own operations. */
@@ -60,6 +60,8 @@ export interface CoreConfig {
   hooks?: readonly OperationHooks[]
   /** Operations added by plugins. Their names must not use a prefix core keeps. */
   operations?: readonly AnyOperation[]
+  /** What `system.info` reports. The plugin host fills this in. */
+  info?: Partial<SystemInfo>
   query?: CheckOptions
   /** The clock, for tests. */
   now?: () => Date | string | number
@@ -178,6 +180,13 @@ export function createCore(config: CoreConfig): Core {
     config.onHookError ??
     ((error: unknown, call: HookCall) => console.error(`after hook for ${call.operation} failed`, error))
 
+  const info: SystemInfo = Object.freeze({
+    mode: config.info?.mode ?? 'local',
+    publicRead: config.info?.publicRead ?? true,
+    logins: [...(config.info?.logins ?? [])],
+    plugins: [...(config.info?.plugins ?? [])],
+  })
+
   const now = () => toDatetime(config.now ? config.now() : Date.now())
 
   async function call(name: string, rawInput: unknown, options: CallOptions = {}): Promise<unknown> {
@@ -223,6 +232,7 @@ export function createCore(config: CoreConfig): Core {
       assets: config.assets,
       capabilities,
       engine,
+      info,
       access: bound,
       lookups,
       now,

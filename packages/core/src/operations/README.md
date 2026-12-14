@@ -53,9 +53,9 @@ These are open to change.
 
 1. **`s` is its own small builder**, not the field builder `f`. It describes JSON input, checks it with structured errors and produces JSON Schema for tool definitions. `null` is never accepted where a value is expected.
 2. **An operation name needs at least two segments**, each starting with a letter. Two names that differ only by case are rejected.
-3. **Plugin operations may not use the prefixes `documents`, `assets`, `schema`, `system` or `vandra`.** Tying a plugin's operations to the prefix it reserved is left to the plugin host.
+3. **Plugin operations may not use the prefixes `documents`, `assets`, `schema`, `system` or `vandra`.** `definePlugin` ties a plugin's operations to the prefix it reserved.
 4. **A request with no credentials runs as `ANONYMOUS_ACTOR`** (`id: 'anonymous'`), so a policy always receives an actor. A missing permission is `unauthenticated` for that actor and `forbidden` for anyone else.
-5. **Hooks are plain objects on the config** (`{ operations?, before?, after? }`). The plugin host will feed them. An `after` hook that throws does not fail the call. The error goes to `onHookError`, which logs by default.
+5. **Hooks are plain objects on the config** (`{ operations?, before?, after? }`). The plugin host feeds them. An `after` hook that throws does not fail the call. The error goes to `onHookError`, which logs by default.
 6. **Output is not checked at run time.** The output schema is there for types and documentation.
 7. **`core.engine` applies no permissions.** Surfaces use `documents.query`, or `core.executor({ actor })` for the typed builder.
 

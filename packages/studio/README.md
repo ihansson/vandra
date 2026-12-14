@@ -17,6 +17,9 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 | Piece                             | Entry points                                                             | Source                                                  |
 | --------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------- |
 | The data layer                    | `StudioAdapter`, `createHttpAdapter`, `createCoreAdapter`, `StudioError` | `src/adapter.ts`, `src/http.ts`                         |
+| Signing in, and running out       | `SignInWatch`, `LOGIN_WINDOW`                                            | `src/auth.ts`, `src/ui/login.tsx`                       |
+| Uploads                           | `Uploader`, `hashFile`                                                   | `src/upload.ts`                                         |
+| Preview and "used by"             |                                                                          | `src/ui/panels.tsx`                                     |
 | The operations used               | `STUDIO_OPERATIONS`, `OPTIONAL_OPERATIONS`, `createApi`                  | `src/api.ts`                                            |
 | History, comparisons, actor names | `diffDocuments`, `operationLabel`, `actorLabel`, `ActorNames`            | `src/history.ts`, `src/actors.ts`, `src/ui/history.tsx` |
 | One document being edited         | `DocumentSession`                                                        | `src/session.ts`                                        |
@@ -34,7 +37,11 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 - **List-based block editing** for arrays and unions: add, reorder, duplicate, remove and edit in place, at any depth.
 - **Rich text** on `@portabletext/editor`, configured by the styles, lists, decorators, annotations and custom blocks the field allows. Annotations and custom blocks are edited with the same generated form.
 - **References and assets** chosen from a searchable picker. An asset field keeps its own alternative text and extra fields per use.
-- **A media library** with upload. Width, height and a small preview are computed in the browser.
+- **A media library** with upload. Width, height and a small preview are computed in the browser. Where the asset store signs uploads, the browser hashes the file, sends it straight to the asset store (`assets.requestUpload`, then `assets.completeUpload`) and the file never passes through the Vandra server. Otherwise it goes through `assets.upload`.
+- **A login screen** with a button for every login `system.info` lists. **A sign-in that runs out mid-edit loses nothing**: the next refused call shows a banner, the editor keeps its unsaved changes and stops sending them, the login opens in a window of its own, and once `system.info` names a person again everything kept is saved.
+- **A preview pane** beside the form, for types with a preview URL in the config: the project's own site in a frame, with the token from `documents.preview`, loaded again after every save. It stays open from one document to the next.
+- **A "used by" panel** under every document and asset, from `documents.usedBy`, which follows references anywhere inside a document, rich text and asset fields included.
+- **The inputs of `@vandra/fields`** (slug, colour, URL, SEO) are built into the prebuilt Studio.
 - **Draft and publish controls**: every change is saved to the draft as it is made, with publish, unpublish, discard and delete, a count of unpublished drafts in the header, and a screen that publishes everything that is ready. Linked documents that must go live together can be published together.
 - **Localisation as core has it**: one input per locale for a field localised per field, and a language per document, with "Translate to", for a type localised per document.
 - **Singletons** open straight into their one document.
@@ -56,12 +63,13 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 ```sh
 pnpm --filter @vandra/studio dev        # the Studio on an in-memory demo project, http://localhost:5175
 pnpm --filter @vandra/studio test       # unit tests: steps, the session on core and over HTTP, the static server
-pnpm --filter @vandra/studio e2e        # 29 browser checks, with the dev server running
-node packages/studio/e2e/bundle.e2e.mjs # the prebuilt Studio against @vandra/server, after pnpm build
+pnpm --filter @vandra/studio e2e        # 31 browser checks, with the dev server running
+pnpm --filter @vandra/studio e2e:bundle # the prebuilt Studio against @vandra/server in local mode, after pnpm build
+pnpm --filter @vandra/studio e2e:hosted # the prebuilt Studio on a hosted server: login, running out, preview, direct uploads, after pnpm build
 pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md after changing dependencies
 ```
 
-`http://localhost:5175/?drafts=off` runs the demo on a store without drafts. The browser checks are not part of `pnpm check`.
+`http://localhost:5175/?drafts=off` runs the demo on a store without drafts. The demo's asset store takes direct uploads, and its "site" for the preview pane is `app/preview.html`, which reads the draft with the token as a frontend would. The browser checks are not part of `pnpm check`.
 
 ## Third-party code
 
@@ -69,11 +77,9 @@ pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md afte
 
 ## Not here yet
 
-- **The preview pane, the "used by" panel and the login screen.**
 - **Crop and hotspot** on asset fields. The stored shape allows them. There is no control for them.
 - **Custom inputs, views, tools and `vandra.studio.ts`** (M4). `defineStudio` exists and `inputs` keyed by field type name are honoured by the `Studio` component, but nothing loads a project's Studio file, and `createStudioServer` ignores `studioConfig` with a warning.
 - **Field groups** from the `studio.groups` hint.
-- **Signed uploads** straight to the asset store. Uploads go through the server.
 - **Deleting a document that is still referenced** is refused with core's message. There is no "delete anyway".
 
 ## Choices made where the spec was silent
@@ -106,10 +112,20 @@ These are open to change.
 23. **Restore asks first**, and is disabled on the current version. It then opens the document.
 24. **A conflict starts with "keep mine" chosen on every field**, since the person was in the middle of typing. Keeping theirs drops the refused changes on that path. Every other unsaved change is put on top of their version, now expecting what they wrote, and saved at once on a store with drafts. A change that no longer fits their version, such as one inside a block they removed, is dropped.
 25. **A conflict without the current document in its details** (one that is not from a patch) still offers only "Load their version".
+26. **A login link carries `?return=<Studio address>`** as a hint for the auth plugin. A plugin that has no use for it ignores it. The start route is resolved against where the API is mounted, through `adapter.loginUrl`.
+27. **A sign-in counts as run out on the first `unauthenticated` answer**, and only when someone signed in through a login at start. In local mode, or with no login, nothing can run out.
+28. **Signing in again happens in a window named `vandra-login`**, so the page with the unsaved work is never navigated away from. The Studio that loads in that window, once signed in, posts a message to the one that opened it and closes. The opener also checks `system.info` when that window closes, when it gets focus, and on "I have signed in". If pop-ups are blocked it offers the same link to open in a new tab.
+29. **While signed out, changes are kept in memory and not sent**, so typing does not send a refused request every half second. After signing in they are sent as one save. If a different person signs in, the kept changes are saved as that person.
+30. **Direct uploads are tried first wherever the adapter can send a file** (`adapter.transfer`). The first `unsupported` answer to `assets.requestUpload` switches the Studio to `assets.upload` until it is reloaded. The file is sent with `credentials: 'omit'`, so no cookie of this server goes to the asset store. The whole file is read into memory to hash it, since Web Crypto has no streaming digest.
+31. **The file sent to the signed address is the one request that is not an operation.** The route test checks that it goes only to the address the server returned, and without credentials.
+32. **Whether a type has a preview is learnt from the first answer.** The Studio asks `documents.preview` once when a document opens, and shows the button only if the answer is a URL or a reason the page cannot be shown yet (such as a missing slug). An `unsupported` answer hides it for that type, or for every type when the config has no preview at all, until reload. While the pane is open the link is asked again after every save, which also renews the token.
+33. **"Used by" lists the first 50**, with the title `documents.usedBy` gives (from the type's `studio.title` hint) or else the id. It is open by default when it lists one to five documents.
+34. **`@vandra/studio` depends on `@vandra/fields`** for the prebuilt bundle, and `@vandra/fields` keeps its dev dependency on the Studio for its tests and harness. The build cycle that makes is broken in `packages/studio/turbo.json`, whose `build` waits only for core and the client. Both packages are read from source by the bundle, so neither needs the other built.
 
 ## Known rough edges
 
 - The rich text editor reports changes in batches, up to about a second after a keystroke. The page says "Unsaved" from the keystroke on, and closing the tab then asks first.
 - A rich text field remounts when its document is reloaded from outside, which loses the caret.
 - Issues shown inside a custom block's dialog are the saved ones, so they stay until the dialog is saved.
-- The bundle is 792 kB minified, 230 kB gzipped, in one chunk.
+- `@vandra/server` logs the `unsupported` (501) answer of the one `documents.preview` probe on a server without preview settings as an error.
+- The bundle is about 810 kB minified, in one chunk.

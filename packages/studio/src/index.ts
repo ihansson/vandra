@@ -5,6 +5,7 @@ export {
   type StudioAdapter,
   StudioError,
   toStudioError,
+  type UploadRequest,
 } from './adapter.js'
 export {
   createApi,
@@ -14,6 +15,13 @@ export {
   type StudioApi,
   type StudioOperation,
 } from './api.js'
+export {
+  LOGIN_WINDOW,
+  SIGNED_IN_MESSAGE,
+  type SignedInActor,
+  type SignInState,
+  SignInWatch,
+} from './auth.js'
 export { defineStudio, type StudioConfig, type StudioInput, type StudioPlugin } from './define.js'
 export { actorLabel, type Difference, diffDocuments, operationLabel } from './history.js'
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js'
@@ -27,3 +35,4 @@ export {
 } from './session.js'
 export type { FieldInputProps } from './ui/fields.js'
 export { Studio, type StudioProps } from './ui/Studio.js'
+export { hashFile, Uploader, type UploadFile, type UploadResult } from './upload.js'

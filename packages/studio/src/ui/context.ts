@@ -3,6 +3,8 @@ import { type ComponentType, createContext, useContext, useEffect, useRef, useSt
 import type { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import type { StudioApi } from '../api.js'
+import type { SignInWatch } from '../auth.js'
+import type { Uploader } from '../upload.js'
 import type { FieldInputProps } from './fields.js'
 
 export interface StudioContextValue {
@@ -17,6 +19,13 @@ export interface StudioContextValue {
   actors: ActorNames
   /** Who the Studio runs as, from `system.info`. */
   self: { id: string; name?: string }
+  /** Who is signed in, and whether that has run out. */
+  signIn: SignInWatch
+  /** The logins `system.info` offers. */
+  logins: Array<{ label: string; start: string }>
+  uploader: Uploader
+  /** What this server turned out not to have, so it is not asked again. */
+  missing: { preview: boolean; previewTypes: Set<string> }
   /** Goes up after every write, so lists and counts read again. */
   version: number
   bump(): void

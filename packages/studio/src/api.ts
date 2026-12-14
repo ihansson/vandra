@@ -2,6 +2,10 @@
  * Typed calls for the operations the Studio uses. This list is the whole of
  * what the Studio asks of a server: a test checks that every name is a
  * registered operation (spec sections 01 and 02).
+ *
+ * `documents.preview` is there only when the config has preview settings,
+ * and the two direct-upload steps only when the asset store signs uploads.
+ * The Studio asks, and an `unsupported` answer means "not here".
  */
 import type { BuiltinInput, BuiltinOutput } from '@vandra/core'
 import type { StudioAdapter } from './adapter.js'
@@ -21,7 +25,11 @@ export const STUDIO_OPERATIONS = [
   'documents.delete',
   'documents.history',
   'documents.restore',
+  'documents.usedBy',
+  'documents.preview',
   'assets.upload',
+  'assets.requestUpload',
+  'assets.completeUpload',
   'assets.get',
 ] as const
 

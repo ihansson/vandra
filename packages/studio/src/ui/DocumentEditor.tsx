@@ -8,6 +8,7 @@ import { DocumentSession } from '../session.js'
 import { formatTime, PendingContext, useStudio } from './context.js'
 import { FieldSet } from './fields.js'
 import { Compare, ConflictPanel } from './history.js'
+import { PreviewPane, UsedByPanel, usePreviewLink } from './panels.js'
 import { AssetThumb, formatSize } from './pickers.js'
 
 /** Set by upload, not by hand. */
@@ -52,6 +53,24 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<ActionFailure>()
   const [showIssues, setShowIssues] = useState(false)
+  const [previewing, setPreviewing] = useState(readPreviewOpen)
+  const preview = usePreviewLink(
+    state.isNew ? undefined : session.documentId,
+    state.doc?._type ?? create?.type ?? '',
+    state.save === 'saved' ? state.doc?._rev : undefined,
+    previewing,
+  )
+  const togglePreview = (open: boolean) => {
+    setPreviewing(open)
+    writePreviewOpen(open)
+  }
+
+  // Someone signed in again after the sign-in ran out: send what was kept.
+  const { signIn } = studio
+  const signedInEpoch = useSyncExternalStore(signIn.subscribe, () => signIn.getState().epoch)
+  useEffect(() => {
+    if (signedInEpoch > 0) void session.resume()
+  }, [session, signedInEpoch])
 
   useEffect(() => {
     void session.load()
@@ -195,7 +214,8 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
     ? (failure.error.details.issues as Array<ValidationIssue & { id?: string }>)
     : []
 
-  return (
+  const pane = previewing && preview ? preview : undefined
+  const article = (
     <article className="vs-editor" data-document={doc._id || 'new'}>
       <header className="vs-editor-head">
         <div>
@@ -253,6 +273,16 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
               Publish
             </button>
           )}
+          {preview ? (
+            <button
+              type="button"
+              className="vs-button"
+              aria-pressed={previewing}
+              onClick={() => togglePreview(!previewing)}
+            >
+              Preview
+            </button>
+          ) : null}
           {capabilities.history && !state.isNew ? (
             <a className="vs-button" href={`#/doc/${doc._id}/history`}>
               History
@@ -300,9 +330,11 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
           <p>
             {conflict
               ? 'Someone else changed the same part of this document, so your last changes were not saved.'
-              : `Your changes were not saved. ${state.error.message}`}
+              : session.signedOut
+                ? 'Your sign-in has run out, so your latest changes are not saved yet. They are kept here and saved as soon as you sign in again.'
+                : `Your changes were not saved. ${state.error.message}`}
           </p>
-          {conflict ? (
+          {session.signedOut ? null : conflict ? (
             <button type="button" className="vs-button" onClick={() => void session.reload()}>
               Load their version
             </button>
@@ -391,6 +423,34 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
           />
         </PendingContext.Provider>
       </div>
+      {state.isNew ? null : <UsedByPanel id={doc._id} />}
     </article>
   )
+  if (!pane) return article
+  return (
+    <div className="vs-with-preview">
+      {article}
+      <PreviewPane link={pane} onClose={() => togglePreview(false)} />
+    </div>
+  )
+}
+
+const PREVIEW_KEY = 'vandra.studio.preview'
+
+/** Whether the preview pane was open last time, so it stays open from one document to the next. */
+function readPreviewOpen(): boolean {
+  try {
+    return window.localStorage.getItem(PREVIEW_KEY) === 'open'
+  } catch {
+    return false
+  }
+}
+
+function writePreviewOpen(open: boolean): void {
+  try {
+    if (open) window.localStorage.setItem(PREVIEW_KEY, 'open')
+    else window.localStorage.removeItem(PREVIEW_KEY)
+  } catch {
+    // Storage is off. The pane just starts closed next time.
+  }
 }

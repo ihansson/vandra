@@ -451,7 +451,7 @@ async function measure(file: File): Promise<{ width?: number; height?: number; l
 }
 
 export function MediaScreen() {
-  const { api, assets, version, bump } = useStudio()
+  const { api, assets, uploader, version, bump } = useStudio()
   const [search, setSearch] = useState('')
   const [problem, setProblem] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -477,10 +477,10 @@ export function MediaScreen() {
     setProblem(undefined)
     try {
       for (const file of Array.from(files)) {
-        await api['assets.upload']({
+        await uploader.upload({
+          file,
           filename: file.name,
           ...(file.type ? { mimeType: file.type } : {}),
-          body: file,
           fields: await measure(file),
         })
       }

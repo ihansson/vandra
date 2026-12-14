@@ -7,7 +7,7 @@ import type { Mutation } from '../../store.js'
 import { type ValidationIssue, validateDocument } from '../../validation/index.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
-import { toStoredForm } from '../walk.js'
+import { insertDefaults, toStoredForm } from '../walk.js'
 import { buildNewDocument } from './create.js'
 import { incomingFields, incomingSteps, outgoing, richTextInput } from './markdown.js'
 import {
@@ -32,7 +32,7 @@ const ifRevInput = () =>
     .string()
     .optional()
     .describe(
-      'The revision you last saw. If the document has moved on, the patch still applies when every step carries an expect that holds. Without ifRev the write is last-writer-wins.',
+      'The revision you last saw. If the document has moved on, the patch still applies when every step carries an expect that holds. Without ifRev, a step that carries expect is applied only if the expectation holds, and a step without one is last-writer-wins. A Markdown value for a whole rich text field that already has content needs ifRev.',
     )
 
 interface Prepared {
@@ -54,7 +54,7 @@ interface Prepared {
 async function prepare(ctx: OperationContext, patch: Patch, format?: RichTextFormat): Promise<Prepared> {
   const copies = await loadForWrite(ctx, patch.id)
   const current = copies.current!
-  const steps = await incomingSteps(ctx, current, patch, format)
+  const steps = insertDefaults(ctx.schema, current, await incomingSteps(ctx, current, patch, format))
   const outcome = applyPatch(current, { ...patch, patch: steps })
   if (!outcome.changed) {
     const result = await validateDocument(ctx.schema, current, { level: 'complete', lookups: ctx.lookups })
@@ -106,7 +106,7 @@ async function patchOne(
 export const patch = defineOperation({
   name: 'documents.patch',
   description:
-    'Change fields of one document with a list of small steps (set, unset, insert, move, remove). Array items are addressed by _key. The change goes to the draft. If there is none, one is started from the published copy. Give each set and unset the value it expects to replace, so that it merges with concurrent edits instead of conflicting.',
+    'Change fields of one document with a list of small steps (set, unset, insert, move, remove). Array items are addressed by _key. The change goes to the draft. If there is none, one is started from the published copy. Give each set and unset the value it expects to replace, and each remove the item it expects to take out, so that the change merges with concurrent edits instead of overwriting them. An expect is checked whenever the document may have changed, with or without ifRev. An inserted item gets its field defaults.',
   input: s.object({
     id: idInput(),
     ifRev: ifRevInput(),
@@ -293,7 +293,11 @@ export const validate = defineOperation({
         patch: entry.patch,
         ...(entry.ifRev !== undefined ? { ifRev: entry.ifRev } : {}),
       }
-      const steps = await incomingSteps(ctx, copies.current!, patch, input.richText)
+      const steps = insertDefaults(
+        ctx.schema,
+        copies.current!,
+        await incomingSteps(ctx, copies.current!, patch, input.richText),
+      )
       const outcome = applyPatch(copies.current!, { ...patch, patch: steps })
       doc = toStoredForm(ctx.schema, outcome.document)
     }

@@ -137,8 +137,9 @@ describe('Markdown in, with key reconciliation', () => {
   })
 
   it('deleting a list item is one remove', () => {
+    // The remove says which block it takes out, so an edit someone else made to it is not lost.
     expect(write(md.replace('- Cancel any time\n', '')).patch).toEqual([
-      { remove: { path: ['body'], key: 'k5' } },
+      { remove: { path: ['body'], key: 'k5', expect: article.find((block) => block._key === 'k5') } },
     ])
   })
 

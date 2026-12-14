@@ -88,9 +88,19 @@ export const patchStepsInput = s.custom<PatchStep[]>({
           { key: { type: 'string' }, before: { type: 'string' }, after: { type: 'string' } },
           ['key'],
         ),
-        step('remove', 'Remove the item with `key` from the array at a path.', { key: { type: 'string' } }, [
-          'key',
-        ]),
+        step(
+          'remove',
+          'Remove the item with `key` from the array at a path.',
+          {
+            key: { type: 'string' },
+            expect: {
+              type: 'object',
+              description:
+                'The item as you last saw it. With it, the removal is refused if someone else has changed the item since.',
+            },
+          },
+          ['key'],
+        ),
       ],
     },
   },

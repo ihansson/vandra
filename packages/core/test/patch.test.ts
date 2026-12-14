@@ -261,6 +261,11 @@ describe('a patch that can never apply', () => {
     ['move with no key', { move: { path: ['blocks'] } }, 'malformed_step'],
     ['move next to itself', { move: { path: ['blocks'], key: 'a1f3', after: 'a1f3' } }, 'malformed_step'],
     ['remove with no key', { remove: { path: ['blocks'] } }, 'malformed_step'],
+    [
+      'remove expecting a non-item',
+      { remove: { path: ['blocks'], key: 'b82d', expect: null } },
+      'malformed_step',
+    ],
   ]
 
   it.each(cases)('rejects %s', (_name, step, reason) => {
@@ -352,20 +357,139 @@ describe('revisions and concurrent edits', () => {
     expect(merged).toBe(false)
   })
 
-  it('is last-writer-wins with no ifRev', () => {
+  it('is last-writer-wins with no ifRev for steps that state no expect', () => {
     const current = moved((doc) => {
       doc.title = 'Theirs'
     })
     const { document, merged } = applyPatch(current, {
       id: 'hello-world',
-      patch: [
-        { set: { path: ['title'], value: 'Mine', expect: 'Hello, world' } },
-        { unset: { path: ['publishedAt'] } },
-      ],
+      patch: [{ set: { path: ['title'], value: 'Mine' } }, { unset: { path: ['publishedAt'] } }],
     })
     expect(document.title).toBe('Mine')
     expect('publishedAt' in document).toBe(false)
     expect(merged).toBe(false)
+  })
+
+  it('checks an expect that is stated even with no ifRev', () => {
+    const current = moved((doc) => {
+      doc.title = 'Theirs'
+    })
+    const error = failure(() =>
+      applyPatch(current, {
+        id: 'hello-world',
+        patch: [
+          { set: { path: ['title'], value: 'Mine', expect: 'Hello, world' } },
+          { unset: { path: ['publishedAt'], expect: '2020-01-01T00:00:00.000Z' } },
+          { set: { path: ['subtitle'], value: 'Unguarded' } },
+        ],
+      }),
+    )
+    expect(error.code).toBe('conflict')
+    const details = error.details as PatchConflictDetails
+    expect('ifRev' in details).toBe(false)
+    expect(details.currentRev).toBe('rev-2')
+    expect(details.conflicts).toEqual([
+      { step: 0, path: ['title'], reason: 'changed', expected: 'Hello, world', actual: 'Theirs' },
+      {
+        step: 1,
+        path: ['publishedAt'],
+        reason: 'changed',
+        expected: '2020-01-01T00:00:00.000Z',
+        actual: '2026-12-01T09:00:00.000Z',
+      },
+    ])
+
+    // Expectations that hold let the write through, next to steps that state none.
+    const ok = applyPatch(current, {
+      id: 'hello-world',
+      patch: [
+        { set: { path: ['title'], value: 'Mine', expect: 'Theirs' } },
+        { set: { path: ['subtitle'], value: 'New', expect: null } },
+        { set: { path: ['seo', 'description'], value: 'Unguarded' } },
+      ],
+    })
+    expect(ok.document).toMatchObject({ title: 'Mine', subtitle: 'New', seo: { description: 'Unguarded' } })
+    expect(ok.merged).toBe(false)
+    // A value already in place is done, whatever was expected.
+    const same = applyPatch(current, {
+      id: 'hello-world',
+      patch: [{ set: { path: ['title'], value: 'Theirs', expect: 'Hello, world' } }],
+    })
+    expect(same.changed).toBe(false)
+  })
+
+  it('a patch that could never apply is still a validation error with no ifRev', () => {
+    const error = failure(() =>
+      applyPatch(page(), {
+        id: 'hello-world',
+        patch: [{ set: { path: ['blocks', { _key: 'nope' }, 'text'], value: 'x', expect: 'y' } }],
+      }),
+    )
+    expect(error.code).toBe('validation')
+  })
+
+  it('remove with expect is refused when the item changed, with a stale ifRev or none', () => {
+    const quote = { _key: 'b82d', _type: 'quote', text: 'It works.', by: 'Ada' }
+    const step: PatchStep = { remove: { path: ['blocks'], key: 'b82d', expect: quote } }
+    const edited = moved((doc) => {
+      ;(doc.blocks as Array<Record<string, unknown>>)[1]!.text = 'It works well.'
+    })
+    for (const ifRev of ['rev-1', undefined]) {
+      const error = failure(() =>
+        applyPatch(edited, { id: 'hello-world', patch: [step], ...(ifRev ? { ifRev } : {}) }),
+      )
+      expect(error.code).toBe('conflict')
+      expect((error.details as PatchConflictDetails).conflicts).toEqual([
+        {
+          step: 0,
+          path: ['blocks', { _key: 'b82d' }],
+          reason: 'changed',
+          expected: quote,
+          actual: { ...quote, text: 'It works well.' },
+        },
+      ])
+    }
+    // The item is as expected: it goes, on top of someone else's change elsewhere.
+    const elsewhere = moved((doc) => {
+      doc.title = 'Theirs'
+    })
+    for (const ifRev of ['rev-1', undefined]) {
+      const { document } = applyPatch(elsewhere, {
+        id: 'hello-world',
+        patch: [step],
+        ...(ifRev ? { ifRev } : {}),
+      })
+      expect(keys(document)).toEqual(['a1f3', 'c900'])
+    }
+    // Already gone is done, and without expect the removal goes through as before.
+    const gone = moved((doc) => {
+      doc.blocks = (doc.blocks as unknown[]).slice(0, 1)
+    })
+    expect(applyPatch(gone, { id: 'hello-world', ifRev: 'rev-1', patch: [step] }).changed).toBe(false)
+    const plain = applyPatch(edited, {
+      id: 'hello-world',
+      ifRev: 'rev-1',
+      patch: [{ remove: { path: ['blocks'], key: 'b82d' } }],
+    })
+    expect(keys(plain.document)).toEqual(['a1f3', 'c900'])
+  })
+
+  it('an insert and a remove of the same item in one patch agree', () => {
+    const item = { _key: 'new1', _type: 'quote', text: 'Short-lived.' }
+    const { document } = applyPatch(
+      moved((doc) => {
+        doc.title = 'Theirs'
+      }),
+      {
+        id: 'hello-world',
+        ifRev: 'rev-1',
+        patch: [
+          { insert: { path: ['blocks'], value: item } },
+          { remove: { path: ['blocks'], key: 'new1', expect: item } },
+        ],
+      },
+    )
+    expect(keys(document)).toEqual(['a1f3', 'b82d', 'c900'])
   })
 
   it('merges when the other writer changed different fields and blocks', () => {

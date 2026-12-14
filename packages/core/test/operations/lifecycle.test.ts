@@ -597,6 +597,39 @@ describe('unpublish, discard and delete', () => {
     expect(await ed.call('documents.delete', { id: 'linked' })).toEqual({ id: 'linked', deleted: true })
   })
 
+  it("finds referrers through the engine's index when the store keeps it current", async () => {
+    const { ed, store } = setup({ documents: [ada, grace, hello], capabilities: { version: true } })
+    let listed = 0
+    const list = store.list.bind(store)
+    store.list = (...args) => {
+      listed++
+      return list(...args)
+    }
+    const error = await failure(ed.call('documents.delete', { id: 'ada' }))
+    expect(error.details).toMatchObject({
+      reason: 'referenced',
+      referrers: [{ id: 'hello', type: 'post', perspective: 'published' }],
+    })
+    // The index was read once per copy. After that a check lists nothing.
+    const afterFirst = listed
+    await failure(ed.call('documents.delete', { id: 'ada' }))
+    expect(listed).toBe(afterFirst)
+
+    // The index follows writes: the draft moves to grace, the published copy still points at ada.
+    await ed.call('documents.patch', {
+      id: 'hello',
+      patch: [{ set: { path: ['author'], value: { _ref: 'grace' } } }],
+    })
+    expect((await failure(ed.call('documents.delete', { id: 'grace' }))).details).toMatchObject({
+      referrers: [{ id: 'hello', perspective: 'draft' }],
+    })
+    expect((await failure(ed.call('documents.delete', { id: 'ada' }))).details).toMatchObject({
+      referrers: [{ id: 'hello', perspective: 'published' }],
+    })
+    await ed.call('documents.publish', { documents: [{ id: 'hello' }] })
+    expect(await ed.call('documents.delete', { id: 'ada' })).toEqual({ id: 'ada', deleted: true })
+  })
+
   it('discarding a draft leaves the published copy as it was', async () => {
     const { ed, store } = setup({ documents: [ada] })
     await ed.call('documents.patch', { id: 'ada', patch: [{ set: { path: ['name'], value: 'Changed' } }] })

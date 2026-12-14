@@ -58,6 +58,8 @@ async function atRevision(
  * writer saw and the usual merge rules decide. Where that copy cannot be
  * had, the write is a conflict: working the steps out against the current
  * copy would quietly put the writer's stale text over someone else's edit.
+ * For the same reason a whole field given as Markdown over stored blocks is
+ * refused without `ifRev`: nothing then says which copy the writer read.
  */
 export async function incomingSteps(
   ctx: OperationContext,
@@ -73,6 +75,15 @@ export async function incomingSteps(
     if (seen) return expandMarkdownSteps(ctx.schema, seen, patch.patch).steps
   }
   const expanded = expandMarkdownSteps(ctx.schema, current, patch.patch)
+  if (patch.ifRev === undefined && expanded.overwritten.length > 0)
+    throw new VandraError(
+      'validation',
+      'Markdown for a whole rich text field that already has content needs ifRev, the _rev of the copy you read. Without it, text someone else has changed since would be put back as you read it. Send ifRev, or patch single blocks.',
+      {
+        path: expanded.overwritten[0]!,
+        details: { rule: 'markdown', reason: 'markdown_needs_ifRev', paths: expanded.overwritten },
+      },
+    )
   if (moved && expanded.reconciled)
     throw new VandraError(
       'conflict',

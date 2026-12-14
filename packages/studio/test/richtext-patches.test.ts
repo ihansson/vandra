@@ -58,7 +58,8 @@ describe('fromEditorPatches', () => {
       { type: 'set', path: [0, 'style'], value: 'h3' },
     ])
     expect(steps).toEqual([
-      { remove: { path: [], key: 'k3' } },
+      // The remove carries the block as the editor saw it.
+      { remove: { path: [], key: 'k3', expect: article[2] } },
       { set: { path: [{ _key: 'k1' }, 'style'], value: 'h3', expect: 'h2' } },
     ])
   })

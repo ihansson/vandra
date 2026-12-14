@@ -208,14 +208,66 @@ describe('patching with Markdown', () => {
 
   it('writing back unchanged Markdown changes nothing', async () => {
     const { ed, store } = world()
-    const { markdown } = await read(ed)
+    const { markdown, rev } = await read(ed)
     const result = await ed.call('documents.patch', {
       id: 'article',
+      ifRev: rev,
       patch: [{ set: { path: ['body'], value: markdown } }],
       richText: 'markdown',
     })
     expect(result.changed).toBe(false)
     expect(store.writes).toBe(0)
+  })
+
+  it('refuses a whole field as Markdown over stored blocks when no ifRev says which copy was read', async () => {
+    const { ed, store } = world()
+    const { markdown } = await read(ed)
+    // Someone fixes the heading after the agent read the article.
+    await ed.call('documents.patch', {
+      id: 'article',
+      patch: [{ set: { path: ['body', { _key: 'k1' }], value: '## Prices' } }],
+      richText: 'markdown',
+    })
+    const writes = store.writes
+    for (const name of ['documents.patch', 'documents.validate'] as const) {
+      const steps = [{ set: { path: ['body'], value: markdown.replace('Write to us.', 'Call us.') } }]
+      const error = await failure(
+        name === 'documents.patch'
+          ? ed.call(name, { id: 'article', patch: steps, richText: 'markdown' })
+          : ed.call(name, { patch: { id: 'article', patch: steps }, richText: 'markdown' }),
+      )
+      expect(error.code).toBe('validation')
+      expect(error.path).toEqual(['body'])
+      expect(error.details).toMatchObject({ rule: 'markdown', reason: 'markdown_needs_ifRev' })
+    }
+    expect(store.writes).toBe(writes)
+    // The stale heading was not put back.
+    expect((await stored(ed))[0]).toEqual(text('k1', 'Prices', { style: 'h2' }))
+  })
+
+  it("removing a block through Markdown does not take someone else's edit to it along", async () => {
+    const { ed } = world()
+    // A first write, so that the store's history holds the copy the writer reads next.
+    await ed.call('documents.patch', { id: 'article', patch: [{ set: { path: ['rating'], value: 4 } }] })
+    const { markdown, rev } = await read(ed)
+    await ed.call('documents.patch', {
+      id: 'article',
+      patch: [{ set: { path: ['body', { _key: 'k4' }], value: 'Questions? Call us.' } }],
+      richText: 'markdown',
+    })
+    const error = await failure(
+      ed.call('documents.patch', {
+        id: 'article',
+        ifRev: rev,
+        patch: [{ set: { path: ['body'], value: markdown.replace('Questions? Write to us.', '') } }],
+        richText: 'markdown',
+      }),
+    )
+    expect(error.code).toBe('conflict')
+    expect(error.details).toMatchObject({
+      conflicts: [{ path: ['body', { _key: 'k4' }], reason: 'changed' }],
+    })
+    expect((await stored(ed))[3]).toEqual(text('k4', 'Questions? Call us.'))
   })
 
   it('merges with an edit someone else made to another block in the meantime', async () => {
@@ -381,15 +433,15 @@ describe('patching with Markdown', () => {
 
   it('patchMany and validate take the option too', async () => {
     const { ed } = world()
-    const { markdown } = await read(ed)
+    const { markdown, rev } = await read(ed)
     const edited = markdown.replace('Write to us.', 'Call us.')
     const checked = await ed.call('documents.validate', {
-      patch: { id: 'article', patch: [{ set: { path: ['body'], value: edited } }] },
+      patch: { id: 'article', ifRev: rev, patch: [{ set: { path: ['body'], value: edited } }] },
       richText: 'markdown',
     })
     expect(checked.ok).toBe(true)
     const many = await ed.call('documents.patchMany', {
-      patches: [{ id: 'article', patch: [{ set: { path: ['body'], value: edited } }] }],
+      patches: [{ id: 'article', ifRev: rev, patch: [{ set: { path: ['body'], value: edited } }] }],
       richText: 'markdown',
     })
     expect(many.results).toMatchObject([{ id: 'article', ok: true, changed: true }])

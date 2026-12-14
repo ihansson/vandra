@@ -90,7 +90,7 @@ These are open to change.
 16. **Writes run complete validation once and split the result.** Structural issues block. On a store with drafts the complete issues are returned as `issues`, with `incomplete: true`, so the Studio and agents see what is left before publishing after every save.
 17. **`_incomplete` counts everything publish would check**, including unpublished reference targets and uniqueness.
 18. **Uniqueness is checked through the query engine** when the field and its scope are plain scalars, so it uses the store's query or the in-memory index. Other cases read every published document of the type.
-19. **Field defaults are applied on create only**, at any depth inside values that are present. A default on a localised field is written for the default locale.
+19. **Field defaults are applied on create, and to each item a patch inserts**: a block of a union list, an object in a list, or a custom block in rich text, whether it arrives as Portable Text or as Markdown. They apply at any depth inside values that are present. A default on a localised field is written for the default locale. A `set` never fills in defaults, so replacing an item or a whole list writes exactly what was sent. History records the inserted item with its defaults. Sending the same insert again counts as done only while the item still equals what the insert made, so an item with a default written as a function is a `conflict` on a resend after the revision moved.
 20. **`documents.create` takes the fields under `document`** and rejects any key starting with `_`. The id and locale are separate inputs. The locale defaults to the default locale.
 21. **Incoming datetimes are converted to the stored UTC form** on create and patch.
 22. **Asset documents cannot be made with `documents.create`.**
@@ -105,7 +105,7 @@ These are open to change.
 31. **Unpublished assets are published with the documents that use them** and appear in the result.
 32. **`ifRev` names the copy the operation changes**: the draft for publish and discard, the published copy for unpublish, and what the draft perspective shows for patch and delete.
 33. **Deleting is also refused while a draft references the document**, not only a published copy. The target disappears altogether, and the referring draft could not be saved again. Unpublishing checks published copies only, as the spec says. The same check applies to discarding a draft that was never published.
-34. **Referrers are found by reading every document.** A store-side reverse index can replace this later without changing behaviour.
+34. **Referrers are found through the query engine's reference edges** (`engine.referencing`), so a delete, unpublish or discard looks only at the documents that point at the target. The schema still decides which of those references are weak. A store that offers neither `watch` nor a `version` token cannot keep the index current for writes made outside this process, and for such a store every document is read, as before.
 35. **`documents.patchMany` without transactions applies each patch on its own** and returns `ok` or an `error` per document. With transactions any failure fails the call.
 36. **`documents.restore` can bring back a deleted document**, for an actor whose read rule allows the whole type.
 37. **Discarding a draft emits `document.updated`**, or `document.deleted` when no copy remains.

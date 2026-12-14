@@ -37,12 +37,12 @@ await core.call(
 
 With `richText: 'markdown'`, in `documents.patch`, `documents.patchMany` and `documents.validate`:
 
-| Step                                                    | What happens                                                                                                             |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `set` on a rich text field, value a Markdown string     | Becomes the fewest block steps: `remove`, `move`, `insert`, and `set` with `expect` for each block whose content changed |
-| `set` on one block (`[..., field, { _key }]`), a string | Replaces that block and keeps its `_key`. If the Markdown holds several blocks, the rest are inserted after it           |
-| `insert` into a rich text field, a string               | Inserts each block of the Markdown in order at the anchor                                                                |
-| Any other `set` or `insert`                             | Markdown strings inside the value are parsed wherever the schema expects rich text, at any depth                         |
+| Step                                                    | What happens                                                                                                                            |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `set` on a rich text field, value a Markdown string     | Becomes the fewest block steps: `remove` with `expect`, `move`, `insert`, and `set` with `expect` for each changed block. Needs `ifRev` |
+| `set` on one block (`[..., field, { _key }]`), a string | Replaces that block and keeps its `_key`. If the Markdown holds several blocks, the rest are inserted after it                          |
+| `insert` into a rich text field, a string               | Inserts each block of the Markdown in order at the anchor                                                                               |
+| Any other `set` or `insert`                             | Markdown strings inside the value are parsed wherever the schema expects rich text, at any depth                                        |
 
 A localised rich text field is addressed per locale, as `['body', 'en']`.
 
@@ -71,11 +71,11 @@ These are open to change.
 6. **Annotations other than a plain link use the `annotation:` form** described above. A `link` that carries more than `href` and `title` is written that way too, so nothing is lost. A link title is kept only when the annotation declares a `title` field.
 7. **A block the edit did not touch is written back exactly as stored.** The edited Markdown is compared with what the stored value itself looks like after a trip through Markdown. This is what keeps the workaround for the converter's bold-whitespace bug (below) from rewriting blocks nobody edited.
 8. **A Markdown write that is not faithful is refused whole**, as a `validation` error with `details.rule: 'markdown'` and a list of `problems`. There are three kinds. `markdown`: the Markdown holds something the field does not allow, such as a heading level, a block type or an annotation it does not declare, or a table. `stored`: a block the edit changes holds something Markdown cannot show, such as a custom decorator. `identity`: no key could be kept.
-9. **A write whose keys cannot be reconciled is refused**, following the prototype. The converter then makes fresh keys for every block, which would become a `remove` and an `insert` of every block. `remove` carries no `expect`, so that would quietly undo a concurrent edit to any block. The error says to patch single blocks instead, which always works. A known case is a list item with a heading style.
+9. **A write whose keys cannot be reconciled is refused**, following the prototype. The converter then makes fresh keys for every block, which would become a `remove` and an `insert` of every block. Every block would then be replaced whether or not the writer touched it. `remove` now carries `expect`, so this would no longer undo a concurrent edit unseen, and the refusal stays as a second guard. The error says to patch single blocks instead, which always works. A known case is a list item with a heading style.
 10. **Stored content Markdown cannot express only blocks an edit to its own block.** Other blocks of the same field can still be edited through Markdown.
 11. **Markdown written against an older revision is merged against that revision.** When `ifRev` is not the current revision, the block steps are worked out against the copy at `ifRev`, taken from the store's history, so each `expect` says what the writer actually saw and the merge rules of spec 09 decide. Where the store has no history, or not that revision, the write is a `conflict` with `details.reason: 'markdown_base'`. Working the steps out against the current copy instead would put the writer's stale text over someone else's edit without anyone noticing.
-12. **Without `ifRev` a Markdown write is last-writer-wins for the blocks it changes**, as any patch is. Blocks it leaves alone are not touched.
-13. **`expect` on a Markdown `set` of a field that has blocks is not used.** The block steps carry their own. On a field with nothing stored it is kept, so `expect: null` works.
+12. **A whole field given as Markdown over stored blocks needs `ifRev`.** Without it the write is refused as a `validation` error with `details.reason: 'markdown_needs_ifRev'`. Which blocks the writer changed is worked out by comparing the Markdown with a stored copy, and without `ifRev` nothing says which copy the writer read: a paragraph someone else fixed since would look like the writer's change and be put back. A single-block `set`, an `insert`, and a `set` on a field with nothing stored do not need `ifRev`.
+13. **`expect` on a Markdown `set` of a field that has blocks is not used.** The block steps carry their own, on `remove` as well as `set`. On a field with nothing stored it is kept, so `expect: null` works.
 14. **Empty Markdown for a field removes every block.** Empty Markdown for one block is an error that points to `remove`.
 15. **History records the block steps**, not the Markdown that produced them.
 16. **New keys are the converter's**, twelve random hex characters. `fromMarkdown` and `reconcileMarkdown` take a `generateKey` option. The operations do not expose it.

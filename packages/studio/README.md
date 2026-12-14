@@ -42,7 +42,7 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 
 **The Studio has no private API.** Everything is `adapter.call(operation, input)`. `STUDIO_OPERATIONS` lists every operation it uses, and a test checks each is a registered operation. Over HTTP the adapter is `@vandra/client`'s transport, so the Studio and a frontend talk to the server the same way.
 
-**Every change is patch steps.** An input never sends a new whole value. It sends `set`, `unset`, `insert`, `move` and `remove` steps, each `set` and `unset` with the value it expects to replace, so two people editing different fields or blocks merge and two editing the same field get a clear conflict (spec section 09).
+**Every change is patch steps.** An input never sends a new whole value. It sends `set`, `unset`, `insert`, `move` and `remove` steps, each `set` and `unset` with the value it expects to replace and each `remove` with the item it expects to take out, so two people editing different fields or blocks merge and two editing the same field get a clear conflict (spec section 09).
 
 **`DocumentSession` applies steps locally at once and sends them in order**, one request at a time, half a second after the last change. Consecutive writes to one path fold into one step. A save that fails keeps its steps and sends them again with the next change. A conflict stops saving until the other person's version is loaded.
 
@@ -85,7 +85,7 @@ These are open to change.
 5. **Without change notifications the Studio reads again when its window gets focus.** With `watch` (in-process only so far) it reads on every change, and an open document reloads only when the change is one it has not seen and nothing in it is unsaved.
 6. **An emptied field is unset**, since `null` and empty values are never stored. `false` and `0` are values.
 7. **A list of plain values is saved whole.** Its items have no keys to address. Lists of objects, blocks, references and assets are patched item by item.
-8. **Static defaults from the manifest are applied to a new block or list item in the browser**, because core applies defaults on create only.
+8. **Static defaults from the manifest are shown on a new block or list item at once.** Core fills in the defaults of every inserted item when the step is saved, including the ones written as functions, so a block gets the same values whoever inserts it. The browser copy only keeps the form from showing empty fields until the save comes back, and it leaves localised fields to core.
 9. **Duplicating a block gives every nested item a new key.**
 10. **The document title** is the field named by the `studio.title` hint, else a string field called `title`, `name`, `label`, `heading` or `filename`, else the first string field. Type labels come from the type name, or a `studio.label` hint.
 11. **A string field is one line** unless it has the hint `studio({ multiline: true })`.

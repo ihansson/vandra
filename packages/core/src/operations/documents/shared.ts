@@ -179,12 +179,21 @@ export async function referrersOf(
   const found: Referrer[] = []
   const perspectives: Perspective[] =
     options.drafts && ctx.capabilities.drafts ? ['published', 'draft'] : ['published']
-  for (const perspective of perspectives)
-    for await (const doc of ctx.store.list(null, { perspective })) {
-      if (doc._id === id || options.ignore?.has(doc._id)) continue
-      if (collectReferences(ctx.schema, doc).some((ref) => ref.id === id && !ref.weak))
-        found.push({ id: doc._id, type: doc._type, perspective })
-    }
+  const consider = (doc: StoredDocument, perspective: Perspective) => {
+    if (doc._id === id || options.ignore?.has(doc._id)) return
+    if (collectReferences(ctx.schema, doc).some((ref) => ref.id === id && !ref.weak))
+      found.push({ id: doc._id, type: doc._type, perspective })
+  }
+  for (const perspective of perspectives) {
+    // The engine's index keeps the reference edges, so only the documents
+    // that point here are looked at. Its `draft` view shows the published
+    // copy where there is no draft, and those were counted already.
+    const indexed = await ctx.engine.referencing(id, perspective)
+    if (indexed) {
+      for (const { doc, draft } of indexed)
+        if (draft === (perspective === 'draft')) consider(doc, perspective)
+    } else for await (const doc of ctx.store.list(null, { perspective })) consider(doc, perspective)
+  }
   return found
 }
 

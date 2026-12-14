@@ -50,8 +50,8 @@ export interface PatchConflict {
 /** The `details` of the `conflict` error thrown by `applyPatch`. */
 export interface PatchConflictDetails extends Record<string, unknown> {
   id: string
-  /** The revision the writer sent. */
-  ifRev: string
+  /** The revision the writer sent. Absent when the patch carried none and an `expect` did not hold. */
+  ifRev?: string
   currentRev: string
   /** The current document, whole. */
   current: StoredDocument
@@ -80,11 +80,20 @@ type Problem = Omit<PatchConflict, 'step'> & {
   message: string
   /** The reason given in a validation error, when it differs from the conflict reason. */
   fault?: string
+  /** A stated `expect` that does not hold. Always a conflict, whatever the patch said about the revision. */
+  unmet?: boolean
 }
 
+/**
+ * What the patch says about the revision it was written against.
+ * - `seen`: `ifRev` is the current revision. `expect` is not consulted.
+ * - `moved`: `ifRev` is an older revision. Every `set` and `unset` needs an `expect` that holds.
+ * - `unstated`: no `ifRev`. A step that carries `expect` is checked, the rest are last-writer-wins.
+ */
+type Mode = 'seen' | 'moved' | 'unstated'
+
 interface Context {
-  /** True when applying on top of a revision the writer did not see. */
-  merging: boolean
+  mode: Mode
   generateKey: (taken: Iterable<string>) => string
 }
 
@@ -96,15 +105,18 @@ interface Context {
  * Apply a patch to the current copy of its document, following the rules for
  * concurrent edits:
  *
- * 1. No `ifRev`: last writer wins. The steps are applied and `expect` is not consulted.
+ * 1. No `ifRev`: a step that carries `expect` is applied only if the
+ *    expectation holds. A step without one is last-writer-wins.
  * 2. `ifRev` equals the current `_rev`: the steps are applied.
  * 3. Otherwise the steps are applied only if none of them overlaps what changed
  *    in between. Every `set` and `unset` must carry an `expect` that still
- *    holds, and every item an `insert` or `move` names must still exist. A
- *    `remove` of an item that is gone counts as done.
+ *    holds, a `remove` that carries one must find the item as expected, and
+ *    every item an `insert` or `move` names must still exist. A `remove` of
+ *    an item that is gone counts as done.
  *
- * Throws a `conflict` error carrying `PatchConflictDetails` when rule 3 fails,
- * and a `validation` error for a patch that could never apply.
+ * Throws a `conflict` error carrying `PatchConflictDetails` when an
+ * expectation fails under rule 1 or when rule 3 fails, and a `validation`
+ * error for a patch that could never apply.
  */
 export function applyPatch<D extends StoredDocument>(
   current: D,
@@ -124,12 +136,12 @@ export function applyPatch<D extends StoredDocument>(
   if (patch.ifRev !== undefined && typeof patch.ifRev !== 'string') {
     throw invalid('`ifRev` must be a revision string.', [], 'malformed_patch')
   }
-  const merging = patch.ifRev !== undefined && patch.ifRev !== current._rev
-  const { document, conflicts, changed } = run(current, patch.patch, merging, options)
+  const mode: Mode = patch.ifRev === undefined ? 'unstated' : patch.ifRev === current._rev ? 'seen' : 'moved'
+  const { document, conflicts, changed } = run(current, patch.patch, mode, options)
   if (conflicts.length > 0) {
     const details: PatchConflictDetails = {
       id: current._id,
-      ifRev: patch.ifRev as string,
+      ...(patch.ifRev !== undefined ? { ifRev: patch.ifRev } : {}),
       currentRev: current._rev,
       current,
       paths: conflicts.map((conflict) => conflict.path),
@@ -138,11 +150,13 @@ export function applyPatch<D extends StoredDocument>(
     const where = conflicts.map((conflict) => formatPath(conflict.path)).join(', ')
     throw new VandraError(
       'conflict',
-      `"${current._id}" was changed by someone else and the changes overlap at: ${where}.`,
+      mode === 'moved'
+        ? `"${current._id}" was changed by someone else and the changes overlap at: ${where}.`
+        : `"${current._id}" does not hold what the patch expected at: ${where}.`,
       { path: conflicts[0]?.path ?? [], details },
     )
   }
-  return { document, merged: merging, changed }
+  return { document, merged: mode === 'moved', changed }
 }
 
 /**
@@ -155,7 +169,7 @@ export function applyPatchSteps<D extends Record<string, unknown>>(
   steps: readonly PatchStep[],
   options: ApplyPatchOptions = {},
 ): D {
-  return run(doc, steps, false, options).document
+  return run(doc, steps, 'seen', options).document
 }
 
 /**
@@ -166,7 +180,7 @@ export function findPatchConflicts(
   current: Record<string, unknown>,
   steps: readonly PatchStep[],
 ): PatchConflict[] {
-  return run(current, steps, true, {}).conflicts
+  return run(current, steps, 'moved', {}).conflicts
 }
 
 // ---------------------------------------------------------------------------
@@ -176,7 +190,7 @@ export function findPatchConflicts(
 function run<D extends Record<string, unknown>>(
   doc: D,
   steps: readonly PatchStep[],
-  merging: boolean,
+  mode: Mode,
   options: ApplyPatchOptions,
 ): { document: D; conflicts: PatchConflict[]; changed: boolean } {
   if (!isPlainObject(doc)) throw new TypeError('applyPatch needs a document object.')
@@ -185,7 +199,7 @@ function run<D extends Record<string, unknown>>(
   // patch is always a validation error and never half a conflict report.
   steps.forEach(checkStepShape)
 
-  const context: Context = { merging, generateKey: options.generateKey ?? generateKey }
+  const context: Context = { mode, generateKey: options.generateKey ?? generateKey }
   const working = structuredClone(doc)
   const conflicts: PatchConflict[] = []
   let changed = false
@@ -197,13 +211,13 @@ function run<D extends Record<string, unknown>>(
     const result = withStep(index, () => applyStep(working, step, context))
     if (result === true) changed = true
     else if (result !== false) {
-      if (!merging) {
+      if (mode !== 'moved' && !result.unmet) {
         throw new VandraError('validation', result.message, {
           path: result.path,
           details: { step: index, reason: result.fault ?? result.reason },
         })
       }
-      const { message: _message, fault: _fault, ...conflict } = result
+      const { message: _message, fault: _fault, unmet: _unmet, ...conflict } = result
       conflicts.push({ step: index, ...conflict })
     }
   })
@@ -217,7 +231,7 @@ function applyStep(doc: PlainObject, step: PatchStep, context: Context): boolean
   if ('unset' in step) return applyUnset(doc, step.unset, context)
   if ('insert' in step) return applyInsert(doc, step.insert, context)
   if ('move' in step) return applyMove(doc, step.move)
-  return applyRemove(doc, step.remove)
+  return applyRemove(doc, step.remove, context)
 }
 
 // ---------------------------------------------------------------------------
@@ -248,12 +262,12 @@ function applySet(
   }
 
   const actual = found.status === 'found' ? found.value : undefined
-  if (context.merging) {
-    // The same value is already there: both writers made the same change.
-    if (valuesEqual(actual, value)) return false
+  // The same value is already there: both writers made the same change.
+  if (valuesEqual(actual, value)) return false
+  if (checksExpectation(step, context)) {
     const problem = checkExpectation(step, actual)
     if (problem) return problem
-  } else if (valuesEqual(actual, value)) return false
+  }
 
   const parent = parentOf(doc, path, true)
   if (isKeySegment(last)) {
@@ -275,13 +289,18 @@ function applyUnset(
   const broken = brokenPath(found)
   if (broken) return broken
 
-  if (context.merging) {
+  if (checksExpectation(step, context)) {
     const problem = checkExpectation(step, (found as { value: unknown }).value)
     if (problem) return problem
   }
   const parent = parentOf(doc, path, false) as PlainObject
   delete parent[path[path.length - 1] as string]
   return true
+}
+
+/** Whether this step's `expect` decides anything: always after the revision moved, and when stated with no `ifRev`. */
+function checksExpectation(step: { expect?: unknown }, context: Context): boolean {
+  return context.mode === 'moved' || (context.mode === 'unstated' && step.expect !== undefined)
 }
 
 function checkExpectation(step: { path: Path; expect?: unknown }, actual: unknown): Problem | undefined {
@@ -298,6 +317,7 @@ function checkExpectation(step: { path: Path; expect?: unknown }, actual: unknow
   return {
     path: step.path,
     reason: 'changed',
+    unmet: true,
     expected: step.expect,
     actual: actual === undefined ? null : actual,
     message: `${where} no longer holds the expected value.`,
@@ -334,7 +354,7 @@ function applyInsert(
       if (index >= 0) {
         const itemPath = [...path, { _key: value._key as string }]
         // Sent twice, or seen through a retry: the item is already in.
-        if (context.merging && valuesEqual(existing[index], value)) return false
+        if (context.mode === 'moved' && valuesEqual(existing[index], value)) return false
         return {
           path: itemPath,
           reason: 'duplicate_key',
@@ -377,7 +397,11 @@ function applyMove(
   return to !== from
 }
 
-function applyRemove(doc: PlainObject, step: { path: Path; key: string }): boolean | Problem {
+function applyRemove(
+  doc: PlainObject,
+  step: { path: Path; key: string; expect?: unknown },
+  context: Context,
+): boolean | Problem {
   const found = lookupPath(doc, step.path)
   // No array, or no item that would hold it: the item is gone, which is what was asked.
   if (found.status === 'absent' || found.status === 'missing_item') return false
@@ -387,6 +411,19 @@ function applyRemove(doc: PlainObject, step: { path: Path; key: string }): boole
   if (!Array.isArray(items)) return notAnArray(step.path, items)
   const index = indexOfKey(items, step.key)
   if (index < 0) return false
+  // The writer said what it was taking out. If the item has changed since,
+  // someone else's edit would go with it.
+  if (step.expect !== undefined && context.mode !== 'seen' && !valuesEqual(step.expect, items[index])) {
+    const path = [...step.path, { _key: step.key }]
+    return {
+      path,
+      reason: 'changed',
+      unmet: true,
+      expected: step.expect,
+      actual: items[index],
+      message: `${formatPath(path)} is no longer the item the step expected to remove.`,
+    }
+  }
   items.splice(index, 1)
   return true
 }
@@ -563,6 +600,9 @@ function checkStepShape(step: unknown, index: number): void {
   if (name === 'move' || name === 'remove') {
     if (typeof body.key !== 'string' || body.key === '') {
       fail(`\`${name}\` needs the \`key\` of the item.`, typed, 'malformed_step')
+    }
+    if (name === 'remove' && body.expect !== undefined && !isPlainObject(body.expect)) {
+      fail('`expect` on `remove` is the item as you last saw it.', typed, 'malformed_step')
     }
     if (name === 'move' && (body.before === body.key || body.after === body.key)) {
       fail('an item cannot be moved next to itself.', typed, 'malformed_step')

@@ -37,7 +37,7 @@ function longestIncreasing(xs: readonly number[]): Set<number> {
 
 /**
  * A minimal block-level patch from `before` to `after`, matching blocks by
- * `_key`: `remove` for blocks that went, `set` with `expect` for blocks whose
+ * `_key`: `remove` with `expect` for blocks that went, `set` with `expect` for blocks whose
  * content changed, `move` for kept blocks that changed order, and `insert`
  * for new ones. `path` is where the array sits in the document.
  */
@@ -46,7 +46,8 @@ export function diffBlocks(path: Path, before: readonly Keyed[], after: readonly
   const afterKeys = new Set(after.map((b) => b._key))
   const beforeByKey = new Map(before.map((b) => [b._key, b]))
 
-  for (const b of before) if (!afterKeys.has(b._key)) steps.push({ remove: { path, key: b._key } })
+  for (const b of before)
+    if (!afterKeys.has(b._key)) steps.push({ remove: { path, key: b._key, expect: structuredClone(b) } })
 
   const kept = after.filter((b) => beforeByKey.has(b._key))
   const keptOrder = before.filter((b) => afterKeys.has(b._key)).map((b) => b._key)

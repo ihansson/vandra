@@ -1,7 +1,7 @@
 {
   "name": "@vandra/mcp",
   "version": "0.0.0",
-  "description": "MCP surface for Vandra: the operation registry as MCP tools, over stdio",
+  "description": "MCP surface for Vandra: the operation registry as MCP tools, over stdio and streamable HTTP",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

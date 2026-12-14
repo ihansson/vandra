@@ -145,6 +145,41 @@ export function toStoredForm<D extends StoredDocument>(
   return fields({ schema, defaults: options.defaults ?? false, refs: [] }, type.fields, doc) as D
 }
 
+/** The value a patch path points at, by field name and `_key`. */
+function valueAt(doc: unknown, path: readonly unknown[]): unknown {
+  let at: unknown = doc
+  for (const seg of path) {
+    if (typeof seg === 'string') at = isObj(at) ? at[seg] : undefined
+    else if (isObj(seg) && Array.isArray(at)) at = at.find((item) => isObj(item) && item._key === seg._key)
+    else return undefined
+  }
+  return at
+}
+
+/**
+ * `filled` with every value the defaults added (one `given` does not have)
+ * taken from `stored` where it has one, at any depth. Values the writer gave
+ * are left as given, so an insert that differs from the stored item still
+ * shows as different.
+ */
+function withDefaultsOf(given: unknown, filled: unknown, stored: unknown): unknown {
+  if (Array.isArray(filled)) {
+    if (!Array.isArray(given) || !Array.isArray(stored)) return filled
+    return filled.map((item, at) => {
+      const key = isObj(item) ? item._key : undefined
+      const old = key === undefined ? stored[at] : stored.find((one) => isObj(one) && one._key === key)
+      return withDefaultsOf(given[at], item, old)
+    })
+  }
+  if (!isObj(filled) || !isObj(given) || !isObj(stored)) return filled
+  const out: Obj = {}
+  for (const [name, value] of Object.entries(filled)) {
+    if (!Object.hasOwn(given, name)) out[name] = Object.hasOwn(stored, name) ? stored[name] : value
+    else out[name] = withDefaultsOf(given[name], value, stored[name])
+  }
+  return out
+}
+
 /**
  * The steps of a patch with field defaults filled in on every item an
  * `insert` adds: a block of a union list, an object in a list, or a custom
@@ -175,6 +210,14 @@ export function insertDefaults(
         const of = target.field.def.of
         if (of) filled = single(pass, of, value)
       }
+      // A resent insert finds its item already there. A function default would
+      // give another value this time (a new timestamp, say) and make the two
+      // unequal, so what was filled in the first time is what is filled in now.
+      const list = filled !== value && typeof value._key === 'string' ? valueAt(working, path) : undefined
+      const there = Array.isArray(list)
+        ? list.find((item) => isObj(item) && item._key === value._key)
+        : undefined
+      if (isObj(there)) filled = withDefaultsOf(value, filled, there)
       if (filled !== value) next = { insert: { ...step.insert, value: filled } } as PatchStep
     }
     if (working) {

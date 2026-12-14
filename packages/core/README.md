@@ -20,7 +20,7 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                        | `src/operations`         |
 | Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                | `src/operations`         |
 | Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`               | `src/plugins`            |
-| Rich text     | `richText: 'markdown'`, `diffBlocks`, and `@vandra/core/markdown`                | `src/rich-text`          |
+| Rich text     | `richText: 'markdown'`, `diffBlocks`, `markdownBlocks`, `@vandra/core/markdown`  | `src/rich-text`          |
 
 ## Not here yet
 

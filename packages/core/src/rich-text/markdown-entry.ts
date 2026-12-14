@@ -15,6 +15,7 @@ export {
   type MarkdownOptions,
   type MarkdownProblem,
   type MarkdownValue,
+  markdownBlocksOf,
   normalizeMarkWhitespace,
   reconcileMarkdown,
   toMarkdown,

@@ -24,6 +24,7 @@
     "@vandra/core": "workspace:*"
   },
   "devDependencies": {
+    "@vandra/assets-fs": "workspace:*",
     "@vandra/store-memory": "workspace:*"
   }
 }

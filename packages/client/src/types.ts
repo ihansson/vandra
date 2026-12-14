@@ -6,6 +6,7 @@
 import type {
   AnySchema,
   ASSET_TYPE,
+  AssetDoc,
   BuiltinInput,
   BuiltinName,
   BuiltinOutput,
@@ -128,6 +129,20 @@ export interface DocumentsApi<S extends AnySchema> {
   restore<N extends TypeName<S> = never>(
     input: BuiltinInput<'documents.restore'>,
   ): Promise<WithDocument<BuiltinOutput<'documents.restore'>, DocOf<S, N>>>
+}
+
+/** The `assets.*` operations, with the asset document typed by the schema's asset fields. */
+export interface AssetsApi<S extends AnySchema> {
+  /**
+   * Upload a file as `body` (bytes, a Blob or a stream) or as `base64`.
+   * Over HTTP a `body` is streamed to `PUT /v1/assets`.
+   */
+  upload(
+    input: BuiltinInput<'assets.upload'>,
+  ): Promise<Omit<BuiltinOutput<'assets.upload'>, 'asset'> & { asset: AssetDoc<S> }>
+  get(
+    input: BuiltinInput<'assets.get'>,
+  ): Promise<Omit<BuiltinOutput<'assets.get'>, 'asset'> & { asset: (AssetDoc<S> & DraftStatusFields) | null }>
 }
 
 type Namespace<P extends string> = {

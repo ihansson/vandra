@@ -6,6 +6,8 @@
  *   at most 2 KB, so identical queries share one cache entry.
  * - `POST /v1/query` with the JSON query form as the body otherwise.
  * - `GET /v1/documents/:id` for `documents.get` in the published perspective.
+ * - `PUT /v1/assets` for `assets.upload` with a `body`: the file as the
+ *   streamed request body, the other inputs as query parameters.
  *
  * A successful response body is the operation's output as JSON. A failed one
  * is `{ "error": { code, message, path?, details? } }`.
@@ -22,6 +24,9 @@ import type { Transport } from './transport.js'
 
 /** The longest `q` parameter sent with `GET`. Longer queries are sent with `POST`. */
 export const GET_QUERY_LIMIT = 2048
+
+/** Sent with every `PUT /v1/assets`, so that a cookie-authenticated upload cannot come from a plain form. */
+export const UPLOAD_HEADER = 'Vandra-Upload'
 
 type Awaitable<T> = T | Promise<T>
 
@@ -100,18 +105,31 @@ export function httpTransport(options: HttpTransportOptions): Transport {
   const base = options.url.replace(/\/+$/, '')
   const doFetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init))
 
-  async function headers(json: boolean): Promise<Headers> {
+  async function headers(contentType: string | undefined): Promise<Headers> {
     const out = new Headers(typeof options.headers === 'function' ? await options.headers() : options.headers)
     out.set('Accept', 'application/json')
-    if (json) out.set('Content-Type', 'application/json')
+    if (contentType) out.set('Content-Type', contentType)
     const token = typeof options.token === 'function' ? await options.token() : options.token
     if (token) out.set('Authorization', `Bearer ${token}`)
     return out
   }
 
-  async function request(method: 'GET' | 'POST', route: string, body?: unknown): Promise<unknown> {
-    const init: RequestInit = { method, headers: await headers(body !== undefined) }
-    if (body !== undefined) init.body = JSON.stringify(body)
+  async function request(
+    method: 'GET' | 'POST' | 'PUT',
+    route: string,
+    body?: unknown,
+    raw?: { body: BodyInit; contentType: string; headers: Record<string, string> },
+  ): Promise<unknown> {
+    const init: RequestInit & { duplex?: 'half' } = {
+      method,
+      headers: await headers(raw ? raw.contentType : body !== undefined ? 'application/json' : undefined),
+    }
+    if (raw) {
+      for (const [name, value] of Object.entries(raw.headers)) (init.headers as Headers).set(name, value)
+      init.body = raw.body
+      // A streamed request body needs this in fetch.
+      if (raw.body instanceof ReadableStream) init.duplex = 'half'
+    } else if (body !== undefined) init.body = JSON.stringify(body)
     if (options.credentials) init.credentials = options.credentials
     const response = await doFetch(`${base}${route}`, init)
     if (!response.ok) throw await toError(response, `${method} ${route.split('?')[0]}`)
@@ -140,6 +158,22 @@ export function httpTransport(options: HttpTransportOptions): Transport {
           Object.keys(rest).length === 0
         )
           return request('GET', `/v1/documents/${encodeURIComponent(id)}`)
+      }
+      if (name === 'assets.upload') {
+        const { body, filename, mimeType, id, fields, ...rest } = (input ?? {}) as Record<string, unknown>
+        if (body !== undefined && Object.keys(rest).length === 0) {
+          const params = new URLSearchParams()
+          if (typeof filename === 'string') params.set('filename', filename)
+          if (typeof mimeType === 'string') params.set('mimeType', mimeType)
+          if (typeof id === 'string') params.set('id', id)
+          if (fields !== undefined) params.set('fields', JSON.stringify(fields))
+          return request('PUT', `/v1/assets?${params}`, undefined, {
+            body: body as BodyInit,
+            contentType: typeof mimeType === 'string' ? mimeType : 'application/octet-stream',
+            // A custom header a plain HTML form cannot send, for the cookie request rules.
+            headers: { [UPLOAD_HEADER]: '1' },
+          })
+        }
       }
       return request('POST', `/v1/op/${name}`, input ?? {})
     },

@@ -55,6 +55,7 @@ The spec names the routes but not the bodies. `@vandra/server` should match this
 
 - A success body is the operation's output as JSON, unwrapped. For queries that is `{ items, count?, cursor? }`, and for `GET /v1/documents/:id` it is `{ document }`.
 - A failure body is `{ "error": { code, message, path?, details? } }`. Suggested statuses: `validation` and `invalid_query` 400, `unauthenticated` 401, `forbidden` 403, `not_found` 404, `conflict` and `already_exists` 409, `unsupported` 501, the rest 500.
+- An upload's `Content-Type` is its `mimeType`, or `application/octet-stream` when none was given, and it carries the header `Vandra-Upload: 1`, which a plain HTML form cannot send (the cookie request rules of section 10). Uploads as `base64` go through `POST /v1/op/assets.upload` like any operation.
 - `q` is `canonicalJson(query)` (keys sorted at every depth, `undefined` left out) in UTF-8, base64url without padding. `encodeQuery`, `decodeQuery` and `canonicalJson` are in `@vandra/core` so both ends use one implementation.
 
 ## Choices made where the spec was silent
@@ -77,7 +78,9 @@ These are open to change.
 14. **`singleton(name)` takes a locale as its second argument, required for singletons localised per document** unless the client has a default locale. The fallback chain picks the version, as for a field, and `fallback: false` gives the locale or `null`.
 15. **`client.schema.*`, `client.system.*` and `client.documents.*` are built from lists that the types hold to the built-in operation names**, so a new built-in operation fails the build until it is added. Plugin operations are reached with `client.call(name, input)`, typed `unknown`.
 16. **`client.query(form)` runs an untyped JSON query**, for code that already holds the JSON form.
+17. **An upload's other inputs go in the query string of `PUT /v1/assets`**, with `fields` as JSON, since the body is the file. `mimeType` is also the request's `Content-Type`.
+18. **`client.assets` is there on every client.** Whether an asset store is configured is the server's business, and `system.capabilities` reports it.
 
 ## Not here yet
 
-`assets.upload` over `PUT /v1/assets`, the signed two-step upload, `ETag` and `If-None-Match`, and a per-request actor for one in-process client.
+The signed two-step upload (`assets.requestUpload`, `assets.completeUpload`), `ETag` and `If-None-Match`, and a per-request actor for one in-process client.

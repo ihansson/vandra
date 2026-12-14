@@ -6,7 +6,7 @@ import { defineConfig, isVandraError } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 import { afterEach, describe, expect, it } from 'vitest'
 import { type Client, createClient } from '../src/index.js'
-import { EDITOR_TOKEN, editor, makeCore, type Schema, schema, testServer } from './fixtures.js'
+import { EDITOR_TOKEN, editor, makeAssets, makeCore, type Schema, schema, testServer } from './fixtures.js'
 
 type Pair = {
   writer: Client<Schema>
@@ -20,7 +20,7 @@ const modes: Record<string, () => Pair> = {
   config() {
     // Each client makes its own host over the config. The memory store
     // watches, so they all see each other's writes.
-    const config = defineConfig({ schema, store: memoryStore() })
+    const config = defineConfig({ schema, store: memoryStore(), assets: makeAssets() })
     const writer = createClient({ config, actor: editor })
     return {
       writer,
@@ -147,6 +147,47 @@ for (const [mode, make] of Object.entries(modes))
       const { german } = open
       expect(await german.singleton('homepage').select({ heading: true })).toEqual({ heading: 'Welcome' })
       expect(await german.singleton('settings').select({ tagline: true })).toEqual({ tagline: 'Inhalt' })
+    })
+
+    it('uploads files as bytes, as a stream and as base64, and resolves them in queries', async () => {
+      open = make()
+      const { writer, reader } = open
+      const bytes = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>')
+      const up = await writer.assets.upload({
+        filename: 'logo.svg',
+        mimeType: 'image/svg+xml',
+        body: bytes,
+        fields: { alt: 'Logo' },
+      })
+      expect(up.asset).toMatchObject({ _type: 'vandra.asset', filename: 'logo.svg', alt: 'Logo' })
+      expect(up.existing).toBe(false)
+      const again = await writer.assets.upload({
+        filename: 'logo.svg',
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes)
+            controller.close()
+          },
+        }),
+      })
+      expect(again).toMatchObject({ existing: true, asset: { _id: up.asset._id } })
+      const small = await writer.assets.upload({ filename: 'a.txt', base64: btoa('hello') })
+      expect(small.asset.size).toBe(5)
+
+      await writer.documents.create({
+        type: 'person',
+        id: 'ada',
+        document: { name: 'Ada', photo: { _ref: up.asset._id } },
+      })
+      await writer.documents.publish({ documents: [{ id: 'ada' }] })
+      const ada = await reader.from('person').select({ photo: true }).first()
+      expect(ada?.photo).toMatchObject({
+        _ref: up.asset._id,
+        url: up.url,
+        mimeType: 'image/svg+xml',
+        alt: 'Logo',
+      })
+      expect((await reader.assets.get({ id: up.asset._id })).url).toBe(up.url)
     })
 
     it('runs the schema and system operations', async () => {

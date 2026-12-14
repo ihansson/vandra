@@ -1,3 +1,7 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fsAssets } from '@vandra/assets-fs'
 import {
   type Actor,
   ANONYMOUS_ACTOR,
@@ -82,7 +86,12 @@ export function testServer(core: Core) {
     const url = new URL(request.url)
     // The server may be mounted below a path, such as /cms.
     const pathname = url.pathname.replace(/^.*?(?=\/v1\/)/, '')
-    const body = request.method === 'POST' ? await request.json() : undefined
+    const body =
+      request.method === 'POST'
+        ? await request.json()
+        : request.method === 'PUT'
+          ? new Uint8Array(await request.arrayBuffer())
+          : undefined
     requests.push({ method: request.method, path: url.pathname + url.search, headers: request.headers, body })
     const auth = request.headers.get('Authorization')
     const actor = auth === `Bearer ${EDITOR_TOKEN}` ? editor : ANONYMOUS_ACTOR
@@ -96,6 +105,17 @@ export function testServer(core: Core) {
       const doc = pathname.match(/^\/v1\/documents\/([^/]+)$/)
       if (request.method === 'GET' && doc)
         return json(await core.call('documents.get', { id: decodeURIComponent(doc[1]!) }, { actor }))
+      if (request.method === 'PUT' && pathname === '/v1/assets') {
+        if (request.headers.get('Vandra-Upload') !== '1')
+          return json({ error: { code: 'forbidden', message: 'no upload header' } }, 403)
+        const p = url.searchParams
+        const input: Record<string, unknown> = { filename: p.get('filename'), body }
+        const type = request.headers.get('Content-Type')
+        if (type && type !== 'application/octet-stream') input.mimeType = type
+        if (p.has('id')) input.id = p.get('id')
+        if (p.has('fields')) input.fields = JSON.parse(p.get('fields')!)
+        return json(await core.call('assets.upload', input as never, { actor }))
+      }
       const op = pathname.match(/^\/v1\/op\/([^/]+)$/)
       if (request.method === 'POST' && op) return json(await core.call(op[1]! as never, body, { actor }))
       return new Response('Not found', { status: 404 })
@@ -111,6 +131,16 @@ export function testServer(core: Core) {
   }
 }
 
+/** A fresh asset folder for one test. */
+export function makeAssets() {
+  return fsAssets({ dir: mkdtempSync(join(tmpdir(), 'vandra-client-')), baseUrl: '/media' })
+}
+
 export function makeCore(): Core {
-  return createCore({ schema, store: memoryStore(), now: () => '2026-12-01T00:00:00.000Z' })
+  return createCore({
+    schema,
+    store: memoryStore(),
+    assets: makeAssets(),
+    now: () => '2026-12-01T00:00:00.000Z',
+  })
 }

@@ -216,6 +216,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@vandra/assets-fs':
+        specifier: workspace:*
+        version: link:../assets-fs
       '@vandra/store-memory':
         specifier: workspace:*
         version: link:../store-memory

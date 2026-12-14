@@ -10,10 +10,11 @@ export {
   type StrictClientLocale,
   type TransportClientOptions,
 } from './client.js'
-export { GET_QUERY_LIMIT, type HttpTransportOptions, httpTransport } from './http.js'
+export { GET_QUERY_LIMIT, type HttpTransportOptions, httpTransport, UPLOAD_HEADER } from './http.js'
 export { SingletonQuery } from './singleton.js'
 export { type CoreTransportOptions, coreTransport, deferredTransport, type Transport } from './transport.js'
 export type {
+  AssetsApi,
   CreatableType,
   CreateInput,
   CreateTranslationInput,

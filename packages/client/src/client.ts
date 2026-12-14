@@ -30,7 +30,7 @@ import {
 import { type HttpTransportOptions, httpTransport } from './http.js'
 import { SingletonQuery } from './singleton.js'
 import { coreTransport, deferredTransport, type Transport } from './transport.js'
-import type { DocumentsApi, SchemaApi, SystemApi } from './types.js'
+import type { AssetsApi, DocumentsApi, SchemaApi, SystemApi } from './types.js'
 
 /** A default locale for every query: a locale code, or a code with fallback options. */
 export type ClientLocale<S extends AnySchema> =
@@ -101,6 +101,8 @@ export interface Client<S extends AnySchema, C extends OutputContext = DefaultCo
   query(query: Query): Promise<QueryResponse>
   /** The document operations, with inputs and results typed by the schema. */
   readonly documents: DocumentsApi<S>
+  /** Uploads and asset reads. Present on every client; the server refuses them when no asset store is configured. */
+  readonly assets: AssetsApi<S>
   readonly schema: SchemaApi
   readonly system: SystemApi
   /** Run any operation by name. Built-in operations are typed. */
@@ -120,6 +122,7 @@ type OperationsIn<P extends string> = BuiltinName extends infer N
 /** Every built-in operation by namespace. The types make each list complete and exact. */
 const SCHEMA_OPERATIONS: Record<OperationsIn<'schema'>, true> = { get: true }
 const SYSTEM_OPERATIONS: Record<OperationsIn<'system'>, true> = { capabilities: true, info: true }
+const ASSET_OPERATIONS: Record<OperationsIn<'assets'>, true> = { upload: true, get: true }
 const DOCUMENT_OPERATIONS: Record<OperationsIn<'documents'>, true> = {
   query: true,
   get: true,
@@ -222,6 +225,7 @@ export function createClient(options: ClientOptions<AnySchema>): Client<AnySchem
     singleton: singleton as Client<AnySchema, OutputContext>['singleton'],
     query: (query) => transport.query(query),
     documents: namespace('documents', DOCUMENT_OPERATIONS) as unknown as DocumentsApi<AnySchema>,
+    assets: namespace('assets', ASSET_OPERATIONS) as unknown as AssetsApi<AnySchema>,
     schema: namespace('schema', SCHEMA_OPERATIONS) as unknown as SchemaApi,
     system: namespace('system', SYSTEM_OPERATIONS) as unknown as SystemApi,
     call: call as Client<AnySchema, OutputContext>['call'],

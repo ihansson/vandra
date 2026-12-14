@@ -1,14 +1,17 @@
 /** The Studio shell: loads the schema, draws the navigation and routes between screens. */
 import type { SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import { createApi } from '../api.js'
+import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, SignInWatch } from '../auth.js'
 import { collectInputs, type StudioConfig } from '../define.js'
 import { ASSET_TYPE, findType, typeLabel } from '../model.js'
+import { Uploader } from '../upload.js'
 import { StudioContext, type StudioContextValue, useHashRoute, useLoad, useStudio } from './context.js'
 import { DocumentEditor } from './DocumentEditor.js'
 import { HistoryScreen } from './history.js'
+import { LoginScreen, SignInAgain } from './login.js'
 import { DocumentList, DraftsScreen, MediaScreen, useDraftCount } from './screens.js'
 import { STYLES } from './styles.js'
 
@@ -28,8 +31,14 @@ interface Boot {
   logins: Array<{ label: string; start: string }>
 }
 
-export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
+export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps) {
+  const signIn = useMemo(() => new SignInWatch(given), [given])
+  const adapter = useMemo(() => signIn.wrap(), [signIn])
   const api = useMemo(() => createApi(adapter), [adapter])
+  const uploader = useMemo(() => new Uploader(api, adapter), [api, adapter])
+  // What this server lacks. Asked again for another server, which comes with another adapter.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new adapter starts with nothing known
+  const missing = useMemo(() => ({ preview: false, previewTypes: new Set<string>() }), [signIn])
   const [route, navigate] = useHashRoute()
   const [version, setVersion] = useState(0)
   const bump = useCallback(() => setVersion((n) => n + 1), [])
@@ -39,6 +48,7 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
   const boot = useLoad<Boot>(async () => {
     // `system.info` needs no permission, so it also answers before anyone has signed in.
     const info = await api['system.info']({})
+    signIn.started(info.actor, info.logins.length)
     if (info.actor.anonymous && info.logins.length > 0)
       return {
         manifest: { manifestVersion: 1, locales: [], types: [], plugins: [] },
@@ -56,6 +66,18 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
       logins: info.logins,
     }
   }, [])
+
+  // Signed in, in the window another Studio opened for it: tell that one, and close.
+  const signedIn = boot.data !== undefined && !boot.data.actor.anonymous
+  useEffect(() => {
+    if (!signedIn || !isLoginWindow()) return
+    try {
+      window.opener.postMessage({ type: SIGNED_IN_MESSAGE }, window.location.origin)
+    } catch {
+      // The opener is gone or on another origin. It looks again when it gets focus.
+    }
+    window.close()
+  }, [signedIn])
 
   useEffect(() => {
     if (adapter.watch) return adapter.watch(bump)
@@ -76,12 +98,16 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
             inputs,
             actors,
             self: boot.data.actor,
+            signIn,
+            logins: boot.data.logins,
+            uploader,
+            missing,
             version,
             bump,
             navigate,
           }
         : null,
-    [adapter, api, boot.data, inputs, actors, version, bump, navigate],
+    [adapter, api, boot.data, inputs, actors, signIn, uploader, missing, version, bump, navigate],
   )
 
   let body = null
@@ -98,20 +124,18 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
       </main>
     )
   else if (boot.data.actor.anonymous && boot.data.logins.length > 0)
+    body = <LoginScreen title={title} logins={boot.data.logins} signIn={signIn} />
+  else if (isLoginWindow())
     body = (
       <main className="vs-main vs-login">
-        <h1>Sign in to {title}</h1>
-        {boot.data.logins.map((login) => (
-          <a key={login.start} className="vs-button vs-button-primary" href={login.start}>
-            {login.label}
-          </a>
-        ))}
+        <h1>You are signed in</h1>
+        <p>You can close this window and go back to your work.</p>
       </main>
     )
   else
     body = (
       <StudioContext.Provider value={value}>
-        <Shell title={title} route={route} actor={boot.data.actor} />
+        <Shell title={title} route={route} />
       </StudioContext.Provider>
     )
 
@@ -123,8 +147,14 @@ export function Studio({ adapter, config, title = 'Vandra' }: StudioProps) {
   )
 }
 
-function Shell({ title, route, actor }: { title: string; route: string; actor: Boot['actor'] }) {
-  const { manifest, capabilities } = useStudio()
+/** The Studio was opened by another one to sign in again. */
+function isLoginWindow(): boolean {
+  return typeof window !== 'undefined' && window.name === LOGIN_WINDOW && !!window.opener
+}
+
+function Shell({ title, route }: { title: string; route: string }) {
+  const { manifest, capabilities, signIn } = useStudio()
+  const { actor, expired } = useSyncExternalStore(signIn.subscribe, signIn.getState)
   const drafts = useDraftCount()
   const types = manifest.types.filter((type) => type.name !== ASSET_TYPE)
   const hasAssets = manifest.types.some((type) => type.name === ASSET_TYPE)
@@ -149,6 +179,7 @@ function Shell({ title, route, actor }: { title: string; route: string; actor: B
           <span className="vs-muted">{actor.name ?? actor.id}</span>
         </span>
       </header>
+      {expired ? <SignInAgain /> : null}
       <div className="vs-body">
         <nav className="vs-nav" aria-label="Content">
           <ul>

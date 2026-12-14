@@ -96,18 +96,24 @@ export interface HistoryRow {
  * operation can write more than one copy: a publish removes the draft and
  * writes the published copy, and a store records both. Entries next to each
  * other with the same operation, actor and time are one row, the one that
- * kept content.
+ * kept content (see `sameWrite`).
  */
+/**
+ * Two entries of one operation: the same time, or, when only one of them kept
+ * content, up to a second apart, since a store may stamp the two writes of a
+ * publish a millisecond apart.
+ */
+function sameWrite(a: HistoryRow, b: HistoryRow): boolean {
+  if (a.time === b.time) return true
+  if (!a.document === !b.document) return false
+  return Math.abs(Date.parse(String(a.time)) - Date.parse(String(b.time))) <= 1000
+}
+
 export function timeline<E extends HistoryRow>(entries: readonly E[]): E[] {
   const rows: E[] = []
   for (const entry of entries) {
     const last = rows[rows.length - 1]
-    if (
-      last &&
-      last.operation === entry.operation &&
-      last.actor === entry.actor &&
-      last.time === entry.time
-    ) {
+    if (last && last.operation === entry.operation && last.actor === entry.actor && sameWrite(last, entry)) {
       if (!last.document && entry.document) rows[rows.length - 1] = entry
       continue
     }

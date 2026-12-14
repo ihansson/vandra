@@ -454,6 +454,65 @@ await check('a file is uploaded, measured in the browser and stays unpublished u
   expect([asset.mimeType, asset.width, asset.height, asset._status], ['image/png', 1, 1, 'draft'], 'asset')
   if (!String(asset.lqip).startsWith('data:image/')) throw new Error('no preview was computed')
   await page.waitForFunction(() => document.querySelector('.vs-media li img')?.naturalWidth > 0)
+  // It went straight to the asset store, hashed in the browser, not through assets.upload.
+  const direct = await page.evaluate(() => window.__directUploads)
+  expect(direct.length, 1, 'direct uploads')
+  expect(direct[0].startsWith(asset.hash.slice('sha256:'.length)), true, 'keyed by the hash')
+})
+
+await check(
+  '"used by" lists the documents that reference one, nested references and assets included',
+  async () => {
+    // Earlier checks made Grace the post's author.
+    await go('/doc/grace')
+    await page.waitForSelector('[data-testid="used-by"] li')
+    expect(await page.textContent('[data-testid="used-by"] summary'), 'Used by (1)', 'summary')
+    // An asset: earlier checks made asset-desk the post's cover, and Ada's photo is it too.
+    const users = (await call('documents.usedBy', { id: 'asset-desk' })).items.map((item) => item._id)
+    expect(users.sort(), ['ada', 'hello-world'], 'asset-desk is used by')
+    await go('/doc/asset-desk')
+    await page.waitForSelector('[data-testid="used-by"] li')
+    const used = await page.locator('[data-testid="used-by"] li a').allTextContents()
+    expect(used.length, 2, `used by ${used.join(', ')}`)
+    // Person has no `studio.title` hint, which is what documents.usedBy names a title by.
+    await page.locator('[data-testid="used-by"] li a', { hasText: 'ada' }).click()
+    await page.waitForFunction(() => window.location.hash === '#/doc/ada')
+    // A document used by nothing says so.
+    await go('/doc/guest-07')
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="used-by"] summary')?.textContent === 'Used by (0)',
+    )
+    await page.locator('[data-testid="used-by"] summary').click()
+    await page.getByText('Nothing references this yet.').waitFor()
+  },
+)
+
+await check('the preview pane shows the draft on the site, and follows each save', async () => {
+  await go('/doc/hello-world')
+  await page.waitForSelector('.vs-form')
+  await page.getByRole('button', { name: 'Preview' }).click()
+  const frame = page.frameLocator('[data-testid="preview"] iframe')
+  const title = (await get('hello-world')).title
+  await frame.locator('h1').filter({ hasText: title }).waitFor()
+  const src = await page.getAttribute('[data-testid="preview"] iframe', 'src')
+  if (!/vandra-preview=vpt_/.test(src)) throw new Error(`no token in ${src}`)
+  await field('title').locator('input').fill('Hello, preview')
+  await saved()
+  await frame.locator('h1').filter({ hasText: 'Hello, preview' }).waitFor()
+  await frame.getByText('Draft').waitFor()
+  // People have no page on the demo site, so there is no button for them.
+  await go('/doc/grace')
+  await page.waitForSelector('.vs-form')
+  await page.waitForTimeout(300)
+  if (await page.getByRole('button', { name: 'Preview' }).count())
+    throw new Error('a person has a preview button')
+  // The pane stays open from one post to the next.
+  await go('/doc/hello-world')
+  await frame.locator('h1').waitFor()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.waitForSelector('[data-testid="preview"]', { state: 'detached' })
+  await field('title').locator('input').fill(title)
+  await saved()
 })
 
 await check('a conflict shows both versions side by side and keeps a choice per field', async () => {

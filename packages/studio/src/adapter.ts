@@ -18,6 +18,24 @@ export interface StudioAdapter {
    * function. Without it the Studio reads again when its window gets focus.
    */
   watch?(listener: () => void): () => void
+  /**
+   * Send a file straight to the asset store, to the request that
+   * `assets.requestUpload` handed out. Without it the Studio uploads through
+   * `assets.upload`. Rejects when the asset store does not take the file.
+   */
+  transfer?(request: UploadRequest, file: Blob): Promise<void>
+  /**
+   * The address of a login's `start` route, which is relative to where the
+   * server is mounted. Without it the route is used as it is.
+   */
+  loginUrl?(start: string): string
+}
+
+/** Where and how to send a file for a direct upload, from `assets.requestUpload`. */
+export interface UploadRequest {
+  url: string
+  method: 'PUT' | 'POST'
+  headers: Record<string, string>
 }
 
 /** An operation failure in the one error shape every surface uses. */
@@ -61,6 +79,11 @@ export function toStudioError(error: unknown): StudioError {
 export interface CoreAdapterOptions {
   /** Who the Studio acts as. Defaults to core's local actor (spec section 03). */
   actor?: Actor
+  /**
+   * Carries a direct upload in-process, for an asset store whose signed
+   * upload URLs mean something only to the caller, such as a test's.
+   */
+  transfer?: StudioAdapter['transfer']
 }
 
 /** Run the Studio in-process on a core instance. Values cross as JSON, as they would over HTTP. */
@@ -79,6 +102,7 @@ export function createCoreAdapter(core: Core, options: CoreAdapterOptions = {}):
       }
     },
   }
+  if (options.transfer) adapter.transfer = options.transfer
   const { store } = core
   if (store.capabilities.watch && store.watch) {
     adapter.watch = (listener) => store.watch!(() => listener())

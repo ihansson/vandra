@@ -20,6 +20,7 @@ import {
   DocumentSession,
   OPTIONAL_OPERATIONS,
   STUDIO_OPERATIONS,
+  Uploader,
 } from '../src/index.js'
 import { setStep } from '../src/model.js'
 
@@ -65,12 +66,24 @@ describe('the Studio source', () => {
   })
 })
 
-/** Files in memory, for `assets.upload` over HTTP. */
-function memoryAssets(): AssetStore {
-  const files = new Map<string, Uint8Array>()
+const UPLOADS = 'http://files.test/upload/'
+
+/** Files in memory, for `assets.upload` over HTTP, and signed uploads to `UPLOADS`. */
+function memoryAssets(files = new Map<string, Uint8Array>()): AssetStore {
   return {
     name: 'test',
-    capabilities: {},
+    capabilities: { signedUpload: true },
+    async signedUploadUrl(key, meta) {
+      return {
+        url: UPLOADS + encodeURIComponent(key),
+        method: 'PUT',
+        headers: { 'Content-Type': meta.mimeType, 'X-Hash': meta.hash ?? '' },
+      }
+    },
+    async stat(key) {
+      const bytes = files.get(key)
+      return bytes ? { size: bytes.byteLength } : null
+    },
     async put(key, body) {
       files.set(
         key,
@@ -102,11 +115,16 @@ function operationOf(method: string, url: URL): string | undefined {
 }
 
 async function overHttp() {
+  const files = new Map<string, Uint8Array>()
   const host = createHost(
     {
       schema,
       store: memoryStore(),
-      assets: memoryAssets(),
+      assets: memoryAssets(files),
+      preview: {
+        urls: { person: (doc) => `/people/${doc._id}` },
+        secret: 'a preview secret of 32 characters or more',
+      },
       // Names come from the auth plugins, through the host.
       plugins: [definePlugin({ name: 'auth-demo', auth: { authenticate: () => null, resolveActors } })],
     },
@@ -114,17 +132,31 @@ async function overHttp() {
   )
   const handler = createHandler(host)
   const requests: Array<{ method: string; url: URL; operation: string | undefined }> = []
+  /** Files sent straight to the asset store, which are not requests to this server. */
+  const transfers: Array<{ method: string; url: string; credentials: RequestCredentials }> = []
   const adapter = createHttpAdapter({
     url: 'http://localhost:4321',
-    fetch: (input, init) => {
+    fetch: async (input, init) => {
       const request = new Request(input, init)
       const url = new URL(request.url)
+      if (request.url.startsWith(UPLOADS)) {
+        transfers.push({
+          method: request.method,
+          url: request.url,
+          credentials: init?.credentials ?? 'same-origin',
+        })
+        files.set(
+          decodeURIComponent(request.url.slice(UPLOADS.length)),
+          new Uint8Array(await request.arrayBuffer()),
+        )
+        return new Response(null, { status: 200 })
+      }
       requests.push({ method: request.method, url, operation: operationOf(request.method, url) })
       return handler(request)
     },
   })
   const registered = new Set(host.core.operations.list().map((operation) => operation.name))
-  return { adapter, api: createApi(adapter), requests, registered }
+  return { adapter, api: createApi(adapter), requests, transfers, registered }
 }
 
 /** What the Studio does, screen by screen, through its own classes and its typed calls. */
@@ -164,13 +196,18 @@ async function useEverything(setup: Awaited<ReturnType<typeof overHttp>>) {
   const german = await api['documents.createTranslation']({ id: page.document._id, locale: 'de' })
   await api['documents.unpublish']({ id: page.document._id })
   await api['documents.delete']({ id: german.document._id })
-  // The media library.
-  const uploaded = await api['assets.upload']({
+  // Preview and "used by".
+  await api['documents.preview']({ id })
+  await api['documents.usedBy']({ id, limit: 50 })
+  // The media library: straight to the asset store, and through the server where it takes none.
+  const uploaded = await new Uploader(api, adapter).upload({
+    file: new Blob(['hello']),
     filename: 'a.txt',
     mimeType: 'text/plain',
-    body: new Blob(['hello']),
   })
   await api['assets.get']({ id: uploaded.asset._id })
+  const { transfer: _none, ...plain } = adapter
+  await new Uploader(api, plain).upload({ file: new Blob(['hello again']), filename: 'b.txt' })
 }
 
 describe('the Studio over HTTP', () => {
@@ -183,5 +220,9 @@ describe('the Studio over HTTP', () => {
     expect(unknown.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([])
     const used = new Set(setup.requests.map((request) => request.operation))
     expect([...ALLOWED].filter((name) => !used.has(name))).toEqual([])
+    // The one request that is not an operation: the file, to the address the server signed, without credentials.
+    expect(setup.transfers).toEqual([
+      { method: 'PUT', url: expect.stringMatching(/^http:\/\/files\.test\/upload\//), credentials: 'omit' },
+    ])
   })
 })

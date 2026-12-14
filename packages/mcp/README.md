@@ -15,10 +15,29 @@ await serveStdio(createHost(config, { mode: 'local', localActor }), { root: proj
 | ------------------- | -------------------------------------------------------------- | ----------- |
 | The server          | `createMcpServer(host, options)`, `agentActor`, `typesSummary` | `server.ts` |
 | Stdio               | `serveStdio(host, options)`                                    | `stdio.ts`  |
+| Streamable HTTP     | `createMcpHandler(host, options)`                              | `http.ts`   |
 | Upload by reference | `readProjectFile`, `downloadFile`, `isPrivateAddress`          | `files.ts`  |
 | The usage guide     | `usageGuide`, the `vandra://guide` resource                    | `guide.ts`  |
 
-`createMcpServer` knows nothing about a transport. `serveStdio` connects it to stdio. The hosted server will connect the same server to streamable HTTP at `/mcp` in M2, passing the actor its auth plugins found.
+`createMcpServer` knows nothing about a transport. `serveStdio` connects it to stdio, and `createMcpHandler` to streamable HTTP.
+
+## Mounting at `/mcp` (the contract with `@vandra/server`)
+
+```ts
+import { createMcpHandler } from '@vandra/mcp'
+
+const mcp = createMcpHandler(host, { allowedHosts, download }) // the same host the HTTP API runs on
+// in the server's router, for every method:
+if (path === '/mcp') return mcp(request)
+```
+
+- **Signature.** `createMcpHandler(source: Host | HostSource, options?: McpHttpOptions): (request: Request) => Promise<Response>`. A `HostSource` is asked once per request. An `in-process` host answers 500.
+- **Pass every method.** The handler answers `POST`, `OPTIONS` (CORS preflight) and `405` with `Allow: POST` for `GET` and `DELETE`. It ignores the path, so the server decides where it lives; spec section 10 says `/mcp`.
+- **The request as it came in**, with its body unread and its `Host`, `Origin`, `Authorization` and `Cookie` headers. Do not wrap it in the HTTP API's JSON body check: MCP clients send `Content-Type: application/json` and `Accept: application/json, text/event-stream`, which the SDK checks itself.
+- **Auth is the handler's job.** It calls `host.authenticate(request)`, so auth plugins, preview tokens and session cookies work as they do on the HTTP API. The server must not authenticate first and pass an actor in.
+- **Guards it applies itself**, so the server can mount it without its own: on a local host, `Host` must be loopback or in `allowedHosts`; an `Origin` that is not the request's own must be in `config.origins`, and gets CORS headers when it is; a cookie without `Origin` is refused. Running the server's own `Host` check first is harmless.
+- **Answers are JSON-RPC.** Errors before the MCP server is reached (401, 403, 405, 413, 500) are a JSON-RPC error with `id: null` and `data.code` set to the Vandra error code. A 401 carries `WWW-Authenticate: Bearer realm="vandra"`.
+- **Options.** `allowedHosts`, `allowAnonymous` (default false), `maxBodySize` (default 10 MB), `onError` (5xx, default `console.error`), and everything `createMcpServer` takes except `actor` and `root`: `download`, `allowPrivateUrls`, `defaultLimit`, `name`, `version`.
 
 ## What an agent sees
 
@@ -57,8 +76,12 @@ These are open to change.
 17. **Choice 13 covers hidden files only.** `vandra.config.ts`, a `secrets.json` or anything else in the project folder that is not hidden can still be uploaded with `filePath`. Keep secrets in hidden files or outside the project folder.
 18. **`createMcpServer` and `serveStdio` take a host or a `HostSource`**, a function asked for the host on every request, so `vandra mcp` can swap in a new host after the schema changes (decision review 5.3). The server declares `tools.listChanged`, and `toolsChanged()` sends the notification. `serveStdio` closes a host it was given when stdin closes, but not the hosts of a source, which belong to the source. An `in-process` host is refused.
 
-### Not here yet
+### Streamable HTTP
 
-- **Streamable HTTP at `/mcp`** is M2, with the hosted server.
+19. **The HTTP transport is stateless.** No `Mcp-Session-Id`, no `GET` stream, JSON answers instead of SSE. Every request carries its own credentials and gets a server built for its actor, so a revoked token stops working on the next request and the handler scales across instances with nothing shared. The cost is that `tools/list_changed` and other server-sent notifications are not delivered over HTTP; a client lists the tools again on reconnect. Sessions can come later behind an option without changing the mount contract.
+20. **An anonymous request is answered 401 unless `allowAnonymous` is set.** Spec section 10 serves `/mcp` "for agents with tokens", and the challenge is what tells an MCP client to ask the person for one. With `allowAnonymous`, the anonymous actor sees only the read tools for published content.
+21. **The actor is the plugin's, unchanged, on a hosted host.** A token plugin decides the id, kind and claims, so history shows the token. On a local host a request with no credentials is the local user wrapped by `agentActor`, as over stdio, but without the client's name, which an HTTP request after `initialize` does not carry.
+22. **A plugin's refusal is a 401, not a tool error.** `unauthenticated` from `host.authenticate` is answered before the MCP server runs, with the plugin's message, so a client can tell a bad token from a failed call.
+23. **No `filePath` over HTTP.** The file system is the server's, not the agent's. Uploads take `url` or `base64`.
 
 `vandra mcp` is in the CLI (`packages/vandra`): it loads `vandra.config.ts`, names the local actor from git config and calls `serveStdio`. `richText: "markdown"` comes from core's operations and appears in the tools on its own.

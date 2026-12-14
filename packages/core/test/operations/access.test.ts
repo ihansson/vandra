@@ -200,6 +200,7 @@ describe('reading drafts', () => {
       'documents.delete': [{ id: 'hello', ifRev: 'old' }],
       'documents.history': [{ id: 'hello', content: true }],
       'documents.restore': [{ id: 'hello', rev: 'draft-hello' }],
+      'documents.usedBy': [{ id: 'hello' }],
       'assets.upload': [{ filename: 'a.png', body: image }],
       'assets.get': [
         { id: 'draft-image', perspective: 'draft' },

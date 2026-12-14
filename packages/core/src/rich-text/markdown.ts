@@ -12,12 +12,16 @@
  */
 import {
   applyMarkdownEdit,
+  DefaultImageRenderer,
+  DefaultTableRenderer,
   markdownToPortableText,
   portableTextToMarkdown,
   type ReconciliationReport,
 } from '@portabletext/markdown'
 import type { PortableText, PortableTextBlock, PortableTextSpan } from '../portable-text.js'
+import { DEFAULT_RICH_TEXT_DECORATORS } from '../portable-text.js'
 import type { AnyField, FieldDef } from '../schema/fields.js'
+import { MARKDOWN_BLOCK_NAMES, type TABLE_ALIGNMENTS } from './blocks.js'
 import { toPortableTextSchema } from './schema.js'
 
 type Obj = Record<string, unknown>
@@ -160,10 +164,273 @@ function converters(def: Readonly<FieldDef>, problems: MarkdownProblem[], genera
     }
   }
 
+  const blocks = blockConverters(def, problems)
   return {
-    serialize: { marks },
-    deserialize: { marks: { link }, ...(generateKey ? { keyGenerator: generateKey } : {}) },
+    serialize: { marks, types: blocks.serialize },
+    deserialize: {
+      marks: { link },
+      types: blocks.deserialize,
+      ...(generateKey ? { keyGenerator: generateKey } : {}),
+    },
   }
+}
+
+// ---------------------------------------------------------------------------
+// Code blocks, images, tables and horizontal rules
+// ---------------------------------------------------------------------------
+
+type Alignment = (typeof TABLE_ALIGNMENTS)[number]
+type MatcherContext = { keyGenerator: () => string }
+
+function blockFields(def: Readonly<FieldDef>, name: string): Record<string, AnyField> | undefined {
+  return def.blocks && Object.hasOwn(def.blocks, name)
+    ? ((def.blocks[name]!.def.fields ?? {}) as Record<string, AnyField>)
+    : undefined
+}
+
+/**
+ * The two table shapes the mapping knows (`blocks.ts`): `plain`, rows of
+ * string cells, and `rich`, rows of `row` objects with `cell` objects that
+ * hold rich text.
+ */
+function tableShape(def: Readonly<FieldDef>): 'plain' | 'rich' | undefined {
+  const rows = blockFields(def, MARKDOWN_BLOCK_NAMES.table)?.rows?.def
+  const row = rows?.kind === 'array' ? rows.of?.def : undefined
+  if (row?.kind === 'object') {
+    const cells = (row.fields as Record<string, AnyField> | undefined)?.cells?.def
+    return cells?.kind === 'array' && cells.of?.def.kind === 'string' ? 'plain' : undefined
+  }
+  if (row?.kind === 'union') {
+    const cells = (row.members?.row?.def.fields as Record<string, AnyField> | undefined)?.cells?.def
+    const cell =
+      cells?.kind === 'array' && cells.of?.def.kind === 'union' ? cells.of.def.members?.cell : undefined
+    const value = (cell?.def.fields as Record<string, AnyField> | undefined)?.value
+    return value?.def.kind === 'richText' ? 'rich' : undefined
+  }
+  return undefined
+}
+
+/**
+ * Which of the four Markdown blocks a field declares, by name and shape
+ * (`blocks.ts`). A block with one of the names and another shape is an
+ * ordinary custom block: it is written as a `json:object` fence, and the
+ * Markdown syntax stays refused.
+ */
+export function markdownBlocksOf(field: RichTextField): {
+  code: boolean
+  image: boolean
+  table: 'plain' | 'rich' | false
+  horizontalRule: boolean
+} {
+  const def = defOf(field)
+  const fields = (name: string) => blockFields(def, name)
+  return {
+    code: fields(MARKDOWN_BLOCK_NAMES.code)?.code?.def.kind === 'string',
+    image: fields(MARKDOWN_BLOCK_NAMES.image)?.src?.def.kind === 'string',
+    table: tableShape(def) ?? false,
+    horizontalRule: fields(MARKDOWN_BLOCK_NAMES.horizontalRule) !== undefined,
+  }
+}
+
+/** The form every custom block can take: the block as stored, in a fence. */
+const fenced = (value: unknown) => `\`\`\`json:object\n${JSON.stringify(value, null, 2)}\n\`\`\``
+
+/** A `src` that can stand in `![alt](src)` as it is. */
+const PLAIN_SRC = /^[^\s<>()\\]+$/
+
+/**
+ * The converter already maps fenced code and images onto blocks named `code`
+ * and `image`, and tables onto a `table`. Where the schema has no such block
+ * it keeps what it can as text and reports the loss, which refuses the
+ * write. Four things are ours:
+ *
+ * - The converter's name for a rule, `horizontal-rule`, is not a name a
+ *   Vandra block can have. Ours is `horizontalRule`.
+ * - The converter's table keeps column alignment as a list with `null` for
+ *   "not said". A Vandra list cannot hold `null`, so ours says `none`, and
+ *   leaves the list out when no column is aligned.
+ * - A table with no rows has no Markdown form, and the converter writes
+ *   nothing for it. It goes in a fence.
+ * - The converter writes any image `src` into `![alt](src)`, and one with a
+ *   space or a bracket does not read back as an image. It goes in a fence.
+ *
+ * In both fence cases the converter would otherwise find that the stored
+ * value does not survive the trip and give up on every key in the field.
+ */
+function blockConverters(def: Readonly<FieldDef>, problems: MarkdownProblem[]) {
+  const has = markdownBlocksOf(def)
+  const serialize: Record<string, unknown> = {}
+  const deserialize: Record<string, unknown> = {}
+
+  if (has.image) {
+    serialize[MARKDOWN_BLOCK_NAMES.image] = (options: { value: Obj; isInline: boolean }) =>
+      !options.isInline && (typeof options.value.src !== 'string' || !PLAIN_SRC.test(options.value.src))
+        ? fenced(options.value)
+        : DefaultImageRenderer(options as never)
+  }
+
+  if (has.horizontalRule) {
+    serialize[MARKDOWN_BLOCK_NAMES.horizontalRule] = () => '---'
+    deserialize.horizontalRule = ({ context }: { context: MatcherContext }) => ({
+      _type: MARKDOWN_BLOCK_NAMES.horizontalRule,
+      _key: context.keyGenerator(),
+    })
+  }
+
+  if (has.table) {
+    const fields = blockFields(def, MARKDOWN_BLOCK_NAMES.table) ?? {}
+    const hasHeader = fields.headerRows?.def.kind === 'number'
+    const hasAlignment = fields.alignment !== undefined
+    const plain = has.table === 'plain'
+    const codeInCells = (def.decorators ?? DEFAULT_RICH_TEXT_DECORATORS).includes('code')
+
+    serialize[MARKDOWN_BLOCK_NAMES.table] = (options: { value: Obj; isInline: boolean }) => {
+      const { rows, alignment } = options.value
+      if (!options.isInline && (!Array.isArray(rows) || rows.length === 0)) return fenced(options.value)
+      const value = plain ? plainTableOut(options.value, hasHeader, codeInCells) : options.value
+      // A plain table that is not in its shape is an ordinary custom block.
+      if (!value) return fenced(options.value)
+      return DefaultTableRenderer({
+        ...options,
+        value: {
+          ...value,
+          alignment: Array.isArray(alignment)
+            ? alignment.map((side) => (side === 'none' ? null : side))
+            : undefined,
+        },
+      } as never)
+    }
+    deserialize.table = ({ context, value }: { context: MatcherContext; value: ConverterTable }) => {
+      const headerRows = value.headerRows ?? 0
+      const alignment = (value.alignment ?? []).map((side) => side ?? 'none')
+      const aligned = alignment.some((side) => side !== 'none')
+      if (plain && !hasHeader && headerRows === 0)
+        problems.push({
+          kind: 'markdown',
+          message: "The first row of this field's table is its header, so the header row cannot be empty.",
+        })
+      if (!plain && !hasHeader && headerRows > 0)
+        problems.push({
+          kind: 'markdown',
+          message:
+            'The table has a header row, and this field\'s table has no "headerRows" field. Leave the cells of the first row empty.',
+        })
+      if (aligned && !hasAlignment)
+        problems.push({
+          kind: 'markdown',
+          message:
+            'The table aligns its columns, and this field\'s table has no "alignment" field. Write the delimiter row as | --- | --- |.',
+        })
+      return {
+        _type: MARKDOWN_BLOCK_NAMES.table,
+        _key: context.keyGenerator(),
+        ...(hasHeader ? { headerRows } : {}),
+        ...(aligned && hasAlignment ? { alignment } : {}),
+        rows: plain ? plainRowsIn(value.rows, problems, codeInCells) : value.rows,
+      }
+    }
+  }
+  return { serialize, deserialize }
+}
+
+type ConverterTable = {
+  headerRows?: number
+  alignment?: Array<Alignment | null>
+  rows: Array<{ _key: string; cells: Array<{ value: unknown[] }> }>
+}
+
+/** A plain cell as pieces of text and code. The text between two backticks is code. */
+function cellSpans(text: string, codeInCells: boolean): Array<{ text: string; code: boolean }> {
+  const parts = codeInCells ? text.split(/`([^`]+)`/) : [text]
+  return parts.map((part, n) => ({ text: part, code: n % 2 === 1 })).filter((span) => span.text !== '')
+}
+
+/** Spans as `[text, isCode]`, with neighbours of the same kind joined, plain ones only. */
+function mergeSpans(children: Obj[]): Array<[string, boolean]> {
+  const out: Array<[string, boolean]> = []
+  for (const child of children) {
+    const marks = Array.isArray(child.marks) ? child.marks : []
+    const code = marks.includes('code')
+    const last = out.at(-1)
+    if (last && !last[1] && !code) last[0] += String(child.text ?? '')
+    else out.push([String(child.text ?? ''), code])
+  }
+  return out
+}
+
+/**
+ * A plain table in the shape the converter writes: each cell one paragraph,
+ * with the text between backticks as code. Keys are made from the row's own,
+ * so they are the same on every trip. `undefined` when the stored value is
+ * not rows of string cells.
+ */
+function plainTableOut(table: Obj, hasHeader: boolean, codeInCells: boolean): Obj | undefined {
+  const rows = table.rows as unknown[]
+  const out: Obj[] = []
+  for (const [at, row] of rows.entries()) {
+    if (!isObj(row)) return undefined
+    const cells = row.cells ?? []
+    if (!Array.isArray(cells) || !cells.every((cell) => typeof cell === 'string')) return undefined
+    const rowKey = typeof row._key === 'string' ? row._key : `row${at}`
+    out.push({
+      _type: 'row',
+      _key: rowKey,
+      cells: (cells as string[]).map((text, column) => {
+        const key = `${rowKey}-${column}`
+        const spans = cellSpans(text, codeInCells)
+        const children = (spans.length ? spans : [{ text: '', code: false }]).map((span, n) => ({
+          _type: 'span',
+          _key: `${key}-${n}`,
+          text: span.text,
+          marks: span.code ? ['code'] : [],
+        }))
+        return {
+          _type: 'cell',
+          _key: key,
+          value: [{ _type: 'block', _key: `${key}-p`, style: 'normal', markDefs: [], children }],
+        }
+      }),
+    })
+  }
+  return { ...table, headerRows: hasHeader ? table.headerRows : 1, rows: out }
+}
+
+/** The converter's rows as rows of string cells. Anything a string cannot hold is a problem. */
+function plainRowsIn(rows: ConverterTable['rows'], problems: MarkdownProblem[], codeInCells: boolean): Obj[] {
+  const refuse = (what: string) =>
+    problems.push({
+      kind: 'markdown',
+      message: `A table cell holds ${what}. The cells of this field's table are plain text, with \`code\` between backticks.`,
+    })
+  const cellText = (blocks: unknown[]): string =>
+    blocks
+      .map((block) => {
+        if (!isObj(block) || block._type !== 'block' || block.listItem !== undefined) {
+          refuse(isObj(block) && block._type === 'image' ? 'an image' : 'more than text')
+          return ''
+        }
+        const children = Array.isArray(block.children) ? block.children : []
+        const text = children
+          .map((child) => {
+            if (!isObj(child) || child._type !== 'span' || typeof child.text !== 'string') {
+              refuse('more than text')
+              return ''
+            }
+            const marks = Array.isArray(child.marks) ? child.marks : []
+            const isCode = marks.length === 1 && marks[0] === 'code'
+            if (marks.length > 0 && !isCode) refuse('a link or formatted text')
+            return isCode ? `\`${child.text}\`` : child.text
+          })
+          .join('')
+        // The string has to say the same thing when it is written out again.
+        const again = cellSpans(text, codeInCells).map((span) => [span.text, span.code])
+        const spans = mergeSpans(children as Obj[]).filter(([part]) => part !== '')
+        if (JSON.stringify(again) !== JSON.stringify(spans))
+          refuse('backticks that would not read back the same')
+        return text
+      })
+      .join('\n\n')
+  return rows.map((row) => ({ _key: row._key, cells: row.cells.map((cell) => cellText(cell.value)) }))
 }
 
 // ---------------------------------------------------------------------------
@@ -308,6 +575,38 @@ function stable(value: unknown): string {
   )
 }
 
+/**
+ * The rows of an edited plain table with the stored rows' keys. The
+ * converter keeps the keys of tables in its own shape, and a plain table is
+ * not in it. A row whose cells are as stored takes that row's key, in order.
+ * With the same number of rows, the rest pair up by position.
+ */
+function withStoredRowKeys(stored: Obj, edited: Obj): PortableText[number] {
+  const before = Array.isArray(stored.rows) ? (stored.rows as Obj[]) : []
+  const after = Array.isArray(edited.rows) ? (edited.rows as Obj[]) : []
+  const cells = (row: Obj) => JSON.stringify(row.cells ?? [])
+  const taken = new Set<number>()
+  const match = new Map<number, number>()
+  let from = 0
+  for (const [at, row] of after.entries()) {
+    const found = before.findIndex((old, i) => i >= from && isObj(old) && cells(old) === cells(row))
+    if (found === -1) continue
+    match.set(at, found)
+    taken.add(found)
+    from = found + 1
+  }
+  if (before.length === after.length)
+    for (const at of after.keys()) if (!match.has(at) && !taken.has(at)) match.set(at, at)
+  const keys = new Set<unknown>()
+  const rows = after.map((row, at) => {
+    const old = match.has(at) ? before[match.get(at)!] : undefined
+    const key = isObj(old) && typeof old._key === 'string' && !keys.has(old._key) ? old._key : row._key
+    keys.add(key)
+    return { ...row, _key: key }
+  })
+  return { ...edited, rows } as unknown as PortableText[number]
+}
+
 function identityProblem(report: Extract<ReconciliationReport, { keyMatching: 'skipped' }>): MarkdownProblem {
   const why =
     report.reason === 'round-trip-mismatch'
@@ -365,13 +664,16 @@ export function reconcileMarkdown(
     if (report?.keyMatching === 'skipped') return { value: edited.value, problems: [identityProblem(report)] }
 
   const storedByKey = new Map(stored.map((block) => [block._key, block]))
+  const plainTable = tableShape(def) === 'plain'
   const baseline = new Map(untouched.value.map((block) => [block._key, shapeOf(block)]))
   const changed = new Set<string>()
   const value = edited.value.map((block) => {
     const original = storedByKey.get(block._key)
     if (original && baseline.get(block._key) === shapeOf(block)) return original
     if (original) changed.add(block._key)
-    return block
+    return original && plainTable && block._type === MARKDOWN_BLOCK_NAMES.table
+      ? withStoredRowKeys(original as Obj, block as Obj)
+      : block
   })
 
   const report = edited.report

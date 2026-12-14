@@ -109,6 +109,50 @@ describe('defaults on inserted items', () => {
     expect(store.writes).toBe(writes)
   })
 
+  it('sending an insert again does not compute a function default a second time', async () => {
+    let n = 0
+    const counting = defineSchema({
+      types: [
+        defineType({
+          name: 'page',
+          fields: {
+            title: f.string(),
+            notes: f.array(
+              f.object({
+                text: f.string(),
+                stamp: f.string().default(() => `stamp-${++n}`),
+                meta: f.object({ id: f.string().default(() => `id-${++n}`), by: f.string() }),
+              }),
+            ),
+          },
+        }),
+      ],
+    })
+    const store = testStore({ documents: [doc('home', 'page', { title: 'Home' })] })
+    const core = createCore({ schema: counting, store, now: () => '2026-06-01T12:00:00.000Z' })
+    const call = async (steps: PatchStep[], more: Record<string, unknown> = {}) =>
+      (await core.call('documents.patch' as never, { id: 'home', patch: steps, ...more } as never, {
+        actor: editor,
+      })) as { document: StoredDocument; changed: boolean }
+    const insert = (text: string): PatchStep[] => [
+      { insert: { path: ['notes'], value: { _key: 'n1', text, meta: { by: 'ed' } } } },
+    ]
+
+    const first = await call(insert('Hello'), { ifRev: 'rev-home' })
+    expect(first.document.notes).toEqual([
+      { _key: 'n1', text: 'Hello', stamp: 'stamp-1', meta: { by: 'ed', id: 'id-2' } },
+    ])
+    // The response was lost and someone else saved in between.
+    await call([{ set: { path: ['title'], value: 'Home page' } }])
+    const writes = store.writes
+    const again = await call(insert('Hello'), { ifRev: 'rev-home' })
+    expect(again.changed).toBe(false)
+    expect(store.writes).toBe(writes)
+    expect(again.document.notes).toEqual(first.document.notes)
+    // An insert that really differs under the same key is still a conflict.
+    await expect(call(insert('Goodbye'), { ifRev: 'rev-home' })).rejects.toMatchObject({ code: 'conflict' })
+  })
+
   it('a later step in the same patch can set a field inside the inserted item', async () => {
     const { patch } = setup()
     const { document } = await patch([

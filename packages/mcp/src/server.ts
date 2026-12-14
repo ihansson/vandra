@@ -173,6 +173,10 @@ export interface VandraMcpServer {
 }
 
 export function createMcpServer(host: Host, options: McpServerOptions = {}): VandraMcpServer {
+  if (host.mode === 'in-process')
+    throw new TypeError(
+      'An in-process host serves no requests. Create the host with mode "local" or "hosted".',
+    )
   const core = host.core
   const limits = { ...DEFAULT_UPLOAD_OPTIONS, ...host.config.uploads }
   const allowPrivate = options.allowPrivateUrls ?? limits.allowPrivateUrls

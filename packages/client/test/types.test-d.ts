@@ -38,7 +38,7 @@ expectTypeOf(await vandra.singleton('settings').select({ siteName: true })).toEq
 } | null>()
 // @ts-expect-error a singleton localised per document needs a locale
 vandra.singleton('homepage')
-expectTypeOf(await vandra.singleton('homepage', 'de').select({ heading: true })).toEqualTypeOf<{
+expectTypeOf(await vandra.singleton('homepage', { locale: 'de' }).select({ heading: true })).toEqualTypeOf<{
   heading: string
 } | null>()
 // @ts-expect-error not a singleton
@@ -64,7 +64,8 @@ vandra.documents.create({ type: 'homepage', locale: 'de', document: { heading: '
 vandra.documents.create({ type: 'vandra.asset' })
 
 // A patch named by type checks top-level paths and values.
-const patched = await vandra.documents.patch<'post'>({
+const patched = await vandra.documents.patch({
+  type: 'post',
   id: 'hi',
   patch: [
     { set: { path: ['title'], value: 'New' } },
@@ -74,18 +75,36 @@ const patched = await vandra.documents.patch<'post'>({
 })
 expectTypeOf(patched.document).toEqualTypeOf<Doc<Schema, 'post'>>()
 // @ts-expect-error not a field of post
-vandra.documents.patch<'post'>({ id: 'hi', patch: [{ set: { path: ['titel'], value: 'x' } }] })
+vandra.documents.patch({ type: 'post', id: 'hi', patch: [{ set: { path: ['titel'], value: 'x' } }] })
 // @ts-expect-error title is a string
-vandra.documents.patch<'post'>({ id: 'hi', patch: [{ set: { path: ['title'], value: 1 } }] })
+vandra.documents.patch({ type: 'post', id: 'hi', patch: [{ set: { path: ['title'], value: 1 } }] })
 // @ts-expect-error title is not an array
-vandra.documents.patch<'post'>({ id: 'hi', patch: [{ insert: { path: ['title'], value: 'x' } }] })
+vandra.documents.patch({ type: 'post', id: 'hi', patch: [{ insert: { path: ['title'], value: 'x' } }] })
 
 // Without a type the patch and the result are untyped.
 const loose = await vandra.documents.patch({ id: 'hi', patch: [{ set: { path: ['anything'], value: 1 } }] })
 expectTypeOf(loose.document).toEqualTypeOf<StoredDocument>()
 
-const got = await vandra.documents.get<'person'>({ id: 'ada' })
+const got = await vandra.documents.get({ type: 'person', id: 'ada' })
 expectTypeOf(got.document?.name).toEqualTypeOf<string | undefined>()
+// @ts-expect-error a type argument without the type value
+vandra.documents.get<'person'>({ id: 'ada' })
+// @ts-expect-error not a type in the schema
+vandra.documents.get({ type: 'nope', id: 'ada' })
+
+// The builder form checks field names and values.
+const built = await vandra.documents.patch({ type: 'post', id: 'hi' }, (p) =>
+  p.set('title', 'New').insert('tags', 'news').setIn(['summary', 'de'], 'Neu'),
+)
+expectTypeOf(built.document).toEqualTypeOf<Doc<Schema, 'post'>>()
+// @ts-expect-error not a field of post
+vandra.documents.patch({ type: 'post', id: 'hi' }, (p) => p.set('titel', 'x'))
+// @ts-expect-error title is a string
+vandra.documents.patch({ type: 'post', id: 'hi' }, (p) => p.set('title', 1))
+// @ts-expect-error title is not an array
+vandra.documents.patch({ type: 'post', id: 'hi' }, (p) => p.insert('title', 'x'))
+// Untyped, any field name goes.
+vandra.documents.patch({ id: 'hi' }, (p) => p.set('anything', 1))
 
 // --- Calls by name ---------------------------------------------------------
 

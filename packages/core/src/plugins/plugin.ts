@@ -8,7 +8,7 @@ import type { Actor, ActorProfile } from '../document.js'
 import { VandraError } from '../errors.js'
 import type { AccessPolicy } from '../operations/access.js'
 import type { Core, OperationHooks } from '../operations/core.js'
-import { type AnyOperation, OPERATION_NAME_PATTERN } from '../operations/define.js'
+import { type AnyOperation, type HostMode, OPERATION_NAME_PATTERN } from '../operations/define.js'
 
 /** Prefixes no plugin may reserve. */
 export const CORE_PREFIXES: readonly string[] = ['documents', 'assets', 'schema', 'system', 'vandra']
@@ -22,7 +22,7 @@ export const AUTH_ROUTE_ROOT = '/auth/'
 export interface PluginContext {
   /** The core instance. Call operations with an explicit actor, such as `pluginActor(name)`. */
   readonly core: Core
-  readonly mode: 'local' | 'hosted'
+  readonly mode: HostMode
   /**
    * The path the request matched, relative to where the server is mounted.
    * Only set for routes.

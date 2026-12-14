@@ -5,7 +5,7 @@
 import { defineConfig, isVandraError } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 import { afterEach, describe, expect, it } from 'vitest'
-import { type Client, createClient } from '../src/index.js'
+import { type Client, type ConfigClientOptions, createClient } from '../src/index.js'
 import { EDITOR_TOKEN, editor, makeAssets, makeCore, type Schema, schema, testServer } from './fixtures.js'
 
 type Pair = {
@@ -102,7 +102,8 @@ for (const [mode, make] of Object.entries(modes))
       const current = await reader.documents.get({ id: 'hello' })
       expect(current.document).toMatchObject({ _id: 'hello', title: 'Hello' })
 
-      const patched = await writer.documents.patch<'post'>({
+      const patched = await writer.documents.patch({
+        type: 'post',
         id: 'hello',
         ifRev: current.document!._rev,
         patch: [
@@ -118,8 +119,24 @@ for (const [mode, make] of Object.entries(modes))
       expect(await writer.from('post').perspective('draft').select({ title: true })).toEqual([
         { title: 'Hello again', _status: 'draft' },
       ])
-      const draft = await writer.documents.get<'post'>({ id: 'hello', perspective: 'draft' })
+      const draft = await writer.documents.get({ type: 'post', id: 'hello', perspective: 'draft' })
       expect(draft.document?.title).toBe('Hello again')
+
+      // The builder form gives the same steps.
+      const built = await writer.documents.patch({ type: 'post', id: 'hello' }, (p) =>
+        p.set('title', 'Built', { expect: 'Hello again' }).insert('tags', 'more'),
+      )
+      expect(built.document.title).toBe('Built')
+      expect(built.document.tags).toEqual(['intro', 'news', 'more'])
+
+      // The server refuses a document of another type.
+      await expect(writer.documents.get({ type: 'settings', id: 'hello' })).rejects.toMatchObject({
+        code: 'validation',
+        path: ['type'],
+      })
+      await expect(
+        writer.documents.patch({ type: 'person', id: 'hello' }, (p) => p.set('name', 'x')),
+      ).rejects.toMatchObject({ code: 'validation', path: ['type'] })
     })
 
     it('reads singletons, localised by field and by document', async () => {
@@ -133,15 +150,17 @@ for (const [mode, make] of Object.entries(modes))
       await writer.documents.publish({ documents: [{ id: 'settings' }, { id: 'homepage-en' }] })
 
       expect(await reader.singleton('settings').select({ siteName: true })).toEqual({ siteName: 'Vandra' })
-      expect(await reader.singleton('settings', 'de').select({ tagline: true })).toEqual({
+      expect(await reader.singleton('settings', { locale: 'de' }).select({ tagline: true })).toEqual({
         tagline: 'Inhalt',
       })
       // No German homepage: the fallback chain ends at the default locale.
-      expect(await reader.singleton('homepage', 'de').select({ heading: true, _locale: true })).toEqual({
+      expect(
+        await reader.singleton('homepage', { locale: 'de' }).select({ heading: true, _locale: true }),
+      ).toEqual({
         heading: 'Welcome',
         _locale: 'en',
       })
-      expect(await reader.singleton('homepage', 'de', { fallback: false })).toBeNull()
+      expect(await reader.singleton('homepage', { locale: 'de', fallback: false })).toBeNull()
 
       // The client's default locale applies to singletons and queries alike.
       const { german } = open
@@ -226,3 +245,55 @@ for (const [mode, make] of Object.entries(modes))
       ).rejects.toMatchObject({ code: 'invalid_query', path: ['where', 'nme'] })
     })
   })
+
+describe('an in-process client from a config', () => {
+  const clients: Client<Schema>[] = []
+  afterEach(async () => {
+    for (const client of clients.splice(0)) await client.close()
+  })
+  const make = (options: Omit<ConfigClientOptions<Schema>, 'config' | 'locale'> = {}) => {
+    const config = defineConfig({ schema, store: memoryStore() })
+    const client = createClient<Schema>({ config, ...options })
+    clients.push(client)
+    return client
+  }
+
+  it('is anonymous by default, on an in-process host', async () => {
+    const client = make()
+    const info = await client.system.info()
+    expect(info.mode).toBe('in-process')
+    expect(info.actor.anonymous).toBe(true)
+    expect(info.plugins).toBeUndefined()
+    await expect(client.from('post').perspective('draft').select({ title: true })).rejects.toThrow(
+      /reads drafts/,
+    )
+  })
+
+  it("with actor: 'local' is the local user, so preview reads drafts", async () => {
+    const client = make({ actor: 'local' })
+    const info = await client.system.info()
+    expect(info.mode).toBe('local')
+    expect(info.actor).toMatchObject({ id: 'local', anonymous: false })
+    await client.documents.create({ type: 'post', id: 'p', document: { title: 'Draft' } })
+    expect(await client.from('post').perspective('draft').select({ title: true })).toEqual([
+      { title: 'Draft', _status: 'draft', _incomplete: true },
+    ])
+  })
+
+  it('names the local user from localActor', async () => {
+    const ada = { id: 'local:ada', kind: 'person', name: 'Ada', claims: {} } as const
+    const client = make({ actor: 'local', localActor: ada })
+    expect((await client.system.info()).actor.id).toBe('local:ada')
+  })
+
+  it("refuses actor: 'local' in production and with another mode, when the client is made", () => {
+    const saved = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    try {
+      expect(() => make({ actor: 'local' })).toThrow(/NODE_ENV is production/)
+    } finally {
+      process.env.NODE_ENV = saved
+    }
+    expect(() => make({ actor: 'local', mode: 'hosted' })).toThrow(/needs a local host/)
+  })
+})

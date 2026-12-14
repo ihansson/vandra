@@ -28,6 +28,8 @@ import {
   type SingletonName,
 } from '@vandra/core'
 import { type HttpTransportOptions, httpTransport } from './http.js'
+import { inProcessSetup } from './in-process.js'
+import { patchBuilder } from './patch-builder.js'
 import { SingletonQuery } from './singleton.js'
 import { coreTransport, deferredTransport, type Transport } from './transport.js'
 import type { AssetsApi, DocumentsApi, SchemaApi, SystemApi } from './types.js'
@@ -55,9 +57,16 @@ export interface HttpClientOptions<S extends AnySchema> extends HttpTransportOpt
 export interface ConfigClientOptions<S extends AnySchema> extends DefaultsOptions<S> {
   /** The server config from `defineConfig`. For server-side and build-time code only. */
   config: Config<S> | ConfigInput<S>
-  /** Who calls run as. Without one they are anonymous, which reads published content only. */
-  actor?: Actor
-  /** The plugin host's mode. Defaults to `local`. */
+  /**
+   * Who calls run as. Without one they are anonymous, which reads published
+   * content only. `'local'` runs them as the local user, as `vandra dev`
+   * does, so that local preview can read drafts. It is refused when
+   * `NODE_ENV` is `production`.
+   */
+  actor?: Actor | 'local'
+  /** The local user that `actor: 'local'` stands for. Defaults to core's `local` actor. */
+  localActor?: Actor
+  /** The plugin host's mode: `local` with `actor: 'local'`, otherwise `in-process`. */
   mode?: HostOptions['mode']
 }
 
@@ -92,10 +101,10 @@ export interface Client<S extends AnySchema, C extends OutputContext = DefaultCo
   singleton<N extends C['loc'] extends 'none' ? PlainSingleton<S> : SingletonName<S>>(
     name: N,
   ): SingletonQuery<S, N, undefined, C>
+  /** `singleton('homepage', { locale: 'de' })`, with the same fallback options as a query's `locale()`. */
   singleton<N extends SingletonName<S>, const O extends LocaleOptions<S> = {}>(
     name: N,
-    locale: LocaleOf<S>,
-    options?: O,
+    options: { locale: LocaleOf<S> } & O,
   ): SingletonQuery<S, N, undefined, { loc: LocaleMode<O>; raw: false }>
   /** Run a query in the JSON form, untyped. */
   query(query: Query): Promise<QueryResponse>
@@ -164,14 +173,9 @@ function transportFor(options: ClientOptions<AnySchema>): Transport {
   if ('transport' in options) return options.transport
   if ('core' in options) return coreTransport(options.core, options.actor ? { actor: options.actor } : {})
   if ('config' in options) {
-    const { config, actor, mode } = options
+    const setup = inProcessSetup(options)
     // Loaded on first use, so that an HTTP-only bundle does not carry core's server half.
-    return deferredTransport(async () =>
-      (await import('./local.js')).configTransport(config, {
-        ...(actor ? { actor } : {}),
-        ...(mode ? { mode } : {}),
-      }),
-    )
+    return deferredTransport(async () => (await import('./local.js')).configTransport(options.config, setup))
   }
   if ('url' in options) return httpTransport(options)
   throw new TypeError('createClient needs a url, a config, a core or a transport.')
@@ -204,12 +208,17 @@ export function createClient(options: ClientOptions<AnySchema>): Client<AnySchem
       Object.keys(names).map((name) => [name, (input?: unknown) => call(`${prefix}.${name}`, input)]),
     )
 
-  function singleton(name: string, code?: string, opts: LocaleOptions<AnySchema> = {}) {
+  function singleton(name: string, options?: { locale: string } & LocaleOptions<AnySchema>) {
     let builder = api.from(name) as QueryBuilder<AnySchema, string, undefined, OutputContext>
     // A singleton is one document per locale, so the fallback chain picks
     // the version to return, as it does for a field.
-    const chosen: LocaleForm | undefined =
-      code !== undefined ? (localeForm({ code, ...opts }) as LocaleForm) : locale ? { ...locale } : undefined
+    let chosen: LocaleForm | undefined = locale ? { ...locale } : undefined
+    if (options !== undefined) {
+      if (typeof options !== 'object' || options === null || typeof options.locale !== 'string')
+        throw new TypeError("Pass the locale as an option: singleton(name, { locale: 'de' }).")
+      const { locale: code, ...opts } = options
+      chosen = localeForm({ code, ...opts }) as LocaleForm
+    }
     if (chosen) {
       const fallback = chosen.fallback
       builder = builder.locale(chosen.code, {
@@ -224,7 +233,17 @@ export function createClient(options: ClientOptions<AnySchema>): Client<AnySchem
     from: api.from as Client<AnySchema, OutputContext>['from'],
     singleton: singleton as Client<AnySchema, OutputContext>['singleton'],
     query: (query) => transport.query(query),
-    documents: namespace('documents', DOCUMENT_OPERATIONS) as unknown as DocumentsApi<AnySchema>,
+    documents: {
+      ...namespace('documents', DOCUMENT_OPERATIONS),
+      patch(input: Record<string, unknown>, build?: (p: ReturnType<typeof patchBuilder>) => unknown) {
+        if (build === undefined) return call('documents.patch', input)
+        if ('patch' in input)
+          throw new TypeError('Pass the patch steps as `patch` or build them with a callback, not both.')
+        const p = patchBuilder()
+        build(p)
+        return call('documents.patch', { ...input, patch: p.steps })
+      },
+    } as unknown as DocumentsApi<AnySchema>,
     assets: namespace('assets', ASSET_OPERATIONS) as unknown as AssetsApi<AnySchema>,
     schema: namespace('schema', SCHEMA_OPERATIONS) as unknown as SchemaApi,
     system: namespace('system', SYSTEM_OPERATIONS) as unknown as SystemApi,

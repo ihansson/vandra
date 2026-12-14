@@ -46,10 +46,12 @@ export const capabilities = defineOperation({
 export const info = defineOperation({
   name: 'system.info',
   description:
-    'What this server is and who you are on it: local or hosted, whether published content is public, the ways to sign in, the server plugins, and the actor this call runs as. Needs no permission.',
+    'What this server is and who you are on it: local or hosted, whether published content is public, the ways to sign in, the server plugins (left out for anonymous callers), and the actor this call runs as. Needs no permission.',
   input: s.object({}),
   output: s.custom<
-    SystemInfo & {
+    Omit<SystemInfo, 'plugins'> & {
+      /** Left out for anonymous callers: the login screen needs the logins, not a list of what is installed. */
+      plugins?: SystemInfo['plugins']
       actor: { id: string; kind: 'person' | 'agent' | 'system'; name?: string; anonymous: boolean }
     }
   >({ jsonSchema: { type: 'object' } }),
@@ -58,12 +60,13 @@ export const info = defineOperation({
   idempotent: true,
   async run(ctx) {
     const { id, kind, name } = ctx.actor
+    const anonymous = isAnonymous(ctx.actor)
     return {
       mode: ctx.info.mode,
       publicRead: ctx.info.publicRead,
       logins: ctx.info.logins.map((login) => ({ ...login })),
-      plugins: ctx.info.plugins.map((plugin) => ({ ...plugin })),
-      actor: { id, kind, ...(name !== undefined ? { name } : {}), anonymous: isAnonymous(ctx.actor) },
+      ...(anonymous ? {} : { plugins: ctx.info.plugins.map((plugin) => ({ ...plugin })) }),
+      actor: { id, kind, ...(name !== undefined ? { name } : {}), anonymous },
     }
   },
 })

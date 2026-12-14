@@ -82,31 +82,82 @@ export type CreateInput<S extends AnySchema, N extends CreatableType<S>> = {
   ? { /** Defaults to the default locale. */ locale?: LocaleOf<S> }
   : { locale?: never })
 
-export type CreateTranslationInput<S extends AnySchema, N> = {
+/**
+ * The `type` of a call that names a document by id. Giving it types the
+ * fields and the result, and the server refuses a document of another type.
+ * Left out, the call is untyped. With an explicit type argument it is required.
+ */
+export type TypeOf<N> = { type?: N } & ([N] extends [never] ? {} : { type: N })
+
+export type GetInput<N> = TypeOf<N> & Omit<BuiltinInput<'documents.get'>, 'type'>
+
+export type RestoreInput<N> = TypeOf<N> & Omit<BuiltinInput<'documents.restore'>, 'type'>
+
+export type CreateTranslationInput<S extends AnySchema, N> = TypeOf<N> & {
   id: string
   locale: LocaleOf<S>
   newId?: string
   document?: [N] extends [never] ? Record<string, unknown> : DocInput<S, N & TypeName<S>>
+  richText?: BuiltinInput<'documents.createTranslation'>['richText']
   dryRun?: boolean
 }
 
-export type PatchInput<S extends AnySchema, N> = {
+/** Which document a patch changes, and how. */
+export type PatchTarget<N> = TypeOf<N> & {
   id: string
   ifRev?: string
-  patch: PatchStepsFor<S, N>
+  richText?: BuiltinInput<'documents.patch'>['richText']
   dryRun?: boolean
+}
+
+export type PatchInput<S extends AnySchema, N> = PatchTarget<N> & { patch: PatchStepsFor<S, N> }
+
+/** The fields a patch builder names: those of type `N`, or any name when untyped. */
+type FieldsOf<S extends AnySchema, N> = [N] extends [never]
+  ? Record<string, unknown>
+  : Required<DocInput<S, N & TypeName<S>>>
+
+type Expect<V> = { expect?: Defined<V> | null }
+
+/**
+ * Builds patch steps: `(p) => p.set('title', 'Hello again')`. A field name
+ * checks the value against that field. A deep path (`setIn`) is checked by
+ * the server, as the spec says compile-time checking of deep paths is not
+ * attempted.
+ */
+export interface PatchBuilder<S extends AnySchema, N> {
+  set<K extends keyof FieldsOf<S, N> & string>(
+    field: K,
+    value: Defined<FieldsOf<S, N>[K]>,
+    options?: Expect<FieldsOf<S, N>[K]>,
+  ): this
+  unset<K extends keyof FieldsOf<S, N> & string>(field: K, options?: Expect<FieldsOf<S, N>[K]>): this
+  insert<K extends keyof FieldsOf<S, N> & string>(
+    field: K,
+    value: ItemOf<Defined<FieldsOf<S, N>[K]>>,
+    position?: Position,
+  ): this
+  move<K extends keyof FieldsOf<S, N> & string>(field: K, key: string, position: Position): this
+  remove<K extends keyof FieldsOf<S, N> & string>(field: K, key: string): this
+  setIn(path: Path, value: unknown, options?: { expect?: unknown }): this
+  unsetIn(path: Path, options?: { expect?: unknown }): this
+  insertIn(path: Path, value: unknown, position?: Position): this
+  moveIn(path: Path, key: string, position: Position): this
+  removeIn(path: Path, key: string): this
+  /** The steps built so far. */
+  readonly steps: PatchStepsFor<S, N>
 }
 
 /**
- * The `documents.*` operations. `create` takes the type in its input. For
- * `get`, `patch` and `createTranslation`, the type is not part of the input,
- * so naming it as a type argument (`patch<'post'>(...)`) types the fields and
- * the result. The type argument is not checked at run time.
+ * The `documents.*` operations. `create` takes the type in its input. `get`,
+ * `patch`, `restore` and `createTranslation` name a document by id, so they
+ * take the type as `type`: it types the fields and the result, and the
+ * server refuses a document of another type.
  */
 export interface DocumentsApi<S extends AnySchema> {
   query(input: BuiltinInput<'documents.query'>): Promise<BuiltinOutput<'documents.query'>>
   get<N extends TypeName<S> = never>(
-    input: BuiltinInput<'documents.get'>,
+    input: GetInput<N>,
   ): Promise<{ document: (DocOf<S, N> & DraftStatusFields) | null }>
   create<N extends CreatableType<S>>(
     input: CreateInput<S, N>,
@@ -116,6 +167,11 @@ export interface DocumentsApi<S extends AnySchema> {
   ): Promise<WithDocument<BuiltinOutput<'documents.createTranslation'>, DocOf<S, N>>>
   patch<N extends TypeName<S> = never>(
     input: PatchInput<S, N>,
+  ): Promise<WithDocument<BuiltinOutput<'documents.patch'>, DocOf<S, N>>>
+  /** The same, with the steps built by a callback: `patch({ type: 'post', id }, (p) => p.set('title', 'Hi'))`. */
+  patch<N extends TypeName<S> = never>(
+    target: PatchTarget<N>,
+    build: (p: PatchBuilder<S, N>) => unknown,
   ): Promise<WithDocument<BuiltinOutput<'documents.patch'>, DocOf<S, N>>>
   patchMany(input: BuiltinInput<'documents.patchMany'>): Promise<BuiltinOutput<'documents.patchMany'>>
   validate(input: BuiltinInput<'documents.validate'>): Promise<BuiltinOutput<'documents.validate'>>
@@ -127,7 +183,7 @@ export interface DocumentsApi<S extends AnySchema> {
   delete(input: BuiltinInput<'documents.delete'>): Promise<BuiltinOutput<'documents.delete'>>
   history(input: BuiltinInput<'documents.history'>): Promise<BuiltinOutput<'documents.history'>>
   restore<N extends TypeName<S> = never>(
-    input: BuiltinInput<'documents.restore'>,
+    input: RestoreInput<N>,
   ): Promise<WithDocument<BuiltinOutput<'documents.restore'>, DocOf<S, N>>>
 }
 

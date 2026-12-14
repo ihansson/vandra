@@ -1,13 +1,15 @@
 import type { StoredDocument } from '../../document.js'
 import { type ErrorShape, isVandraError, VandraError } from '../../errors.js'
 import { applyPatch } from '../../patch/index.js'
-import type { Patch } from '../../patch.js'
+import type { Patch, PatchStep } from '../../patch.js'
+import type { RichTextFormat } from '../../rich-text/index.js'
 import type { Mutation } from '../../store.js'
 import { type ValidationIssue, validateDocument } from '../../validation/index.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
 import { toStoredForm } from '../walk.js'
 import { buildNewDocument } from './create.js'
+import { incomingFields, incomingSteps, outgoing, richTextInput } from './markdown.js'
 import {
   documentOutput,
   dryRunInput,
@@ -40,6 +42,8 @@ interface Prepared {
   issues: ValidationIssue[]
   /** Absent when the patch changes nothing. */
   mutation?: Mutation
+  /** The steps applied: the patch's own, or what its Markdown came to. */
+  steps: PatchStep[]
 }
 
 /**
@@ -47,13 +51,14 @@ interface Prepared {
  * On a store with drafts the working copy is the draft. When there is none,
  * one is started from the published copy, whose revision becomes `_baseRev`.
  */
-async function prepare(ctx: OperationContext, patch: Patch): Promise<Prepared> {
+async function prepare(ctx: OperationContext, patch: Patch, format?: RichTextFormat): Promise<Prepared> {
   const copies = await loadForWrite(ctx, patch.id)
   const current = copies.current!
-  const outcome = applyPatch(current, patch)
+  const steps = await incomingSteps(ctx, current, patch, format)
+  const outcome = applyPatch(current, { ...patch, patch: steps })
   if (!outcome.changed) {
     const result = await validateDocument(ctx.schema, current, { level: 'complete', lookups: ctx.lookups })
-    return { document: current, merged: outcome.merged, changed: false, issues: result.issues }
+    return { document: current, merged: outcome.merged, changed: false, issues: result.issues, steps }
   }
   let doc = stamp(ctx, toStoredForm(ctx.schema, outcome.document))
   let mutation: Mutation
@@ -65,19 +70,24 @@ async function prepare(ctx: OperationContext, patch: Patch): Promise<Prepared> {
   }
   ctx.access.assertWrite(ctx.operation, { id: doc._id, type: doc._type, stored: current, proposed: doc })
   const issues = await validateForWrite(ctx, doc, writeLevel(ctx))
-  return { document: doc, merged: outcome.merged, changed: true, issues, mutation }
+  return { document: doc, merged: outcome.merged, changed: true, issues, mutation, steps }
 }
 
 /** How often a patch is applied again when another write lands between the read and the write. */
 const ATTEMPTS = 4
 
-async function patchOne(ctx: OperationContext, patch: Patch, dryRun: boolean | undefined) {
+async function patchOne(
+  ctx: OperationContext,
+  patch: Patch,
+  dryRun: boolean | undefined,
+  format?: RichTextFormat,
+) {
   for (let attempt = 1; ; attempt++) {
-    const prepared = await prepare(ctx, patch)
+    const prepared = await prepare(ctx, patch, format)
     const { mutation, issues, merged, changed } = prepared
     let document = prepared.document
     if (mutation && !dryRun) {
-      const result = await ctx.write([mutation], { patches: { [patch.id]: patch.patch } })
+      const result = await ctx.write([mutation], { patches: { [patch.id]: prepared.steps } })
       const first = result.results[0]
       if (!result.ok || !first?.ok) {
         // Someone wrote in between. Read again and let the merge rules decide.
@@ -88,6 +98,7 @@ async function patchOne(ctx: OperationContext, patch: Patch, dryRun: boolean | u
       document = { ...document, _rev: first.rev ?? '' }
       ctx.emit('document.updated', document, document._rev)
     }
+    document = await outgoing(ctx, document, format)
     return { document, merged, changed, incomplete: issues.length > 0, issues }
   }
 }
@@ -100,6 +111,7 @@ export const patch = defineOperation({
     id: idInput(),
     ifRev: ifRevInput(),
     patch: patchStepsInput,
+    richText: richTextInput(),
     dryRun: dryRunInput(),
   }),
   output: s.object({
@@ -117,6 +129,7 @@ export const patch = defineOperation({
       ctx,
       { id: input.id, patch: input.patch, ...(input.ifRev !== undefined ? { ifRev: input.ifRev } : {}) },
       input.dryRun,
+      input.richText,
     ),
 })
 
@@ -134,6 +147,7 @@ export const patchMany = defineOperation({
       .array(s.object({ id: idInput(), ifRev: ifRevInput(), patch: patchStepsInput }))
       .min(1)
       .max(500),
+    richText: richTextInput(),
     dryRun: dryRunInput(),
   }),
   output: s.object({
@@ -173,7 +187,7 @@ export const patchMany = defineOperation({
       const results = []
       for (const entry of patches) {
         try {
-          const done = await patchOne(ctx, entry, input.dryRun)
+          const done = await patchOne(ctx, entry, input.dryRun, input.richText)
           results.push({
             id: entry.id,
             ok: true,
@@ -192,7 +206,7 @@ export const patchMany = defineOperation({
       const prepared: Prepared[] = []
       for (const entry of patches) {
         try {
-          prepared.push(await prepare(ctx, entry))
+          prepared.push(await prepare(ctx, entry, input.richText))
         } catch (error) {
           if (!isVandraError(error)) throw error
           // Say which document stopped the batch.
@@ -207,7 +221,7 @@ export const patchMany = defineOperation({
       if (writing.length > 0 && !input.dryRun) {
         const result = await ctx.write(
           writing.map((entry) => entry.mutation!),
-          { patches: Object.fromEntries(patches.map((entry) => [entry.id, entry.patch])) },
+          { patches: Object.fromEntries(patches.map((entry, at) => [entry.id, prepared[at]!.steps])) },
         )
         if (!result.ok) {
           const failed = result.results.at(-1)
@@ -253,6 +267,7 @@ export const validate = defineOperation({
       .object({ id: idInput(), ifRev: ifRevInput(), patch: patchStepsInput })
       .optional()
       .describe('A patch to an existing document, as documents.patch takes it.'),
+    richText: richTextInput(),
   }),
   output: s.object({
     ok: s.boolean().describe('True when the write would be accepted.'),
@@ -268,15 +283,18 @@ export const validate = defineOperation({
       throw new VandraError('validation', 'Give either "document" or "patch".', { path: [] })
     let doc: StoredDocument
     if (input.document) {
-      doc = buildNewDocument(ctx, input.document)
+      const fields = await incomingFields(ctx, input.document.type, input.document.document, input.richText)
+      doc = buildNewDocument(ctx, { ...input.document, document: fields })
     } else {
       const entry = input.patch!
       const copies = await loadForWrite(ctx, entry.id)
-      const outcome = applyPatch(copies.current!, {
+      const patch: Patch = {
         id: entry.id,
         patch: entry.patch,
         ...(entry.ifRev !== undefined ? { ifRev: entry.ifRev } : {}),
-      })
+      }
+      const steps = await incomingSteps(ctx, copies.current!, patch, input.richText)
+      const outcome = applyPatch(copies.current!, { ...patch, patch: steps })
       doc = toStoredForm(ctx.schema, outcome.document)
     }
     const result = await validateDocument(ctx.schema, doc, { level: 'complete', lookups: ctx.lookups })

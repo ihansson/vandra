@@ -37,6 +37,8 @@ export interface ShaperOptions {
   source: Source
   locale: LocaleContext | undefined
   raw: boolean
+  /** Return rich text fields as Markdown. */
+  markdown?: boolean
   assets: AssetStore | undefined
   /** Keep the documents the caller may read. */
   readable(docs: StoredDocument[]): Promise<StoredDocument[]>
@@ -151,9 +153,13 @@ export class Shaper {
       case 'asset':
         return this.#asset(def, stored)
       case 'richText':
-        return Array.isArray(stored)
-          ? mapDefined(stored, (block) => this.#block(def, block, select))
-          : undefined
+        if (!Array.isArray(stored)) return undefined
+        if (this.#o.markdown) {
+          // Loaded on first use, so a query that never asks for Markdown never loads the converter.
+          const { toMarkdown } = await import('../rich-text/markdown.js')
+          return toMarkdown(def, stored)
+        }
+        return mapDefined(stored, (block) => this.#block(def, block, select))
       default:
         return stored
     }

@@ -1,11 +1,13 @@
 import { ASSET_TYPE, isValidId, type StoredDocument, singletonId, translationId } from '../../document.js'
 import { VandraError } from '../../errors.js'
 import { applyPatchSteps } from '../../patch/index.js'
+import type { RichTextFormat } from '../../rich-text/index.js'
 import type { AnySchema } from '../../schema/schema.js'
 import type { AnyTypeDef } from '../../schema/type.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
 import { toStoredForm } from '../walk.js'
+import { incomingFields, outgoing, richTextInput } from './markdown.js'
 import { documentOutput, dryRunInput, fieldsInput, idInput, issuesOutput } from './schemas.js'
 import {
   loadCopies,
@@ -119,7 +121,12 @@ export function buildNewDocument(ctx: OperationContext, input: NewDocumentInput)
   return stamp(ctx, toStoredForm(ctx.schema, doc, { defaults: true }), true)
 }
 
-async function storeNew(ctx: OperationContext, doc: StoredDocument, dryRun: boolean | undefined) {
+async function storeNew(
+  ctx: OperationContext,
+  doc: StoredDocument,
+  dryRun: boolean | undefined,
+  format?: RichTextFormat,
+) {
   const [existing] = await loadCopies(ctx, [doc._id])
   if (existing?.current) {
     const same = existing.current._type === doc._type
@@ -141,7 +148,7 @@ async function storeNew(ctx: OperationContext, doc: StoredDocument, dryRun: bool
     document = { ...doc, _rev: first.rev ?? '' }
     ctx.emit('document.created', document, document._rev)
   }
-  return { document, incomplete: issues.length > 0, issues }
+  return { document: await outgoing(ctx, document, format), incomplete: issues.length > 0, issues }
 }
 
 const createdOutput = s.object({
@@ -162,13 +169,17 @@ export const create = defineOperation({
       .optional()
       .describe('For a type localised per document. Defaults to the default locale.'),
     document: fieldsInput.optional(),
+    richText: richTextInput(),
     dryRun: dryRunInput(),
   }),
   output: createdOutput,
   permission: 'documents.create',
   mutates: true,
   readsDrafts: true,
-  run: (ctx, input) => storeNew(ctx, buildNewDocument(ctx, input), input.dryRun),
+  async run(ctx, input) {
+    const fields = await incomingFields(ctx, input.type, input.document, input.richText)
+    return storeNew(ctx, buildNewDocument(ctx, { ...input, document: fields }), input.dryRun, input.richText)
+  },
 })
 
 export const createTranslation = defineOperation({
@@ -184,6 +195,7 @@ export const createTranslation = defineOperation({
         'Leave out to use the source id with the locale appended, or a generated id when that is taken.',
       ),
     document: fieldsInput.optional().describe('Field values that replace the copied ones.'),
+    richText: richTextInput(),
     dryRun: dryRunInput(),
   }),
   output: createdOutput,
@@ -245,7 +257,8 @@ export const createTranslation = defineOperation({
       _locale: input.locale,
       _translationKey: key,
     }
-    const doc = stamp(ctx, toStoredForm(ctx.schema, withFields(base, input.document ?? {}, 'document')), true)
-    return storeNew(ctx, doc, input.dryRun)
+    const fields = await incomingFields(ctx, type.name, input.document, input.richText)
+    const doc = stamp(ctx, toStoredForm(ctx.schema, withFields(base, fields ?? {}, 'document')), true)
+    return storeNew(ctx, doc, input.dryRun, input.richText)
   },
 })

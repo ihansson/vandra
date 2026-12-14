@@ -45,7 +45,7 @@ await core.call('documents.publish', { documents: [{ id }] }, { actor })
 | `assets.upload`                                                      | own name           | an asset store |
 | `assets.get`                                                         | `documents.read`   | an asset store |
 
-Markdown input and output for rich text (`richText: 'markdown'`) is not here yet.
+`documents.get`, `documents.query`, `documents.create`, `documents.createTranslation`, `documents.patch`, `documents.patchMany` and `documents.validate` take `richText: 'markdown'`. See [`../rich-text/README.md`](../rich-text/README.md).
 
 ## Assets
 

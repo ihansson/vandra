@@ -37,6 +37,7 @@ const QUERY_KEYS = new Set([
   'search',
   'count',
   'raw',
+  'richText',
 ])
 
 const REFERENCED_BY_KEYS = new Set(['type', 'field', 'where', 'select', 'orderBy', 'limit', 'count'])
@@ -303,6 +304,8 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
     bad('"search" must be a string.', ['search'])
   flag(raw.count, 'count', ['count'])
   flag(raw.raw, 'raw', ['raw'])
+  if (raw.richText !== undefined && raw.richText !== 'markdown')
+    bad('"richText" must be "markdown" when given.', ['richText'])
 
   const query: Query = { from: multi ? types : types[0]! }
   const whereForm = where?.values().next().value?.form
@@ -317,6 +320,7 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
   if (raw.search !== undefined) query.search = raw.search as string
   if (raw.count !== undefined) query.count = raw.count as boolean
   if (raw.raw !== undefined) query.raw = raw.raw as boolean
+  if (raw.richText !== undefined) query.richText = 'markdown'
 
   return { query, types, multi, where, order, locale, perspective }
 }

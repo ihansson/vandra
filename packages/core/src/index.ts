@@ -20,6 +20,7 @@ export type {
   SortableField,
   Where,
 } from './query/typed.js'
+export * from './rich-text/index.js'
 export {
   type AnyField,
   type ArrayItemField,

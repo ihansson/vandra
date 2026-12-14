@@ -11,8 +11,8 @@
  * check does all the work an editor does lazily, so it is the upper bound.
  */
 import { execFileSync } from 'node:child_process'
-import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -142,7 +142,10 @@ function check(compiler, files) {
   )
   const start = performance.now()
   try {
-    execFileSync(compiler.command, [...compiler.args, '-p', 'generated/tsconfig.json'], { cwd: here, stdio: 'pipe' })
+    execFileSync(compiler.command, [...compiler.args, '-p', 'generated/tsconfig.json'], {
+      cwd: here,
+      stdio: 'pipe',
+    })
   } catch (error) {
     console.error(String(error.stdout ?? error))
     throw new Error(`The generated benchmark program does not type check with ${compiler.name}.`)
@@ -159,7 +162,9 @@ for (const size of SIZES) {
 
 let failed = false
 for (const compiler of COMPILERS) {
-  const version = execFileSync(compiler.command, [...compiler.args, '--version'], { cwd: here }).toString().trim()
+  const version = execFileSync(compiler.command, [...compiler.args, '--version'], { cwd: here })
+    .toString()
+    .trim()
   const best = (files) => Math.min(check(compiler, files), check(compiler, files))
   const baseline = best(['empty.ts'])
   console.log(`${compiler.name} (${version}), baseline (empty program): ${baseline.toFixed(2)}s`)

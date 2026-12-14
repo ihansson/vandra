@@ -466,12 +466,16 @@ describe('check and asset files', () => {
     await call('documents.publish', { documents: [{ id: kept.asset._id }, { id: lost.asset._id }] })
 
     const media = path.join(project.dir, 'public/media')
+    const staging = path.join(project.dir, '.vandra/assets')
     const { rm } = await import('node:fs/promises')
+    // Published files are in the served folder, unpublished ones in staging.
     for (const asset of [lost.asset, draftOnly.asset])
-      for (const file of await readdir(media))
-        if (file.startsWith(asset.hash.replace('sha256:', ''))) await rm(path.join(media, file))
+      for (const folder of [media, staging])
+        for (const file of await readdir(folder).catch(() => []))
+          if (file.startsWith(asset.hash.replace('sha256:', ''))) await rm(path.join(folder, file))
     await writeFile(path.join(media, 'stray.png'), 'x')
     await writeFile(path.join(media, '.upload.tmp'), 'x')
+    await writeFile(path.join(staging, 'staged-stray.png'), 'x')
 
     const report = await runCheck(project.config())
     const kinds = (problems: CheckReport['errors']) =>
@@ -479,6 +483,7 @@ describe('check and asset files', () => {
     expect(kinds(report.errors)).toEqual([['missing_asset_file', lost.asset._id]])
     expect(kinds(report.warnings)).toEqual([
       ['missing_asset_file', draftOnly.asset._id],
+      ['unused_asset_file', 'staged-stray.png'],
       ['unused_asset_file', 'stray.png'],
     ])
     expect(report.ok).toBe(false)

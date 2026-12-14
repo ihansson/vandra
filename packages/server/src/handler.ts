@@ -162,7 +162,9 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     ? config
     : createHost(config, { assetRoute: `${basePath}${ASSETS_PREFIX}`, ...options })
   if (host.mode === 'in-process')
-    throw new TypeError('An in-process host serves no requests. Create the host with mode "local" or "hosted".')
+    throw new TypeError(
+      'An in-process host serves no requests. Create the host with mode "local" or "hosted".',
+    )
   const { core } = host
   const policy: OriginPolicy = { origins: host.config.origins }
   const maxBody = options.maxBodySize ?? DEFAULT_MAX_BODY

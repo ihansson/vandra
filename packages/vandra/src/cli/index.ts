@@ -49,7 +49,7 @@ Options
   --json               check: print the report as JSON
   --dry-run            publish: say what would be published, change nothing
   --force              publish: publish over a published copy that changed
-                       export: replace a folder that is not empty
+                       export: replace an earlier export in that folder
   --overwrite          import: replace documents that already exist
   -h, --help           Show this help
   -v, --version        Show the version
@@ -185,10 +185,15 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
     }
 
     if (command === 'mcp') {
-      const { closed } = await mcp(project, host)
-      io.err(`Vandra MCP server for ${project.dir} is ready on stdio.`)
-      await Promise.race([closed, ...(options.until ? [options.until] : [])])
-      await host.close()
+      const session = await mcp(project, host, {
+        actor,
+        ...(options.importModule ? { importModule: options.importModule } : {}),
+      })
+      io.err(
+        `Vandra MCP server for ${project.dir} is ready on stdio. Schema changes are picked up without a restart.`,
+      )
+      await Promise.race([session.closed, ...(options.until ? [options.until] : [])])
+      await session.close()
       return 0
     }
 

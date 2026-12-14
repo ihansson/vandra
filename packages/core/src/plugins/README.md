@@ -67,7 +67,7 @@ These are open to change.
 8. **Plugin routes must be under `/auth/`**, and match the path exactly, for every HTTP method. They can then never shadow the API, MCP or the Studio. Only `auth` has routes. Paths are relative to where the server is mounted, and the server passes the remaining path to `host.route`.
 9. **A login's `start` must be one of the plugin's own routes.**
 10. **`authenticate` returns `null` to pass and throws `unauthenticated` to refuse.** A refusal stops the chain, so a wrong token is never retried as another provider's credential and never falls back to anonymous.
-11. **The host's mode is an option of `createHost`, not part of the config**, because one config file commonly runs local on a laptop and hosted in production. It defaults to `hosted`, the strict one.
+11. **The host's mode is an option of `createHost`, not part of the config**, because one config file commonly runs local on a laptop and hosted in production. It defaults to `hosted`, the strict one. A third mode, `in-process`, was added after the decision review (1.5) for `createClient({ config })`: it needs no auth plugin, every request is anonymous, and `@vandra/server` and `@vandra/mcp` refuse it, since nothing should serve requests from a host meant for code that passes its own actor.
 12. **In local mode a request no auth plugin recognises runs as the local actor**, also when auth plugins are configured. Its id is `local` or starts with `local:`. Core cannot read git config, so the CLI passes the name in `localActor`.
 13. **`auth: 'none'` on a hosted server means every request is anonymous.** Under the default policy that is a read-only server for published content. It does not make the server writable by anyone. Setting it together with an auth plugin is an error.
 14. **The ids `anonymous`, `system`, `system:*`, `local` and `local:*` are refused from auth plugins**, so a provider cannot hand out an actor that core or another plugin trusts.
@@ -82,7 +82,7 @@ These are open to change.
 
 ### `system.info`
 
-20. **`system.info` is a built-in operation that needs no permission.** Everyone holds `system.info`, whatever the access policies say, because the login screen is drawn before anyone has signed in. It is the only such permission.
+20. **`system.info` is a built-in operation that needs no permission.** Everyone holds `system.info`, whatever the access policies say, because the login screen is drawn before anyone has signed in. It is the only such permission. Since the decision review (2.11), the list of server plugins is left out for anonymous callers: the login screen needs the logins, and the plugin list only maps the server for an attacker.
 21. **It also reports the actor the call runs as** (`id`, `kind`, `name`, `anonymous`), so the Studio can show who is signed in without a second operation. It never includes claims.
 22. **`createCore` without a host reports `mode: 'local'`, no logins and no plugins.**
 

@@ -204,6 +204,11 @@ export interface AssetStore {
   publish?(key: string): Promise<void>
   /** Capability `staging`: make a public file private again. Repeating it is harmless. */
   unpublish?(key: string): Promise<void>
+  /**
+   * Every key the store holds, in no set order. Optional: `vandra check`
+   * uses it to find files that no asset document points at.
+   */
+  keys?(): AsyncIterable<string>
 }
 
 /** The asset store key for a file: its content hash plus the original extension. */

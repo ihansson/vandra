@@ -15,7 +15,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { access, copyFile, mkdir, open, rename, rm, writeFile } from 'node:fs/promises'
+import { access, copyFile, mkdir, open, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -316,6 +316,27 @@ export function fsAssets(options: FsAssetsOptions): FsAssetStore {
     async url(key) {
       checkKey(key)
       return `${baseUrl}/${encodeURIComponent(key)}`
+    },
+
+    async *keys() {
+      const seen = new Set<string>()
+      // Published files and staged ones, each key once.
+      for (const folder of [dir, stagingDir]) {
+        let entries: import('node:fs').Dirent[]
+        try {
+          entries = await readdir(folder, { withFileTypes: true })
+        } catch (error) {
+          if (isMissing(error)) continue
+          throw error
+        }
+        // Hidden files are uploads in progress, or left by one that failed.
+        for (const entry of entries) {
+          const name = entry.name
+          if (!entry.isFile() || name.startsWith('.') || !KEY_PATTERN.test(name) || seen.has(name)) continue
+          seen.add(name)
+          yield name
+        }
+      }
     },
   }
 }

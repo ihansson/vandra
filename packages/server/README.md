@@ -37,19 +37,19 @@ This matches what `@vandra/client` expects (its README, "What the HTTP client ex
 
 ## Options
 
-| Option             | Meaning                                                                                               |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `mode`             | `local` or `hosted`, as for `createHost`. `createHandler` defaults to `hosted`, `serve` to `local`    |
-| `localActor`       | The local user, named by the CLI from git config                                                      |
-| `basePath`         | Where the handler is mounted, such as `/cms`                                                          |
-| `cacheControl`     | `Cache-Control` for anonymous published reads on `GET` routes. Default `no-cache`                     |
-| `allowedHosts`     | Names besides localhost that a local server answers to                                                |
-| `maxBodySize`      | Largest JSON body, default 10 MB. Uploads use the config's `uploads` limits                           |
-| `serveAssets`      | Serve asset files from the store's path. Default true                                                 |
-| `download`         | Downloads a file for an upload by URL. Required for it on a hosted server; `serve` uses `downloadUrl` |
-| `onError`          | Called with every error answered with a 5xx                                                           |
-| `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`                                                           |
-| `wrap`             | `serve` only. Puts something in front of the handler, as `vandra dev` does for the Studio             |
+| Option             | Meaning                                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`             | `local` or `hosted`, as for `createHost`. `createHandler` defaults to `hosted`, `serve` to `local`. An `in-process` host is refused |
+| `localActor`       | The local user, named by the CLI from git config                                                                                    |
+| `basePath`         | Where the handler is mounted, such as `/cms`                                                                                        |
+| `cacheControl`     | `Cache-Control` for anonymous published reads on `GET` routes. Default `no-cache`                                                   |
+| `allowedHosts`     | Names besides localhost that a local server answers to                                                                              |
+| `maxBodySize`      | Largest JSON body, default 10 MB. Uploads use the config's `uploads` limits                                                         |
+| `serveAssets`      | Serve asset files from the store's path. Default true                                                                               |
+| `download`         | Downloads a file for an upload by URL. Required for it on a hosted server; `serve` uses `downloadUrl`                               |
+| `onError`          | Called with every error answered with a 5xx                                                                                         |
+| `port`, `hostname` | `serve` only. Defaults 4321 and `127.0.0.1`                                                                                         |
+| `wrap`             | `serve` only. Puts something in front of the handler, as `vandra dev` does for the Studio                                           |
 
 ## Choices made where the spec was silent
 

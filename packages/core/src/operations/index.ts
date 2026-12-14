@@ -32,6 +32,7 @@ export {
   type DocumentEvent,
   type DocumentEventType,
   defineOperation,
+  type HostMode,
   type InputOf,
   type LoginMethod,
   OPERATION_NAME_PATTERN,

@@ -53,10 +53,16 @@ export interface LoginMethod {
   start: string
 }
 
+/**
+ * Where a host runs. `local` trusts whoever can reach the server. `hosted`
+ * requires auth plugins. `in-process` serves no requests: code in the same
+ * process calls core with the actor it chooses.
+ */
+export type HostMode = 'local' | 'hosted' | 'in-process'
+
 /** What a client may know about the server before signing in (spec section 08). */
 export interface SystemInfo {
-  /** `local` trusts whoever can reach the server. `hosted` requires auth plugins. */
-  mode: 'local' | 'hosted'
+  mode: HostMode
   /** Whether published content can be read without signing in. */
   publicRead: boolean
   logins: LoginMethod[]

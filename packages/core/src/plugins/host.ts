@@ -10,7 +10,7 @@ import { type Actor, type ActorProfile, SYSTEM_ACTOR } from '../document.js'
 import { VandraError } from '../errors.js'
 import { type AccessPolicy, ANONYMOUS_ACTOR, defaultAccess, isAnonymous } from '../operations/access.js'
 import { type Core, type CoreConfig, createCore } from '../operations/core.js'
-import type { SystemInfo } from '../operations/define.js'
+import type { HostMode, SystemInfo } from '../operations/define.js'
 import { type AnyConfig, type ConfigInput, defineConfig, isConfig } from './config.js'
 import type { PluginContext, RouteHandler, ServerPlugin } from './plugin.js'
 
@@ -27,9 +27,12 @@ export interface HostOptions {
    * `local` is a server bound to localhost: it needs no auth plugin and a
    * request no plugin recognises runs as the local actor. `hosted` refuses to
    * start without an auth plugin unless the config says `auth: 'none'`.
+   * `in-process` is for code that calls core directly with an actor it
+   * chooses, such as `createClient({ config })`: it needs no auth plugin, a
+   * request is always anonymous, and no server or MCP surface accepts it.
    * Defaults to `hosted`, the strict one.
    */
-  mode?: 'local' | 'hosted'
+  mode?: HostMode
   /** The local actor, usually named from git config by the CLI. Its id must be `local` or start with `local:`. */
   localActor?: Actor
   /** Called when a plugin fails somewhere that must not fail the request. Defaults to `console.error`. */
@@ -48,7 +51,7 @@ export interface HostOptions {
 
 export interface Host {
   readonly config: AnyConfig
-  readonly mode: 'local' | 'hosted'
+  readonly mode: HostMode
   /** The core instance, with the plugins' operations, hooks and access rules in place. */
   readonly core: Core
   /** What `system.info` reports, without the actor. */
@@ -109,7 +112,7 @@ function checkActor(plugin: string, value: unknown): Actor {
 }
 
 /** Check that the plugins fit each other and the schema. Throws on the first problem. */
-function checkPlugins(config: AnyConfig, mode: 'local' | 'hosted'): void {
+function checkPlugins(config: AnyConfig, mode: HostMode): void {
   const schemaPlugins = new Map(config.schema.plugins.map((plugin) => [plugin.name, plugin]))
   const names = new Set<string>()
   const prefixes = new Map<string, string>()

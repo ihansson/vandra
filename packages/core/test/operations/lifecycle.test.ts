@@ -779,3 +779,45 @@ describe('typed calls', () => {
     await failure(ed.call('documents.get', { id: 'ada', perspective: 'all' }))
   })
 })
+
+describe('naming the expected type', () => {
+  it('passes when it matches and refuses a document of another type, writing nothing', async () => {
+    const { ed, store } = setup({ documents: [ada, hello] })
+    expect((await ed.call('documents.get', { id: 'hello', type: 'post' })).document).toMatchObject({
+      _id: 'hello',
+    })
+    const wrong = await failure(ed.call('documents.get', { id: 'hello', type: 'person' }))
+    expect(wrong).toMatchObject({
+      code: 'validation',
+      path: ['type'],
+      details: { expected: 'person', actual: 'post' },
+    })
+
+    const step = { set: { path: ['title'], value: 'Changed' } }
+    await ed.call('documents.patch', { id: 'hello', type: 'post', patch: [step] })
+    expect((await failure(ed.call('documents.patch', { id: 'ada', type: 'post', patch: [step] }))).code).toBe(
+      'validation',
+    )
+    expect(store.copies('ada').draft).toBeUndefined()
+
+    // On a store with transactions the whole batch is refused.
+    const many = await failure(
+      ed.call('documents.patchMany', {
+        patches: [
+          { id: 'hello', type: 'post', patch: [{ set: { path: ['title'], value: 'Again' } }] },
+          { id: 'ada', type: 'post', patch: [step] },
+        ],
+      }),
+    )
+    expect(many).toMatchObject({ code: 'validation', details: { id: 'ada' } })
+    expect(store.copies('hello').draft!.title).toBe('Changed')
+  })
+
+  it('applies to createTranslation', async () => {
+    const { ed } = setup({ documents: [ada, hello] })
+    const wrong = await failure(
+      ed.call('documents.createTranslation', { id: 'hello', type: 'person', locale: 'de' }),
+    )
+    expect(wrong).toMatchObject({ code: 'validation', path: ['type'] })
+  })
+})

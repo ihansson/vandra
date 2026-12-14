@@ -27,8 +27,8 @@ Node 22.12 or later (`.nvmrc` says 24) and pnpm.
 
 ```bash
 pnpm install
-pnpm check          # lint, type check, test, build
-pnpm bench:types    # the type-performance benchmark
+pnpm check          # lint, type check, test, build, then the type benchmark
+pnpm bench:types    # the type-performance benchmark on its own
 pnpm bench:store    # the file store benchmark
 ```
 

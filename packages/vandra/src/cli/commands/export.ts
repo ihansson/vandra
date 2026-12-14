@@ -3,7 +3,7 @@
  * copies, and every asset file, written to a portable archive.
  */
 import { createWriteStream } from 'node:fs'
-import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -19,7 +19,7 @@ import {
 import { type Io, plural, UsageError } from '../io.js'
 
 export interface ExportOptions {
-  /** Write into a folder that is not empty, replacing what is there. */
+  /** Replace an earlier export in the target folder. Any other folder that is not empty is refused. */
   force?: boolean
   now?: () => Date
 }
@@ -44,14 +44,43 @@ async function isEmptyDir(dir: string): Promise<boolean> {
   }
 }
 
+/** Whether the folder holds an archive's manifest, so replacing it can only lose an older archive. */
+async function isArchive(dir: string): Promise<boolean> {
+  try {
+    const manifest = JSON.parse(await readFile(path.join(dir, MANIFEST_FILE), 'utf8')) as { format?: unknown }
+    return manifest?.format === ARCHIVE_FORMAT
+  } catch {
+    return false
+  }
+}
+
+/** `inner` is `outer` or inside it. */
+function within(inner: string, outer: string): boolean {
+  const relative = path.relative(outer, inner)
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))
+}
+
 export async function runExport(
   config: AnyConfig,
   dir: string,
   options: ExportOptions = {},
 ): Promise<ArchiveManifest> {
   const target = path.resolve(dir)
-  if (!(await isEmptyDir(target)) && !options.force)
-    throw new UsageError(`${target} is not empty. Choose a new folder, or pass --force to replace it.`)
+  // The working directory is the project folder (loadProject moves there).
+  if (within(process.cwd(), target))
+    throw new UsageError(`${target} holds the project. Export to a folder of its own.`)
+  if (!(await isEmptyDir(target))) {
+    // --force replaces an older archive and nothing else: pointed at the
+    // content folder or the project by mistake, it must not delete them.
+    if (!(await isArchive(target)))
+      throw new UsageError(
+        `${target} is not empty and is not a Vandra export (it has no ${MANIFEST_FILE}). Choose a new or empty folder.`,
+      )
+    if (!options.force)
+      throw new UsageError(
+        `${target} holds an earlier export. Pass --force to replace it, or choose a new folder.`,
+      )
+  }
 
   // Written next to the target and moved into place at the end, so a failed
   // export never leaves half an archive where a good one was.

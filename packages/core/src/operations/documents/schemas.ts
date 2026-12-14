@@ -10,6 +10,13 @@ function isPlain(value: unknown): boolean {
 
 export const idInput = () => s.string().min(1).max(128)
 
+/** The type the caller expects the document to be. A document of another type is refused. */
+export const expectedTypeInput = () =>
+  s
+    .string()
+    .optional()
+    .describe('The type you expect the document to be. If it is another type, the call is refused.')
+
 export const documentOutput = s.custom<StoredDocument>({
   jsonSchema: {
     type: 'object',

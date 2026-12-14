@@ -5,6 +5,7 @@ export {
   createMcpServer,
   DEFAULT_QUERY_LIMIT,
   GUIDE_RESOURCE,
+  type HostSource,
   type McpServerOptions,
   SCHEMA_RESOURCE,
   typesSummary,

@@ -263,10 +263,11 @@ describe('routes and logins', () => {
       mode: 'hosted',
       publicRead: false,
       logins: [{ plugin: 'auth-github', label: 'Sign in with GitHub', start: '/auth/github/start' }],
-      plugins: [{ name: 'auth-github' }],
       actor: { id: 'anonymous', kind: 'person', anonymous: true },
     })
+    // The plugin list is for signed-in callers only.
     expect(await host.core.call('system.info', {}, { actor: ada })).toMatchObject({
+      plugins: [{ name: 'auth-github' }],
       actor: { id: 'github:1', name: 'Ada', anonymous: false },
     })
     // Even under an access plugin that grants nothing.

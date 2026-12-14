@@ -13,12 +13,14 @@ import { incomingFields, incomingSteps, outgoing, richTextInput } from './markdo
 import {
   documentOutput,
   dryRunInput,
+  expectedTypeInput,
   fieldsInput,
   idInput,
   issuesOutput,
   patchStepsInput,
 } from './schemas.js'
 import {
+  assertType,
   loadForWrite,
   stamp,
   validateForWrite,
@@ -51,9 +53,13 @@ interface Prepared {
  * On a store with drafts the working copy is the draft. When there is none,
  * one is started from the published copy, whose revision becomes `_baseRev`.
  */
-async function prepare(ctx: OperationContext, patch: Patch, format?: RichTextFormat): Promise<Prepared> {
+/** A patch, and the type its caller expects the document to be. */
+type TypedPatch = Patch & { type?: string }
+
+async function prepare(ctx: OperationContext, patch: TypedPatch, format?: RichTextFormat): Promise<Prepared> {
   const copies = await loadForWrite(ctx, patch.id)
   const current = copies.current!
+  assertType(current, patch.type)
   const steps = insertDefaults(ctx.schema, current, await incomingSteps(ctx, current, patch, format))
   const outcome = applyPatch(current, { ...patch, patch: steps })
   if (!outcome.changed) {
@@ -78,7 +84,7 @@ const ATTEMPTS = 4
 
 async function patchOne(
   ctx: OperationContext,
-  patch: Patch,
+  patch: TypedPatch,
   dryRun: boolean | undefined,
   format?: RichTextFormat,
 ) {
@@ -109,6 +115,7 @@ export const patch = defineOperation({
     'Change fields of one document with a list of small steps (set, unset, insert, move, remove). Array items are addressed by _key. The change goes to the draft. If there is none, one is started from the published copy. Give each set and unset the value it expects to replace, and each remove the item it expects to take out, so that the change merges with concurrent edits instead of overwriting them. An expect is checked whenever the document may have changed, with or without ifRev. An inserted item gets its field defaults.',
   input: s.object({
     id: idInput(),
+    type: expectedTypeInput(),
     ifRev: ifRevInput(),
     patch: patchStepsInput,
     richText: richTextInput(),
@@ -127,7 +134,12 @@ export const patch = defineOperation({
   run: (ctx, input) =>
     patchOne(
       ctx,
-      { id: input.id, patch: input.patch, ...(input.ifRev !== undefined ? { ifRev: input.ifRev } : {}) },
+      {
+        id: input.id,
+        patch: input.patch,
+        ...(input.type !== undefined ? { type: input.type } : {}),
+        ...(input.ifRev !== undefined ? { ifRev: input.ifRev } : {}),
+      },
       input.dryRun,
       input.richText,
     ),
@@ -144,7 +156,9 @@ export const patchMany = defineOperation({
     'Apply patches to many documents in one call. On a store with transactions it is all or nothing: if any patch fails, none is applied and the call fails. Otherwise each patch is applied on its own and the result says which succeeded.',
   input: s.object({
     patches: s
-      .array(s.object({ id: idInput(), ifRev: ifRevInput(), patch: patchStepsInput }))
+      .array(
+        s.object({ id: idInput(), type: expectedTypeInput(), ifRev: ifRevInput(), patch: patchStepsInput }),
+      )
       .min(1)
       .max(500),
     richText: richTextInput(),
@@ -167,9 +181,10 @@ export const patchMany = defineOperation({
   mutates: true,
   readsDrafts: true,
   async run(ctx, input) {
-    const patches: Patch[] = input.patches.map((entry) => ({
+    const patches: TypedPatch[] = input.patches.map((entry) => ({
       id: entry.id,
       patch: entry.patch,
+      ...(entry.type !== undefined ? { type: entry.type } : {}),
       ...(entry.ifRev !== undefined ? { ifRev: entry.ifRev } : {}),
     }))
     const ids = new Set<string>()

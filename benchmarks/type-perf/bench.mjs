@@ -12,6 +12,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -116,8 +117,21 @@ function queriesSource(count) {
   return lines.join('\n')
 }
 
+/**
+ * The compilers to time. The repository builds with TypeScript 7, but the
+ * starters, and so most editors opening a Vandra project, run 5.9, which is
+ * several times slower. Both must meet the budget.
+ */
+const require = createRequire(import.meta.url)
+const COMPILERS = [
+  // The workspace root's compiler, by path: the 5.9 alias
+  // links its own `tsc` into this package's bin folder.
+  { name: 'TypeScript 7', command: join(here, '../../node_modules/.bin/tsc'), args: [] },
+  { name: 'TypeScript 5.9', command: process.execPath, args: [require.resolve('typescript-5.9/bin/tsc')] },
+]
+
 /** Type check the named generated files and return the seconds it took. */
-function check(files) {
+function check(compiler, files) {
   writeFileSync(
     join(out, 'tsconfig.json'),
     JSON.stringify({
@@ -128,10 +142,13 @@ function check(files) {
   )
   const start = performance.now()
   try {
-    execFileSync('pnpm', ['exec', 'tsc', '-p', 'generated/tsconfig.json'], { cwd: here, stdio: 'pipe' })
+    execFileSync(compiler.command, [...compiler.args, '-p', 'generated/tsconfig.json'], {
+      cwd: here,
+      stdio: 'pipe',
+    })
   } catch (error) {
     console.error(String(error.stdout ?? error))
-    throw new Error('The generated benchmark program does not type check.')
+    throw new Error(`The generated benchmark program does not type check with ${compiler.name}.`)
   }
   return (performance.now() - start) / 1000
 }
@@ -143,18 +160,22 @@ for (const size of SIZES) {
   writeFileSync(join(out, `queries-${size}.ts`), queriesSource(size))
 }
 
-const best = (files) => Math.min(check(files), check(files))
-const baseline = best(['empty.ts'])
-console.log(`baseline (empty program): ${baseline.toFixed(2)}s`)
-
 let failed = false
-for (const size of SIZES) {
-  const schemaOnly = best([`schema-${size}.ts`]) - baseline
-  const withQueries = best([`schema-${size}.ts`, `queries-${size}.ts`]) - baseline
-  const ok = withQueries <= BUDGET[size]
-  if (!ok) failed = true
-  console.log(
-    `${String(size).padStart(3)} types: schema ${schemaOnly.toFixed(2)}s, schema and queries ${withQueries.toFixed(2)}s (budget ${BUDGET[size]}s) ${ok ? 'ok' : 'OVER BUDGET'}`,
-  )
+for (const compiler of COMPILERS) {
+  const version = execFileSync(compiler.command, [...compiler.args, '--version'], { cwd: here })
+    .toString()
+    .trim()
+  const best = (files) => Math.min(check(compiler, files), check(compiler, files))
+  const baseline = best(['empty.ts'])
+  console.log(`${compiler.name} (${version}), baseline (empty program): ${baseline.toFixed(2)}s`)
+  for (const size of SIZES) {
+    const schemaOnly = best([`schema-${size}.ts`]) - baseline
+    const withQueries = best([`schema-${size}.ts`, `queries-${size}.ts`]) - baseline
+    const ok = withQueries <= BUDGET[size]
+    if (!ok) failed = true
+    console.log(
+      `  ${String(size).padStart(3)} types: schema ${schemaOnly.toFixed(2)}s, schema and queries ${withQueries.toFixed(2)}s (budget ${BUDGET[size]}s) ${ok ? 'ok' : 'OVER BUDGET'}`,
+    )
+  }
 }
 if (failed) process.exit(1)

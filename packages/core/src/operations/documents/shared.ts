@@ -36,6 +36,15 @@ export async function loadCopies(ctx: OperationContext, ids: readonly string[]):
   })
 }
 
+/** Refuse a document whose type is not the one the caller named. */
+export function assertType(doc: StoredDocument, expected: string | undefined): void {
+  if (expected === undefined || doc._type === expected) return
+  throw new VandraError('validation', `"${doc._id}" is a "${doc._type}", not a "${expected}".`, {
+    path: ['type'],
+    details: { id: doc._id, expected, actual: doc._type },
+  })
+}
+
 export function notFound(id: string): VandraError {
   return new VandraError('not_found', `There is no document with the id "${id}".`, { details: { id } })
 }

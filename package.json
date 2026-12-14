@@ -14,7 +14,7 @@
     "format": "biome check --write .",
     "bench:types": "pnpm --filter @vandra/bench-type-perf bench",
     "bench:store": "turbo run build --filter=@vandra/bench-store-fs^... && pnpm --filter @vandra/bench-store-fs bench",
-    "check": "pnpm lint && turbo run typecheck test build",
+    "check": "pnpm lint && turbo run typecheck test build && pnpm bench:types",
     "changeset": "changeset"
   },
   "devDependencies": {

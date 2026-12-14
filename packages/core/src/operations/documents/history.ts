@@ -5,8 +5,9 @@ import type { HistoryEntry, Mutation } from '../../store.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
 import { toStoredForm } from '../walk.js'
-import { documentOutput, dryRunInput, idInput, issuesOutput } from './schemas.js'
+import { documentOutput, dryRunInput, expectedTypeInput, idInput, issuesOutput } from './schemas.js'
 import {
+  assertType,
   loadCopies,
   notFound,
   readableIds,
@@ -83,6 +84,7 @@ export const restore = defineOperation({
     'Write the content of an old revision as a new draft. History is never rewritten, so a restore can itself be undone.',
   input: s.object({
     id: idInput(),
+    type: expectedTypeInput(),
     rev: s.string().describe('The revision to restore, from documents.history.'),
     dryRun: dryRunInput(),
   }),
@@ -106,6 +108,7 @@ export const restore = defineOperation({
         { path: ['rev'], details: { id: input.id, rev: input.rev } },
       )
     const current = copies.current
+    assertType(current ?? old, input.type)
     if (current && current._type !== old._type)
       throw new VandraError('conflict', `"${input.id}" is now a "${current._type}", not a "${old._type}".`)
 

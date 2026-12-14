@@ -8,8 +8,16 @@ import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
 import { toStoredForm } from '../walk.js'
 import { incomingFields, outgoing, richTextInput } from './markdown.js'
-import { documentOutput, dryRunInput, fieldsInput, idInput, issuesOutput } from './schemas.js'
 import {
+  documentOutput,
+  dryRunInput,
+  expectedTypeInput,
+  fieldsInput,
+  idInput,
+  issuesOutput,
+} from './schemas.js'
+import {
+  assertType,
   loadCopies,
   loadForWrite,
   stamp,
@@ -188,6 +196,7 @@ export const createTranslation = defineOperation({
     'Start a new language version of a document whose type is localised per document. The new draft starts as a copy of the source, linked to it by the shared _translationKey, and is then drafted and published on its own.',
   input: s.object({
     id: idInput().describe('The document to translate from.'),
+    type: expectedTypeInput(),
     locale: s.string().describe('The locale of the new version.'),
     newId: idInput()
       .optional()
@@ -204,6 +213,7 @@ export const createTranslation = defineOperation({
   readsDrafts: true,
   async run(ctx, input) {
     const source = (await loadForWrite(ctx, input.id)).current!
+    assertType(source, input.type)
     const type = typeDef(ctx, source._type)
     if (!type.localized)
       throw invalid(

@@ -12,6 +12,7 @@ packages/
   store-fs/          @vandra/store-fs: JSON files on disk, with local drafts and history
   store-memory/      @vandra/store-memory: the reference document store
   assets-fs/         @vandra/assets-fs: uploads in a local folder, staged until published
+  assets-s3/         @vandra/assets-s3: uploads in an S3-compatible bucket, direct and signed
   server/            @vandra/server: the HTTP API
   client/            @vandra/client: the typed client, over HTTP or in-process
   mcp/               @vandra/mcp: the MCP server for coding agents

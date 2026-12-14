@@ -159,4 +159,19 @@ describe('memoryStore', () => {
     expect(store.watch).toBeUndefined()
     expect(store.version).toBeUndefined()
   })
+
+  it('refuses a draft mutation without drafts before applying any of the write', async () => {
+    const store = memoryStore({ capabilities: { drafts: false, transactions: false } })
+    const seen: string[][] = []
+    store.watch!((changed) => seen.push(changed))
+    await expect(
+      store.write([
+        { op: 'create', doc: doc('a'), perspective: 'published' },
+        { op: 'create', doc: doc('b'), perspective: 'draft' },
+      ]),
+    ).rejects.toThrow(VandraError)
+    expect(store.snapshot().published).toEqual([])
+    expect(seen).toEqual([])
+    expect(await store.version!()).toBe('0')
+  })
 })

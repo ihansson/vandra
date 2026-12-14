@@ -1,6 +1,7 @@
 export * from './document.js'
 export * from './engine/index.js'
 export * from './errors.js'
+export * from './patch/index.js'
 export * from './patch.js'
 export * from './portable-text.js'
 export * from './query/builder.js'
@@ -68,3 +69,4 @@ export {
 } from './schema/schema.js'
 export * from './schema/type.js'
 export * from './store.js'
+export * from './validation/index.js'

@@ -247,6 +247,12 @@ function redirect(location: string, cookies: string[] = []): Response {
   return new Response(null, { status: 303, headers })
 }
 
+/** The default policy's limit for actors that carry `claims.types`, such as tokens and preview tokens. */
+function withinTypes(actor: Actor, type: string): boolean {
+  const types = actor.claims.types
+  return Array.isArray(types) ? types.includes(type) : true
+}
+
 /** The GitHub login. List `githubSchema()` in `schema.ts` too. */
 export function githubAuth(options: GithubAuthOptions): ServerPlugin {
   if (!options || typeof options.clientId !== 'string' || !options.clientId.trim())
@@ -546,10 +552,12 @@ export function githubAuth(options: GithubAuthOptions): ServerPlugin {
       },
     },
     access: {
-      // Account documents are the plugin's alone.
-      read: (actor, type) => type !== ACCOUNT_TYPE || actor.id === pluginActor(PLUGIN_NAME).id,
+      // Account documents are the plugin's alone. A plugin's rules take the
+      // place of the default policy's, so its type limit is kept here too.
+      read: (actor, type) =>
+        type === ACCOUNT_TYPE ? actor.id === pluginActor(PLUGIN_NAME).id : withinTypes(actor, type),
       write: (actor, _operation, doc) =>
-        doc.type !== ACCOUNT_TYPE || actor.id === pluginActor(PLUGIN_NAME).id,
+        doc.type === ACCOUNT_TYPE ? actor.id === pluginActor(PLUGIN_NAME).id : withinTypes(actor, doc.type),
     },
   })
 }

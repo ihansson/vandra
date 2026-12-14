@@ -22,6 +22,8 @@ import {
   definePlugin,
   type OperationContext,
   pluginActor,
+  READ_DOCUMENTS,
+  READ_DRAFTS,
   type ServerPlugin,
   type StoredDocument,
   s,
@@ -121,9 +123,11 @@ function actorFor(token: TokenRecord): Actor {
   }
 }
 
-/** Whether a token actor of this plugin may touch the type. Other actors are left to other rules. */
+/**
+ * The default policy's type limit, for every actor that carries one: this
+ * plugin's tokens, and the preview tokens core makes from them.
+ */
 function withinTypes(actor: Actor, type: string): boolean {
-  if (!actor.id.startsWith(ACTOR_PREFIX) || actor.claims.token === undefined) return true
   const types = actor.claims.types
   return Array.isArray(types) ? types.includes(type) : true
 }
@@ -147,6 +151,20 @@ function assertManager(ctx: OperationContext): void {
       'forbidden',
       'Only a person who is signed in can manage API tokens. A token cannot.',
     )
+}
+
+/** What the creator of a token of each scope must hold themselves. */
+const SCOPE_NEEDS: Record<TokenScope, readonly string[]> = {
+  read: [READ_DOCUMENTS],
+  draft: [READ_DOCUMENTS, READ_DRAFTS, 'documents.create', 'documents.patch'],
+  write: [
+    READ_DOCUMENTS,
+    READ_DRAFTS,
+    'documents.create',
+    'documents.patch',
+    'documents.publish',
+    'documents.delete',
+  ],
 }
 
 const tokenInfo = s.object({
@@ -195,6 +213,26 @@ function operations(now: () => number) {
           throw new VandraError('validation', `"${type}" is not a document type in the schema.`, {
             path: ['types'],
           })
+      const scope = input.scope ?? 'draft'
+      // Nobody hands out more than they hold, so a role plugin's limits carry over to the tokens people make.
+      for (const permission of SCOPE_NEEDS[scope])
+        if (!ctx.access.permits(permission))
+          throw new VandraError(
+            'forbidden',
+            `You cannot create a "${scope}" token without "${permission}" yourself.`,
+            {
+              path: ['scope'],
+            },
+          )
+      for (const type of types ?? [])
+        if (ctx.access.read(type, { perspective: 'published' }) === false)
+          throw new VandraError(
+            'forbidden',
+            `You cannot create a token for "${type}", which you cannot read.`,
+            {
+              path: ['types'],
+            },
+          )
       const id = newTokenId()
       const token = newToken(id)
       const stamp = ctx.now()
@@ -202,7 +240,7 @@ function operations(now: () => number) {
         id,
         name: input.name,
         hash: await hashToken(token),
-        scope: input.scope ?? 'draft',
+        scope,
         ...(types ? { types } : {}),
         createdBy: ctx.actor.id,
         createdAt: stamp,

@@ -14,18 +14,21 @@ export default defineSchema({ types, plugins: [tokenSchema()] })
 
 A caller sends `Authorization: Bearer vat_<id>_<secret>`. The actor is `token:<id>`, kind `agent`, with `claims.scope` and `claims.types`, which the default access policy reads.
 
-| Operation          | What it does                                                         |
-| ------------------ | -------------------------------------------------------------------- |
-| `authToken.create` | `{ name, scope?, types?, expiresInDays? }` → the token, shown once    |
-| `authToken.list`   | Every token, revoked ones included, never the hash or the token      |
-| `authToken.revoke` | `{ id }`. The token stops working at once. The record stays          |
+| Operation          | What it does                                                       |
+| ------------------ | ------------------------------------------------------------------ |
+| `authToken.create` | `{ name, scope?, types?, expiresInDays? }` → the token, shown once |
+| `authToken.list`   | Every token, revoked ones included, never the hash or the token    |
+| `authToken.revoke` | `{ id }`. The token stops working at once. The record stays        |
 
 All three need the permission `authToken.manage`, and only a person can run them, never a token of any scope.
 
 Tokens from the config, for a store you cannot write to or a token kept in the environment:
 
 ```ts
-tokenAuth({ stored: false, tokens: [{ id: 'ci', name: 'CI', hash: process.env.CI_TOKEN_HASH!, scope: 'read' }] })
+tokenAuth({
+  stored: false,
+  tokens: [{ id: 'ci', name: 'CI', hash: process.env.CI_TOKEN_HASH!, scope: 'read' }],
+})
 ```
 
 `hashToken(token)` makes the hash, and `newToken('ci')` a token for that id.
@@ -41,12 +44,13 @@ These are open to change.
 5. **Every refusal has one message**, whether the token is malformed, unknown, wrong, revoked or expired. An unknown id is still hashed, so its timing matches a wrong secret. A malformed token is refused at once, since the format is public.
 6. **A bearer token that does not start with `vat_` is passed to the next plugin**, and a `vat_` token that fails stops the chain (core choice 10). Tokens are never read from the query string.
 7. **Tokens cannot manage tokens.** `authToken.manage` is granted to people by the default policy, which would also grant it to `write` tokens, so the operations themselves refuse any actor that is not a person or carries a scope. A leaked write token cannot mint a longer-lived one.
-8. **The plugin applies a token's `types` limit in its own access rules too.** When any plugin has `read` or `write` rules, core uses those in place of the default policy's, which is where the type limit lives. Without this, adding the GitHub plugin would silently lift every token's type limit. (Reported to core: see below.)
+8. **The plugin applies the `types` limit in its own access rules too, for every actor that carries one**, preview tokens made from a typed token included. When any plugin has `read` or `write` rules, core uses those in place of the default policy's, which is where the type limit lives. Without this, adding the GitHub plugin would silently lift every token's type limit. (Reported to core: see below.)
 9. **Revoking keeps the document** with `revokedAt`, so history can still name the token. Revoking twice is not an error.
 10. **Expiry is optional**, set in whole days at creation, from 1 to 3650.
 11. **Static tokens are checked before stored ones**, and a static id that matches a stored one wins. `stored: false` removes the operations and the need for the schema half.
 12. **`resolveActors` names `token:<id>` actors by the token's name.**
 13. **No "last used" time is recorded**, since it would mean a write on every request.
+14. **Nobody hands out more than they hold.** A `read` token needs the creator to hold `documents.read`, `draft` also the draft permissions, and `write` also `documents.publish` and `documents.delete`. A typed token needs the creator to read those types. So a role plugin's limits carry over to the tokens a person makes.
 
 ## Not done
 

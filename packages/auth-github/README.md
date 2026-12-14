@@ -25,22 +25,22 @@ export default defineSchema({ types, plugins: [githubSchema()] })
 
 Register an OAuth app (or a GitHub App) with the callback URL `https://<your server><mount>/auth/github/callback`.
 
-| Route                   | Method | What it does                                                                 |
-| ----------------------- | ------ | ---------------------------------------------------------------------------- |
-| `/auth/github/start`    | GET    | Sends the browser to GitHub. `?return=` is the page to come back to          |
-| `/auth/github/callback` | GET    | Finishes the sign-in, sets the session cookie, returns to that page          |
-| `/auth/github/logout`   | POST   | Clears the session cookie. 204                                               |
+| Route                   | Method | What it does                                                        |
+| ----------------------- | ------ | ------------------------------------------------------------------- |
+| `/auth/github/start`    | GET    | Sends the browser to GitHub. `?return=` is the page to come back to |
+| `/auth/github/callback` | GET    | Finishes the sign-in, sets the session cookie, returns to that page |
+| `/auth/github/logout`   | POST   | Clears the session cookie. 204                                      |
 
 A failed sign-in comes back with `vandra-login-error=denied|expired|not_allowed|failed` added to the return page's query.
 
 `allow` decides who may sign in. A person passes when any rule matches:
 
-| Rule         | Example              | Checked with                                                                 |
-| ------------ | -------------------- | ---------------------------------------------------------------------------- |
-| `users`      | `['ada', 'grace']`   | The login, without regard to case                                            |
-| `orgs`       | `['acme']`           | Active membership. Asks for `read:org`                                       |
-| `teams`      | `['acme/editors']`   | Active team membership. Asks for `read:org`                                  |
-| `repository` | `'acme/site'`        | Push, maintain or admin permission. A private repository needs `scope: ['repo']` on an OAuth app, or a GitHub App with metadata read |
+| Rule         | Example            | Checked with                                                                                                                         |
+| ------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `users`      | `['ada', 'grace']` | The login, without regard to case                                                                                                    |
+| `orgs`       | `['acme']`         | Active membership. Asks for `read:org`                                                                                               |
+| `teams`      | `['acme/editors']` | Active team membership. Asks for `read:org`                                                                                          |
+| `repository` | `'acme/site'`      | Push, maintain or admin permission. A private repository needs `scope: ['repo']` on an OAuth app, or a GitHub App with metadata read |
 
 The actor is `github:<user id>`, kind `person`, with `claims.github.login`. Under the default access policy that person can do everything, which is why `allow` is required.
 
@@ -61,6 +61,7 @@ These are open to change.
 11. **Every call to GitHub has a 10 second timeout and refuses redirects**, and any failure fails the sign-in closed.
 12. **`allow_signup=false`** is sent, so the GitHub page does not offer to create an account.
 13. **GitHub Enterprise Server is supported through `github.url` and `github.apiUrl`**, which must be https (localhost excepted).
+14. **`allow.users` matches logins.** A GitHub login can be renamed and later taken by someone else, so prefer `orgs`, `teams` or `repository` for anything long-lived. The account documents keep the numeric id.
 
 ## Testing
 

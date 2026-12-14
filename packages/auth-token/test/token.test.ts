@@ -1,4 +1,4 @@
-import { type Actor, createHost, defineSchema, defineType, f, VandraError } from '@vandra/core'
+import { type Actor, createHost, definePlugin, defineSchema, defineType, f, VandraError } from '@vandra/core'
 import { createHandler } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
 import { describe, expect, it } from 'vitest'
@@ -130,7 +130,7 @@ describe('stored tokens', () => {
     await make({ name: 'One', scope: 'read' })
     await make({ name: 'Two', scope: 'write', types: ['post'] })
     const { tokens } = (await as(owner)('authToken.list', {})) as { tokens: Array<Record<string, unknown>> }
-    expect(tokens.map((t) => [t.name, t.scope, t.types])).toEqual([
+    expect(tokens.map((t) => [t.name, t.scope, t.types]).sort()).toEqual([
       ['One', 'read', undefined],
       ['Two', 'write', ['post']],
     ])
@@ -230,6 +230,54 @@ describe('stored tokens', () => {
       }),
     )
     expect(bad.status).toBe(401)
+  })
+})
+
+describe('creating tokens', () => {
+  it('never hands out more than the creator holds', async () => {
+    const authorsOnly = definePlugin({
+      name: 'roles',
+      access: {
+        permits: (actor, permission) => actor.id !== 'anonymous' && permission !== 'documents.publish',
+      },
+    })
+    const host = createHost(
+      { schema, store: memoryStore(), plugins: [tokenAuth(), authorsOnly] },
+      { mode: 'hosted' },
+    )
+    const create = (input: Record<string, unknown>) =>
+      host.core.call('authToken.create', { name: 'x', ...input }, { actor: owner })
+    await expect(create({ scope: 'write' })).rejects.toMatchObject({ code: 'forbidden', path: ['scope'] })
+    await expect(create({ scope: 'draft' })).resolves.toMatchObject({ info: { scope: 'draft' } })
+  })
+})
+
+describe('type limits', () => {
+  it('carry over to a preview token made from a typed token', async () => {
+    const host = createHost(
+      {
+        schema,
+        store: memoryStore({ capabilities: { drafts: true } }),
+        plugins: [tokenAuth()],
+        publicRead: false,
+        preview: { secret: 'x'.repeat(40), urls: { post: () => '/p' } },
+      },
+      { mode: 'hosted' },
+    )
+    const as = (actor: Actor) => (name: string, input: unknown) => host.core.call(name, input, { actor })
+    await as(owner)('documents.create', { type: 'post', id: 'p1', document: { title: 'Hi' } })
+    await as(owner)('documents.create', { type: 'form', id: 'f1', document: { email: 'secret@example.com' } })
+    await as(owner)('documents.publish', { documents: [{ id: 'p1' }, { id: 'f1' }] })
+    const { token } = (await as(owner)('authToken.create', { name: 't', types: ['post'] })) as {
+      token: string
+    }
+    const bearer = (value: string) =>
+      new Request('https://cms.example.com/', { headers: { authorization: `Bearer ${value}` } })
+    const agent = await host.authenticate(bearer(token))
+    const link = (await as(agent)('documents.preview', { id: 'p1' })) as { token: string }
+    const preview = await host.authenticate(bearer(link.token))
+    const read = await as(preview)('documents.get', { id: 'f1' }).catch((error: unknown) => error)
+    expect(JSON.stringify(read)).not.toContain('secret@example.com')
   })
 })
 

@@ -333,6 +333,29 @@ describe('tokens', () => {
     )
   })
 
+  it('holds a person with a scope claim to their roles', async () => {
+    const { as } = await setup()
+    const claimed = person('test:claimed', { scope: 'write' })
+    expect((await failure(as(claimed)('documents.patch', { id: 'mine', ...title('x') }))).code).toBe(
+      'forbidden',
+    )
+    const narrowed = person('test:narrow', { scope: 'read', roles: ['editor'] })
+    expect((await failure(as(narrowed)('documents.patch', { id: 'mine', ...title('x') }))).code).toBe(
+      'forbidden',
+    )
+  })
+
+  it('lets a preview link read published content only as an anonymous request could', () => {
+    const policy = rolesPolicy({ roles: { public: { can: ['documents.read'], types: { form: false } } } })
+    const preview: Actor = { id: 'preview:abc', kind: 'system', claims: { preview: 'entry' } }
+    expect(policy.read!(preview, 'form', { perspective: 'published' })).toBe(false)
+    expect(policy.read!(preview, 'post', { perspective: 'published' })).toBe(true)
+    expect(policy.read!(preview, 'form', { perspective: 'draft' })).toBe(true)
+    expect(
+      policy.write!(preview, 'documents.patch', { id: 'x', type: 'post', stored: null, proposed: null }),
+    ).toBe(false)
+  })
+
   it('does not let an author mint tokens', async () => {
     const { as } = await setup()
     expect((await failure(as(alan)('authToken.create', { name: 'x', scope: 'draft' }))).code).toBe(

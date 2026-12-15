@@ -46,7 +46,7 @@ A role you define with the name of a built-in one replaces it. `extends: 'author
 - `signedIn`, roles every signed-in actor carries. Defaults to none, so a signed-in actor with no role holds nothing.
 - An anonymous request has the `anonymous` roles (default `public`). On a private site (`publicRead: false`) core refuses it anyway.
 - The local user of a local server has the `local` roles (default `admin`).
-- Core's own writes and a plugin's own actor (`system`, `system:<plugin>`) are not limited. A preview link reads as core allows it and writes nothing.
+- Core's own writes and a plugin's own actor (`system`, `system:<plugin>`) are not limited. A preview link reads the draft core issued it for and published content as an anonymous request could, and writes nothing.
 
 An actor with several roles may do what any one of them allows. A write is allowed only when one role both holds the operation's permission and allows it on the type, so two roles never add up to more than either.
 
@@ -81,7 +81,7 @@ A permission under a core prefix (`documents.`, `assets.`, `actors.`, `schema.`,
 
 ## API tokens
 
-A token from `@vandra/auth-token` (any actor with a `claims.scope`) keeps its scope. With no role it can do what its scope allows, as without this plugin. Roles on it can narrow it, never widen it. Only `admin` holds `authToken.manage`, so only admins mint tokens.
+A token from `@vandra/auth-token` (an agent with a `claims.scope`) keeps its scope. With no role it can do what its scope allows, as without this plugin. Roles on it can narrow it, never widen it. A person with a `claims.scope` is held to its roles, and the scope narrows them too, so a claim copied from an identity provider cannot stand in for a role. Only `admin` holds `authToken.manage`, so only admins mint tokens.
 
 `system.permissions` answers from this policy, so the Studio hides what a role cannot do.
 
@@ -97,3 +97,4 @@ A token from `@vandra/auth-token` (any actor with a `claims.scope`) keeps its sc
 8. `system.permissions` reports the roles from the claims, not those from `members` or `assign`; what it reports as allowed is still right.
 9. Roles from claims that the config does not define are ignored; roles named in the config that are not defined are an error.
 10. The local user is `admin` and core's own actors are not limited, so a local server and plugins that write their own documents keep working.
+11. A preview link does not carry its issuer's roles (core keeps only the issuer's id), so outside its own draft it reads what an anonymous request may read.

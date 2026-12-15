@@ -325,10 +325,9 @@ function compileRoles(defs: Readonly<Record<string, RoleDef>>, owner: string): M
 
   for (const name of Object.keys(BUILTIN_ROLES))
     if (!Object.hasOwn(defs, name)) build(name, true, 'access-roles')
-  for (const name of Object.keys(defs)) {
+  for (const name of Object.keys(defs))
     if (!ROLE_NAME.test(name)) invalid(`"${name}" is not a role name. Use letters, digits, "-" and "_".`)
-    build(name, false, 'access-roles')
-  }
+  for (const name of Object.keys(defs)) build(name, false, 'access-roles')
   // Callers look roles up by name: a defined role wins over the built-in one it replaces.
   const byName = new Map<string, Role>()
   for (const name of Object.keys(BUILTIN_ROLES)) byName.set(name, compiled.get(`builtin:${name}`)!)
@@ -371,8 +370,15 @@ function writeRule(role: Role, actor: Actor, operation: string, doc: WriteTarget
 const isSystem = (actor: Actor) => actor.id === 'system' || actor.id.startsWith('system:')
 const isPreview = (actor: Actor) => actor.id.startsWith('preview:')
 const isLocal = (actor: Actor) => actor.id === 'local' || actor.id.startsWith('local:')
-/** An API token from `@vandra/auth-token` or anything else that sets `claims.scope`. */
+/** Any actor with a `claims.scope`, which core's default policy reads as a token scope. */
 const hasScope = (actor: Actor) => typeof actor.claims.scope === 'string'
+/**
+ * An API token, such as one from `@vandra/auth-token`: an agent with a
+ * scope. With no role it does what its scope allows. A person with a scope
+ * claim is held to its roles as well, so a claim copied from an identity
+ * provider cannot stand in for a role.
+ */
+const isToken = (actor: Actor) => actor.kind === 'agent' && hasScope(actor)
 
 /** The access policy on its own, for tests or for a plugin of your own. */
 export function rolesPolicy(options: RolesOptions = {}): AccessPolicy & {
@@ -419,8 +425,20 @@ export function rolesPolicy(options: RolesOptions = {}): AccessPolicy & {
     return [...found]
   }
   const of = (actor: Actor) => rolesOf(actor).map((name) => roles.get(name)!)
-  const ownRoles = (actor: Actor) => rolesOf(actor).length > 0
+  const scopeOnly = (actor: Actor) => isToken(actor) && rolesOf(actor).length === 0
   const scopePermits = defaultAccess().permits!
+  const anonymousRoles = anonymous.map((name) => roles.get(name)!)
+
+  function readBy(list: readonly Role[], actor: Actor, type: string, perspective: Perspective) {
+    const filters: WhereForm[] = []
+    for (const role of list) {
+      const answer = readRule(role, actor, type, perspective)
+      if (answer === true) return true
+      if (answer !== false) filters.push(answer)
+    }
+    if (filters.length === 0) return false
+    return filters.length === 1 ? filters[0]! : { $or: filters }
+  }
 
   return {
     name: 'access-roles',
@@ -429,27 +447,23 @@ export function rolesPolicy(options: RolesOptions = {}): AccessPolicy & {
       // Core's own writes, a plugin's own actor and preview links (which core
       // limits to reads of one document) are not people with roles.
       if (isSystem(actor) || isPreview(actor)) return true
+      if (scopeOnly(actor)) return scopePermits(actor, permission)
       const byRoles = of(actor).some((role) => role.granted(permission))
-      if (!hasScope(actor)) return byRoles
-      // A token keeps its scope. Roles on it can only narrow it.
-      return scopePermits(actor, permission) && (byRoles || !ownRoles(actor))
+      // A scope narrows the roles; it never widens them.
+      return hasScope(actor) ? byRoles && scopePermits(actor, permission) : byRoles
     },
     read(actor, type, { perspective }) {
-      if (isSystem(actor) || isPreview(actor)) return true
-      if (hasScope(actor) && !ownRoles(actor)) return true
-      const filters: WhereForm[] = []
-      for (const role of of(actor)) {
-        const answer = readRule(role, actor, type, perspective)
-        if (answer === true) return true
-        if (answer !== false) filters.push(answer)
-      }
-      if (filters.length === 0) return false
-      return filters.length === 1 ? filters[0]! : { $or: filters }
+      if (isSystem(actor) || scopeOnly(actor)) return true
+      // A preview link reads its one draft, as core limits it, and published
+      // content as an anonymous request would. It does not read with the
+      // rights of whoever made it, which core does not hand on.
+      if (isPreview(actor)) return perspective === 'draft' || readBy(anonymousRoles, actor, type, perspective)
+      return readBy(of(actor), actor, type, perspective)
     },
     write(actor, operation, doc) {
       if (isSystem(actor)) return true
       if (isPreview(actor)) return false
-      if (hasScope(actor) && !ownRoles(actor)) return true
+      if (scopeOnly(actor)) return true
       return of(actor).some((role) => writeRule(role, actor, operation, doc))
     },
   }

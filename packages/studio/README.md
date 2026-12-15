@@ -208,7 +208,7 @@ These are open to change.
 50. **A read-only form** (during a conflict) keeps text inputs focusable and read-only, and disables the controls that have no read-only state (select, checkbox, number).
 51. **A required mark** is drawn by `FieldWrapper`; on a single control it is also the control's `required` attribute, and on a group of controls it is said as "(required)". Forms in dialogs set `noValidate`, since "required" means required to publish, not to save.
 52. **Crop is stored only when something is cut**, and the focus point only when it was set or moved from the centre, so opening the dialog and pressing Apply on an untouched image writes nothing. The crop sides stop at 95 % together, and the focus point stays inside the crop.
-53. **The framing previews** fill a box of each shape with the cropped image and centre it on the focus point as far as the crop allows (`frame` in `src/ui/pickers.ts`). What a site does with `crop` and `hotspot` is up to it; this is only the usual reading.
+53. **The framing previews** fill a box of each shape with the cropped image and centre it on the focus point as far as the crop allows (`frame` in `src/ui/pickers.tsx`). What a site does with `crop` and `hotspot` is up to it; this is only the usual reading.
 54. **Discard and delete ask in a dialog**, not with `window.confirm`, and every other action runs at once. A toast reports each action that succeeded; failures stay as a banner with what to do next, since a toast never carries the only copy of information.
 55. **The rich text toolbar's classes are `vs-rt-*`**, so a plugin tool screen (`.vs-tool`) no longer picks up toolbar button styles.
 

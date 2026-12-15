@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mark-dark.svg">
-    <img src=".github/assets/mark-light.svg" alt="Vandra" width="72" height="72">
-  </picture>
+  <img src=".github/assets/mark.svg" alt="Vandra" width="72" height="72">
 </p>
 
 <h1 align="center">Vandra</h1>

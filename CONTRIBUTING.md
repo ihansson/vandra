@@ -1,6 +1,6 @@
 # Contributing to Vandra
 
-Thanks for helping. This page covers how the repository is laid out, how to set it up, and what a change needs before it is merged. For a hands-on tour of Vandra itself, and the full list of automated suites, see [TESTING.md](TESTING.md).
+Thanks for helping. This page covers how the repository is laid out, how to set it up, and what a change needs before it is merged.
 
 ## Ways to help
 
@@ -78,9 +78,33 @@ scripts/             the API report behind pnpm api
 - A change to a package's public API shows up in its `api.md`. If it is deliberate, run `pnpm api:update` and commit the result with the change.
 - A change that users will notice gets a changeset (`pnpm changeset`).
 
-## Browser and end-to-end suites
+## Automated suites
 
-The browser checks (`pnpm --filter @vandra/studio e2e`, `e2e:a11y`, `e2e:bundle`, `e2e:plugins`, `e2e:hosted`, and `pnpm --filter @vandra/i18n e2e`) are not part of `pnpm check`. They need `pnpm build` first and start their own servers. See [TESTING.md](TESTING.md#the-automated-suites).
+`pnpm check` runs the unit tests of every package and the end-to-end suite in `e2e/`: the hosted example in modes A, C and D with every M3 plugin on, a fake OpenID Connect provider and a webhook receiver, and export and import between every pair of stores. CI also runs modes C and D on a real Postgres server.
+
+The browser checks are not part of `pnpm check`. They need `pnpm build` first and Playwright's Chromium (`npx playwright install chromium` once). Each starts its own server:
+
+```bash
+pnpm --filter @vandra/studio e2e         # the Studio on its demo project: editing, history, conflicts
+pnpm --filter @vandra/studio e2e:a11y    # WCAG 2.2 AA with axe on every screen, every task by keyboard
+pnpm --filter @vandra/studio e2e:bundle  # the prebuilt Studio against the real server
+pnpm --filter @vandra/studio e2e:plugins # a project's vandra.studio.ts: views, tools, slot overrides, reload
+pnpm --filter @vandra/studio e2e:hosted  # sign-in, preview links and direct uploads on a hosted server
+pnpm --filter @vandra/i18n e2e           # the Translations tab and screen
+```
+
+`e2e` and `e2e:a11y` start the demo's Vite dev server on a free port. To run them against one you started yourself (`pnpm --filter @vandra/studio dev`, on http://localhost:5175), set `STUDIO_URL=http://localhost:5175`.
+
+## Trying a project from your checkout
+
+Nothing is on npm yet, so make a project that links to this checkout's packages:
+
+```bash
+pnpm build
+node packages/create-vandra/bin/create-vandra.js ../try-vandra --starter astro --link . --pm pnpm
+```
+
+Use `--starter next` or `--starter none` for the other starters. With `--starter next`, `--link` also sets `turbopack.root` so Turbopack can read the linked packages.
 
 ## Pull requests
 

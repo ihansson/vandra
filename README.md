@@ -106,7 +106,7 @@ const page = await vandra.from('page').select({ title: true, slug: true }).where
 
 To let a coding agent edit content, start it in the project folder. The starter's `.mcp.json` already runs `vandra mcp`.
 
-[TESTING.md](TESTING.md) is a longer, step-by-step tour of all of this, including the hosted server.
+The docs go further, from getting started to running a hosted server.
 
 ## Deployment modes
 
@@ -184,8 +184,7 @@ It covers getting started, the content model, reading content, working with agen
 
 Also in this repository:
 
-- [TESTING.md](TESTING.md): a hands-on tour of Vandra, and every automated suite
-- [CONTRIBUTING.md](CONTRIBUTING.md): how the repository is laid out and how to work on it
+- [CONTRIBUTING.md](CONTRIBUTING.md): how the repository is laid out, how to work on it, and every automated suite
 - [`rfcs/`](rfcs): proposals for changes to core interfaces
 - `packages/*/api.md`: the frozen plugin API of each package
 

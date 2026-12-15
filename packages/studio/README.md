@@ -54,8 +54,8 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 - **Draft and publish controls**: every change is saved to the draft as it is made, with publish, unpublish, discard and delete, a count of unpublished drafts on the rail, and a screen that publishes everything that is ready. Linked documents that must go live together can be published together.
 - **Localisation as core has it**: one input per locale for a field localised per field, and a language per document, with "Translate to", for a type localised per document.
 - **Singletons** open straight into their one document.
-- **History** on stores that keep it: a timeline of every write with who made it, a side-by-side comparison of any two versions, field by field, and **restore**, which writes an old version as a new draft (or live, on a store without drafts). Actor names come from the `actors.resolve` operation.
-- **A conflict screen.** When someone else changed the same fields, their version and yours are shown side by side for each of those fields. Keep either, field by field, or all of one side. Your other changes are kept and saved on top of their version. A publish over a changed published copy shows the published copy and the draft side by side before "Publish this version anyway".
+- **History** on stores that keep it, as the History view under the document title: every write, newest first and grouped by day, each with who made it (an avatar and a name from the `actors.resolve` operation) and when, the current version marked. Choosing one compares it, field by field and side by side, with the version before it or any other (or an empty document). **Restore** asks first, then writes that version as a new draft (or live, on a store without drafts), says so in a toast and returns to Edit. The timeline is one Tab stop, moved with Up, Down, Home and End, and "Restore this version" is also in the command palette.
+- **A conflict screen.** When someone else changed the same fields, the document's place is taken by a banner naming who and when, then their version and yours side by side for each of those fields. Keep either, field by field (the kept side is marked with the selection grey, an ink bar and a check), or all of one side, then save. Your other changes are kept and saved on top of their version. The three actions are also commands in the palette. A publish over a changed published copy shows the published copy and the draft side by side before "Publish this version anyway".
 
 ## How it is put together
 
@@ -145,9 +145,7 @@ pnpm --filter @vandra/studio shots      # the design review screenshots, light a
 
 ## Not here yet
 
-- **Crop and hotspot** on asset fields. The stored shape allows them. There is no control for them.
 - **Commands from plugins** for the command palette. The Studio registers its own actions as commands (`useCommands` in `src/ui/commands.ts`); core's Studio plugin contract has no `commands` yet.
-- **Field groups** from the `studio.groups` hint.
 - **Deleting a document that is still referenced** is refused with core's message. There is no "delete anyway".
 
 ## Choices made where the spec was silent
@@ -211,6 +209,12 @@ These are open to change.
 53. **The framing previews** fill a box of each shape with the cropped image and centre it on the focus point as far as the crop allows (`frame` in `src/ui/pickers.tsx`). What a site does with `crop` and `hotspot` is up to it; this is only the usual reading.
 54. **Discard and delete ask in a dialog**, not with `window.confirm`, and every other action runs at once. A toast reports each action that succeeded; failures stay as a banner with what to do next, since a toast never carries the only copy of information.
 55. **The rich text toolbar's classes are `vs-rt-*`**, so a plugin tool screen (`.vs-tool`) no longer picks up toolbar button styles.
+56. **A conflict replaces the document body** in every view, not only Edit, since nothing saves until it is settled. The view tabs stay.
+57. **The conflict's choice is a pair of toggle buttons per row** ("Keep theirs", "Keep mine", `aria-pressed`, named with the field), not radio buttons, because the two choices sit in different table cells. Each row starts on "Keep mine", as before (choice 24).
+58. **History groups writes by local day** ("Today", "Yesterday", then the date) and shows only the time on each row; the chosen version's header has the full date. A write that kept no content is listed but cannot be chosen.
+59. **Restore asks in a dialog and says what it did in a toast**, like discard and delete (choice 54). After a restore the Studio goes back to Edit, which reads the document again.
+60. **"Compared with" offers an empty document** as well as every other version with content, so the first version can be read as "everything that was set". By default the comparison is with the version just before the chosen one.
+61. **`DataTable` in `@vandra/ui` takes `rowProps`** (attributes for each `<tr>`) and passes other attributes to the `<table>`, which the comparison uses for its `data-path` and `data-testid` hooks.
 
 ## Known rough edges
 

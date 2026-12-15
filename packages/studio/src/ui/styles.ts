@@ -6,7 +6,7 @@
  * project's own unlayered CSS wins without `!important`.
  *
  * The rules under "Older class names" keep the M2 names working for the
- * history, conflict, drafts and login screens until they are reworked, and
+ * drafts and login screens until they are reworked, and
  * for the inputs of `@vandra/fields`, which draw their own frame with them.
  */
 export const STYLES = /* css */ `
@@ -220,26 +220,43 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 .vs-preview-body { flex: 1; min-height: 0; display: flex; justify-content: center; background: var(--vs-surface-sunken); overflow: auto; }
 .vs-preview-body > .vs-preview-frame { flex: none; height: 100%; }
 
-/* History and conflicts, until they are reworked. */
+/* History: the timeline beside the comparison, each taking the document's width between them. */
+.vs-history { display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); gap: var(--vs-space-4); align-items: start; }
+.vs-history-empty { display: block; }
+@container (max-width: 640px) { .vs-history { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .vs-history { grid-template-columns: minmax(0, 1fr); } }
+.vs-history-list { display: flex; flex-direction: column; gap: var(--vs-space-3); position: sticky; top: 0; max-height: calc(100vh - 9rem); overflow: auto; }
+.vs-history-day { display: flex; flex-direction: column; gap: var(--vs-space-1); }
+.vs-history-day-title { margin: 0; font-size: var(--vs-text-xs); font-weight: 500; color: var(--vs-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.vs-timeline { list-style: none; margin: 0; padding: 0; border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); overflow: hidden; }
+.vs-timeline > li + li { border-top: 1px solid var(--vs-border); }
+.vs-timeline-entry { width: 100%; }
+.vs-timeline-entry[aria-disabled="true"] { color: var(--vs-text-muted); }
+.vs-history-detail { min-width: 0; display: flex; flex-direction: column; gap: var(--vs-space-3); }
+.vs-history-head { display: flex; justify-content: space-between; align-items: center; gap: var(--vs-space-3); flex-wrap: wrap; }
+.vs-history-tools { display: flex; align-items: center; gap: var(--vs-space-2); flex-wrap: wrap; }
+.vs-history-against { width: auto; min-width: 14rem; max-width: 100%; }
+.vs-history-count { margin-inline-start: auto; }
+
+/* The comparison, in history, a conflict and a refused publish. */
+.vs-table.vs-compare { table-layout: fixed; border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); overflow: hidden; }
+.vs-compare tbody th { color: var(--vs-text-muted); }
+.vs-compare-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--vs-space-1); }
+.vs-compare-value { white-space: pre-wrap; overflow-wrap: anywhere; }
+.vs-compare-unset { color: var(--vs-text-faint); font-style: italic; }
+.vs-compare td.vs-selected { box-shadow: inset 2px 0 0 var(--vs-text); }
+/* The kept side's button carries the check, so the table's own mark would say it twice. */
+.vs-compare .vs-table-mark { display: none; }
+.vs-banner .vs-compare { margin: var(--vs-space-2) 0; color: var(--vs-text); }
+
+/* A conflict takes the document's place until it is settled. */
+.vs-conflict { display: flex; flex-direction: column; gap: var(--vs-space-3); }
+.vs-conflict-actions { display: flex; align-items: center; gap: var(--vs-space-2); flex-wrap: wrap; }
+.vs-conflict-actions > .vs-muted { margin-inline-start: auto; }
+
+/* Older screens still on these: the drafts screen, sign-in again. */
 .vs-banner { margin: 0; }
 .vs-banner ul { margin: 0 0 .5rem; padding-left: 1.2rem; }
-.vs-compare { width: 100%; border-collapse: collapse; margin: .5rem 0 1rem; background: var(--vs-surface); table-layout: fixed; }
-.vs-compare th, .vs-compare td { border: 1px solid var(--vs-border); padding: .45rem .6rem; vertical-align: top; text-align: start; }
-.vs-compare thead th { background: var(--vs-surface-sunken); font-size: .85rem; }
-.vs-compare tbody th { width: 22%; font-weight: 600; font-size: .9rem; }
-.vs-compare-value { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: .25rem; }
-.vs-compare-chosen { background: var(--vs-selected); box-shadow: inset 3px 0 0 var(--vs-text); }
-.vs-conflict .vs-compare { color: var(--vs-text); }
-.vs-history-body { display: grid; grid-template-columns: minmax(14rem, 18rem) 1fr; gap: 1rem; align-items: start; }
-@media (max-width: 720px) { .vs-history-body { grid-template-columns: 1fr; } }
-.vs-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; max-height: 70vh; overflow: auto; }
-.vs-timeline-entry { display: flex; flex-direction: column; width: 100%; text-align: start; padding: .45rem .6rem; border: 1px solid var(--vs-border);
-  border-radius: 8px; background: var(--vs-surface); cursor: pointer; }
-.vs-timeline-entry:hover:not(:disabled) { background: var(--vs-hover); }
-.vs-timeline-entry[aria-current="true"] { background: var(--vs-selected); border-color: var(--vs-border-strong); box-shadow: inset 3px 0 0 var(--vs-text); }
-.vs-timeline-entry:disabled { cursor: default; opacity: .7; }
-.vs-timeline-what { font-weight: 600; }
-.vs-history-detail { min-width: 0; }
 .vs-editor-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .vs-table { width: 100%; border-collapse: collapse; background: var(--vs-surface); border: 1px solid var(--vs-border); border-radius: 10px; overflow: hidden; table-layout: auto; }
 .vs-table th { text-align: start; font-size: var(--vs-text-sm); color: var(--vs-text-muted); font-weight: 500; }

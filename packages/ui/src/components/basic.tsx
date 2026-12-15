@@ -495,17 +495,21 @@ export function DataTable<Row>({
   rowKey,
   caption,
   highlight,
+  rowProps,
   className,
+  ...rest
 }: {
   columns: DataTableColumn<Row>[]
   rows: Row[]
   rowKey: (row: Row) => string
   caption?: ReactNode
   highlight?: (row: Row, column: string) => boolean
+  /** Attributes for each row's `<tr>`, such as a `data-` hook. */
+  rowProps?: (row: Row) => HTMLAttributes<HTMLTableRowElement> & Record<`data-${string}`, string>
   className?: string
-}) {
+} & Omit<HTMLAttributes<HTMLTableElement>, 'children'>) {
   return (
-    <table className={cx('vs-table', className)}>
+    <table className={cx('vs-table', className)} {...rest}>
       {caption ? <caption>{caption}</caption> : null}
       <thead>
         <tr>
@@ -518,7 +522,7 @@ export function DataTable<Row>({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={rowKey(row)}>
+          <tr key={rowKey(row)} {...rowProps?.(row)}>
             {columns.map((column) => {
               const marked = highlight?.(row, column.key) ?? false
               const content = (

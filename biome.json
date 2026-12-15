@@ -9,7 +9,8 @@
       "!**/dist",
       "!benchmarks/type-perf/generated",
       "!**/content",
-      "!packages/vandra/test/typegen/expected.d.ts"
+      "!packages/vandra/test/typegen/expected.d.ts",
+      "!packages/*/api.md"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },

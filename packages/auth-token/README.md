@@ -44,7 +44,7 @@ These are open to change.
 5. **Every refusal has one message**, whether the token is malformed, unknown, wrong, revoked or expired. An unknown id is still hashed, so its timing matches a wrong secret. A malformed token is refused at once, since the format is public.
 6. **A bearer token that does not start with `vat_` is passed to the next plugin**, and a `vat_` token that fails stops the chain (core choice 10). Tokens are never read from the query string.
 7. **Tokens cannot manage tokens.** `authToken.manage` is granted to people by the default policy, which would also grant it to `write` tokens, so the operations themselves refuse any actor that is not a person or carries a scope. A leaked write token cannot mint a longer-lived one.
-8. **The plugin applies the `types` limit in its own access rules too, for every actor that carries one**, preview tokens made from a typed token included. When any plugin has `read` or `write` rules, core uses those in place of the default policy's, which is where the type limit lives. Without this, adding the GitHub plugin would silently lift every token's type limit. (Reported to core: see below.)
+8. **The plugin applies the `types` limit in its own access rules too, for every actor that carries one**, preview tokens made from a typed token included. Core now applies `claims.types` to every read and write whatever the access plugins say, so this is a second check, kept so the plugin is safe on its own.
 9. **Revoking keeps the document** with `revokedAt`, so history can still name the token. Revoking twice is not an error.
 10. **Expiry is optional**, set in whole days at creation, from 1 to 3650.
 11. **Static tokens are checked before stored ones**, and a static id that matches a stored one wins. `stored: false` removes the operations and the need for the schema half.
@@ -56,7 +56,3 @@ These are open to change.
 
 - The `vandra token` CLI command, which belongs to the CLI package. It can call these operations as the local actor.
 - A Studio screen for tokens. The operations are there for it.
-
-## Found for core
-
-When any plugin's access policy has `read` or `write` rules, `combineAccess` uses only those and drops the default policy's, which is where `claims.types` is enforced. A third-party access plugin that does not know about tokens therefore lifts token type limits. This plugin works around it (choice 8), but core may want to keep the default read and write rules beside plugin rules, as it already does for `permits`.

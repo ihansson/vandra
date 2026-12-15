@@ -627,13 +627,13 @@
       "_type": "block",
       "children": [
         {
-          "_key": "f07547f4f88c",
+          "_key": "9be3fa2a6d25",
           "_type": "span",
           "marks": [],
-          "text": "A route that changes data on a cookie session must check the request's "
+          "text": "The host checks the "
         },
         {
-          "_key": "c6f21c18126b",
+          "_key": "cb972d87ed90",
           "_type": "span",
           "marks": [
             "code"
@@ -641,10 +641,24 @@
           "text": "Origin"
         },
         {
-          "_key": "b6b93f2b68f1",
+          "_key": "4493ff3154fa",
           "_type": "span",
           "marks": [],
-          "text": " itself. The server does that for operations, but not for plugin routes."
+          "text": " of every request to a plugin route that changes something on a cookie, as the server does for operations: it must come from the server's own origin or one in "
+        },
+        {
+          "_key": "9ab31976705f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "origins"
+        },
+        {
+          "_key": "17ab12e31643",
+          "_type": "span",
+          "marks": [],
+          "text": ", or the route never runs. Requests without a cookie, such as a callback from the provider's server, are not affected."
         }
       ],
       "markDefs": [],

@@ -7,7 +7,7 @@
  * and the two direct-upload steps only when the asset store signs uploads.
  * The Studio asks, and an `unsupported` answer means "not here".
  */
-import type { BuiltinInput, BuiltinOutput } from '@vandra/core'
+import { type BuiltinInput, type BuiltinOutput, CORE_OPERATIONS } from '@vandra/core'
 import type { StudioAdapter } from './adapter.js'
 
 export const STUDIO_OPERATIONS = [
@@ -34,15 +34,6 @@ export const STUDIO_OPERATIONS = [
 ] as const
 
 /**
- * Operations the Studio does not call itself but hands to plugin views and
- * tools in `api`, beside its own. `documents.translations` is for
- * `@vandra/i18n`. Every one is a registered operation (a test checks).
- */
-export const PLUGIN_OPERATIONS = ['documents.translations'] as const
-
-export type StudioOperation = (typeof STUDIO_OPERATIONS)[number] | (typeof PLUGIN_OPERATIONS)[number]
-
-/**
  * Operations the Studio uses when the server has them, and does without
  * otherwise. `actors.resolve` turns actor ids into names for history (spec
  * section 03). Until core registers it the Studio shows ids. The Studio asks
@@ -52,13 +43,27 @@ export const OPTIONAL_OPERATIONS = ['actors.resolve'] as const
 
 export type OptionalOperation = (typeof OPTIONAL_OPERATIONS)[number]
 
+export type StudioOperation = (typeof STUDIO_OPERATIONS)[number]
+
+/** Any built-in operation. */
+export type CoreOperation = (typeof CORE_OPERATIONS)[number]
+
+/**
+ * What the Studio and its plugins call: every built-in operation, typed, and
+ * `call` for a plugin's own operations, such as `authToken.list`. Plugin views
+ * and tools get the same object as the Studio.
+ */
 export type StudioApi = {
-  [N in StudioOperation]: (input: BuiltinInput<N>) => Promise<BuiltinOutput<N>>
+  [N in CoreOperation]: (input: BuiltinInput<N>) => Promise<BuiltinOutput<N>>
+} & {
+  /** A plugin's operation, or one known only at run time. */
+  call(name: string, input?: unknown): Promise<unknown>
 }
 
 export function createApi(adapter: StudioAdapter): StudioApi {
-  const api = {} as Record<string, (input: unknown) => Promise<unknown>>
-  for (const name of [...STUDIO_OPERATIONS, ...PLUGIN_OPERATIONS])
-    api[name] = (input) => adapter.call(name, input)
+  const api: Record<string, (...args: unknown[]) => Promise<unknown>> = {}
+  for (const name of CORE_OPERATIONS) api[name] = (input) => adapter.call(name, input)
+  // A plugin operation named `call` cannot exist: operation names have a prefix and a dot.
+  api.call = (name, input) => adapter.call(String(name), input ?? {})
   return api as unknown as StudioApi
 }

@@ -77,7 +77,9 @@ An actor with several roles may do what any one of them allows. A write is allow
 
 The owner field is `owner` unless the plugin's `owner` option or the rule says otherwise. It is a top-level string field holding an actor id. `read: 'own'` is a filter core merges into every query, count and lookup before it runs, so pages and counts stay right.
 
-A permission under a core prefix (`documents.`, `assets.`, `actors.`, `schema.`, `system.`) that no operation uses is an error when the config loads, with the nearest name suggested.
+A permission under a core prefix (`documents.`, `assets.`, `actors.`, `schema.`, `system.`) that no operation uses is an error when the config loads, with the nearest name suggested. A plugin's permission, such as `authToken.manage`, is checked the same way when the server starts, once every plugin's operations are registered, so a role that names a plugin missing from the config fails at startup.
+
+`system.permissions` reports the roles this plugin finds for the actor (`members` and `assign` included), not only the claims.
 
 ## API tokens
 
@@ -97,4 +99,4 @@ A token from `@vandra/auth-token` (an agent with a `claims.scope`) keeps its sco
 8. `system.permissions` reports the roles from the claims, not those from `members` or `assign`; what it reports as allowed is still right.
 9. Roles from claims that the config does not define are ignored; roles named in the config that are not defined are an error.
 10. The local user is `admin` and core's own actors are not limited, so a local server and plugins that write their own documents keep working.
-11. A preview link does not carry its issuer's roles (core keeps only the issuer's id), so outside its own draft it reads what an anonymous request may read.
+11. A preview link does not carry its issuer's roles, so outside its own draft it reads what an anonymous request may read. `isPreviewActor(actor)` from core tells a preview link apart, and `claims.preview` and `claims.issuer` hold the document and the issuer's id.

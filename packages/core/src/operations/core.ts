@@ -61,7 +61,24 @@ export interface HookCall {
   operation: string
   actor: Actor
   input: unknown
+  /**
+   * The core instance the call runs on, so a hook can read or write without
+   * being handed the store. Calls it makes take an explicit actor, such as
+   * `pluginActor(name)`, and run their own hooks.
+   */
+  core: Core
+  /**
+   * Keep work going after the response, such as sending a webhook in the
+   * background. The server passes the platform's own `waitUntil` (Vercel,
+   * Cloudflare, Netlify), so the function is kept alive until the promise
+   * settles. Without one the promise simply runs on, which is right for a
+   * server that keeps running. A rejection goes to `onHookError`.
+   */
+  waitUntil(promise: Promise<unknown>): void
 }
+
+/** Keeps a serverless function alive until the promise settles. */
+export type WaitUntil = (promise: Promise<unknown>) => void
 
 /** `before` and `after` functions on operations (spec section 08). */
 export interface OperationHooks {
@@ -131,6 +148,8 @@ export interface CoreConfig {
 export interface CallOptions {
   /** Who is calling. Without one the call is anonymous. */
   actor?: Actor
+  /** The platform's `waitUntil`, handed to hooks. Surfaces pass the request's own. */
+  waitUntil?: WaitUntil
 }
 
 export interface Core {
@@ -325,6 +344,7 @@ export function createCore(config: CoreConfig): Core {
 
   async function call(name: string, rawInput: unknown, options: CallOptions = {}): Promise<unknown> {
     const actor = options.actor ?? ANONYMOUS_ACTOR
+    const platformWaitUntil = options.waitUntil
     const operation = operations.get(name)
     if (!operation) {
       const missing = operations.unavailable().find((entry) => entry.name === name)
@@ -361,9 +381,23 @@ export function createCore(config: CoreConfig): Core {
     const bound = bindAccess(access, actor)
     bound.require(operation.permission)
 
+    const hookCall = (): HookCall => {
+      const call: HookCall = {
+        operation: name,
+        actor,
+        input,
+        core: instance,
+        waitUntil(promise) {
+          const watched = Promise.resolve(promise).catch((error) => onHookError(error, call))
+          platformWaitUntil?.(watched)
+        },
+      }
+      return call
+    }
+
     for (const hook of hooksFor(name)) {
       if (!hook.before) continue
-      const replaced = await hook.before({ operation: name, actor, input })
+      const replaced = await hook.before(hookCall())
       if (replaced !== undefined) input = operation.input.parse(replaced, `The input to ${name}`)
     }
 
@@ -454,29 +488,30 @@ export function createCore(config: CoreConfig): Core {
           time: now(),
         })
       },
-      call: (other, otherInput) => call(other, otherInput, { actor }),
+      call: (other, otherInput) =>
+        call(other, otherInput, { actor, ...(platformWaitUntil ? { waitUntil: platformWaitUntil } : {}) }),
     }
 
     let output: unknown
     try {
       output = await operation.run(ctx, input)
     } finally {
-      if (committedHooks.length)
-        await deliverCommitted(committedHooks, changes, events, { operation: name, actor, input })
+      if (committedHooks.length) await deliverCommitted(committedHooks, changes, events, hookCall())
     }
 
     for (const hook of hooksFor(name)) {
       if (!hook.after) continue
+      const after = hookCall()
       try {
-        await hook.after({ operation: name, actor, input, output, events })
+        await hook.after({ ...after, output, events })
       } catch (error) {
-        onHookError(error, { operation: name, actor, input })
+        onHookError(error, after)
       }
     }
     return output
   }
 
-  return {
+  const instance: Core = {
     schema,
     store,
     capabilities,
@@ -499,4 +534,5 @@ export function createCore(config: CoreConfig): Core {
       await store.close?.()
     },
   }
+  return instance
 }

@@ -5,7 +5,7 @@ Spec section 08 and the configuration part of section 02. A plugin extends Vandr
 | Half   | Made with            | Wired in                    | Holds                                                             |
 | ------ | -------------------- | --------------------------- | ----------------------------------------------------------------- |
 | Schema | `defineSchemaPlugin` | `defineSchema({ plugins })` | Document types. Field types are plain `defineFieldType` functions |
-| Server | `definePlugin`       | `defineConfig({ plugins })` | `auth`, `routes`, `access`, `hooks`, `operations`                 |
+| Server | `definePlugin`       | `defineConfig({ plugins })` | `auth`, `routes`, `access`, `hooks`, `operations`, `setup`        |
 | Studio | `defineStudioPlugin` | `vandra.studio.ts`          | `inputs`, `views`, `tools`, `components`                          |
 
 ```ts
@@ -47,6 +47,7 @@ Each failure is an `invalid_schema` error that says what to change.
 - A server half whose `schema: { import }` is set while no schema plugin of the same name is in the schema. The error quotes the import line to add.
 - A server half and a schema half of the same name with different prefixes, or a server plugin taking a prefix that another plugin's schema half holds.
 - A hosted server with no auth plugin and no `auth: 'none'`, or `auth: 'none'` together with an auth plugin.
+- Whatever each plugin's `setup` checks. It runs last, in config order, with every operation, hook and access rule in place.
 
 ## Choices made where the spec was silent
 
@@ -103,10 +104,23 @@ These are open to change.
 ### Added in M3
 
 27. **Routes that are not logins go in `routes`, under `/plugins/<plugin name>/`** (or `/auth/`), such as `/plugins/graphql` or `/plugins/webhooks/receive`. Namespacing by plugin name means two plugins can never collide and no plugin can shadow the API, MCP or the Studio. The plugin's own root, `/plugins/<name>`, is a valid route. A path ending in `/*` also matches every path below it, and the handler gets that part as `context.rest`. An exact route wins over a wildcard and a longer wildcard over a shorter one. `ServerPlugin.routes` holds every route of the plugin, its `auth.routes` included. `@vandra/server` passes every path under `/auth/` and `/plugins/` to `host.route`.
-28. **`PluginContext.authenticate(request)` gives a route the request's actor**, found exactly as for an operation (preview token, auth plugins in order, then the local or anonymous actor), so a GraphQL route can run operations as the caller. The server's origin rule for cookie requests applies to operations only: a route that writes on a cookie session must check the origin itself. This is on the list for the API freeze.
+28. **`PluginContext.authenticate(request)` gives a route the request's actor**, found exactly as for an operation (preview token, auth plugins in order, then the local or anonymous actor), so a GraphQL route can run operations as the caller. Since the freeze the host also applies the origin rule to routes (choice 32).
 29. **`committed` hooks hear about every change after the store has it** (see `../operations/README.md`, choice 67). They are the durable event hook the webhooks plugin is built on.
 
 ### Added in M3 for Studio plugins
 
 30. **Views and tools take a bare component or `{ title, component }`** (M3). A view may add `types` to show only on documents of those types, and a tool an `icon`. Keys are lowercase words joined by hyphens, since the Studio puts them in its addresses (`#/tool/<key>`, `#/doc/<id>/view/<key>`), and the default title is the key written as words. `defineStudioPlugin` returns them normalised, always with a title.
 31. **`components` carries slot overrides** (M3), keyed by slot name. Core does not know the slot names; the Studio checks them when it loads the config. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's.
+
+### The freeze (M3)
+
+The plugin API was reviewed and frozen at the end of M3. `api.md` in `core`, `server`, `client`, `studio` and `connector-testkit` records the public types each entry point reaches, as `tsc` declares them without comments. `pnpm check` runs `pnpm api`, which fails when one is out of date; `pnpm api:update` rewrites them, so every later change to the API shows in a diff and is a deliberate one.
+
+32. **The host applies the origin rule to every plugin route.** A request that changes something (any method but `GET`, `HEAD` and `OPTIONS`), carries a cookie and has no `Authorization` header must come from the server's own origin or one in `origins`, as for operations, or `host.route` rejects it with `forbidden` before the route runs. A request without a cookie, such as a webhook from another server or an OIDC callback, is not affected. `checkCookieOrigin` is exported for other surfaces.
+33. **Hooks get `core` and `waitUntil`.** `call.core` is the core instance, so a hook can read and write without being handed the store; its calls take an explicit actor such as `pluginActor(name)`. `call.waitUntil(promise)` keeps work going after the response: the server passes the platform's own `waitUntil` (`createHandler(config, { waitUntil })`, or per request as `handler(request, { waitUntil })` on Cloudflare), and without one the promise simply runs on. A rejection goes to `onHookError`. Routes get the same as `context.waitUntil`.
+34. **`setup(context)` runs once the host is built**, with `core`, `mode` and every plugin. It is for checks that need the whole config, such as `@vandra/access-roles` checking that every plugin permission a role names is used by a registered operation. It throws to refuse startup and must not return a promise, since startup does not wait.
+35. **An access policy may say which roles an actor has** (`roles(actor)`). `system.permissions` reports what the policies say, and the claims (`actorRoles`) only when no policy answers, so roles a role plugin assigns by id show up.
+36. **`isPreviewActor(actor)`** tells a preview link from an anonymous request. `claims.preview` is the document id and `claims.issuer` the issuer's id. A preview actor still never carries the issuer's rights.
+37. **`CORE_OPERATIONS` lists every built-in operation by name**, with no code attached, and a type check keeps it equal to the operations core registers. The client builds its namespaces from it and the Studio's `api` offers every one of them, plus `call(name, input)` for plugin operations, so a new built-in operation is added in core alone.
+38. **Studio hints that name a field the type does not have throw** when the schema is defined, as every other schema mistake does.
+39. **`PluginContext.authenticate` stays required.** `testPluginContext()` in `@vandra/connector-testkit` builds a context for a route under test.

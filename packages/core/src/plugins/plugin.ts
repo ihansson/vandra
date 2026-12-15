@@ -7,7 +7,7 @@
 import type { Actor, ActorProfile } from '../document.js'
 import { VandraError } from '../errors.js'
 import type { AccessPolicy } from '../operations/access.js'
-import type { Core, OperationHooks } from '../operations/core.js'
+import type { Core, OperationHooks, WaitUntil } from '../operations/core.js'
 import { type AnyOperation, type HostMode, OPERATION_NAME_PATTERN } from '../operations/define.js'
 
 /** Prefixes no plugin may reserve. */
@@ -51,11 +51,16 @@ export interface PluginContext {
   /** For a wildcard route, the path below it, starting with `/`, or `''` for the route's own path. */
   readonly rest?: string
   /**
+   * Keep work going after the response. Only set for routes: the server
+   * passes the platform's own `waitUntil`, and without one the promise runs on.
+   */
+  readonly waitUntil?: WaitUntil
+  /**
    * The actor for a request, exactly as the server finds it for an operation:
    * auth plugins in order, then the local or anonymous actor. A route that
    * runs operations, such as a GraphQL endpoint, calls this and passes the
-   * actor on. A route that writes on a cookie session must check the
-   * request's origin itself, as the server does for operations.
+   * actor on. The host has already applied the Origin rule: a request that
+   * changes something on a cookie comes from an allowed origin.
    */
   authenticate(request: Request): Promise<Actor>
 }
@@ -102,6 +107,22 @@ export interface PluginDef {
   access?: AccessPolicy
   hooks?: OperationHooks | readonly OperationHooks[]
   operations?: readonly AnyOperation[]
+  /**
+   * Runs once when the host is built, after every plugin's operations, hooks
+   * and access rules are in place. For checks that need the whole config,
+   * such as that every permission a role names exists. Throw (an
+   * `invalid_schema` error that says what to change) to refuse to start. It
+   * must not return a promise: startup does not wait.
+   */
+  setup?(context: PluginSetupContext): void
+}
+
+/** What a plugin's `setup` is given. */
+export interface PluginSetupContext {
+  readonly core: Core
+  readonly mode: HostMode
+  /** Every server plugin in the config, in order, this one included. */
+  readonly plugins: readonly ServerPlugin[]
 }
 
 /** A checked, frozen server plugin. */
@@ -115,6 +136,7 @@ export interface ServerPlugin {
   readonly access: AccessPolicy | undefined
   readonly hooks: readonly OperationHooks[]
   readonly operations: readonly AnyOperation[]
+  readonly setup: ((context: PluginSetupContext) => void) | undefined
   /** Marks the value as made by `definePlugin`. */
   readonly '~vandra': 'plugin'
 }
@@ -206,6 +228,7 @@ export function definePlugin(def: PluginDef): ServerPlugin {
   }
   for (const [path, handler] of Object.entries(def.routes ?? {}))
     addRoute(path, handler, pluginRouteRoots(name))
+  if (def.setup !== undefined && typeof def.setup !== 'function') invalid(name, '"setup" must be a function.')
 
   return Object.freeze({
     name,
@@ -216,6 +239,7 @@ export function definePlugin(def: PluginDef): ServerPlugin {
     access: def.access ? { ...def.access, name: def.access.name ?? name } : undefined,
     hooks: Object.freeze(hooks),
     operations: Object.freeze(operations),
+    setup: def.setup,
     '~vandra': 'plugin' as const,
   })
 }

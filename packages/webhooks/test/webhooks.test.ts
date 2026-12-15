@@ -487,6 +487,47 @@ describe('store outbox', () => {
     expect(deliveries).toHaveLength(1)
   })
 
+  it('uses the config store when given none', async () => {
+    const store = memoryStore()
+    const host = createHost(
+      {
+        schema: schemaWithOutbox,
+        store,
+        plugins: [
+          webhooks({
+            endpoints: [{ name: 'site', url: 'https://a.example.com/', secret: SECRET }],
+            outbox: storeOutbox(),
+            fetch: receiver([503]).fetch,
+            retryTimer: false,
+          }),
+        ],
+      },
+      { mode: 'local' },
+    )
+    await host.core.call(
+      'documents.create',
+      { type: 'post', id: 'hello', document: { title: 'Hello' } },
+      { actor: editor },
+    )
+    const docs = []
+    for await (const doc of store.list(DELIVERY_TYPE, { perspective: 'published' })) docs.push(doc)
+    expect(docs).toHaveLength(1)
+    await expect(storeOutbox().list({})).rejects.toThrow('has no store yet')
+  })
+
+  it('hands background sending to waitUntil', async () => {
+    const env = setup({ delivery: 'background' })
+    const kept: Promise<unknown>[] = []
+    await env.host.core.call(
+      'documents.create',
+      { type: 'post', id: 'hello', document: { title: 'Hello' } },
+      { actor: editor, waitUntil: (promise) => kept.push(promise) },
+    )
+    expect(kept).toHaveLength(1)
+    await Promise.all(kept)
+    expect(env.received).toHaveLength(1)
+  })
+
   it('lets only one process claim a delivery', async () => {
     const store = memoryStore()
     const outbox = storeOutbox(store)

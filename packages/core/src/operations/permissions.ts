@@ -8,28 +8,14 @@
  */
 import type { Actor, StoredDocument } from '../document.js'
 import { isAnonymous, READ_DOCUMENTS, READ_DRAFTS, SYSTEM_INFO, type WriteTarget } from './access.js'
+
+export { actorRoles, ROLES_CLAIM } from './access.js'
+
 import { type AnyOperation, defineOperation } from './define.js'
 import { idInput } from './documents/schemas.js'
 import { loadCopies, notFound, readableIds, workingPerspective } from './documents/shared.js'
 import { s } from './input.js'
 import type { OperationRegistry } from './registry.js'
-
-/** The claim an auth plugin puts an actor's roles in: a list of role names. */
-export const ROLES_CLAIM = 'roles'
-
-/**
- * The roles an actor carries: `claims.roles` when it is a list of strings,
- * plus `claims.role` when it is one string. Role plugins read roles through
- * this, so an auth plugin may use either form.
- */
-export function actorRoles(actor: Actor): string[] {
-  const roles = new Set<string>()
-  const list = actor.claims[ROLES_CLAIM]
-  if (Array.isArray(list)) for (const role of list) if (typeof role === 'string' && role) roles.add(role)
-  const one = actor.claims.role
-  if (typeof one === 'string' && one) roles.add(one)
-  return [...roles]
-}
 
 /** A permission and the operations that need it. */
 export interface PermissionInfo {
@@ -113,7 +99,11 @@ export const permissions = defineOperation({
     actor: s.object({
       id: s.string(),
       anonymous: s.boolean(),
-      roles: s.array(s.string()).describe('From claims.roles and claims.role.'),
+      roles: s
+        .array(s.string())
+        .describe(
+          'As the access policies find them, such as roles assigned by a role plugin; from claims.roles and claims.role when no policy says.',
+        ),
     }),
     permissions: s
       .array(s.string())
@@ -195,7 +185,7 @@ export const permissions = defineOperation({
     }
 
     return {
-      actor: { id: actor.id, anonymous: isAnonymous(actor), roles: actorRoles(actor) },
+      actor: { id: actor.id, anonymous: isAnonymous(actor), roles: access.roles() },
       permissions: held,
       operations: runnable.map((operation) => operation.name),
       types,

@@ -2,7 +2,7 @@
 
 A free, open source, TypeScript-native headless CMS. The editing UI, the content API and the data store are separate layers joined by connectors, and content is queried the same way wherever it is stored.
 
-This repository is at milestone M1, the local alpha: content in local files, edited in the Studio or by a coding agent over MCP. Nothing is published to npm yet. [TESTING.md](TESTING.md) walks through trying it on your own machine.
+This repository is at the end of milestone M3, the ecosystem: the Studio on its own design system with plugin views, tools and slot overrides, roles, OpenID Connect sign-in, webhooks, GraphQL, translations, migrations and typegen, all built on a plugin API that is now frozen (each package's `api.md` records it). Content can live in local files, SQLite or Postgres, and is edited in the Studio or by a coding agent over MCP. Nothing is published to npm yet. [TESTING.md](TESTING.md) walks through trying it on your own machine.
 
 ## Layout
 
@@ -18,6 +18,7 @@ packages/
   assets-s3/         @vandra/assets-s3: uploads in an S3-compatible bucket, direct and signed
   auth-token/        @vandra/auth-token: API and agent tokens, hashed, with action and type scopes
   auth-github/       @vandra/auth-github: sign in with GitHub
+  access-roles/      @vandra/access-roles: named roles with per-type and per-operation rules
   webhooks/          @vandra/webhooks: signed HTTP callbacks on document events, with retries
   auth-oidc/         @vandra/auth-oidc: sign in with any OpenID Connect provider
   graphql/           @vandra/graphql: an optional, read-only GraphQL surface generated from the schema
@@ -25,6 +26,7 @@ packages/
   client/            @vandra/client: the typed client, over HTTP or in-process
   mcp/               @vandra/mcp: the MCP server for coding agents
   studio/            @vandra/studio: the editing UI
+  ui/                @vandra/ui: the Studio's design system, tokens and accessible primitives
   i18n/              @vandra/i18n: the Studio translation workflow, status per locale and side-by-side editing
   vandra/            vandra: the package projects install, and the vandra command line
   create-vandra/     create-vandra: npm create vandra, with Next.js, Astro and content-only starters
@@ -45,7 +47,8 @@ Node 22.13 or later (`.nvmrc` says 24, and the repository's own tools want 24) a
 
 ```bash
 pnpm install
-pnpm check          # lint, type check, test, build, then the type benchmark
+pnpm check          # lint, the API reports, type check, test, build, then the type benchmark
+pnpm api:update     # rewrite packages/*/api.md after a deliberate change to the plugin API
 pnpm bench:types    # the type-performance benchmark on its own
 pnpm bench:store    # the file store benchmark
 ```

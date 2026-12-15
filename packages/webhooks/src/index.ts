@@ -104,15 +104,16 @@ export interface WebhooksOptions {
   endpoints: readonly EndpointOptions[]
   /**
    * Where deliveries wait until they are delivered. Default `memoryOutbox()`,
-   * which a restart empties. On serverless hosts use `storeOutbox(store)`
-   * and call `webhooks.deliver` on a schedule.
+   * which a restart empties. On serverless hosts use `storeOutbox()`, which
+   * keeps them in the config's store, and call `webhooks.deliver` on a schedule.
    */
   outbox?: WebhookOutbox
   /**
    * `inline` (default) sends while the write's operation waits, so the
    * request is made before the caller hears back, which serverless hosts
    * need. `background` returns once the delivery is in the outbox and sends
-   * after, for a server that keeps running.
+   * after. On a serverless host that needs the server's `waitUntil`, which
+   * keeps the function alive until the request is made.
    */
   delivery?: 'inline' | 'background'
   /** How long to wait for a receiver, in milliseconds. Default 5000. */
@@ -375,7 +376,7 @@ export function webhooks(options: WebhooksOptions): ServerPlugin {
     }
   }
 
-  async function committed(event: CommittedEvent) {
+  async function committed(event: CommittedEvent, call: HookCall) {
     const created = iso(clock())
     const deliveries: Delivery[] = []
     for (const endpoint of endpoints.values()) {
@@ -399,7 +400,8 @@ export function webhooks(options: WebhooksOptions): ServerPlugin {
     await outbox.add(deliveries)
     const sending = Promise.all(deliveries.map(attempt))
     if (mode === 'inline') await sending
-    else sending.catch(() => {})
+    // The platform keeps the function alive until it is sent, where it can.
+    else call.waitUntil(sending)
   }
 
   const deliveryInfo = s.object({
@@ -528,6 +530,7 @@ export function webhooks(options: WebhooksOptions): ServerPlugin {
     ...(outbox.kind === 'store' ? { schema: { import: SCHEMA_IMPORT } } : {}),
     hooks: { committed },
     operations: [deliver, list, redeliver, listEndpoints],
+    setup: ({ core }) => outbox.bind?.(core),
     access: {
       // Delivery documents are the plugin's alone, as the store outbox keeps them.
       read: (actor, type) => type !== DELIVERY_TYPE || actor.id === self,

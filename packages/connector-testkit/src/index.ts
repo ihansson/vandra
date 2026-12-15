@@ -15,6 +15,7 @@ import { type ConformanceOptions, capabilityTable, type Factory, resolveEnv } fr
 import { STORE_CHECKS } from './store-checks.js'
 
 export * from './checks.js'
+export { type TestPluginContextOptions, testPluginContext } from './plugins.js'
 
 export interface RunConformanceOptions extends ConformanceOptions {
   /** The name shown on the test suite. Defaults to the store's `name`. */

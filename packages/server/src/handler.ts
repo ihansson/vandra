@@ -23,6 +23,7 @@ import {
   PLUGIN_ROUTE_ROOT,
   type Query,
   VandraError,
+  type WaitUntil,
 } from '@vandra/core'
 import { bodyTag, CACHE_TAGS_HEADER, cacheTags, cacheTagsHeader, matches, versionTag } from './cache.js'
 import { type Downloader, fetchDownload } from './download.js'
@@ -71,6 +72,19 @@ export interface HandlerOptions extends HostOptions {
    * handler from `@vandra/mcp`. Without it, `/mcp` is a 404.
    */
   mcp?: (host: Host) => McpMount
+  /**
+   * Keeps the function alive for work hooks and plugin routes start after
+   * the response, such as a webhook sent in the background. Pass the
+   * platform's own: `waitUntil` from `@vercel/functions`, or Netlify's
+   * `context.waitUntil`. On Cloudflare pass it per request instead, as the
+   * second argument to the handler. Leave out on a server that keeps running.
+   */
+  waitUntil?: WaitUntil
+}
+
+/** What a platform passes with a request, such as Cloudflare's execution context. */
+export interface RequestContext {
+  waitUntil?: WaitUntil
 }
 
 /**
@@ -86,7 +100,7 @@ export interface McpMount {
 }
 
 export interface Handler {
-  (request: Request): Promise<Response>
+  (request: Request, context?: RequestContext): Promise<Response>
   /** The plugin host the handler runs on. */
   readonly host: Host
   /** Close the MCP mount, then the host and its store. */
@@ -192,6 +206,14 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
   const { core } = host
   const policy: OriginPolicy = { origins: host.config.origins }
   const maxBody = options.maxBodySize ?? DEFAULT_MAX_BODY
+  // Each request's waitUntil, set where it comes in and read where core is called.
+  const waitUntils = new WeakMap<Request, WaitUntil>()
+  function callOptions(request: Request): { waitUntil?: WaitUntil }
+  function callOptions(request: Request, actor: Actor): { actor: Actor; waitUntil?: WaitUntil }
+  function callOptions(request: Request, actor?: Actor) {
+    const waitUntil = waitUntils.get(request)
+    return { ...(actor ? { actor } : {}), ...(waitUntil ? { waitUntil } : {}) }
+  }
   const uploads = { ...DEFAULT_UPLOAD_OPTIONS, ...host.config.uploads }
   const cacheControl = options.cacheControl ?? 'no-cache'
   // A hosted server must be given a downloader. The fetch one cannot pin
@@ -279,7 +301,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
         },
       )
 
-    const output = await core.call(name, input, { actor })
+    const output = await core.call(name, input, callOptions(request, actor))
     return json(output ?? null, { headers: { 'Cache-Control': 'no-store' } })
   }
 
@@ -355,7 +377,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
         ...(id ? { id } : {}),
         ...(fields !== undefined ? { fields: fields as never } : {}),
       },
-      { actor },
+      callOptions(request, actor),
     )) as { existing: boolean }
     return json(output, { status: output.existing ? 200 : 201, headers: { 'Cache-Control': 'no-store' } })
   }
@@ -419,7 +441,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
           limit: 1,
           perspective,
         },
-        { actor },
+        callOptions(request, actor),
       )
       return found.items[0] as { mimeType?: string } | undefined
     }
@@ -438,12 +460,13 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
    */
   async function assetById(request: Request, id: string): Promise<Response> {
     const actor = await host.authenticate(request)
-    let found = await core.call('assets.get', { id, perspective: 'published' }, { actor })
+    let found = await core.call('assets.get', { id, perspective: 'published' }, callOptions(request, actor))
     const published = found.asset !== null
     if (!published)
       found =
-        (await draftOrNothing(() => core.call('assets.get', { id, perspective: 'draft' }, { actor }))) ??
-        found
+        (await draftOrNothing(() =>
+          core.call('assets.get', { id, perspective: 'draft' }, callOptions(request, actor)),
+        )) ?? found
     const asset = found.asset as { _id: string; mimeType?: string; hash?: string; filename?: string } | null
     const answer = asset
       ? await sendFile(request, actor, assetKeyOf(asset as never), asset.mimeType, published)
@@ -486,7 +509,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     }
 
     if (path.startsWith(AUTH_ROUTE_ROOT) || path.startsWith(PLUGIN_ROUTE_ROOT)) {
-      const answer = await host.route(request, path)
+      const answer = await host.route(request, path, callOptions(request))
       if (answer) return answer
       throw notFound(path)
     }
@@ -502,7 +525,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
         checkOrigin(request, policy)
         const query = (await readJson(request, maxBody)) as Query
         const actor = await host.authenticate(request)
-        const result = await core.call('documents.query', query, { actor })
+        const result = await core.call('documents.query', query, callOptions(request, actor))
         const tags = cacheTagsHeader(cacheTags(core.schema, { query, result }))
         return json(result, {
           headers: { 'Cache-Control': 'no-store', ...(tags ? { [CACHE_TAGS_HEADER]: tags } : {}) },
@@ -518,7 +541,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
         key: `query:${q}`,
         draft: (query as { perspective?: unknown } | null)?.perspective === 'draft',
         query,
-        run: () => core.call('documents.query', query, { actor }),
+        run: () => core.call('documents.query', query, callOptions(request, actor)),
       })
     }
 
@@ -530,7 +553,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
         key: `document:${id}`,
         draft: false,
         ids: [id],
-        run: () => core.call('documents.get', { id, perspective: 'published' }, { actor }),
+        run: () => core.call('documents.get', { id, perspective: 'published' }, callOptions(request, actor)),
       })
     }
 
@@ -556,7 +579,9 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     throw notFound(path)
   }
 
-  async function handle(request: Request): Promise<Response> {
+  async function handle(request: Request, requestContext?: RequestContext): Promise<Response> {
+    const keepAlive = requestContext?.waitUntil ?? options.waitUntil
+    if (keepAlive) waitUntils.set(request, keepAlive)
     const url = new URL(request.url)
     const pathname = url.pathname
     let response: Response

@@ -81,14 +81,14 @@ export async function POST(request: Request) {
 
 ## Plugin options
 
-| Option        | Default          | What it does                                                                   |
-| ------------- | ---------------- | ------------------------------------------------------------------------------ |
-| `outbox`      | `memoryOutbox()` | Where deliveries wait. `storeOutbox(store)` keeps them in the site's own store |
-| `delivery`    | `inline`         | `inline` sends before the operation returns; `background` sends after          |
-| `timeout`     | `5000`           | Milliseconds to wait for a receiver                                            |
-| `retryDelays` | see below        | Seconds before each retry                                                      |
-| `retryTimer`  | `true`           | Retry from a timer in this process                                             |
-| `keepDays`    | `7`              | Days to keep delivered and failed deliveries in the log                        |
+| Option        | Default          | What it does                                                              |
+| ------------- | ---------------- | ------------------------------------------------------------------------- |
+| `outbox`      | `memoryOutbox()` | Where deliveries wait. `storeOutbox()` keeps them in the site's own store |
+| `delivery`    | `inline`         | `inline` sends before the operation returns; `background` sends after     |
+| `timeout`     | `5000`           | Milliseconds to wait for a receiver                                       |
+| `retryDelays` | see below        | Seconds before each retry                                                 |
+| `retryTimer`  | `true`           | Retry from a timer in this process                                        |
+| `keepDays`    | `7`              | Days to keep delivered and failed deliveries in the log                   |
 
 Retries wait 5 s, 5 min, 30 min, 2 h, 5 h, 10 h and 10 h: eight attempts over about 28 hours.
 
@@ -109,13 +109,16 @@ A timer does not outlive a function call, and memory does not outlive the functi
 
 ```ts
 // vandra.config.ts
-const store = postgresStore({ url: process.env.DATABASE_URL! })
-webhooks({ endpoints, outbox: storeOutbox(store) })
+webhooks({ endpoints, outbox: storeOutbox() })
 
 // schema.ts
 import { webhooksSchema } from '@vandra/webhooks/schema'
 export default defineSchema({ types, plugins: [webhooksSchema()] })
 ```
+
+`storeOutbox()` uses the config's `store`, which the plugin hands it at startup.
+
+With `delivery: 'background'`, pass the platform's `waitUntil` to the server so the function stays alive until the request is made: `createHandler(config, { waitUntil })` with `waitUntil` from `@vercel/functions`, or `handler(request, ctx)` on Cloudflare.
 
 Then, from any scheduler with a `write` token (a Vercel cron, a GitHub Actions schedule):
 
@@ -130,15 +133,15 @@ These are open to change.
 
 1. **Built on `committed`, not `after`.** A `committed` hook hears about every change once the store has it, with both copies, also when the operation fails after writing (core operations choice 67). An `after` hook misses those.
 2. **Standard Webhooks for the body and the signature**, so receivers can use an existing library in any language, and a secret rotates by signing with both for a while.
-3. **Outbox first, then send.** The delivery is in the outbox before the caller hears back, so an acknowledged write never loses its webhook once the outbox is durable. The memory outbox is the default because it needs nothing; a restart loses what was waiting. `storeOutbox(store)` survives restarts.
-4. **`inline` delivery is the default**: the operation waits for the receivers, at most `timeout`, all endpoints at once. It is the only mode that works on a serverless host without a schedule. It also means a slow receiver slows publishing. `background` is for a server that keeps running.
+3. **Outbox first, then send.** The delivery is in the outbox before the caller hears back, so an acknowledged write never loses its webhook once the outbox is durable. The memory outbox is the default because it needs nothing; a restart loses what was waiting. `storeOutbox()` survives restarts.
+4. **`inline` delivery is the default**: the operation waits for the receivers, at most `timeout`, all endpoints at once. It is the only mode that works on a serverless host without a schedule. It also means a slow receiver slows publishing. `background` is for a server that keeps running, or a serverless host that passes `waitUntil`.
 5. **A secret is required**, or an explicit `secret: false` for a url that is its own secret (Netlify and Vercel deploy hooks, Cloudflare Pages deploy hooks). Unsigned is never the result of a forgotten line, as with `auth: 'none'`.
 6. **Every non-2xx answer is retried**, 4xx included, as Svix and most senders do: a receiver that is misconfigured is often fixed within the retry window. Redirects are not followed and count as failures.
 7. **One delivery per endpoint per changed document.** Publishing twenty documents sends twenty requests to a rebuild hook. Coalescing them is not done yet.
 8. **Plugin and core types are left out unless listed**, so a stored token, a migration record or an asset upload does not trigger a rebuild. Any type name with a dot counts.
 9. **The log never shows a body**, since a full body can hold drafts. `webhooks.endpoints` shows only the host, since a deploy hook's path is its secret.
 10. **A claim is a lease.** A process sending a delivery holds it for `timeout` plus 30 s. If the process dies, the next `webhooks.deliver` after that sends it. A receiver may then get a delivery twice and should dedupe on `webhook-id`. With the store outbox the claim is a conditional write, so two processes never claim the same delivery at once.
-11. **The store outbox writes to the store directly**, not through operations, because hooks are given no context to call core with (see below). These writes have no history and fire no hooks. The plugin's access rules hide `webhooks.delivery` documents from every actor but `system:webhooks`.
+11. **The store outbox writes to the store directly**, not through operations, so that recording a delivery never runs other plugins' hooks or access rules. These writes have no history and fire no hooks. The plugin's access rules hide `webhooks.delivery` documents from every actor but `system:webhooks`.
 12. **No ordering across retries.** A delivery that is retried can arrive after a later one for the same document. `data.rev` and `timestamp` tell a receiver which is newer.
 13. **Old entries are pruned by `webhooks.deliver`**, after `keepDays`. The memory outbox also keeps at most 1000 entries.
 
@@ -147,8 +150,3 @@ These are open to change.
 - Coalescing a burst of events into one request per endpoint (choice 7).
 - A Studio screen for the log. The operations are there for it.
 - A docs page. It belongs with the guides.
-
-## Found for core
-
-- **Hooks get no context.** `committed(event, call)` cannot reach the core instance or the store, so a plugin that wants a durable outbox in the site's store has to be handed the store in its options (`storeOutbox(store)`). Passing the `PluginContext` (or at least `core`) to hooks would let the plugin use the configured store and its own operations. Worth deciding before the API freeze.
-- **Hooks cannot say "keep alive after the response".** `background` delivery on a Workers or Vercel function needs `waitUntil`, which core does not pass on.

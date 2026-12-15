@@ -15,6 +15,11 @@
       "@vandra/source": "./src/checks.ts",
       "types": "./dist/checks.d.ts",
       "default": "./dist/checks.js"
+    },
+    "./plugins": {
+      "@vandra/source": "./src/plugins.ts",
+      "types": "./dist/plugins.d.ts",
+      "default": "./dist/plugins.js"
     }
   },
   "files": [

@@ -20,6 +20,7 @@ import {
   type LocaleOf,
   type LocaleOptions,
   type OutputContext,
+  operationsIn,
   type Perspective,
   type Query,
   type QueryApi,
@@ -129,46 +130,6 @@ export interface Client<S extends AnySchema, C extends OutputContext = DefaultCo
   close(): Promise<void>
 }
 
-type OperationsIn<P extends string> = BuiltinName extends infer N
-  ? N extends `${P}.${infer Rest}`
-    ? Rest
-    : never
-  : never
-
-/** Every built-in operation by namespace. The types make each list complete and exact. */
-const SCHEMA_OPERATIONS: Record<OperationsIn<'schema'>, true> = { get: true }
-const SYSTEM_OPERATIONS: Record<OperationsIn<'system'>, true> = {
-  capabilities: true,
-  info: true,
-  permissions: true,
-  check: true,
-}
-const ASSET_OPERATIONS: Record<OperationsIn<'assets'>, true> = {
-  upload: true,
-  requestUpload: true,
-  completeUpload: true,
-  get: true,
-}
-const DOCUMENT_OPERATIONS: Record<OperationsIn<'documents'>, true> = {
-  query: true,
-  get: true,
-  create: true,
-  createTranslation: true,
-  translations: true,
-  patch: true,
-  patchMany: true,
-  validate: true,
-  publish: true,
-  unpublish: true,
-  discardDraft: true,
-  delete: true,
-  history: true,
-  restore: true,
-  usedBy: true,
-  preview: true,
-}
-const ACTOR_OPERATIONS: Record<OperationsIn<'actors'>, true> = { resolve: true }
-
 /** `Date` values become the stored datetime form, on every transport alike. */
 function toJsonInput(value: unknown): unknown {
   if (value instanceof Date) return value.toISOString()
@@ -228,9 +189,10 @@ export function createClient(options: ClientOptions<AnySchema>): Client<AnySchem
       ? transport.query(input as Query)
       : transport.call(name, toJsonInput(input ?? {}))
 
-  const namespace = (prefix: string, names: Record<string, true>) =>
+  // Every built-in operation by namespace, from core's list, so a new one needs no change here.
+  const namespace = (prefix: string) =>
     Object.fromEntries(
-      Object.keys(names).map((name) => [name, (input?: unknown) => call(`${prefix}.${name}`, input)]),
+      operationsIn(prefix).map((name) => [name, (input?: unknown) => call(`${prefix}.${name}`, input)]),
     )
 
   function singleton(name: string, options?: { locale: string } & LocaleOptions<AnySchema>) {
@@ -259,7 +221,7 @@ export function createClient(options: ClientOptions<AnySchema>): Client<AnySchem
     singleton: singleton as Client<AnySchema, OutputContext>['singleton'],
     query: (query) => transport.query(query),
     documents: {
-      ...namespace('documents', DOCUMENT_OPERATIONS),
+      ...namespace('documents'),
       patch(input: Record<string, unknown>, build?: (p: ReturnType<typeof patchBuilder>) => unknown) {
         if (build === undefined) return call('documents.patch', input)
         if ('patch' in input)
@@ -269,10 +231,10 @@ export function createClient(options: ClientOptions<AnySchema>): Client<AnySchem
         return call('documents.patch', { ...input, patch: p.steps })
       },
     } as unknown as DocumentsApi<AnySchema>,
-    assets: namespace('assets', ASSET_OPERATIONS) as unknown as AssetsApi<AnySchema>,
-    schema: namespace('schema', SCHEMA_OPERATIONS) as unknown as SchemaApi,
-    system: namespace('system', SYSTEM_OPERATIONS) as unknown as SystemApi,
-    actors: namespace('actors', ACTOR_OPERATIONS) as unknown as ActorsApi,
+    assets: namespace('assets') as unknown as AssetsApi<AnySchema>,
+    schema: namespace('schema') as unknown as SchemaApi,
+    system: namespace('system') as unknown as SystemApi,
+    actors: namespace('actors') as unknown as ActorsApi,
     call: call as Client<AnySchema, OutputContext>['call'],
     close: async () => {
       await transport.close?.()

@@ -1,6 +1,6 @@
 import { applyPatchSteps, builtinOperations, type PatchStep, type SchemaManifest } from '@vandra/core'
 import { describe, expect, it } from 'vitest'
-import { PLUGIN_OPERATIONS, STUDIO_OPERATIONS } from '../src/api.js'
+import { STUDIO_OPERATIONS } from '../src/api.js'
 import {
   documentTitle,
   humanize,
@@ -20,7 +20,7 @@ import { richTextConfig, toSchemaDefinition } from '../src/richtext/schema.js'
 describe('the operations the Studio uses', () => {
   it('are all registered operations, so the Studio has no private API', () => {
     const registered = new Set(builtinOperations.map((operation) => operation.name))
-    expect([...STUDIO_OPERATIONS, ...PLUGIN_OPERATIONS].filter((name) => !registered.has(name))).toEqual([])
+    expect([...STUDIO_OPERATIONS].filter((name) => !registered.has(name))).toEqual([])
   })
 })
 

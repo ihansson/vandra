@@ -5,10 +5,10 @@
  *
  * - `memoryOutbox()` keeps deliveries in the process. Right for a server that
  *   keeps running, and for tests. A restart loses what was still waiting.
- * - `storeOutbox(store)` keeps them as `webhooks.delivery` documents in the
+ * - `storeOutbox()` keeps them as `webhooks.delivery` documents in the
  *   site's own store, so retries survive restarts and serverless functions.
  */
-import type { DocumentStore, StoredDocument } from '@vandra/core'
+import { type Core, type DocumentStore, type StoredDocument, VandraError } from '@vandra/core'
 import { DELIVERY_TYPE, type DeliveryStatus } from './schema.js'
 
 export interface Delivery {
@@ -40,6 +40,8 @@ export interface ListOptions {
 export interface WebhookOutbox {
   /** `memory` or `store`. A `store` outbox needs the plugin's schema half. */
   readonly kind: string
+  /** Called once at startup with the core instance, so an outbox can use the config's own store. */
+  bind?(core: Pick<Core, 'store'>): void
   add(deliveries: readonly Delivery[]): Promise<void>
   /**
    * Pending deliveries due at `now`, oldest first, at most `limit`. Each is
@@ -174,17 +176,26 @@ const WRITE = { actor: 'system:webhooks', operation: 'webhooks.deliver' }
 
 /**
  * An outbox in the site's document store, as `webhooks.delivery` documents
- * in the published copy. Pass the same store as the config's `store`. It
+ * in the published copy. It uses the config's own `store`, which the plugin
+ * hands it at startup; pass a store only to keep deliveries elsewhere. It
  * writes to the store directly, so these writes appear in no history and
  * fire no hooks. Every claim and every pending check lists the type, so keep
  * `keepDays` short on a busy site.
  */
-export function storeOutbox(store: DocumentStore): WebhookOutbox {
+export function storeOutbox(store?: DocumentStore): WebhookOutbox {
   const read = { perspective: 'published' as const }
+  let bound = store
+  const target = (): DocumentStore => {
+    if (bound) return bound
+    throw new VandraError(
+      'internal',
+      'storeOutbox() has no store yet. List the webhooks plugin in vandra.config, which hands it the store at startup.',
+    )
+  }
 
   async function all(): Promise<Array<{ delivery: Delivery; rev: string }>> {
     const found: Array<{ delivery: Delivery; rev: string }> = []
-    for await (const doc of store.list(DELIVERY_TYPE, read)) {
+    for await (const doc of target().list(DELIVERY_TYPE, read)) {
       const delivery = fromDocument(doc)
       if (delivery) found.push({ delivery, rev: doc._rev })
     }
@@ -193,7 +204,7 @@ export function storeOutbox(store: DocumentStore): WebhookOutbox {
 
   async function put(delivery: Delivery, ifRev?: string): Promise<boolean> {
     const doc = toDocument(delivery, delivery.lastAttemptAt ?? delivery.createdAt)
-    const result = await store.write(
+    const result = await target().write(
       [{ op: 'replace', doc, perspective: 'published', ...(ifRev ? { ifRev } : {}) }],
       WRITE,
     )
@@ -208,9 +219,12 @@ export function storeOutbox(store: DocumentStore): WebhookOutbox {
 
   return {
     kind: 'store',
+    bind(core) {
+      bound ??= core.store
+    },
     async add(list) {
       if (list.length === 0) return
-      const result = await store.write(
+      const result = await target().write(
         list.map((delivery) => ({
           op: 'create' as const,
           doc: toDocument(delivery, delivery.createdAt),
@@ -237,7 +251,7 @@ export function storeOutbox(store: DocumentStore): WebhookOutbox {
       await put(delivery)
     },
     async get(id) {
-      const [doc] = await store.get([id], read)
+      const [doc] = await target().get([id], read)
       return doc ? fromDocument(doc) : undefined
     },
     async list(options) {
@@ -254,7 +268,7 @@ export function storeOutbox(store: DocumentStore): WebhookOutbox {
       let removed = 0
       // One at a time, so a store without transactions removes what it can.
       for (const { delivery, rev } of old) {
-        const result = await store.write(
+        const result = await target().write(
           [{ op: 'delete', id: delivery.id, perspective: 'published', ifRev: rev }],
           WRITE,
         )

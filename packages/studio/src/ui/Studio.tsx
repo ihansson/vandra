@@ -8,12 +8,14 @@ import { createApi } from '../api.js'
 import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, SignInWatch } from '../auth.js'
 import { collectComponents, collectInputs, resolveTheme, type StudioConfig } from '../define.js'
 import { ASSET_TYPE, findType, typeLabel } from '../model.js'
+import { PluginProvider, useStudioTools } from '../plugins.js'
 import { Slot, SlotProvider } from '../slots.js'
 import { Uploader } from '../upload.js'
 import { StudioContext, type StudioContextValue, useHashRoute, useLoad, useStudio } from './context.js'
 import { DocumentEditor } from './DocumentEditor.js'
 import { HistoryScreen } from './history.js'
 import { LoginScreen, SignInAgain } from './login.js'
+import { DocumentViewScreen, ToolScreen } from './plugin-screens.js'
 import { DocumentList, DraftsScreen, MediaScreen, useDraftCount } from './screens.js'
 import { STYLES } from './styles.js'
 
@@ -139,7 +141,9 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   else
     body = (
       <StudioContext.Provider value={value}>
-        <Slot name="Shell" Default={Shell} props={{ title, route }} />
+        <PluginProvider config={config}>
+          <Slot name="Shell" Default={Shell} props={{ title, route }} />
+        </PluginProvider>
       </StudioContext.Provider>
     )
 
@@ -159,6 +163,7 @@ function Shell({ title, route }: { title: string; route: string }) {
   const { manifest, capabilities, signIn } = useStudio()
   const { actor, expired } = useSyncExternalStore(signIn.subscribe, signIn.getState)
   const drafts = useDraftCount()
+  const tools = useStudioTools()
   const types = manifest.types.filter((type) => type.name !== ASSET_TYPE)
   const hasAssets = manifest.types.some((type) => type.name === ASSET_TYPE)
   const [, section, first] = route.split('/')
@@ -204,6 +209,20 @@ function Shell({ title, route }: { title: string; route: string }) {
               </li>
             </ul>
           ) : null}
+          {tools.length > 0 ? (
+            <ul aria-label="Tools">
+              {tools.map((tool) => (
+                <li key={tool.key}>
+                  <a
+                    href={`#/tool/${tool.key}`}
+                    aria-current={section === 'tool' && first === tool.key ? 'page' : undefined}
+                  >
+                    {tool.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </nav>
         <main className="vs-main">
           <Screen route={route} types={types} />
@@ -240,6 +259,10 @@ function Screen({ route, types }: { route: string; types: TypeManifest[] }) {
     )
   }
   if (section === 'doc' && first && second === 'history') return <HistoryScreen key={first} id={first} />
+  if (section === 'doc' && first && second === 'view' && third)
+    return <DocumentViewScreen key={`${first}:${third}`} id={first} viewKey={third} />
+  if (section === 'tool' && first)
+    return <ToolScreen key={first} toolKey={first} rest={route.split('/').slice(3).join('/')} />
   if (section === 'doc' && first)
     return <DocumentEditor key={created.current.get(first) ?? `doc:${first}`} id={first} />
   if (section === 'media') return <MediaScreen />

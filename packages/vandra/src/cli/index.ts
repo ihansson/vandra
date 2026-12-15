@@ -5,6 +5,7 @@
  */
 import { parseArgs } from 'node:util'
 import { createHost } from '@vandra/core'
+import { build } from './commands/build.js'
 import { check } from './commands/check.js'
 import { startDev } from './commands/dev.js'
 import { exportCommand } from './commands/export.js'
@@ -16,9 +17,10 @@ import { startHosted } from './commands/start.js'
 import { typegen } from './commands/typegen.js'
 import { describeError, Failed, type Io, processIo, UsageError } from './io.js'
 import { loadProject, localActor, type ModuleImporter } from './project.js'
-import type { StudioLoader } from './studio.js'
+import type { StudioBuildLoader, StudioLoader } from './studio.js'
 
 export { type ArchiveManifest, MANIFEST_FILE } from './archive.js'
+export { type BuildOptions, build as runBuild, DEFAULT_STUDIO_OUT } from './commands/build.js'
 export { type CheckReport, type Problem, printReport, runCheck } from './commands/check.js'
 export { countDrafts, type DevServer, startDev } from './commands/dev.js'
 export { runExport } from './commands/export.js'
@@ -48,7 +50,7 @@ export {
   localActor,
   type Project,
 } from './project.js'
-export type { StudioModule, StudioMount, StudioServeOptions } from './studio.js'
+export type { StudioBuildModule, StudioModule, StudioMount, StudioServeOptions } from './studio.js'
 
 export const HELP = `vandra <command> [options]
 
@@ -65,6 +67,8 @@ Commands
   migrate              Run the content migrations in migrations/ that have not run
   typegen              Write vandra.types.d.ts from the schema, for a frontend
                        that cannot import the schema
+  build                Build the Studio to static files, with the Studio
+                       plugins in vandra.studio.ts
 
 Options
   --config <file>      The config file. Default: vandra.config.ts in this folder
@@ -81,6 +85,9 @@ Options
   --status             migrate: list which migrations have run
   --out <file>         typegen: the file to write, or - to print it.
                        Default vandra.types.d.ts
+                       build: the folder to write. Default dist/studio
+  --api <address>      build: the server the Studio talks to, such as
+                       https://cms.example.com. Default its own origin
   --check              typegen: write nothing, exit 1 if the file is out of date
   --force              publish: publish over a published copy that changed
                        export: replace an earlier export in that folder
@@ -94,6 +101,7 @@ export interface MainOptions {
   cwd?: string
   importModule?: ModuleImporter
   loadStudio?: StudioLoader
+  loadStudioBuild?: StudioBuildLoader
   /**
    * Resolves when a long-running command (`dev`, `mcp`) should stop.
    * Defaults to SIGINT or SIGTERM for `dev` and `start`, and stdin closing for `mcp`.
@@ -106,6 +114,7 @@ const OPTIONS = {
   port: { type: 'string' },
   host: { type: 'string' },
   url: { type: 'string' },
+  api: { type: 'string' },
   json: { type: 'boolean' },
   fix: { type: 'boolean' },
   all: { type: 'boolean' },
@@ -130,6 +139,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   import: ['overwrite'],
   migrate: ['dry-run', 'status', 'json'],
   typegen: ['out', 'check'],
+  build: ['out', 'api'],
 }
 
 function signal(): Promise<void> {
@@ -215,6 +225,18 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
     if (command === 'typegen') {
       try {
         await typegen(project, io, { out: values.out, check: values.check ?? false })
+      } finally {
+        await project.config.store.close?.()
+      }
+      return 0
+    }
+    if (command === 'build') {
+      try {
+        await build(project, io, {
+          out: values.out,
+          api: values.api,
+          ...(options.loadStudioBuild ? { loadStudioBuild: options.loadStudioBuild } : {}),
+        })
       } finally {
         await project.config.store.close?.()
       }

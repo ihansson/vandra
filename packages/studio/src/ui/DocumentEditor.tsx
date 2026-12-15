@@ -10,6 +10,7 @@ import { FieldSet } from './fields.js'
 import { Compare, ConflictPanel } from './history.js'
 import { PreviewPane, UsedByPanel, usePreviewLink } from './panels.js'
 import { AssetThumb, formatSize } from './pickers.js'
+import { DocumentViewLinks } from './plugin-screens.js'
 
 /** Set by upload, not by hand. */
 const ASSET_FIXED = ['filename', 'mimeType', 'size', 'hash', 'width', 'height', 'lqip']
@@ -322,6 +323,7 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
           )}
         </div>
       </header>
+      {state.isNew ? null : <DocumentViewLinks id={doc._id as string} type={type.name} />}
 
       {conflictDetail ? (
         <ConflictPanel key={conflictDetail.theirs._rev} session={session} conflict={conflictDetail} />

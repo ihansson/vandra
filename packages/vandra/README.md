@@ -45,6 +45,7 @@ export function createStudioServer(options: {
   apiBasePath: '/' // the API's routes are under /v1/ on the same origin
   projectDir: string
   studioConfig?: string // the absolute path of vandra.studio.ts, when the project has one
+  watch?: boolean // vandra dev: build again on every change and reload open pages
 }): StudioMount | Promise<StudioMount>
 
 interface StudioMount {
@@ -52,6 +53,8 @@ interface StudioMount {
   close?(): Promise<void>
 }
 ```
+
+`vandra build` loads `@vandra/studio/build` the same way and calls `buildStudio({ projectDir, studioConfig, outDir })`.
 
 `/` redirects to `/studio/` when the Studio is mounted, and shows a short page saying how to add it when it is not. The types are exported from `vandra/cli` as `StudioModule`, `StudioMount` and `StudioServeOptions`. The hook rides on a `wrap` option added to `serve()` in `@vandra/server`.
 
@@ -127,7 +130,7 @@ Choice 29, added after the decision review: **schema edits are picked up without
 31. **It binds to `0.0.0.0` and port 4321 by default, and reads `PORT` and `HOST`**, which is what most hosts set. `--port` and `--host` win over them. A port in use is an error, not a reason to try the next one.
 32. **Behind a proxy that ends TLS, pass `--url https://cms.example.com` or set `VANDRA_PUBLIC_URL`.** Requests are then read as addressed to that origin, so the Studio's same-origin requests pass the `Origin` rule (`@vandra/server`, `publicUrl`). Without it, requests are read as `http://` with their own `Host`, which suits a server reached directly.
 33. **It prints, at start, whether published content is public** (spec section 10), the login methods, or a warning when `auth: 'none'` makes every request anonymous.
-34. **Studio plugins from `vandra.studio.ts` are not built by `start`**, since that needs a Vite build (M4). The prebuilt Studio is served.
+34. **`vandra start` builds the Studio from `vandra.studio.ts` once, before it listens**, and serves that build. A build that fails does not stop the server: the Studio's page shows the error.
 35. **`vandra dev` serves MCP at `/mcp` too**, beside `vandra mcp` over stdio, through the same `createMcpHandler`. On a local host a request with no credentials runs as the local user wrapped as an agent, and `@vandra/mcp` applies the `Host` and `Origin` checks.
 
 ### `vandra migrate`
@@ -149,6 +152,12 @@ The rules for what a migration may change, how it is checked and how it is recor
 45. **Each type is an interface named in PascalCase**, `blogPost` as `BlogPost` and `vandra.asset` as `VandraAsset`, plus `Documents` (name to interface), `TypeName`, `AnyDoc`, `DocInput<Name>` and `Locale`. A name the file already uses for itself, such as a type called `ref`, gets `Doc` added (`RefDoc`), as do two types that would get the same name. Descriptions become doc comments.
 46. **The default file is `vandra.types.d.ts` beside the config.** `--out <file>` writes elsewhere and `--out -` prints it. The text depends only on the manifest, with no date, so `--check` can compare it byte for byte in CI and exits 1 when it differs.
 
+### `vandra build`
+
+47. **`vandra build` writes the Studio to `dist/studio`**, or to `--out <folder>`, with the plugins of `vandra.studio.ts` when there is one and as a copy of the prebuilt Studio when there is not.
+48. **The built Studio talks to the server on its own origin** unless `--api <address>` names one, which is written into the page as `<meta name="vandra-api">`, the tag `vandra dev` and `vandra start` add when they serve it. A Studio on another origin than its server needs that server to accept it (`origins` in the config) and a login that works across origins.
+49. **It needs no store**, but loads the config like every command, which is how it finds the project folder.
+
 ## Not here yet
 
-`build` and `token` from the spec's command table belong to later milestones.
+`token` from the spec's command table belongs to a later milestone.

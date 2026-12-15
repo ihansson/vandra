@@ -9,8 +9,12 @@
  * ```
  *
  * The mount answers the requests under `basePath` and returns `null` for any
- * other, which then go to the API. It may serve the prebuilt bundle, or run
- * Vite with `vandra.studio.ts` as its entry when `studioConfig` is set.
+ * other, which then go to the API. It serves the prebuilt bundle, or builds
+ * the Studio with Vite from `vandra.studio.ts` when `studioConfig` is set:
+ * in watch mode for `vandra dev`, once for `vandra start`.
+ *
+ * `vandra build` loads `@vandra/studio/build` the same way and calls
+ * `buildStudio({ projectDir, studioConfig, outDir })`.
  */
 import { access } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -30,6 +34,8 @@ export interface StudioServeOptions {
   projectDir: string
   /** The absolute path of `vandra.studio.ts` when the project has one, for a Studio build with plugins. */
   studioConfig?: string
+  /** With `studioConfig`: build again on every change and reload open pages. `vandra dev` sets it. */
+  watch?: boolean
 }
 
 export interface StudioMount {
@@ -42,24 +48,45 @@ export interface StudioModule {
   createStudioServer(options: StudioServeOptions): StudioMount | Promise<StudioMount>
 }
 
+export const STUDIO_BUILD_ENTRY = '@vandra/studio/build'
+
+export interface StudioBuildModule {
+  buildStudio(options: {
+    projectDir: string
+    studioConfig?: string
+    outDir: string
+  }): Promise<{ first: { ms: number; error?: Error }; close(): Promise<void> }>
+}
+
 /** Finds and loads the Studio for a project, or returns null. Tests swap it out. */
 export type StudioLoader = (projectDir: string) => Promise<StudioModule | null>
 
-export const loadInstalledStudio: StudioLoader = async (projectDir) => {
+/** Finds and loads the Studio's build entry for a project, or returns null. Tests swap it out. */
+export type StudioBuildLoader = (projectDir: string) => Promise<StudioBuildModule | null>
+
+async function loadFromProject<T>(
+  projectDir: string,
+  entry: string,
+  name: keyof T & string,
+): Promise<T | null> {
   const require = createRequire(path.join(projectDir, 'package.json'))
   let file: string
   try {
-    file = require.resolve(STUDIO_ENTRY)
+    file = require.resolve(entry)
   } catch {
     return null
   }
-  const module = (await import(pathToFileURL(file).href)) as Partial<StudioModule>
-  if (typeof module.createStudioServer !== 'function')
-    throw new Error(
-      `${STUDIO_ENTRY} does not export createStudioServer. Update ${STUDIO_PACKAGE} and vandra together.`,
-    )
-  return module as StudioModule
+  const module = (await import(pathToFileURL(file).href)) as Partial<T>
+  if (typeof module[name] !== 'function')
+    throw new Error(`${entry} does not export ${name}. Update ${STUDIO_PACKAGE} and vandra together.`)
+  return module as T
 }
+
+export const loadInstalledStudio: StudioLoader = (projectDir) =>
+  loadFromProject<StudioModule>(projectDir, STUDIO_ENTRY, 'createStudioServer')
+
+export const loadInstalledStudioBuild: StudioBuildLoader = (projectDir) =>
+  loadFromProject<StudioBuildModule>(projectDir, STUDIO_BUILD_ENTRY, 'buildStudio')
 
 export async function studioConfigFile(projectDir: string): Promise<string | undefined> {
   for (const name of ['vandra.studio.ts', 'vandra.studio.tsx']) {

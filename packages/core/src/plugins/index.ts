@@ -23,4 +23,12 @@ export {
   type ServerPlugin,
 } from './plugin.js'
 export { type Session, type SessionCookie, type SessionCookieOptions, sessionCookie } from './session.js'
-export { defineStudioPlugin, type StudioPlugin, type StudioPluginDef } from './studio.js'
+export {
+  defineStudioPlugin,
+  type StudioPlugin,
+  type StudioPluginDef,
+  type StudioTool,
+  type StudioToolDef,
+  type StudioView,
+  type StudioViewDef,
+} from './studio.js'

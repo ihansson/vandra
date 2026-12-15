@@ -96,7 +96,7 @@ export async function startDev(
       basePath: STUDIO_BASE_PATH,
       apiBasePath: '/',
       projectDir: project.dir,
-      ...(studioConfig ? { studioConfig } : {}),
+      ...(studioConfig ? { studioConfig, watch: true } : {}),
     })
   }
 

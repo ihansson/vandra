@@ -1,13 +1,19 @@
 /**
- * `defineStudio` (spec section 08). The plugin contract itself is core's
- * `defineStudioPlugin`. Studio plugins are an M4 feature and nothing loads a
- * `vandra.studio.ts` file yet, so this stays thin: the config is plain data
- * that the `Studio` component reads. `inputs`, `theme` and `components` are
- * honoured; a plugin's `views` and `tools` are not drawn yet.
+ * `defineStudio` (spec section 08), the default export of a project's
+ * `vandra.studio.ts`. The config is plain data that the `Studio` component
+ * reads: plugins (inputs, document views, tools and slot overrides), the
+ * project's own inputs and overrides, and the theme. The plugin contract
+ * itself is core's `defineStudioPlugin`, re-exported here with React's
+ * component type filled in.
  */
-import type { StudioPlugin as CoreStudioPlugin } from '@vandra/core'
+import {
+  type StudioPlugin as CoreStudioPlugin,
+  defineStudioPlugin as defineCoreStudioPlugin,
+  type StudioPluginDef,
+} from '@vandra/core'
 import { defineTheme, isTheme, type Theme, type ThemeInput } from '@vandra/ui/theme'
 import type { ComponentType } from 'react'
+import { collectPlugins } from './plugins.js'
 import { checkComponents, type StudioComponents } from './slots.js'
 import type { FieldInputProps } from './ui/fields.js'
 
@@ -17,6 +23,14 @@ export type StudioInput = ComponentType<FieldInputProps>
 
 /** The Studio half of a plugin, with React filled in as the component type. */
 export type StudioPlugin = CoreStudioPlugin<ComponentType<any>>
+
+/**
+ * Define a Studio plugin: core's `defineStudioPlugin` with React components.
+ * A project can use it in `vandra.studio.ts` for views and tools of its own.
+ */
+export function defineStudioPlugin(def: StudioPluginDef<ComponentType<any>>): StudioPlugin {
+  return defineCoreStudioPlugin<ComponentType<any>>(def)
+}
 
 export interface StudioConfig {
   plugins?: readonly StudioPlugin[]
@@ -38,7 +52,15 @@ export interface StudioConfig {
  * silently ignored key.
  */
 export function defineStudio(config: StudioConfig = {}): StudioConfig {
+  for (const [index, plugin] of (config.plugins ?? []).entries()) {
+    if ((plugin as { '~vandra'?: unknown } | undefined)?.['~vandra'] !== 'studio-plugin')
+      throw new Error(
+        `defineStudio: plugins[${index}] is not a Studio plugin. Pass the Studio half, such as seoStudio() from 'vandra-plugin-seo/studio', not the plugin's schema or server half.`,
+      )
+    checkComponents(plugin.components as Record<string, unknown>, `Studio plugin "${plugin.name}"`)
+  }
   checkComponents(config.components as Record<string, unknown> | undefined)
+  collectPlugins(config)
   if (config.theme === undefined || isTheme(config.theme)) return config
   return { ...config, theme: defineTheme(config.theme) }
 }
@@ -50,13 +72,12 @@ export function resolveTheme(config: StudioConfig | undefined): Theme | undefine
   return isTheme(theme) ? theme : defineTheme(theme)
 }
 
-/**
- * The slot overrides of a config. Only the project sets them for now: core's
- * Studio plugin contract has no `components` yet, and when it gains one the
- * project's overrides will still win over a plugin's.
- */
+/** The slot overrides of a config: plugins in order, then the project's own, so the project's win. */
 export function collectComponents(config: StudioConfig | undefined): StudioComponents {
-  return { ...config?.components }
+  const components: Record<string, unknown> = {}
+  for (const plugin of config?.plugins ?? []) Object.assign(components, plugin.components)
+  Object.assign(components, config?.components)
+  return components as StudioComponents
 }
 
 /** Every custom input of a config, plugins first so the project's own win. */

@@ -70,12 +70,15 @@ export type SlotOverride<Name extends SlotName> = ComponentType<
 export type StudioComponents = { [Name in SlotName]?: SlotOverride<Name> }
 
 /** Throws on a name that is not a slot, which is most often a typo in a project's config. */
-export function checkComponents(components: Record<string, unknown> | undefined): void {
+export function checkComponents(
+  components: Record<string, unknown> | undefined,
+  from = 'defineStudio',
+): void {
   for (const [name, component] of Object.entries(components ?? {})) {
     if (!(SLOT_NAMES as readonly string[]).includes(name))
-      throw new Error(`defineStudio: "${name}" is not a Studio slot. The slots are ${SLOT_NAMES.join(', ')}.`)
+      throw new Error(`${from}: "${name}" is not a Studio slot. The slots are ${SLOT_NAMES.join(', ')}.`)
     if (typeof component !== 'function' && (typeof component !== 'object' || component === null))
-      throw new Error(`defineStudio: components.${name} must be a React component.`)
+      throw new Error(`${from}: components.${name} must be a React component.`)
   }
 }
 

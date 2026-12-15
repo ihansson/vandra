@@ -189,5 +189,10 @@ export const STYLES = /* css */ `
 .vs-used-by { margin-top: 1.5rem; border-top: 1px solid var(--vs-border); padding-top: .75rem; }
 .vs-used-by summary { cursor: pointer; font-weight: 500; }
 .vs-used-by ul { margin: .5rem 0; padding-left: 1.2rem; }
+/* Plugin views and tools (stream E). Stream D's DocumentViews and Rail replace the view links. */
+.vs-view-links { display: flex; gap: .25rem; border-bottom: 1px solid var(--vs-border); margin: -.25rem 0 1rem; }
+.vs-view-links a { padding: .35rem .6rem; text-decoration: none; color: var(--vs-text-muted, var(--vs-text)); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.vs-view-links a:hover { color: var(--vs-text); }
+.vs-view-links a[aria-current="page"] { color: var(--vs-text); border-bottom-color: currentColor; font-weight: 600; }
 }
 `

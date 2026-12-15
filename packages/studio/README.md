@@ -12,23 +12,25 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 <Studio adapter={createCoreAdapter(core)} />
 ```
 
-`vandra dev` serves the prebuilt Studio at `/studio/` once this package is installed in the project. It finds `@vandra/studio/serve`, which answers requests under that path with the static files from `dist/app`.
+`vandra dev` serves the prebuilt Studio at `/studio/` once this package is installed in the project. It finds `@vandra/studio/serve`, which answers requests under that path with the static files from `dist/app`. A project with a `vandra.studio.ts` gets a Studio built for it with Vite instead (see "Studio plugins" below).
 
-| Piece                             | Entry points                                                             | Source                                                  |
-| --------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------- |
-| The data layer                    | `StudioAdapter`, `createHttpAdapter`, `createCoreAdapter`, `StudioError` | `src/adapter.ts`, `src/http.ts`                         |
-| Signing in, and running out       | `SignInWatch`, `LOGIN_WINDOW`                                            | `src/auth.ts`, `src/ui/login.tsx`                       |
-| Uploads                           | `Uploader`, `hashFile`                                                   | `src/upload.ts`                                         |
-| Preview and "used by"             |                                                                          | `src/ui/panels.tsx`                                     |
-| The operations used               | `STUDIO_OPERATIONS`, `OPTIONAL_OPERATIONS`, `createApi`                  | `src/api.ts`                                            |
-| History, comparisons, actor names | `diffDocuments`, `operationLabel`, `actorLabel`, `ActorNames`            | `src/history.ts`, `src/actors.ts`, `src/ui/history.tsx` |
-| One document being edited         | `DocumentSession`                                                        | `src/session.ts`                                        |
-| Manifest helpers and patch steps  |                                                                          | `src/model.ts`                                          |
-| Forms                             | `FieldInputProps`                                                        | `src/ui/fields.tsx`, `src/ui/pickers.tsx`               |
-| Rich text                         |                                                                          | `src/richtext/`                                         |
-| Screens                           | `Studio`, `mountStudio`                                                  | `src/ui/`                                               |
-| The prebuilt Studio               | `@vandra/studio/serve`: `createStudioServer`                             | `src/bundle/`, `src/serve.ts`                           |
-| Studio config                     | `defineStudio`                                                           | `src/define.ts`                                         |
+| Piece                             | Entry points                                                               | Source                                                  |
+| --------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| The data layer                    | `StudioAdapter`, `createHttpAdapter`, `createCoreAdapter`, `StudioError`   | `src/adapter.ts`, `src/http.ts`                         |
+| Signing in, and running out       | `SignInWatch`, `LOGIN_WINDOW`                                              | `src/auth.ts`, `src/ui/login.tsx`                       |
+| Uploads                           | `Uploader`, `hashFile`                                                     | `src/upload.ts`                                         |
+| Preview and "used by"             |                                                                            | `src/ui/panels.tsx`                                     |
+| The operations used               | `STUDIO_OPERATIONS`, `OPTIONAL_OPERATIONS`, `createApi`                    | `src/api.ts`                                            |
+| History, comparisons, actor names | `diffDocuments`, `operationLabel`, `actorLabel`, `ActorNames`              | `src/history.ts`, `src/actors.ts`, `src/ui/history.tsx` |
+| One document being edited         | `DocumentSession`                                                          | `src/session.ts`                                        |
+| Manifest helpers and patch steps  |                                                                            | `src/model.ts`                                          |
+| Forms                             | `FieldInputProps`                                                          | `src/ui/fields.tsx`, `src/ui/pickers.tsx`               |
+| Rich text                         |                                                                            | `src/richtext/`                                         |
+| Screens                           | `Studio`, `mountStudio`                                                    | `src/ui/`                                               |
+| The prebuilt Studio               | `@vandra/studio/serve`: `createStudioServer`                               | `src/bundle/`, `src/serve.ts`                           |
+| A project's Studio build          | `@vandra/studio/build`: `buildStudio`; `@vandra/studio/boot`: `bootStudio` | `src/build.ts`, `src/boot.tsx`                          |
+| Studio config                     | `defineStudio`, `defineStudioPlugin`                                       | `src/define.ts`                                         |
+| Plugin views and tools            | `useDocumentViews`, `useStudioTools`, `DocumentViewProps`, `ToolProps`     | `src/plugins.tsx`, `src/ui/plugin-screens.tsx`          |
 
 ## What it does
 
@@ -77,7 +79,44 @@ export default defineStudio({
 })
 ```
 
-`theme` takes `defineTheme`'s result or the same options as a plain object. Each entry of `components` replaces a named slot and gets the slot's props plus `Default`, the Studio's own component. The slots are `Shell`, `Rail`, `TypeList`, `DocumentList`, `DocumentListItem`, `DocumentHeader`, `DocumentViews`, `DocumentActions`, `Form`, `FieldWrapper`, `FieldLabel`, `BlockItem`, `Login` and `EmptyState`. `Shell` and `Login` are drawn through their slots today; the others follow as the M3 screens are rebuilt. `defineStudio` throws on a name that is not a slot. Core's Studio plugin contract has no `components` yet, so only the project sets them.
+`theme` takes `defineTheme`'s result or the same options as a plain object. Each entry of `components` replaces a named slot and gets the slot's props plus `Default`, the Studio's own component. The slots are `Shell`, `Rail`, `TypeList`, `DocumentList`, `DocumentListItem`, `DocumentHeader`, `DocumentViews`, `DocumentActions`, `Form`, `FieldWrapper`, `FieldLabel`, `BlockItem`, `Login` and `EmptyState`. `Shell` and `Login` are drawn through their slots today; the others follow as the M3 screens are rebuilt. `defineStudio` throws on a name that is not a slot. Plugins can carry `components` too: the project's own win, then later plugins over earlier ones.
+
+## Studio plugins
+
+**A project's `vandra.studio.ts` (or `.tsx`) is the entry of its own Studio build.** `vandra dev` builds it with Vite at start and again on every change to it or anything it imports, and an open Studio page reloads itself when the new build lands. A build that fails shows its error in a bar across the page, and the page keeps running the last good build. `vandra start` builds it once before listening, and `vandra build` writes it to a folder for static hosting.
+
+```tsx
+// vandra.studio.tsx
+import { defineStudio, defineStudioPlugin, type DocumentViewProps, type ToolProps } from '@vandra/studio'
+import { seoStudio } from 'vandra-plugin-seo/studio'
+
+function WordCount({ document }: DocumentViewProps) {
+  const words = String(document?.body ?? '')
+    .split(/\s+/)
+    .filter(Boolean).length
+  return <p>{words} words</p>
+}
+
+function Stats({ manifest }: ToolProps) {
+  return <p>{manifest.types.length} types</p>
+}
+
+export default defineStudio({
+  plugins: [
+    seoStudio(),
+    defineStudioPlugin({
+      name: 'editorial',
+      views: { 'word-count': { title: 'Words', component: WordCount, types: ['post'] } },
+      tools: { stats: Stats },
+    }),
+  ],
+})
+```
+
+- **A view is a tab under a document's title**, beside Edit, at `#/doc/<id>/view/<key>`. It gets the document as the editor sees it (the draft, else the published version), the published version, the type from the manifest, the operations (`api`) and `navigate`. `types` limits it to some document types.
+- **A tool is a screen of its own** with an entry in the navigation, at `#/tool/<key>`. Everything after that in the address is the tool's: it gets it as `route` and changes it with `navigateTool`.
+- **Plugin components get what they need as props**, so a plugin package does not have to import `@vandra/studio`, and each is drawn inside an error boundary: one that throws shows its error in its own place and the rest of the Studio keeps working.
+- **Stream D draws the views and tools in the new shell** (the `Rail` and `DocumentViews` slots). Until then the tools are listed under the types and the views are links under the document title; both read `useStudioTools` and `useDocumentViews`, as a replacement slot does.
 
 ## Running it
 
@@ -100,7 +139,7 @@ pnpm --filter @vandra/studio shots      # the design review screenshots, light a
 ## Not here yet
 
 - **Crop and hotspot** on asset fields. The stored shape allows them. There is no control for them.
-- **Custom views, tools and `vandra.studio.ts`** (M4). `defineStudio` exists and `inputs`, `theme` and `components` are honoured by the `Studio` component, but nothing loads a project's Studio file, and `createStudioServer` ignores `studioConfig` with a warning.
+- **Commands from plugins** for the command palette, which stream D brings.
 - **Field groups** from the `studio.groups` hint.
 - **Deleting a document that is still referenced** is refused with core's message. There is no "delete anyway".
 
@@ -144,7 +183,17 @@ These are open to change.
 33. **"Used by" lists the first 50**, with the title `documents.usedBy` gives (from the type's `studio.title` hint) or else the id. It is open by default when it lists one to five documents.
 34. **`@vandra/studio` depends on `@vandra/fields`** for the prebuilt bundle, and `@vandra/fields` keeps its dev dependency on the Studio for its tests and harness. The build cycle that makes is broken in `packages/studio/turbo.json`, whose `build` waits only for core and the client. Both packages are read from source by the bundle, so neither needs the other built.
 
+35. **A project's Studio build always uses this package's own Studio and React**, by alias, whatever else the project has installed, so a plugin's components and the Studio share one copy of each and their contexts meet. A plugin that brings its own React is given the Studio's.
+36. **The generated entry and the dev build live in `node_modules/.vandra/`**, so they are never committed: `studio-entry/` holds the page and a `main.tsx` that imports `vandra.studio.ts` and calls `bootStudio`, and `studio/` the files `vandra dev` serves.
+37. **`bootStudio` adds `@vandra/fields`'s inputs first** unless the config already has a plugin named `fields`, as the prebuilt Studio has them, so a project does not lose them by adding a `vandra.studio.ts`.
+38. **The page head is written with the project's theme**, so its page background is right before the Studio's code loads. The theme is read by running `vandra.studio.ts` in Node through Vite, with stand-ins for `@vandra/studio` and React, since only the plain config is wanted. When that fails, as for a plugin that touches `window` as it loads, the head keeps the default backgrounds and the Studio applies the theme as it starts. `theme.brand.name` also becomes the page title, "Acme Studio", and the name in the header.
+39. **Live reload is a server-sent event stream under the Studio's own path** (`/studio/__vandra/events`), only in watch mode. The route test allows that one listener in `serve.ts`.
+40. **View and tool keys must be lowercase words joined by hyphens**, since they go into addresses, and two plugins with the same key are refused when the config loads.
+41. **Vite and `@vitejs/plugin-react` are dependencies**, not optional, so a project that adds a `vandra.studio.ts` needs nothing more installed.
+
 ## Known rough edges
+
+- A dev rebuild reloads the whole page; there is no hot module replacement. The Studio saves as it goes, so only the scroll position and an open dialog are lost.
 
 - The rich text editor reports changes in batches, up to about a second after a keystroke. The page says "Unsaved" from the keystroke on, and closing the tab then asks first.
 - A rich text field remounts when its document is reloaded from outside, which loses the caret.

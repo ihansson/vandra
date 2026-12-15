@@ -257,7 +257,8 @@ await check('an image use gets its own crop and focus point', async () => {
   expect([cover._ref, cover.alt], ['asset-desk', 'A tidy desk'], 'the use is kept')
   expect(cover.crop, { top: 0.1, bottom: 0, left: 0, right: 0 }, 'crop')
   expect(cover.hotspot, { x: 0.55, y: 0.6 }, 'focus point')
-  if (!/cropped/.test(await field('cover').textContent())) throw new Error('the field does not say it is cropped')
+  if (!/cropped/.test(await field('cover').textContent()))
+    throw new Error('the field does not say it is cropped')
 })
 
 await check('a type with groups shows them as sections, with links to each', async () => {
@@ -451,7 +452,8 @@ await check('a new document is created by the first change, and says what is mis
   await page.getByRole('button', { name: /Slug/ }).click()
   await page.waitForSelector('.vs-form')
   await page.waitForFunction(() => document.activeElement?.closest('[data-field="slug"]'))
-  if ((await field('slug').locator('.vs-field-errors').count()) !== 1) throw new Error('no inline issue on slug')
+  if ((await field('slug').locator('.vs-field-errors').count()) !== 1)
+    throw new Error('no inline issue on slug')
 })
 
 await check('publishing an incomplete document is refused, then works once complete', async () => {

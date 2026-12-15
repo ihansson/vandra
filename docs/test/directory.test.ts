@@ -58,13 +58,20 @@ describe('directory', () => {
     expect(failing(report({ reports: [{ kind: 'store', passed: false, apiVersion: 1 }] }))).toBe('fails')
     expect(failing(report({ reports: [{ kind: 'assets', passed: true }] }))).toBe('fails')
     expect(failing(report({ reports: [{ kind: 'store', passed: true, apiVersion: 0 }] }))).toBe('fails')
+    // The kit version is drawn on the badge, so it has to be a version and nothing else.
+    expect(failing(report({ kit: '1.0.0</text><script>' }))).toBe('fails')
   })
 
   it('draws a badge at an address made from the package name', () => {
     expect(badgeSlug('@acme/vandra-store-x')).toBe('acme--vandra-store-x')
     expect(badgeSlug('vandra-store-x')).toBe('vandra-store-x')
     const svg = badgeSvg({ status: 'passes', kit: '1.0.0', checked: '2026-12-15T10:00:00.000Z' })
-    expect(svg).toMatch(/^<svg [^>]*aria-label="vandra kit: passes \(kit 1\.0\.0\)"/)
+    expect(svg).toMatch(
+      /^<svg [^>]*aria-label="vandra kit 1\.0\.0: passes, as reported by the package itself"/,
+    )
+    // The badge reads "kit 1.0.0 | self-reported": nobody but the author ran the kit.
+    expect(svg).toContain('>kit 1.0.0</text>')
+    expect(svg).toContain('>self-reported</text>')
     expect(svg).toContain('#1a7f37')
   })
 

@@ -10,7 +10,7 @@ A store or asset store package ships a `conformance.json` in its npm package: th
 
 ## Why a file in the package
 
-The spec says that connectors that pass the kit get a badge, and that listing is automatic. The directory cannot run the kit itself: most stores need a database, a bucket or an account to run, and running arbitrary packages from npm in the docs build is not something to do. So the package reports on itself, and the directory checks that the report fits the package. Anyone can run the kit to check the rest. This matches the spec's "listing is automatic and is not an endorsement".
+The spec says that connectors that pass the kit get a badge, and that listing is automatic. The directory cannot run the kit itself: most stores need a database, a bucket or an account to run, and running arbitrary packages from npm in the docs build is not something to do. So the package reports on itself, and the directory checks that the report fits the package. Anyone can run the kit to check the rest. The badge therefore reads "kit <version>: self-reported" and not "passes", so nobody takes it for a check the project made; a verified badge can follow for stores the project runs itself. This matches the spec's "listing is automatic and is not an endorsement".
 
 The file goes in the package, not in a registry of our own, so it is versioned with the code it describes and nothing needs to be kept in sync.
 

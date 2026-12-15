@@ -1,7 +1,9 @@
 /**
  * The community directory (spec section 11): packages on npm with the
  * `vandra` keyword, and a badge for connectors whose `conformance.json` says
- * they pass the conformance kit. `scripts/directory.ts` fetches; everything
+ * they pass the conformance kit. The report is the package's own word: the
+ * directory does not run the kit, and the badge says so ("self-reported").
+ * `scripts/directory.ts` fetches; everything
  * that decides what is listed and what badge it gets is here, so it is tested
  * without the network.
  */
@@ -11,6 +13,7 @@ export type Kind = 'store' | 'assets' | 'plugin'
 
 /**
  * - `passes`: the package's `conformance.json`, for the listed version, says every check passed.
+ *   Nobody but the author has checked that, so it is shown as "self-reported".
  * - `fails`: it has one, and some check failed or it does not fit the package.
  * - `unreported`: a connector with no `conformance.json`.
  * - `none`: plugins have no conformance kit, so no badge.
@@ -98,6 +101,9 @@ export function badgeOf(kind: Kind, manifest: PackageManifest, file: unknown): B
     return fails(`conformance.json is for version ${String(report.version)}, not ${manifest.version}.`)
   if (typeof report.kit !== 'string' || typeof report.generatedAt !== 'string')
     return fails('conformance.json does not say which kit ran or when.')
+  // The version is drawn on the badge, and the file is whatever the package's author wrote.
+  if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]{1,40})?$/.test(report.kit))
+    return fails('conformance.json names a kit version that is not a version.')
   const reports = Array.isArray(report.reports) ? report.reports : []
   const own = reports.filter((entry) => entry.kind === kind)
   if (own.length === 0)
@@ -114,22 +120,26 @@ export function badgeSlug(name: string): string {
 }
 
 const BADGE_TEXT: Record<Badge['status'], { text: string; colour: string }> = {
-  passes: { text: 'passes', colour: '#1a7f37' },
+  passes: { text: 'self-reported', colour: '#1a7f37' },
   fails: { text: 'fails', colour: '#cf222e' },
   unreported: { text: 'not reported', colour: '#6e7781' },
   none: { text: 'no kit', colour: '#6e7781' },
 }
 
-/** A badge for a README, in the usual two-part shape: "vandra kit | passes". */
+/** A badge for a README, in the usual two-part shape: "kit 1.0.0 | self-reported". */
 export function badgeSvg(badge: Badge): string {
-  const label = 'vandra kit'
+  // A passing badge names the kit version the package says it ran.
+  const label = badge.status === 'passes' ? `kit ${badge.kit}` : 'vandra kit'
   const { text, colour } = BADGE_TEXT[badge.status]
   // Verdana 11px is about 6.5 px a character; the badge only needs to be close.
   const width = (s: string) => Math.round(s.length * 6.5) + 12
   const left = width(label)
   const right = width(text)
   const total = left + right
-  const title = badge.status === 'passes' ? `${label}: ${text} (kit ${badge.kit})` : `${label}: ${text}`
+  const title =
+    badge.status === 'passes'
+      ? `vandra kit ${badge.kit}: passes, as reported by the package itself`
+      : `${label}: ${text}`
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${total}" height="20" role="img" aria-label="${title}">`,
     `<title>${title}</title>`,

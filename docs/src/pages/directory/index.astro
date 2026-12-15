@@ -10,7 +10,7 @@ const sections: Array<{ kind: Kind; title: string; text: string }> = [
   { kind: 'plugin', title: 'Plugins', text: 'Logins, access rules, field types, Studio tools and more.' },
 ]
 const badgeText = {
-  passes: 'Passes the conformance kit',
+  passes: 'Says it passes the conformance kit (self-reported)',
   fails: 'Does not pass the conformance kit',
   unreported: 'No conformance report',
   none: '',
@@ -24,7 +24,8 @@ const day = (iso: string) => new Date(iso).toISOString().slice(0, 10)
   <p>
     Every package on npm with the <code>vandra</code> keyword, a name such as <code>vandra-store-*</code>, <code>vandra-assets-*</code> or <code>vandra-plugin-*</code>, and a dependency on Vandra is listed here.
     Listing is automatic and is not an endorsement.
-    A store or asset store gets the badge when its <code>conformance.json</code> says it passed the conformance kit, for the version listed.
+    A store or asset store gets the <em>kit: self-reported</em> badge, with the kit's version, when its <code>conformance.json</code> says it passed the conformance kit, for the version listed.
+    That file is the package's own report. The directory checks that it fits the package and does not run the kit, which anyone can do to check the rest.
     See <a href="/docs/publishing-a-package/">Publish a package</a> to be listed.
   </p>
   <p class="meta">

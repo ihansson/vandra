@@ -19,8 +19,13 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const out = join(here, 'generated')
 const SIZES = [20, 100, 200]
-/** Seconds of check time allowed per size, less the baseline of an empty program. */
-const BUDGET = { 20: 1, 100: 2, 200: 3 }
+/**
+ * Seconds of check time allowed per size, less the baseline of an empty program.
+ * The 20-type budget was 1s; TypeScript 5.9 measured 0.95 to 1.08s for it, so it
+ * failed on noise alone. It is 1.5s to leave headroom. The larger sizes have
+ * ample room and keep their budgets.
+ */
+const BUDGET = { 20: 1.5, 100: 2, 200: 3 }
 const BLOCKS = 20
 
 function schemaSource(count) {

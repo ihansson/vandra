@@ -28,6 +28,8 @@ pnpm bench:types    # the type-performance benchmark on its own
 pnpm bench:store    # the file store benchmark
 ```
 
+The type benchmark fails `pnpm check` when a full type check goes over its budget: 1.5s for 20 types, 2s for 100 and 3s for 200, timed with both TypeScript 7 and TypeScript 5.9. The 20-type budget was raised from 1s because TypeScript 5.9 sat right at it (0.95 to 1.08s) and failed on noise. CI runs the benchmark for its timings only, since its runners are slower.
+
 ## Repository layout
 
 ```

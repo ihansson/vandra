@@ -28,13 +28,13 @@ export default defineConfig({
 
 ## Built-in roles
 
-| Role | Can |
-| --- | --- |
-| `public` | Read published content. The role of anonymous requests |
-| `viewer` | Read published content, the schema, the capabilities and actor names. Not drafts |
+| Role     | Can                                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| `public` | Read published content. The role of anonymous requests                                                      |
+| `viewer` | Read published content, the schema, the capabilities and actor names. Not drafts                            |
 | `author` | The above, plus read and write drafts, preview and upload assets. Not publish, unpublish, delete or restore |
-| `editor` | Every `documents.*` and `assets.*` permission |
-| `admin` | Everything, plugin permissions such as `authToken.manage` and `system.check` included |
+| `editor` | Every `documents.*` and `assets.*` permission                                                               |
+| `admin`  | Everything, plugin permissions such as `authToken.manage` and `system.check` included                       |
 
 A role you define with the name of a built-in one replaces it. `extends: 'author'` inside your own `author` starts from the built-in one.
 
@@ -67,13 +67,13 @@ An actor with several roles may do what any one of them allows. A write is allow
 }
 ```
 
-| Type rule | Reads | Writes |
-| --- | --- | --- |
-| `false` | none | none |
-| `'read'` | all | none |
-| `'published'` | published only | none |
-| `'own'` | all | only documents whose owner field holds the actor's id, before and after the write |
-| `{ read, write, only, except, owner }` | `true`, `false`, `'published'` or `'own'` | `true`, `false` or `'own'`; `only` and `except` name operations or permissions |
+| Type rule                              | Reads                                     | Writes                                                                            |
+| -------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------- |
+| `false`                                | none                                      | none                                                                              |
+| `'read'`                               | all                                       | none                                                                              |
+| `'published'`                          | published only                            | none                                                                              |
+| `'own'`                                | all                                       | only documents whose owner field holds the actor's id, before and after the write |
+| `{ read, write, only, except, owner }` | `true`, `false`, `'published'` or `'own'` | `true`, `false` or `'own'`; `only` and `except` name operations or permissions    |
 
 The owner field is `owner` unless the plugin's `owner` option or the rule says otherwise. It is a top-level string field holding an actor id. `read: 'own'` is a filter core merges into every query, count and lookup before it runs, so pages and counts stay right.
 

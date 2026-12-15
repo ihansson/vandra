@@ -207,7 +207,14 @@ export function ConflictScreen({
   )
 
   return (
-    <section className="vs-conflict" data-testid="conflict" aria-label="Conflicting changes">
+    <section
+      className="vs-conflict"
+      data-testid="conflict"
+      aria-label="Conflicting changes"
+      // Where focus goes when the form it was in gives way to this screen.
+      data-focus-target
+      tabIndex={-1}
+    >
       <Banner
         tone="danger"
         title={`${who} changed the same ${one ? 'field' : 'fields'} while you were editing`}

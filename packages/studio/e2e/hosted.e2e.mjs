@@ -15,6 +15,7 @@ import { slug } from '@vandra/fields'
 import { createHandler } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
 import { chromium } from 'playwright'
+import { axe } from './axe.mjs'
 
 const schema = defineSchema({
   types: [
@@ -221,6 +222,10 @@ await check(
   async () => {
     await page.goto(`${origin}/#/type/note`)
     await page.getByRole('heading', { name: 'Sign in to Vandra' }).waitFor()
+    await axe(page, 'the login screen, light')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await axe(page, 'the login screen, dark')
+    await page.emulateMedia({ colorScheme: 'light' })
     const link = page.getByRole('link', { name: 'Sign in with Test' })
     const href = await link.getAttribute('href')
     expect(
@@ -250,6 +255,7 @@ await check('a sign-in that runs out mid-edit loses nothing, and saves after sig
   await page.keyboard.press('End')
   await page.keyboard.type(' again', { delay: 10 })
   await page.getByTestId('signed-out').waitFor()
+  await axe(page, 'the sign-in-again banner')
   await page.waitForFunction(
     () => document.querySelector('[data-testid="save-state"]')?.textContent === 'Not saved',
   )

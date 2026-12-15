@@ -57,6 +57,22 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 - **History** on stores that keep it, as the History view under the document title: every write, newest first and grouped by day, each with who made it (an avatar and a name from the `actors.resolve` operation) and when, the current version marked. Choosing one compares it, field by field and side by side, with the version before it or any other (or an empty document). **Restore** asks first, then writes that version as a new draft (or live, on a store without drafts), says so in a toast and returns to Edit. The timeline is one Tab stop, moved with Up, Down, Home and End, and "Restore this version" is also in the command palette.
 - **A conflict screen.** When someone else changed the same fields, the document's place is taken by a banner naming who and when, then their version and yours side by side for each of those fields. Keep either, field by field (the kept side is marked with the selection grey, an ink bar and a check), or all of one side, then save. Your other changes are kept and saved on top of their version. The three actions are also commands in the palette. A publish over a changed published copy shows the published copy and the draft side by side before "Publish this version anyway".
 
+## Accessibility
+
+The target is WCAG 2.2 AA, in both schemes and both densities. `e2e:a11y` checks it in a browser:
+
+- **axe-core** (WCAG 2.0 to 2.2, A and AA rules) on every screen: lists with the filter popover, every document view, a singleton, a new document, the command palette, the More menu and its dialog, the reference and asset pickers, crop, the text style list, the link dialog, block lists, media, drafts, history with a comparison, the conflict screen and the narrow layout, each in light and dark, compact and comfortable. Any violation fails, whatever axe calls its impact. The hosted suite runs it on the login screen (light and dark) and the sign-in-again banner.
+- **Every task by keyboard alone**, with no clicks and no `focus()` from the test: create, edit (found from the palette), publish, restore an old version, resolve a conflict, unpublish and delete, a dialog keeping focus inside and returning it on Escape, and Tab leaving rich text.
+- **What axe cannot see**: every Tab stop on the list, document (also dark and comfortable), history, media and drafts screens has a visible focus indicator and is not covered or off screen (2.4.7, 2.4.11), and the screens reflow at 320 CSS pixels with no sideways scrolling (1.4.10).
+
+What the Studio does for it:
+
+- **A skip link**, the first Tab stop, to the main region.
+- **Focus is never dropped on the page.** When the focused control goes away (a deleted document, Publish turning off once published, a conflict replacing the form, Restore returning to Edit), focus moves to the region's marked target, else its heading, else the region (`src/ui/focus.ts`). A click on empty space is left alone.
+- **A new document starts at its first field**, from the New button or the palette.
+- **Tab leaves rich text.** `@portabletext/editor` keeps Tab to indent list items, and also swallows it when its selection is not yet in step with the page. The Studio lets Tab through except in a list item, and Escape then Tab always moves on. The editor's description says so to screen readers.
+- Colour pairs are checked against AA for every theme in `@vandra/ui`'s tests; splitters have a focus ring, not only a hover line.
+
 ## How it is put together
 
 **The Studio has no private API.** Everything is `adapter.call(operation, input)`. `STUDIO_OPERATIONS` lists every operation it uses, and `test/routes.test.ts` (part of `pnpm check`) checks it three ways: the source names no other operation and has no other way out of the page, every listed operation is registered, and a run of everything the Studio does over HTTP against `@vandra/server` sends no request whose route is not a registered operation. The prebuilt bundle check does the same for the real page. Over HTTP the adapter is `@vandra/client`'s transport, so the Studio and a frontend talk to the server the same way.
@@ -130,9 +146,10 @@ export default defineStudio({
 ```sh
 pnpm --filter @vandra/studio dev        # the Studio on an in-memory demo project, http://localhost:5175
 pnpm --filter @vandra/studio test       # unit tests: steps, the session on core and over HTTP, the static server
-pnpm --filter @vandra/studio e2e        # 31 browser checks, with the dev server running
+pnpm --filter @vandra/studio e2e        # 39 browser checks, with the dev server running
 pnpm --filter @vandra/studio e2e:bundle # the prebuilt Studio against @vandra/server in local mode, after pnpm build
 pnpm --filter @vandra/studio e2e:hosted # the prebuilt Studio on a hosted server: login, running out, preview, direct uploads, after pnpm build
+pnpm --filter @vandra/studio e2e:a11y   # WCAG 2.2 AA: axe on every screen in both schemes and densities, every task by keyboard, focus and reflow, with the dev server running
 pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md after changing dependencies
 pnpm --filter @vandra/studio shots      # the design review screenshots, light and dark at three widths, with the dev server running
 ```
@@ -215,6 +232,10 @@ These are open to change.
 59. **Restore asks in a dialog and says what it did in a toast**, like discard and delete (choice 54). After a restore the Studio goes back to Edit, which reads the document again.
 60. **"Compared with" offers an empty document** as well as every other version with content, so the first version can be read as "everything that was set". By default the comparison is with the version just before the chosen one.
 61. **`DataTable` in `@vandra/ui` takes `rowProps`** (attributes for each `<tr>`) and passes other attributes to the `<table>`, which the comparison uses for its `data-path` and `data-testid` hooks.
+62. **axe-core runs from the e2e scripts** (`e2e/axe.mjs`, pinned 4.14.0, a dev dependency, MPL-2.0 and unmodified, not in the bundle), not through `@axe-core/playwright`, which would bring a second Playwright API. Best-practice rules are left out; every WCAG A and AA violation fails.
+63. **The skip link is a button**, because the hash is the Studio's route: a `#main` link would navigate.
+64. **Focus that would be lost goes to the region's heading**, which gets `tabindex="-1"` when it first needs it. A screen can mark a better target with `data-focus-target` (the conflict screen does).
+65. **In a rich text list, Tab indents** (the editor's own behaviour, kept), and Escape then Tab leaves. Everywhere else in rich text, Tab leaves.
 
 ## Known rough edges
 

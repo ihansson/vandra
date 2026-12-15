@@ -17,6 +17,13 @@ export const STYLES = /* css */ `
 
 /* The shell: rail, then the region (content panes, or a tool's screen). */
 .vs-shell { display: flex; height: 100vh; min-height: 0; background: var(--vs-bg); }
+/* Skip link: off screen until it has focus, then over the top of the rail. */
+.vs-skip-link { position: fixed; top: var(--vs-space-2); left: var(--vs-space-2); z-index: 1000; padding: var(--vs-space-2) var(--vs-space-3);
+  border: 0; border-radius: var(--vs-radius-md); background: var(--vs-text); color: var(--vs-bg); font: inherit; font-weight: 600; cursor: pointer;
+  translate: 0 calc(-100% - var(--vs-space-4)); }
+.vs-skip-link:focus { translate: none; }
+/* A heading or region that takes focus only when the Studio moves focus there. */
+.vs-root [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 .vs-region { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .vs-region > .vs-pane-group, .vs-region > .vs-narrow, .vs-region > .vs-screen { flex: 1; min-height: 0; }
 .vs-rail { flex: none; width: var(--vs-rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--vs-space-1);

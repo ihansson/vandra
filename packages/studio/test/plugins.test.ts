@@ -1,0 +1,93 @@
+import type { TypeManifest } from '@vandra/core'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { withBuiltins } from '../src/boot.js'
+import { collectComponents, collectInputs, defineStudio, defineStudioPlugin } from '../src/define.js'
+import { collectPlugins, PluginProvider, useDocumentViews, useStudioTools } from '../src/plugins.js'
+
+const View = () => null
+const Tool = () => null
+const A = () => null
+const B = () => null
+const C = () => null
+const seen: Record<string, string[]> = {}
+function Probe({ type }: { type: TypeManifest['name'] }) {
+  seen[type] = useDocumentViews(type).map((view) => view.key)
+  seen.tools = useStudioTools().map((tool) => tool.key)
+  return null
+}
+
+describe('Studio plugins', () => {
+  it('collects views and tools in plugin order, with titles', () => {
+    const one = defineStudioPlugin({ name: 'one', views: { 'word-count': View }, tools: { stats: Tool } })
+    const two = defineStudioPlugin({
+      name: 'two',
+      views: { seo: { title: 'SEO', component: View, types: ['post'] } },
+    })
+    const { views, tools } = collectPlugins(defineStudio({ plugins: [one, two] }))
+    expect(views.map((view) => [view.key, view.title, view.plugin])).toEqual([
+      ['word-count', 'Word count', 'one'],
+      ['seo', 'SEO', 'two'],
+    ])
+    expect(tools).toEqual([{ key: 'stats', title: 'Stats', plugin: 'one', component: Tool }])
+  })
+
+  it('refuses two plugins that add a view of the same name', () => {
+    const one = defineStudioPlugin({ name: 'one', views: { score: View } })
+    const two = defineStudioPlugin({ name: 'two', views: { score: View } })
+    expect(() => defineStudio({ plugins: [one, two] })).toThrow(
+      'Studio plugins "one" and "two" both add a view named "score"',
+    )
+  })
+
+  it('refuses something that is not the Studio half of a plugin', () => {
+    expect(() => defineStudio({ plugins: [{ name: 'seo' } as never] })).toThrow(
+      /plugins\[0\] is not a Studio plugin/,
+    )
+  })
+
+  it('checks the slot names a plugin overrides', () => {
+    const plugin = defineStudioPlugin({ name: 'brand', components: { Sidebar: View } })
+    expect(() => defineStudio({ plugins: [plugin] })).toThrow(
+      'Studio plugin "brand": "Sidebar" is not a Studio slot',
+    )
+  })
+
+  it('lets the project override a slot over a plugin, and a later plugin over an earlier one', () => {
+    const first = defineStudioPlugin({ name: 'first', components: { Login: A, Shell: A } })
+    const second = defineStudioPlugin({ name: 'second', components: { Shell: B } })
+    const components = collectComponents(defineStudio({ plugins: [first, second], components: { Login: C } }))
+    expect(components.Shell).toBe(B)
+    expect(components.Login).toBe(C)
+  })
+
+  it('keeps the project inputs over a plugin one', () => {
+    const plugin = defineStudioPlugin({ name: 'seo', inputs: { 'seo.text': View } })
+    expect(collectInputs(defineStudio({ plugins: [plugin], inputs: { 'seo.text': A } }))['seo.text']).toBe(A)
+  })
+
+  it('shows a view only on the types it names', () => {
+    const plugin = defineStudioPlugin({
+      name: 'seo',
+      views: { everywhere: View, posts: { component: View, types: ['post'] } },
+      tools: { audit: Tool },
+    })
+    const config = defineStudio({ plugins: [plugin] })
+    renderToString(
+      createElement(
+        PluginProvider,
+        { config },
+        createElement(Probe, { type: 'post' }),
+        createElement(Probe, { type: 'author' }),
+      ),
+    )
+    expect(seen).toEqual({ post: ['everywhere', 'posts'], author: ['everywhere'], tools: ['audit'] })
+  })
+
+  it('adds the inputs of @vandra/fields unless the config has them', () => {
+    expect(withBuiltins({}).plugins?.map((plugin) => plugin.name)).toEqual(['fields'])
+    const own = defineStudioPlugin({ name: 'fields', inputs: {} })
+    expect(withBuiltins({ plugins: [own] }).plugins).toEqual([own])
+  })
+})

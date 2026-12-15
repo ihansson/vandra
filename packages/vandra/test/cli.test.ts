@@ -12,6 +12,7 @@ import {
   runCheck,
   runExport,
   runImport,
+  type StudioBuildModule,
   type StudioModule,
 } from '../src/cli/index.js'
 import { actorSlug, importConfigModule, loadProject, localActor } from '../src/cli/project.js'
@@ -390,6 +391,39 @@ describe('vandra dev', () => {
     expect(await running).toBe(0)
   })
 
+  it('hands the Studio vandra.studio.ts to build and watch', async () => {
+    const project = await fsProject()
+    await writeFile(path.join(project.dir, 'vandra.studio.ts'), 'export default {}\n')
+    const seen: unknown[] = []
+    const studio: StudioModule = {
+      createStudioServer(options) {
+        seen.push(options)
+        return { handle: async () => null }
+      },
+    }
+    const io = captureIo()
+    const { until, stop } = stopper()
+    const running = main(['dev', '--port', '0'], {
+      io,
+      cwd: project.dir,
+      importModule: project.importModule,
+      loadStudio: async () => studio,
+      until,
+    })
+    await waitFor(() => io.stderr.some((line) => line.includes('API')))
+    expect(seen).toEqual([
+      {
+        basePath: '/studio',
+        apiBasePath: '/',
+        projectDir: project.dir,
+        studioConfig: path.join(project.dir, 'vandra.studio.ts'),
+        watch: true,
+      },
+    ])
+    stop()
+    expect(await running).toBe(0)
+  })
+
   it('takes the next port when the default one is busy, but not an explicit one', async () => {
     const blocker = createServer()
     await new Promise<void>((resolve) => blocker.listen(0, '127.0.0.1', resolve))
@@ -406,6 +440,76 @@ describe('vandra dev', () => {
     ).toBe(1)
     expect(io.text).toContain(`Port ${busy} is in use`)
     await new Promise((resolve) => blocker.close(resolve))
+  })
+})
+
+describe('vandra build', () => {
+  function fakeBuild(seen: unknown[], error?: Error): StudioBuildModule {
+    return {
+      async buildStudio(options) {
+        seen.push(options)
+        if (!error) {
+          const { mkdir } = await import('node:fs/promises')
+          await mkdir(options.outDir, { recursive: true })
+          await writeFile(
+            path.join(options.outDir, 'index.html'),
+            '<html><head><title>S</title></head></html>',
+          )
+        }
+        return { first: { ms: 5, ...(error ? { error } : {}) }, close: async () => {} }
+      },
+    }
+  }
+
+  it('builds into dist/studio with the project config, and names the API with --api', async () => {
+    const project = await fsProject()
+    await writeFile(path.join(project.dir, 'vandra.studio.tsx'), 'export default {}\n')
+    const seen: unknown[] = []
+    const io = captureIo()
+    const code = await main(['build', '--api', 'https://cms.example.com'], {
+      io,
+      cwd: project.dir,
+      importModule: project.importModule,
+      loadStudioBuild: async () => fakeBuild(seen),
+    })
+    expect(code).toBe(0)
+    const outDir = path.join(project.dir, 'dist', 'studio')
+    expect(seen).toEqual([
+      { projectDir: project.dir, studioConfig: path.join(project.dir, 'vandra.studio.tsx'), outDir },
+    ])
+    expect(await readFile(path.join(outDir, 'index.html'), 'utf8')).toContain(
+      '<meta name="vandra-api" content="https://cms.example.com" />',
+    )
+    expect(io.text).toContain('Building the Studio from vandra.studio.tsx')
+  })
+
+  it('copies the prebuilt Studio to --out when there is no vandra.studio.ts', async () => {
+    const project = await fsProject()
+    const seen: unknown[] = []
+    const io = captureIo()
+    expect(
+      await main(['build', '--out', 'public/admin'], {
+        io,
+        cwd: project.dir,
+        importModule: project.importModule,
+        loadStudioBuild: async () => fakeBuild(seen),
+      }),
+    ).toBe(0)
+    expect(seen).toEqual([{ projectDir: project.dir, outDir: path.join(project.dir, 'public', 'admin') }])
+    expect(io.text).toContain('It talks to the server on its own origin')
+  })
+
+  it('fails with the build error, and when the Studio is not installed', async () => {
+    const project = await fsProject()
+    const io = captureIo()
+    const options = { io, cwd: project.dir, importModule: project.importModule }
+    expect(
+      await main(['build'], { ...options, loadStudioBuild: async () => fakeBuild([], new Error('Boom.')) }),
+    ).toBe(1)
+    expect(io.text).toContain('Boom.')
+    expect(await main(['build'], { ...options, loadStudioBuild: async () => null })).toBe(1)
+    expect(io.text).toContain('The Studio is not installed in this project')
+    expect(await main(['build', '--api', 'cms.example.com'], options)).toBe(2)
   })
 })
 

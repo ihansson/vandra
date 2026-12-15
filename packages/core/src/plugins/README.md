@@ -6,7 +6,7 @@ Spec section 08 and the configuration part of section 02. A plugin extends Vandr
 | ------ | -------------------- | --------------------------- | ----------------------------------------------------------------- |
 | Schema | `defineSchemaPlugin` | `defineSchema({ plugins })` | Document types. Field types are plain `defineFieldType` functions |
 | Server | `definePlugin`       | `defineConfig({ plugins })` | `auth`, `routes`, `access`, `hooks`, `operations`                 |
-| Studio | `defineStudioPlugin` | `vandra.studio.ts`          | `inputs`, `views`, `tools`                                        |
+| Studio | `defineStudioPlugin` | `vandra.studio.ts`          | `inputs`, `views`, `tools`, `components`                          |
 
 ```ts
 // vandra.config.ts
@@ -92,7 +92,7 @@ These are open to change.
 
 ### Studio
 
-23. **`defineStudioPlugin` is a contract only.** Core has no React, so the component type is a parameter. `@vandra/studio` fills it in and owns `defineStudio`. Inputs are keyed by plugin field type name, which always contains a dot. Studio plugins are not loaded by anything until M4.
+23. **`defineStudioPlugin` is a contract only.** Core has no React, so the component type is a parameter. `@vandra/studio` fills it in and owns `defineStudio`. Inputs are keyed by plugin field type name, which always contains a dot. `@vandra/studio` loads Studio plugins from the project's `vandra.studio.ts` (M3).
 
 ### Added in M2
 
@@ -105,3 +105,8 @@ These are open to change.
 27. **Routes that are not logins go in `routes`, under `/plugins/<plugin name>/`** (or `/auth/`), such as `/plugins/graphql` or `/plugins/webhooks/receive`. Namespacing by plugin name means two plugins can never collide and no plugin can shadow the API, MCP or the Studio. The plugin's own root, `/plugins/<name>`, is a valid route. A path ending in `/*` also matches every path below it, and the handler gets that part as `context.rest`. An exact route wins over a wildcard and a longer wildcard over a shorter one. `ServerPlugin.routes` holds every route of the plugin, its `auth.routes` included. `@vandra/server` passes every path under `/auth/` and `/plugins/` to `host.route`.
 28. **`PluginContext.authenticate(request)` gives a route the request's actor**, found exactly as for an operation (preview token, auth plugins in order, then the local or anonymous actor), so a GraphQL route can run operations as the caller. The server's origin rule for cookie requests applies to operations only: a route that writes on a cookie session must check the origin itself. This is on the list for the API freeze.
 29. **`committed` hooks hear about every change after the store has it** (see `../operations/README.md`, choice 67). They are the durable event hook the webhooks plugin is built on.
+
+### Added in M3 for Studio plugins
+
+30. **Views and tools take a bare component or `{ title, component }`** (M3). A view may add `types` to show only on documents of those types, and a tool an `icon`. Keys are lowercase words joined by hyphens, since the Studio puts them in its addresses (`#/tool/<key>`, `#/doc/<id>/view/<key>`), and the default title is the key written as words. `defineStudioPlugin` returns them normalised, always with a title.
+31. **`components` carries slot overrides** (M3), keyed by slot name. Core does not know the slot names; the Studio checks them when it loads the config. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's.

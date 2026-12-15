@@ -447,6 +447,34 @@ describe('defineStudioPlugin', () => {
       'plugin field type name',
     )
   })
+
+  it('gives views and tools a title, and keeps components', () => {
+    const View = () => null
+    const Slot = () => null
+    const plugin = defineStudioPlugin({
+      name: 'seo',
+      views: { 'word-count': View, score: { title: 'SEO score', component: View, types: ['post'] } },
+      tools: { audit: { component: View, icon: View } },
+      components: { DocumentListItem: Slot },
+    })
+    expect(plugin.views['word-count']).toEqual({ title: 'Word count', component: View })
+    expect(plugin.views.score).toEqual({ title: 'SEO score', component: View, types: ['post'] })
+    expect(plugin.tools.audit).toEqual({ title: 'Audit', component: View, icon: View })
+    expect(plugin.components.DocumentListItem).toBe(Slot)
+  })
+
+  it('refuses a view or tool it cannot draw or address', () => {
+    const View = () => null
+    expect(message(() => defineStudioPlugin({ name: 'seo', views: { 'Word Count': View } }))).toContain(
+      'lowercase words joined by hyphens',
+    )
+    expect(
+      message(() => defineStudioPlugin({ name: 'seo', tools: { audit: { title: 'Audit' } as never } })),
+    ).toContain('must be a component')
+    expect(message(() => defineStudioPlugin({ name: 'seo', components: { Rail: 'nope' } }))).toContain(
+      'components.Rail must be a component',
+    )
+  })
 })
 
 describe('what M2 added to the host', () => {

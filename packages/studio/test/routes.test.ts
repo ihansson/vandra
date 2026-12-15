@@ -40,9 +40,15 @@ async function sources(dir = SRC): Promise<Array<{ file: string; text: string }>
 
 describe('the Studio source', () => {
   it('reaches the network only through the adapter', async () => {
-    // `serve.ts` is the server half that hands out the static files. It makes no requests.
+    // `serve.ts` is the server half that hands out the static files. It makes no requests, but in
+    // `vandra dev` with a `vandra.studio.ts` it writes a script into the page that listens to the
+    // same server, under the Studio's own path, for a new build. That one listener is allowed.
     const found: string[] = []
-    for (const { file, text } of await sources())
+    for (const { file, text: source } of await sources()) {
+      const text =
+        file === 'serve.ts'
+          ? source.replace(`new EventSource('./$\{EVENTS}')`, 'the reload listener')
+          : source
       for (const pattern of [
         /\bfetch\s*\(/,
         /XMLHttpRequest/,
@@ -51,6 +57,7 @@ describe('the Studio source', () => {
         /sendBeacon/,
       ])
         if (pattern.test(text)) found.push(`${file}: ${pattern}`)
+    }
     expect(found).toEqual([])
   })
 

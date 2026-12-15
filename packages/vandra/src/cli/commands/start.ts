@@ -10,7 +10,13 @@ import { createMcpHandler } from '@vandra/mcp'
 import { downloadUrl, serve } from '@vandra/server/node'
 import { type Io, UsageError } from '../io.js'
 import type { Project } from '../project.js'
-import { loadInstalledStudio, STUDIO_BASE_PATH, type StudioLoader, type StudioMount } from '../studio.js'
+import {
+  loadInstalledStudio,
+  STUDIO_BASE_PATH,
+  type StudioLoader,
+  type StudioMount,
+  studioConfigFile,
+} from '../studio.js'
 import type { DevServer } from './dev.js'
 
 export const DEFAULT_HOSTED_PORT = 4321
@@ -46,12 +52,16 @@ export async function startHosted(project: Project, io: Io, options: StartOption
   let server: Awaited<ReturnType<typeof serve>>
   try {
     const module = await (options.loadStudio ?? loadInstalledStudio)(project.dir)
-    if (module)
+    if (module) {
+      // With a vandra.studio.ts the Studio is built once, here, before the server listens.
+      const studioConfig = await studioConfigFile(project.dir)
       mount = await module.createStudioServer({
         basePath: STUDIO_BASE_PATH,
         apiBasePath: '/',
         projectDir: project.dir,
+        ...(studioConfig ? { studioConfig } : {}),
       })
+    }
     server = await serve(host, {
       port,
       hostname,

@@ -24,6 +24,7 @@ export {
 } from './auth.js'
 export {
   defineStudio,
+  defineStudioPlugin,
   defineTheme,
   type StudioConfig,
   type StudioInput,
@@ -34,6 +35,15 @@ export {
 export { actorLabel, type Difference, diffDocuments, operationLabel } from './history.js'
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js'
 export { mountStudio } from './mount.js'
+export {
+  type DocumentViewEntry,
+  type DocumentViewProps,
+  type PluginRegistry,
+  type ToolEntry,
+  type ToolProps,
+  useDocumentViews,
+  useStudioTools,
+} from './plugins.js'
 export {
   type ConflictChoice,
   DocumentSession,

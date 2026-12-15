@@ -25,6 +25,7 @@ packages/
   client/            @vandra/client: the typed client, over HTTP or in-process
   mcp/               @vandra/mcp: the MCP server for coding agents
   studio/            @vandra/studio: the editing UI
+  i18n/              @vandra/i18n: the Studio translation workflow, status per locale and side-by-side editing
   vandra/            vandra: the package projects install, and the vandra command line
   create-vandra/     create-vandra: npm create vandra, with Next.js, Astro and content-only starters
   connector-testkit/ @vandra/connector-testkit: conformance tests for stores

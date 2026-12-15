@@ -33,7 +33,14 @@ export const STUDIO_OPERATIONS = [
   'assets.get',
 ] as const
 
-export type StudioOperation = (typeof STUDIO_OPERATIONS)[number]
+/**
+ * Operations the Studio does not call itself but hands to plugin views and
+ * tools in `api`, beside its own. `documents.translations` is for
+ * `@vandra/i18n`. Every one is a registered operation (a test checks).
+ */
+export const PLUGIN_OPERATIONS = ['documents.translations'] as const
+
+export type StudioOperation = (typeof STUDIO_OPERATIONS)[number] | (typeof PLUGIN_OPERATIONS)[number]
 
 /**
  * Operations the Studio uses when the server has them, and does without
@@ -51,6 +58,7 @@ export type StudioApi = {
 
 export function createApi(adapter: StudioAdapter): StudioApi {
   const api = {} as Record<string, (input: unknown) => Promise<unknown>>
-  for (const name of STUDIO_OPERATIONS) api[name] = (input) => adapter.call(name, input)
+  for (const name of [...STUDIO_OPERATIONS, ...PLUGIN_OPERATIONS])
+    api[name] = (input) => adapter.call(name, input)
   return api as unknown as StudioApi
 }

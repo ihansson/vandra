@@ -99,6 +99,14 @@ export interface EndpointOptions {
   headers?: Record<string, string>
   /** A last say on each event, after the other filters. */
   filter?: (event: CommittedEvent) => boolean
+  /**
+   * Send one request for each operation, listing every change it made, in
+   * place of one request for each changed document. The body's `type` is
+   * `documents.changed` and its `data.changes` holds the events. Default: on
+   * for an unsigned endpoint (`secret: false`), so publishing twenty
+   * documents starts one rebuild, and off for a signed one.
+   */
+  batch?: boolean
 }
 
 export interface WebhooksOptions {
@@ -147,7 +155,11 @@ interface Endpoint {
   include: 'full' | 'summary'
   headers: Record<string, string>
   filter: ((event: CommittedEvent) => boolean) | undefined
+  batch: boolean
 }
+
+/** The `type` of a request that lists every change of one operation. */
+export const BATCH_EVENT = 'documents.changed'
 
 function invalid(message: string): never {
   throw new VandraError('invalid_schema', `Plugin "${PLUGIN_NAME}": ${message}`)
@@ -197,6 +209,8 @@ function checkEndpoint(options: EndpointOptions, seen: Set<string>): Endpoint {
     invalid(`${what} has "include: ${String(options.include)}". Use "full" or "summary".`)
   if (options.filter !== undefined && typeof options.filter !== 'function')
     invalid(`${what} has a "filter" that is not a function.`)
+  if (options.batch !== undefined && typeof options.batch !== 'boolean')
+    invalid(`${what} has a "batch" that is not true or false.`)
   const headers: Record<string, string> = {}
   for (const [key, value] of Object.entries(options.headers ?? {})) {
     const lower = key.toLowerCase()
@@ -215,6 +229,7 @@ function checkEndpoint(options: EndpointOptions, seen: Set<string>): Endpoint {
     include: options.include ?? 'full',
     headers,
     filter: options.filter,
+    batch: options.batch ?? secret === false,
   }
 }
 
@@ -231,13 +246,27 @@ function wants(endpoint: Endpoint, event: CommittedEvent): boolean {
   return endpoint.filter ? endpoint.filter(event) === true : true
 }
 
+/** What a body says about one event: all of it, or all but the document's copies. */
+function dataOf(endpoint: Endpoint, event: CommittedEvent) {
+  const { before, after, ...summary } = event
+  return endpoint.include === 'full' ? { ...summary, before, after } : summary
+}
+
 /** The body, in the Standard Webhooks shape: `{ type, timestamp, data }`. */
 function body(endpoint: Endpoint, event: CommittedEvent): string {
-  const { before, after, ...summary } = event
+  return JSON.stringify({ type: event.type, timestamp: event.time, data: dataOf(endpoint, event) })
+}
+
+/** The body of a request that lists every change of one operation, in the same shape. */
+function batchBody(endpoint: Endpoint, events: readonly CommittedEvent[], call: HookCall): string {
   return JSON.stringify({
-    type: event.type,
-    timestamp: event.time,
-    data: endpoint.include === 'full' ? { ...summary, before, after } : summary,
+    type: BATCH_EVENT,
+    timestamp: events.at(-1)!.time,
+    data: {
+      operation: call.operation,
+      actor: call.actor.id,
+      changes: events.map((event) => dataOf(endpoint, event)),
+    },
   })
 }
 
@@ -377,11 +406,29 @@ export function webhooks(options: WebhooksOptions): ServerPlugin {
     }
   }
 
-  async function committed(event: CommittedEvent, call: HookCall) {
+  /** The changes of an operation still running that each batching endpoint wants, by the operation's call. */
+  const gathering = new WeakMap<HookCall, Map<Endpoint, CommittedEvent[]>>()
+
+  async function committed(
+    event: CommittedEvent,
+    call: HookCall,
+    position?: { index: number; total: number },
+  ) {
     const created = iso(clock())
     const deliveries: Delivery[] = []
     for (const endpoint of endpoints.values()) {
       if (!wants(endpoint, event)) continue
+      if (endpoint.batch) {
+        let gathered = gathering.get(call)
+        if (!gathered) {
+          gathered = new Map()
+          gathering.set(call, gathered)
+        }
+        const wanted = gathered.get(endpoint)
+        if (wanted) wanted.push(event)
+        else gathered.set(endpoint, [event])
+        continue
+      }
       deliveries.push({
         id: newId(),
         endpoint: endpoint.name,
@@ -395,6 +442,26 @@ export function webhooks(options: WebhooksOptions): ServerPlugin {
         // Claimed by this process from the start, so a scheduled run does not send it at the same moment.
         nextAttemptAt: lease(),
       })
+    }
+    // The operation's last change: one delivery for each endpoint that gathered any.
+    if (!position || position.index === position.total - 1) {
+      for (const [endpoint, events] of gathering.get(call) ?? []) {
+        const first = events[0]!
+        deliveries.push({
+          id: newId(),
+          endpoint: endpoint.name,
+          event: BATCH_EVENT,
+          // The log names the first document. The body lists them all.
+          documentId: first.id,
+          documentType: first.documentType,
+          body: batchBody(endpoint, events, call),
+          status: 'pending',
+          attempts: 0,
+          createdAt: created,
+          nextAttemptAt: lease(),
+        })
+      }
+      gathering.delete(call)
     }
     if (deliveries.length === 0) return
     // Durable first: once this returns, the caller's write is acknowledged.

@@ -236,7 +236,13 @@ describe('delivery', () => {
     await call('documents.delete', { id: 'hello' })
     const to = (host: string) =>
       received.filter((one) => new URL(one.url).host === host).map((one) => payload(one).type)
-    expect(to('build.example.com')).toEqual(['document.published', 'document.deleted'])
+    // The unsigned endpoint is told once for each operation, with the changes listed.
+    expect(to('build.example.com')).toEqual(['documents.changed', 'documents.changed'])
+    expect(
+      received
+        .filter((one) => new URL(one.url).host === 'build.example.com')
+        .map((one) => payload(one).data.changes.map((change: { type: string }) => change.type)),
+    ).toEqual([['document.published'], ['document.deleted']])
     expect(to('a.example.com')).toEqual(['document.deleted'])
     expect(to('b.example.com')).toEqual([])
     expect(to('c.example.com')).toEqual([
@@ -251,6 +257,59 @@ describe('delivery', () => {
     expect(unsigned.headers['webhook-signature']).toBeUndefined()
   })
 
+  it('sends an unsigned endpoint one request for an operation that changes several documents', async () => {
+    const { call, received, outbox } = setup({
+      endpoints: [
+        { name: 'rebuild', url: 'https://build.example.com/hook', secret: false, publishedOnly: true },
+        { name: 'search', url: 'https://search.example.com/', secret: SECRET, publishedOnly: true },
+        { name: 'each', url: 'https://each.example.com/', secret: false, publishedOnly: true, batch: false },
+        {
+          name: 'signed',
+          url: 'https://signed.example.com/',
+          secret: SECRET,
+          events: ['document.published'],
+          batch: true,
+        },
+      ],
+    })
+    for (const id of ['a', 'b', 'c'])
+      await call('documents.create', { type: 'post', id, document: { title: id } })
+    expect(received).toEqual([])
+    await call('documents.publish', { documents: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] })
+    const to = (host: string) => received.filter((one) => new URL(one.url).host === host)
+
+    expect(to('build.example.com')).toHaveLength(1)
+    expect(payload(to('build.example.com')[0]!)).toMatchObject({
+      type: 'documents.changed',
+      data: {
+        operation: 'documents.publish',
+        actor: 'github:1',
+        changes: [
+          { type: 'document.published', id: 'a', after: { published: { title: 'a' } } },
+          { type: 'document.published', id: 'b' },
+          { type: 'document.published', id: 'c' },
+        ],
+      },
+    })
+    // A signed endpoint keeps one event for each request, unless it asks for the list.
+    expect(to('search.example.com').map((one) => payload(one).data.id)).toEqual(['a', 'b', 'c'])
+    expect(to('each.example.com')).toHaveLength(3)
+    expect(to('signed.example.com')).toHaveLength(1)
+    const signed = to('signed.example.com')[0]!
+    await expect(
+      verifyWebhook({
+        secret: SECRET,
+        headers: signed.headers,
+        body: signed.body,
+        now: Date.parse('2026-12-15T10:00:00.000Z'),
+      }),
+    ).resolves.toMatchObject({
+      payload: { type: 'documents.changed' },
+    })
+    const logged = await outbox!.list({ endpoint: 'rebuild', limit: 10 })
+    expect(logged).toMatchObject([{ event: 'documents.changed', documentId: 'a', status: 'delivered' }])
+  })
+
   it('treats every write as published on a store without drafts', async () => {
     const { call, received } = setup(
       {
@@ -262,7 +321,10 @@ describe('delivery', () => {
     )
     await call('documents.create', { type: 'post', id: 'hello', document: { title: 'Hello' } })
     await call('documents.patch', { id: 'hello', patch: [{ set: { path: ['title'], value: 'Hi' } }] })
-    expect(received.map((one) => payload(one).type)).toEqual(['document.created', 'document.updated'])
+    expect(received.map((one) => payload(one).data.changes[0].type)).toEqual([
+      'document.created',
+      'document.updated',
+    ])
     expect(
       changesPublished({ before: { draft: null, published: null }, after: { draft: null, published: null } }),
     ).toBe(false)

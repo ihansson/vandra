@@ -22,7 +22,7 @@ export default defineConfig({
 })
 ```
 
-Each change an endpoint wants becomes one delivery: written to the outbox before the operation returns, then sent as a `POST` with a JSON body, and retried until the receiver answers 2xx or the retries run out.
+Each change a signed endpoint wants becomes one delivery, and an unsigned endpoint gets one delivery for each operation, listing its changes: written to the outbox before the operation returns, then sent as a `POST` with a JSON body, and retried until the receiver answers 2xx or the retries run out.
 
 ## The request
 
@@ -47,6 +47,22 @@ The body has the [Standard Webhooks](https://www.standardwebhooks.com/) shape, `
 ```
 
 `include: 'summary'` leaves out `before` and `after`.
+
+An endpoint with `batch` on gets one request for each operation instead, however many documents it changed. That is the default for an unsigned endpoint, so publishing twenty documents starts one rebuild:
+
+```json
+{
+  "type": "documents.changed",
+  "timestamp": "2026-12-15T10:00:00.000Z",
+  "data": {
+    "operation": "documents.publish",
+    "actor": "github:1",
+    "changes": [{ "type": "document.published", "id": "hello", "...": "..." }]
+  }
+}
+```
+
+Each entry of `changes` is what `data` holds in a single request. The log names the first document of the list.
 
 Headers: `webhook-id` (the delivery's id, the same on every retry), `webhook-timestamp` (seconds) and `webhook-signature` (`v1,<base64 HMAC-SHA256 of "<id>.<timestamp>.<body>">`). Any Standard Webhooks library verifies them, and so does this package, with nothing else from Vandra:
 
@@ -78,6 +94,7 @@ export async function POST(request: Request) {
 | `include`       | `full`         | `full` sends both copies before and after, `summary` the event alone                             |
 | `headers`       | none           | Extra request headers                                                                            |
 | `filter`        | none           | `(event) => boolean`, a last say                                                                 |
+| `batch`         | unsigned: on   | One request for each operation, listing its changes, in place of one for each changed document   |
 
 ## Plugin options
 
@@ -137,7 +154,7 @@ These are open to change.
 4. **`inline` delivery is the default**: the operation waits for the receivers, at most `timeout`, all endpoints at once. It is the only mode that works on a serverless host without a schedule. It also means a slow receiver slows publishing. `background` is for a server that keeps running, or a serverless host that passes `waitUntil`.
 5. **A secret is required**, or an explicit `secret: false` for a url that is its own secret (Netlify and Vercel deploy hooks, Cloudflare Pages deploy hooks). Unsigned is never the result of a forgotten line, as with `auth: 'none'`.
 6. **Every non-2xx answer is retried**, 4xx included, as Svix and most senders do: a receiver that is misconfigured is often fixed within the retry window. Redirects are not followed and count as failures.
-7. **One delivery per endpoint per changed document.** Publishing twenty documents sends twenty requests to a rebuild hook. Coalescing them is not done yet.
+7. **One delivery per endpoint per changed document for a signed endpoint, and one per operation for an unsigned one** (`batch`). Publishing twenty documents sends a rebuild hook one request. Signed endpoints keep one event for each request, as Standard Webhooks receivers expect, unless they set `batch: true`.
 8. **Plugin and core types are left out unless listed**, so a stored token, a migration record or an asset upload does not trigger a rebuild. Any type name with a dot counts.
 9. **The log never shows a body**, since a full body can hold drafts. `webhooks.endpoints` shows only the host, since a deploy hook's path is its secret.
 10. **A claim is a lease.** A process sending a delivery holds it for `timeout` plus 30 s. If the process dies, the next `webhooks.deliver` after that sends it. A receiver may then get a delivery twice and should dedupe on `webhook-id`. With the store outbox the claim is a conditional write, so two processes never claim the same delivery at once.
@@ -147,6 +164,6 @@ These are open to change.
 
 ## Not done
 
-- Coalescing a burst of events into one request per endpoint (choice 7).
+- Coalescing across operations: two publishes a second apart are still two requests.
 - A Studio screen for the log. The operations are there for it.
 - A docs page. It belongs with the guides.

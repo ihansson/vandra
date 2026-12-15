@@ -100,8 +100,16 @@ export interface OperationHooks {
    * hook has returned, so a hook that records the event durably (in an
    * outbox, a queue) has done so before the caller hears back. Errors go to
    * `onHookError`; the write stands.
+   *
+   * `position` says which of the call's changes this is, counted from 0, and
+   * how many there are, for a hook that gathers them into one piece of work.
+   * `call` is the same object for every change of one call.
    */
-  committed?(event: CommittedEvent, call: HookCall): void | Promise<void>
+  committed?(
+    event: CommittedEvent,
+    call: HookCall,
+    position: { index: number; total: number },
+  ): void | Promise<void>
 }
 
 /** What one call did to one document, for `committed` hooks. */
@@ -332,10 +340,10 @@ export function createCore(config: CoreConfig): Core {
         after: change.after,
       })
     }
-    for (const event of committed)
+    for (const [index, event] of committed.entries())
       for (const hook of targets) {
         try {
-          await hook.committed!(event, call)
+          await hook.committed!(event, call, { index, total: committed.length })
         } catch (error) {
           onHookError(error, call)
         }

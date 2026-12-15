@@ -932,7 +932,10 @@ export interface OperationHooks {
         output: unknown;
         events: readonly DocumentEvent[];
     }): void | Promise<void>;
-    committed?(event: CommittedEvent, call: HookCall): void | Promise<void>;
+    committed?(event: CommittedEvent, call: HookCall, position: {
+        index: number;
+        total: number;
+    }): void | Promise<void>;
 }
 export interface CoreConfig {
     schema: AnySchema;

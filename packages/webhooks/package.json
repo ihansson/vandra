@@ -1,0 +1,44 @@
+{
+  "name": "@vandra/webhooks",
+  "version": "0.0.0",
+  "description": "Signed HTTP callbacks on Vandra document events, with retries and an outbox",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "vandra"
+  ],
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "@vandra/source": "./src/schema.ts",
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
+    },
+    "./verify": {
+      "@vandra/source": "./src/signature.ts",
+      "types": "./dist/signature.d.ts",
+      "default": "./dist/signature.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vandra/core": "workspace:*",
+    "@vandra/server": "workspace:*",
+    "@vandra/store-memory": "workspace:*"
+  }
+}

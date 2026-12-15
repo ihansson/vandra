@@ -309,6 +309,9 @@ importers:
       '@vandra/studio':
         specifier: workspace:*
         version: link:../packages/studio
+      '@vandra/webhooks':
+        specifier: workspace:*
+        version: link:../packages/webhooks
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -324,6 +327,9 @@ importers:
 
   examples/hosted:
     dependencies:
+      '@vandra/access-roles':
+        specifier: workspace:*
+        version: link:../../packages/access-roles
       '@vandra/assets-fs':
         specifier: workspace:*
         version: link:../../packages/assets-fs
@@ -333,6 +339,9 @@ importers:
       '@vandra/auth-github':
         specifier: workspace:*
         version: link:../../packages/auth-github
+      '@vandra/auth-oidc':
+        specifier: workspace:*
+        version: link:../../packages/auth-oidc
       '@vandra/auth-token':
         specifier: workspace:*
         version: link:../../packages/auth-token
@@ -342,6 +351,12 @@ importers:
       '@vandra/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@vandra/graphql':
+        specifier: workspace:*
+        version: link:../../packages/graphql
+      '@vandra/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@vandra/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
@@ -360,6 +375,15 @@ importers:
       '@vandra/studio':
         specifier: workspace:*
         version: link:../../packages/studio
+      '@vandra/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@vandra/webhooks':
+        specifier: workspace:*
+        version: link:../../packages/webhooks
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       vandra:
         specifier: workspace:*
         version: link:../../packages/vandra

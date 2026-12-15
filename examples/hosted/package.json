@@ -11,21 +11,31 @@
     "import": "vandra import",
     "check": "vandra check",
     "typecheck": "tsc --noEmit",
-    "test": "vandra check"
+    "test": "vandra check",
+    "build": "vandra build",
+    "migrate": "vandra migrate",
+    "typegen": "vandra typegen"
   },
   "dependencies": {
+    "@vandra/access-roles": "workspace:*",
     "@vandra/assets-fs": "workspace:*",
     "@vandra/assets-s3": "workspace:*",
     "@vandra/auth-github": "workspace:*",
+    "@vandra/auth-oidc": "workspace:*",
     "@vandra/auth-token": "workspace:*",
     "@vandra/client": "workspace:*",
     "@vandra/core": "workspace:*",
+    "@vandra/graphql": "workspace:*",
+    "@vandra/i18n": "workspace:*",
     "@vandra/mcp": "workspace:*",
     "@vandra/server": "workspace:*",
     "@vandra/store-fs": "workspace:*",
     "@vandra/store-postgres": "workspace:*",
     "@vandra/store-sqlite": "workspace:*",
     "@vandra/studio": "workspace:*",
+    "@vandra/ui": "workspace:*",
+    "@vandra/webhooks": "workspace:*",
+    "react": "^19.3.1",
     "vandra": "workspace:*"
   },
   "devDependencies": {

@@ -1,7 +1,7 @@
 /**
  * Accessibility checks for the Studio on the demo project, against WCAG 2.2
- * AA. Start the dev server first (`pnpm --filter @vandra/studio dev`), then
- * run `pnpm --filter @vandra/studio e2e:a11y`. `A11Y_ONLY=<text>` runs the
+ * AA. `pnpm --filter @vandra/studio e2e:a11y` starts the demo's dev server
+ * itself, or uses the one at `STUDIO_URL`. `A11Y_ONLY=<text>` runs the
  * checks whose names contain it.
  *
  * - axe-core on every screen and open overlay, in light and dark, compact
@@ -15,8 +15,10 @@
  */
 import { chromium } from 'playwright'
 import { axe as axeOn } from './axe.mjs'
+import { devServer } from './dev-server.mjs'
 
-const BASE = process.env.STUDIO_URL ?? 'http://localhost:5175'
+const server = await devServer()
+const BASE = server.base
 const ONLY = process.env.A11Y_ONLY
 
 const browser = await chromium.launch()
@@ -629,6 +631,7 @@ await check('the page reflows at 320 CSS pixels without scrolling sideways (1.4.
 })
 
 await browser.close()
+await server.close()
 for (const [ok, name] of results) console.log(`${ok ? '✓' : '✗'} ${name}`)
 const failed = results.filter(([ok]) => !ok).length
 console.log(`\n${results.length - failed} of ${results.length} checks passed`)

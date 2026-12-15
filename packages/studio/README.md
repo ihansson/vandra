@@ -146,15 +146,15 @@ export default defineStudio({
 ```sh
 pnpm --filter @vandra/studio dev        # the Studio on an in-memory demo project, http://localhost:5175
 pnpm --filter @vandra/studio test       # unit tests: steps, the session on core and over HTTP, the static server
-pnpm --filter @vandra/studio e2e        # 39 browser checks, with the dev server running
+pnpm --filter @vandra/studio e2e        # 39 browser checks on the demo project; starts its own dev server
 pnpm --filter @vandra/studio e2e:bundle # the prebuilt Studio against @vandra/server in local mode, after pnpm build
 pnpm --filter @vandra/studio e2e:hosted # the prebuilt Studio on a hosted server: login, running out, preview, direct uploads, after pnpm build
-pnpm --filter @vandra/studio e2e:a11y   # WCAG 2.2 AA: axe on every screen in both schemes and densities, every task by keyboard, focus and reflow, with the dev server running
+pnpm --filter @vandra/studio e2e:a11y   # WCAG 2.2 AA: axe on every screen in both schemes and densities, every task by keyboard, focus and reflow; starts its own dev server
 pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md after changing dependencies
 pnpm --filter @vandra/studio shots      # the design review screenshots, light and dark at three widths, with the dev server running
 ```
 
-`http://localhost:5175/?drafts=off` runs the demo on a store without drafts. The demo's asset store takes direct uploads, and its "site" for the preview pane is `app/preview.html`, which reads the draft with the token as a frontend would. The browser checks are not part of `pnpm check`.
+`http://localhost:5175/?drafts=off` runs the demo on a store without drafts. The demo's asset store takes direct uploads, and its "site" for the preview pane is `app/preview.html`, which reads the draft with the token as a frontend would. The browser checks are not part of `pnpm check`. `e2e` and `e2e:a11y` start the demo's dev server on a free port, or use the one at `STUDIO_URL` (such as `STUDIO_URL=http://localhost:5175` with `dev` running).
 
 ## Third-party code
 

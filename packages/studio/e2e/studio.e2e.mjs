@@ -1,12 +1,14 @@
 /**
- * Browser checks for the Studio on the demo project. Start the dev server
- * first (`pnpm --filter @vandra/studio dev`), then run `pnpm --filter
- * @vandra/studio e2e`. Every check reads the result back from the store
+ * Browser checks for the Studio on the demo project. `pnpm --filter
+ * @vandra/studio e2e` starts the demo's dev server itself, or uses the one
+ * at `STUDIO_URL`. Every check reads the result back from the store
  * through an operation, not from the page.
  */
 import { chromium } from 'playwright'
+import { devServer } from './dev-server.mjs'
 
-const BASE = process.env.STUDIO_URL ?? 'http://localhost:5175'
+const server = await devServer()
+const BASE = server.base
 const browser = await chromium.launch()
 const results = []
 let page
@@ -783,6 +785,7 @@ await check('on a store without drafts a new document must be complete to be cre
 })
 
 await browser.close()
+await server.close()
 for (const [ok, name] of results) console.log(`${ok ? '✓' : '✗'} ${name}`)
 const failed = results.filter(([ok]) => !ok).length
 console.log(`\n${results.length - failed} of ${results.length} checks passed`)

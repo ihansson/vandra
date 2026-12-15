@@ -52,15 +52,23 @@ export function oidcNames(provider: string | undefined): OidcNames {
   }
 }
 
-export interface OidcSchemaOptions {
+export interface OidcSchemaOptions<P extends string = string> {
   /** The same `provider` the server half was given. Defaults to `oidc`. */
-  provider?: string
+  provider?: P
 }
 
-export function oidcSchema(options: OidcSchemaOptions = {}) {
+/**
+ * The account type's name as a literal, so a typed client still knows the
+ * project's own type names: `authOidc.account`, or `authOidcOkta.account`.
+ */
+export type OidcAccountType<P extends string = typeof DEFAULT_PROVIDER> = P extends typeof DEFAULT_PROVIDER
+  ? 'authOidc.account'
+  : `authOidc${Capitalize<P>}.account`
+
+export function oidcSchema<P extends string = typeof DEFAULT_PROVIDER>(options: OidcSchemaOptions<P> = {}) {
   const names = oidcNames(options.provider)
   const accountType = defineType({
-    name: names.accountType,
+    name: names.accountType as OidcAccountType<P>,
     description:
       'A person who has signed in with OpenID Connect. Holds the public profile only, never a token.',
     fields: {

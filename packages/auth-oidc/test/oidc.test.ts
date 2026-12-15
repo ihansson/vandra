@@ -1,7 +1,7 @@
 import { actorRoles, createHost, defineSchema, defineType, f, type Host } from '@vandra/core'
 import { createHandler } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type OidcAuthOptions, oidcAuth, safeReturn } from '../src/index.js'
 import { oidcSchema } from '../src/schema.js'
 import { type FakeOidcOptions, fakeOidc } from './fake-oidc.js'
@@ -191,31 +191,23 @@ describe('signing in with OpenID Connect', () => {
     expect(actorRoles(fnActor)).toEqual(['admin'])
   })
 
-  it('checks subjects, emails, domains, groups and a custom check', async () => {
-    const ok = (r: Response) => errorOf(r)
-    expect(ok(await (await setup({ allow: { domains: ['acme.com'] } })).signIn('ada-1'))).toBeNull()
-    // Grace's email is not verified, so neither domains nor emails let her in.
-    expect(ok(await (await setup({ allow: { domains: ['acme.com'] } })).signIn('grace-2'))).toBe(
-      'not_allowed',
-    )
-    expect(ok(await (await setup({ allow: { emails: ['grace@acme.com'] } })).signIn('grace-2'))).toBe(
-      'not_allowed',
-    )
-    expect(ok(await (await setup({ allow: { emails: ['ADA@acme.com'] } })).signIn('ada-1'))).toBeNull()
-    // "true" as a string counts, as some providers send it.
-    expect(
-      ok(await (await setup({ allow: { domains: ['acme.com'] } })).signIn('auth0|weird/sub id')),
-    ).toBeNull()
-    expect(ok(await (await setup({ allow: { domains: ['evil.example'] } })).signIn('mallory-3'))).toBeNull()
-    expect(ok(await (await setup({ allow: { groups: ['staff'] } })).signIn('grace-2'))).toBeNull()
-    expect(ok(await (await setup({ allow: { groups: ['editors'] } })).signIn('grace-2'))).toBe('not_allowed')
-    expect(ok(await (await setup({ allow: { subjects: ['mallory-3'] } })).signIn('mallory-3'))).toBeNull()
-    expect(
-      ok(await (await setup({ allow: { check: (c) => c.sub === 'grace-2' } })).signIn('grace-2')),
-    ).toBeNull()
-    expect(ok(await (await setup({ allow: { check: (c) => c.sub === 'grace-2' } })).signIn('ada-1'))).toBe(
-      'not_allowed',
-    )
+  // One case per test: each builds its own fake provider, which is slow on CI.
+  // Grace's email is not verified, so neither domains nor emails let her in.
+  // "true" as a string counts for email_verified, as some providers send it.
+  it.each<[string, OidcAuthOptions['allow'], string, string | null]>([
+    ['a verified email in an allowed domain', { domains: ['acme.com'] }, 'ada-1', null],
+    ['an unverified email in an allowed domain', { domains: ['acme.com'] }, 'grace-2', 'not_allowed'],
+    ['an unverified allowed email', { emails: ['grace@acme.com'] }, 'grace-2', 'not_allowed'],
+    ['an allowed email in another case', { emails: ['ADA@acme.com'] }, 'ada-1', null],
+    ['email_verified sent as a string', { domains: ['acme.com'] }, 'auth0|weird/sub id', null],
+    ['an allowed domain', { domains: ['evil.example'] }, 'mallory-3', null],
+    ['an allowed group', { groups: ['staff'] }, 'grace-2', null],
+    ['a group not allowed', { groups: ['editors'] }, 'grace-2', 'not_allowed'],
+    ['an allowed subject', { subjects: ['mallory-3'] }, 'mallory-3', null],
+    ['a custom check that passes', { check: (c) => c.sub === 'grace-2' }, 'grace-2', null],
+    ['a custom check that fails', { check: (c) => c.sub === 'grace-2' }, 'ada-1', 'not_allowed'],
+  ])('checks allow rules: %s', async (_name, allow, sub, error) => {
+    expect(errorOf(await (await setup({ allow })).signIn(sub))).toBe(error)
   })
 
   it('refuses people the allow rules do not name, and keeps no session', async () => {
@@ -602,5 +594,18 @@ describe('responses from the provider', () => {
     const plugin = await setup({ allow: { check: () => true }, fetch: huge })
     expect(errorOf(await plugin.signIn('ada-1'))).toBe('failed')
     void signIn
+  })
+})
+
+describe('oidcSchema', () => {
+  it('keeps the account type name a literal, so a typed client keeps the project types', () => {
+    expectTypeOf(oidcSchema().types[0].name).toEqualTypeOf<'authOidc.account'>()
+    expectTypeOf(oidcSchema({ provider: 'okta' }).types[0].name).toEqualTypeOf<'authOidcOkta.account'>()
+    expect(oidcSchema({ provider: 'okta' }).types[0].name).toBe('authOidcOkta.account')
+    const schema = defineSchema({
+      types: [defineType({ name: 'post', fields: { title: f.string() } })],
+      plugins: [oidcSchema()],
+    })
+    expectTypeOf<keyof typeof schema.types>().toEqualTypeOf<'post' | 'authOidc.account' | 'vandra.asset'>()
   })
 })

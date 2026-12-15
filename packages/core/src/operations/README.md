@@ -65,9 +65,9 @@ const { asset, url } = await core.call(
 
 `assets.upload` takes the file as `body` (a `Uint8Array`, `ArrayBuffer`, `Blob` or `ReadableStream`, for in-process and HTTP callers) or as `base64` (a string or a `data:` URL, for small files). It hashes the file, puts it in the asset store under `assetKey(hash, filename)`, then creates the `vandra.asset` document in the working perspective. On a store with drafts that is a draft, which `documents.publish` publishes with the first document that uses it. `assets.get` returns the document and its URL, and on request the file as base64 or a stream. Limits are set with `uploads: { maxSize, maxBase64 }` in the config.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 02, 07, 08 and 09.
 
 ### The registry and the pipeline
 
@@ -126,7 +126,7 @@ These are open to change.
 44. **The stored `filename` drops any folders in front of it**, such as `C:\photos\` from older browsers.
 45. **`fields` may set `alt`, `width`, `height`, `lqip` and the schema's `assetFields`.** `filename`, `mimeType`, `size` and `hash` are computed and cannot be set.
 46. **The file is put before the document is written**, as section 09 says. If the document write fails, the file stays in the asset store unreferenced, and a later upload of it reuses it.
-47. **`assets.upload` needs `documents.readDrafts` on a store with drafts**, like every other write (choice 12), because its result is a draft. The default policy grants `assets.upload` to `draft` and `write` tokens.
+47. **`assets.upload` needs `documents.readDrafts` on a store with drafts**, like every other write (decision 12), because its result is a draft. The default policy grants `assets.upload` to `draft` and `write` tokens.
 48. **`assets.get` needs `documents.read`**, as `documents.get` does, defaults to the published perspective, and returns `{ asset: null, url: null }` for an id that is missing, hidden or not an asset.
 49. **`assets.get` with `content: 'base64'` refuses files over `uploads.maxBase64`.** `content: 'stream'` has no limit and is for in-process callers, such as the server's `GET /v1/assets/:id`.
 50. **A field's `accept` list is not checked at upload**, because an upload does not know which field it is for. Checking it when a document references the asset is left to validation. **`accept` is not a security check** (review 2.11): it tests the `mimeType` the uploader declared, which core does not verify against the bytes. Do not rely on `accept: 'image/*'` to keep other files out. What a store will hold is the store's rule, such as `assets-fs`'s list of kinds.

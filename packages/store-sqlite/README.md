@@ -51,7 +51,9 @@ A write is one `BEGIN IMMEDIATE` transaction, so SQLite's own lock keeps two pro
 
 Inside one process, statements outside a transaction wait for a transaction in progress, so a read never sees a write that is then rolled back.
 
-## Choices made that the spec leaves open
+## Design decisions
+
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 06.
 
 1. **`node:sqlite` is the built-in driver**, so the package has no native dependency to compile. Any synchronous database with `prepare`, `exec` and `close` can be passed in its place.
 2. **The documents table has an integer key beside (`id`, `perspective`)**, which is unique but not the primary key the spec names. FTS5 needs an integer row id to delete a document's text without scanning the index.

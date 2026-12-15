@@ -75,9 +75,9 @@ backup/
 
 Documents are written with sorted keys and two-space indents, as the file store writes them, so `content/` can be copied straight into a file store project.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 09 and 11.
 
 ### Loading the project
 
@@ -96,7 +96,7 @@ These are open to change.
 
 ### `vandra check`
 
-10. **`vandra check` runs core's `checkStore`**, the function behind the `system.check` operation, against the store directly, so the CLI, a hosted Studio and an agent report the same problems in the same words. Only `--fix` and its hint are the CLI's own (choice 12).
+10. **`vandra check` runs core's `checkStore`**, the function behind the `system.check` operation, against the store directly, so the CLI, a hosted Studio and an agent report the same problems in the same words. Only `--fix` and its hint are the CLI's own (decision 12).
 11. **Published copies are validated at the `complete` level**, the level publishing checks, and every issue is an error. Drafts are validated too, but their issues are warnings, and only the structural ones are listed, since drafts are local working copies that are never deployed. A draft that would fail a publish is counted as "not yet valid enough to publish".
 12. **Issues are grouped as drift, dangling references (`reference_missing`) and references to unpublished documents (`reference_unpublished`)**, after the store's own problems, such as an id used under two types. When the store cannot list at all, its error is reported once and the documents are not checked. Asset files are checked against the asset documents (decision review 5.2): a published asset whose file is missing is an error, a draft one a warning, and a file no asset document points at a warning, found when the asset store has the optional `keys()` (`@vandra/assets-fs` does; hidden files, which are uploads in progress, are skipped). The unused-file check runs only when every document could be listed, so a store error never makes every file look unused. A published asset whose file the asset store still keeps in staging is an error too (`unpublished_asset_file`, decision review 5.2's gap), found when the store has the optional `isPublished()`; `--fix` calls the store's `publish` for each one and lists them under "Fixed". It is the only thing `--fix` changes, since moving a file that a published document already points at is always safe and repeatable.
 13. **`--json` prints the whole report** (`ok`, counts, `errors`, `warnings`, `drafts`) for CI and agents.
@@ -112,7 +112,7 @@ These are open to change.
 17. **The command writes only to stderr**, one line once it is ready, since stdout is the protocol.
 18. **It stops when stdin ends and every call in flight has answered**, which the SDK's stdio transport does not notice by itself.
 
-Choice 29, added after the decision review: **schema edits are picked up without a restart** (review 5.3). The command watches the project folder for code files (`.ts`, `.mts`, `.js` and the like, not `.json`, and not under `node_modules`, `.git`, `.vandra` or build folders). The first request after a change loads the config again and swaps in a new host, then tells the agent the tool list changed, so the types in the tool descriptions follow. A config that no longer loads makes every request fail with `invalid_schema` and the load error until the files change again, rather than answering from the old schema. The replaced host stays open 30 seconds for calls already running on it. A schema imported from outside the project folder is not watched.
+**Schema edits are picked up without a restart.** (This is decision 29. It was added after the others and is numbered out of order so that the numbers after it did not move.) The command watches the project folder for code files (`.ts`, `.mts`, `.js` and the like, not `.json`, and not under `node_modules`, `.git`, `.vandra` or build folders). The first request after a change loads the config again and swaps in a new host, then tells the agent the tool list changed, so the types in the tool descriptions follow. A config that no longer loads makes every request fail with `invalid_schema` and the load error until the files change again, rather than answering from the old schema. The replaced host stays open 30 seconds for calls already running on it. A schema imported from outside the project folder is not watched.
 
 ### `vandra export` and `vandra import`
 

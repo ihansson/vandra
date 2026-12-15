@@ -87,7 +87,9 @@ A token from `@vandra/auth-token` (an agent with a `claims.scope`) keeps its sco
 
 `system.permissions` answers from this policy, so the Studio hides what a role cannot do.
 
-## Choices made where the spec was silent
+## Design decisions
+
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
 
 1. A signed-in actor with no role holds nothing, not even what an anonymous request may do. Otherwise a role that reads only its own documents would sit beside one that reads everything. `signedIn: 'public'` gives everyone the floor.
 2. Roles add up per role, not per permission: a write needs one role that holds the permission and allows the type.
@@ -95,8 +97,8 @@ A token from `@vandra/auth-token` (an agent with a `claims.scope`) keeps its sco
 4. A role's own `types`, `'*'` included, replace the rules of the roles it extends.
 5. `only` and `except` apply to writes. Reads are decided by `read`.
 6. For a plugin's operation, the permission is checked across all the actor's roles by core, and the type rules of each role then apply to its writes, since the plugin cannot see which permission an unknown operation needs.
-7. Permissions under a plugin's prefix (such as `authToken.manage`) are checked only for their shape when the config loads: the plugin API has no step after the operations are registered.
-8. `system.permissions` reports the roles from the claims, not those from `members` or `assign`; what it reports as allowed is still right.
+7. Permissions under a plugin's prefix (such as `authToken.manage`) are checked for their shape when the config loads and against the registered operations when the server starts, in the plugin's `setup`, so a misspelt one refuses startup.
+8. `system.permissions` reports every role this plugin finds for the actor, those from `members` and `assign` as well as those from the claims.
 9. Roles from claims that the config does not define are ignored; roles named in the config that are not defined are an error.
 10. The local user is `admin` and core's own actors are not limited, so a local server and plugins that write their own documents keep working.
 11. A preview link does not carry its issuer's roles, so outside its own draft it reads what an anonymous request may read. `isPreviewActor(actor)` from core tells a preview link apart, and `claims.preview` and `claims.issuer` hold the document and the issuer's id.

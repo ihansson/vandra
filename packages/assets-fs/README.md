@@ -18,16 +18,16 @@ export default defineConfig({
 | `dir`        | The folder published files are kept in, which the site serves. A relative path is resolved against the working directory |
 | `baseUrl`    | The URL path or address that folder is served at. Default `/media`                                                       |
 | `stagingDir` | The folder unpublished uploads wait in. It must not be served or committed. Default `.vandra/assets`                     |
-| `allowSvg`   | Accept SVG files. Default false. See choice 5                                                                            |
-| `extensions` | More file extensions to accept, beside the default list in choice 5, such as `['glb']`                                   |
+| `allowSvg`   | Accept SVG files. Default false. See decision 5                                                                          |
+| `extensions` | More file extensions to accept, beside the default list in decision 5, such as `['glb']`                                 |
 
 **Files in `dir` are public as soon as they are there.** A new upload is kept in `stagingDir` and moved into `dir` when the first document that uses it is published, and moved back when its asset is unpublished or deleted. Keep `.vandra/` out of the repository and out of anything the site serves.
 
 It passes the asset store conformance kit in `@vandra/connector-testkit`. It declares `staging`, and neither `signedUpload` nor `signedRead`, so uploads go through the Vandra server and `url` returns the same public path every time.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 06.
 
 1. **Files are stored flat under their key**, such as `public/media/5d41…e2.jpg`. The key is core's: the SHA-256 of the content plus the original extension. No sidecar metadata files, no subfolders. The content type the site serves comes from the extension, and the asset document holds the declared `mimeType`.
 2. **A file is written to a temporary name beside the target and renamed into place.** A reader never sees half a file, and an upload that fails leaves nothing under the key.

@@ -15,9 +15,9 @@ Applying patch steps and merging concurrent edits by expected values, as describ
 
 A conflict error carries `details: { id, ifRev, currentRev, current, paths, conflicts }`. `ifRev` is left out when the patch sent none. Each conflict has the step index, the path, a reason (`no_expectation`, `changed`, `missing_item` or `duplicate_key`) and, where they apply, `expected` and `actual`, with `null` standing for absent.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 09.
 
 1. **Each step is checked against the result of the steps before it**, not against the document as it was. For steps on different paths the two are the same. It lets one patch insert an item and then set a field inside it, or set the same field twice.
 2. **A conflict lists every step that overlaps**, not only the first. Nothing is applied when any step conflicts.
@@ -33,4 +33,4 @@ These are open to change.
 12. **`expect` is ignored when `ifRev` matches the current revision.** The writer saw this copy, so there is nothing to compare. When `ifRev` is left out, a step that carries `expect` is checked against the current value and fails with a `conflict` if it does not hold, as spec 09 now says. A step without `expect` is then last-writer-wins.
 13. **`remove` takes an optional `expect`, the item as the writer saw it.** It is checked when the revision has moved and when no `ifRev` was sent. An item that is already gone still counts as done. A `remove` without `expect` goes through as before, so only a writer that states what it saw is protected.
 14. **The value of `expect` on `remove` must be an object.** `null` has no meaning there, since a missing item is already "done".
-15. **A failed `expect` with no `ifRev` is a `conflict`, and every other problem with such a patch stays a `validation` error** (choice 5).
+15. **A failed `expect` with no `ifRev` is a `conflict`, and every other problem with such a patch stays a `validation` error** (decision 5).

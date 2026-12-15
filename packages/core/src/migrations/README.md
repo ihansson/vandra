@@ -23,9 +23,9 @@ const status = await migrationStatus(host.core, migrations)
 
 A core instance can be passed as the target: it has `schema`, `store` and an `engine` the runner tells about the writes. `{ schema, store }` works too.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 09.
 
 1. **A migration is applied to each copy on its own**, published first, with `{ perspective, schema }` as the second argument of `up`. A published copy must pass complete validation afterwards and a draft must pass structural validation. Any copy that would not, or an `up` that throws, fails the migration: it writes nothing, its problems are listed with each document's id, perspective and issues, and the migrations after it are reported as `blocked`.
 2. **`up` returns the whole document.** Fields set to `undefined` are removed, system fields are kept from the stored copy whatever is returned, and `undefined` leaves the copy as it is. A copy that comes back equal is not written.

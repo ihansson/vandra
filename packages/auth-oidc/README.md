@@ -87,9 +87,9 @@ The routes are then `/auth/google/…` and `/auth/okta/…`, and the actors `goo
 
 It needs the `authOidc.manage` permission, which the default policy gives every signed-in person and never a token. With a named provider the operation and permission take its prefix, such as `authOidcOkta.signOut`. Each request with a session costs one read of the account by id, at most once a minute per person.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
 
 1. **`allow` is required and needs at least one rule.** Under the default access policy everyone who signs in can do everything, and a public provider such as Google signs in anyone in the world. Letting in everyone is spelt out as `check: () => true`.
 2. **The provider is found through discovery only**, from `<issuer>/.well-known/openid-configuration`, whose `issuer` must equal the configured one exactly. Its endpoints must be https (http on localhost only). The document is kept for an hour, and a failure is not kept, so the next sign-in asks again.
@@ -103,7 +103,7 @@ These are open to change.
 10. **RFC 9207 is followed**: an `iss` on the callback must be the configured issuer, and must be there when the provider says it sends one. This closes mix-up attacks when several providers are configured.
 11. **The provider's tokens are used during the callback only.** Refresh tokens are not asked for (no `offline_access`), and the access token is revoked (RFC 7009) when the provider offers a revocation endpoint. Nothing secret is stored.
 12. **The session is core's `sessionCookie`**, `__Host-vandra_session`, shared with the other login plugins so a browser has one session at a time. It holds the provider id, the `sub`, the display name, the verified email, the roles and a fingerprint of the issuer, client id, `allow`, `groupsClaim` and `roles`. It lasts 7 days by default (`sessionMaxAge`), with no sliding renewal. A session from another provider is never read as this one's.
-13. **Rules and roles are checked at sign-in only.** Someone removed from a group keeps working until their session ends. Changing `allow`, `roles`, the issuer or the client id changes the fingerprint and signs everybody out, which is the way to remove someone at once. Rotating `secret` does the same. A `check` or `roles` function is fingerprinted by its source text.
+13. **Rules and roles are checked at sign-in only.** Someone removed from a group keeps working until their session ends, unless they are signed out with the `signOut` operation (above), which is the way to remove one person at once. Changing `allow`, `roles`, the issuer or the client id changes the fingerprint and signs everybody out. Rotating `secret` does the same. A `check` or `roles` function is fingerprinted by its source text.
 14. **The actor is `<provider>:<sub>`**, kind `person`, with `claims.oidc` holding the provider, issuer, `sub` and verified email, and `claims.roles` when `roles` is set. The provider id defaults to `oidc`, and `system`, `local`, `preview` and `anonymous` are refused because core keeps those actor ids.
 15. **One account document per person, `authOidc.account` (or `authOidc<Provider>.account`), with the id `<provider>-<hex of the first 16 bytes of SHA-256 of the sub>`**, because a `sub` may hold characters a document id cannot. It holds the `sub`, name, verified email and picture so history can show them without calling the provider. It is written through core operations as `system:auth-oidc` only when the profile changed, and is hidden from every other actor. A failed write does not stop the sign-in.
 16. **`return` is honoured when it is a path on this server or a URL on the same origin**, as in `@vandra/auth-github`. The default is the Studio at `<mount>/studio`, or `redirect`.

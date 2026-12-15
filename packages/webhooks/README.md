@@ -144,11 +144,11 @@ curl -X POST https://cms.example.com/v1/op/webhooks.deliver \
   -H "authorization: Bearer $VANDRA_TOKEN" -H 'content-type: application/json' -d '{}'
 ```
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 08 and 09.
 
-1. **Built on `committed`, not `after`.** A `committed` hook hears about every change once the store has it, with both copies, also when the operation fails after writing (core operations choice 67). An `after` hook misses those.
+1. **Built on `committed`, not `after`.** A `committed` hook hears about every change once the store has it, with both copies, also when the operation fails after writing (core operations decision 67). An `after` hook misses those.
 2. **Standard Webhooks for the body and the signature**, so receivers can use an existing library in any language, and a secret rotates by signing with both for a while.
 3. **Outbox first, then send.** The delivery is in the outbox before the caller hears back, so an acknowledged write never loses its webhook once the outbox is durable. The memory outbox is the default because it needs nothing; a restart loses what was waiting. `storeOutbox()` survives restarts.
 4. **`inline` delivery is the default**: the operation waits for the receivers, at most `timeout`, all endpoints at once. It is the only mode that works on a serverless host without a schedule. It also means a slow receiver slows publishing. `background` is for a server that keeps running, or a serverless host that passes `waitUntil`.

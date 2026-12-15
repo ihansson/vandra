@@ -52,13 +52,15 @@ What goes back to core:
 
 `test/translate.test.ts` covers the statement builder and what is refused. The real proof is in the two store packages, which both run `test-support/equivalence.ts`: the same 150 documents in the SQL store and in the memory store, about 900 queries through core's engine over each (31 written by hand, the rest from a seeded generator, each under three read rules), and identical answers page by page. It also asserts that none of them was handed back as `Unsupported`, apart from the one case the engine keeps for itself. Breaking the translation on purpose (the `ne` rule, the missing-value rule for localised fields, the cursor, `_status`, lists of references) makes it fail.
 
-## Choices made that the spec leaves open
+## Design decisions
+
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 05, 06 and 09.
 
 1. **The schema arrives through `bind`.** The spec says a store never needs to understand the schema, and this one still works without it, but it cannot translate a filter on content without knowing each field's kind. `bind` is a new optional method on the store interface, called by the query engine when it is created. The stores also take `schema` as an option for use without core.
 2. **Nothing is translated loosely.** Each test is typed in SQL the way the engine types it in JavaScript, using `json_type` and `jsonb_typeof`. A document left over from an older schema, with a string where a number now belongs, is filtered and ordered exactly as the engine would.
 3. **A fourth table, `vandra_meta`.** The spec names three. The version token needs a counter that every write bumps inside its transaction, and the layout number lets a store refuse tables written by a newer version of itself.
 4. **`refs` holds every reference, found without the schema**, with its path (`author`, `body.2.asset`). It backs `referencing`, a new optional store method the delete guard and `documents.usedBy` use in place of core's in-memory edge index. Filters on reference fields read the JSON directly, which is exact for localised fields too.
-5. **History keeps the whole document at each revision**, which restore needs, and the patch when core gives one. Nothing is pruned yet, so the table grows with every write.
+5. **History keeps the whole document at each revision**, which restore needs, and the patch when core gives one. It is thinned by the file store's rule: the newest 100 revisions of each document are kept, then the last of each hour for 30 days. A document's history is thinned once in every 32 writes to it, inside the write's transaction. The `history` option changes `keep` and `days`, and `{ thin: false }` keeps every revision, at the cost of a table that grows with every write.
 6. **Strings order by code point, where the engine orders by UTF-16 code unit.** The two differ only between a character outside the Basic Multilingual Plane (most emoji) and one from U+E000 to U+FFFF (private use, some compatibility forms). Within one store paging is consistent either way.
 7. **Search matches whole words by prefix**, every word required, case-insensitive, over the strings in a document's own fields. Core's basic match is by substring, so `ebra` finds "zebra" there and not here. `search` in a query and the store's own `search` method use the same index.
 8. **A draft-perspective search looks at what the draft perspective shows**: the draft where one exists, else the published copy.

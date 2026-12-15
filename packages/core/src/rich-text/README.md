@@ -51,7 +51,7 @@ A localised rich text field is addressed per locale, as `['body', 'en']`.
 
 - Styles, lists and the decorators `strong`, `em`, `code`, `strike-through` and `underline` use the converter's syntax. Underline is `<u>…</u>`.
 - A custom block is a `json:object` fence holding the block as stored, `_key` included. A new block is the same fence without a `_key`.
-- An annotation named `link` with a string `href` is an ordinary link. `f.richText()` allows one by default (see choice 29).
+- An annotation named `link` with a string `href` is an ordinary link. `f.richText()` allows one by default (see decision 29).
 - Every other annotation is a link whose target names it and whose title holds its fields as JSON: `[the guide](annotation:internalLink '{"target":{"_ref":"guide"}}')`.
 
 ## Code blocks, images, tables and horizontal rules
@@ -86,9 +86,9 @@ A reference or asset field in a custom block or an annotation is a real referenc
 
 In a query with `richText: 'markdown'`, references and assets inside the Markdown are left as stored, so the text can be written back unchanged.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 03.
 
 1. **The converter is behind `@vandra/core/markdown`, and core loads it on first use.** `@vandra/core` itself does not import it, so the Studio and frontends that import core for the schema builder do not bundle a Markdown parser. `@portabletext/markdown` and `@portabletext/schema` are pinned to exact versions and are core's only dependencies. Only `markdown.ts` and `schema.ts` import them.
 2. **Seven operations take the option**: `documents.get`, `documents.query`, `documents.create`, `documents.createTranslation`, `documents.patch`, `documents.patchMany` and `documents.validate`. `documents.history` and `documents.restore` do not yet.

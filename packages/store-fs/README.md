@@ -50,7 +50,7 @@ Beyond the store interface, the store has `contentDir`, `draftsDir`, `count()` (
 | Capability          | Meaning                                   | Supported                    |
 | ------------------- | ----------------------------------------- | ---------------------------- |
 | `query`             | Filters, sorts and pages inside the store | No                           |
-| `transactions`      | Multi-document writes are atomic          | Yes, see choice 6            |
+| `transactions`      | Multi-document writes are atomic          | Yes, see decision 6          |
 | `drafts`            | Separate draft and published copies       | Yes, unless `drafts: false`  |
 | `history`           | Revision history                          | Yes, unless `history: false` |
 | `search`            | Full text search                          | No                           |
@@ -70,9 +70,9 @@ This store is for one machine. A write takes `.vandra/store.lock` for as long as
 
 Ids are unique across all types, because a reference stores only the id. Files can be edited outside Vandra, so `content/post/about.json` and `content/page/about.json` can appear through a hand edit or a merge. When that happens every read and write fails with a `conflict` error that names both files, until one is renamed. `check()` reports the same thing without throwing.
 
-## Choices made where the spec was silent
+## Design decisions
 
-All of these are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 06 and 09.
 
 1. **`_rev` is not written to the file.** It is the first 16 hex characters of the SHA-256 of the document's JSON in canonical form: sorted keys, no white space, `_rev` left out. A hand edit, a `git pull` or a merge that changes the content therefore changes the revision like any other write, and revisions never cause merge conflicts. Running a formatter over the folder, or git converting line endings on Windows, does not change it, so a draft's `_baseRev` written on one machine matches the published file checked out on another. A `_rev` typed into a file is ignored. A file that is not valid JSON has no content to hash, so its bytes stand in.
 2. **`_id` and `_type` are written to the file** although the path already says them, so a file still describes itself when it is copied elsewhere. A file that leaves them out gets them from its path. A file that disagrees with its path is an error.

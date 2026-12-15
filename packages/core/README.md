@@ -32,9 +32,9 @@ The plugin host, `defineConfig` and the three plugin entry points are described 
 
 The operations layer, the content lifecycle and access control are described in [`src/operations/README.md`](src/operations/README.md), with the choices made there. Markdown rich text and its choices are in [`src/rich-text/README.md`](src/rich-text/README.md). Content migrations are in [`src/migrations/README.md`](src/migrations/README.md).
 
-## Choices made where the spec was silent
+## Design decisions
 
-These were made while implementing and are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 03, 04 and 05.
 
 1. **Filter combinators are `$and`, `$or` and `$not`.** The spec names them without a prefix, but a bare `and` could not be told apart from a field called `and`. Keys starting with `$` are already reserved for the query form.
 2. **An object in a filter means different things by field kind.** On a scalar or array it is operators. On an object field it is a nested filter. On a reference it is a filter on the target, one level deep, and a bare string is the target's id. To test whether a reference is set, use `{ author: { _id: { exists: true } } }`.
@@ -57,7 +57,7 @@ These were made while implementing and are open to change.
 14. **`_rev`, `_createdAt`, `_updatedAt` and `_updatedBy` may be absent**, because core sets them on write. `_id` and `_type` are required, and so are `_locale` and `_translationKey` on a document-localised type.
 15. **Array items without `_key` (scalars) are addressed by position in issue paths.** That is the only place a number appears. The `validation` error's `path` is cut before it, since error paths address items by key. Every issue is in `details.issues`.
 16. **`_key` is letters, digits, `_` and `-`, up to 64 characters**, wide enough for keys made by other Portable Text editors.
-17. **An asset field's `accept` is checked when the lookup reports the asset's MIME type.** It is a structural check, rule `asset_type`. It is not a security check: the MIME type is the one the uploader declared (operations choice 50).
+17. **An asset field's `accept` is checked when the lookup reports the asset's MIME type.** It is a structural check, rule `asset_type`. It is not a security check: the MIME type is the one the uploader declared (operations decision 50).
 18. **`min` and `max` count characters by code point**, items for arrays and blocks for rich text.
 19. **`storeLookups` checks uniqueness by reading every published document of the type.** It is correct on every store. A pushed-down check can replace it once the query engine exists.
 
@@ -65,7 +65,7 @@ These were made while implementing and are open to change.
 
 `createQueryEngine({ schema, store, assets })` checks a JSON query against the schema, hands it to the store when the store declares `query`, and otherwise answers it from an in-memory index built from `list`. It shapes the rows itself in both cases. `checkQuery(schema, query)` runs the check alone and returns the query with defaults filled in and datetimes normalised. Every failure is an `invalid_query` error with a path, such as `['where', 'author', 'nme']`.
 
-Choices made where the spec was silent, also open to change:
+How the engine decides the cases the query language leaves to it. These are settled too, and spec section 05 has the ones a caller can see:
 
 1. **A filter on a localised field** sees the value the query's locale would return. With no locale it matches when any locale's value matches.
 2. **Ordering by a localised field** uses the value the query's locale returns, or the default locale's value when the query names no locale.

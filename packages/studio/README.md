@@ -20,7 +20,7 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 | Signing in, and running out       | `SignInWatch`, `LOGIN_WINDOW`                                              | `src/auth.ts`, `src/ui/login.tsx`                       |
 | Uploads                           | `Uploader`, `hashFile`                                                     | `src/upload.ts`                                         |
 | Preview and "used by"             |                                                                            | `src/ui/panels.tsx`                                     |
-| The operations used               | `STUDIO_OPERATIONS`, `OPTIONAL_OPERATIONS`, `createApi`                    | `src/api.ts`                                            |
+| The operations used               | `STUDIO_OPERATIONS`, `createApi`                                           | `src/api.ts`                                            |
 | History, comparisons, actor names | `diffDocuments`, `operationLabel`, `actorLabel`, `ActorNames`              | `src/history.ts`, `src/actors.ts`, `src/ui/history.tsx` |
 | One document being edited         | `DocumentSession`                                                          | `src/session.ts`                                        |
 | Manifest helpers and patch steps  |                                                                            | `src/model.ts`                                          |
@@ -165,9 +165,9 @@ pnpm --filter @vandra/studio shots      # the design review screenshots, light a
 - **Commands from plugins** for the command palette. The Studio registers its own actions as commands (`useCommands` in `src/ui/commands.ts`); core's Studio plugin contract has no `commands` yet.
 - **Deleting a document that is still referenced** is refused with core's message. There is no "delete anyway".
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
 
 1. **The data layer is one method**, `call(operation, input)`, plus an optional `watch`. Uploads are the `assets.upload` operation with the file as `body`, which the HTTP transport sends as a streamed `PUT`.
 2. **Lists and pickers ask for assets as stored** (`raw: true`). A list needs no asset URLs, and it then also works when no asset store is configured.
@@ -187,7 +187,7 @@ These are open to change.
 16. **Styles ship as a string in a `<style>` tag** under one root class, so using the package needs no CSS loader.
 17. **What a rich text step expects is read from the saved document**, not from the editor's own copy. The editor is not given what the server added on saving, such as a default computed there, so its own copy of a block would not match the stored one once someone else has saved. A custom block's dialog shows the saved values for the same reason.
 
-18. **`actors.resolve` is treated as optional** (`OPTIONAL_OPERATIONS`), though core registers it since M2, so that the Studio still works against an older server: input `{ ids }`, at most 100, output `{ actors: [{ id, name?, avatarUrl? }] }`. The Studio asks for each id once. If the server answers that there is no such operation, it stops asking and shows ids. That one request is the only one the route test allows outside the registered operations.
+18. **`actors.resolve` is an ordinary Studio operation**: input `{ ids }`, at most 100, output `{ actors: [{ id, name?, avatarUrl? }] }`. The Studio asks for each id once, and shows the id when the server has no name for it or refuses the request. The route test allows nothing outside the registered operations.
 19. **An agent acting for a person** (an id ending in `:mcp`) is shown as that person's agent, such as "Sam Rivera's agent". `system` and `system:*` are shown as "Vandra".
 20. **The timeline joins the entries of one operation.** A publish removes the draft and writes the published copy, and the store records both. Entries next to each other with the same operation, actor and time are one row.
 21. **The comparison goes down to the deepest path that means something on its own**: a field, a field of an object, or a keyed array item. A list whose items only moved is one change to the whole list. System fields are left out. Rich text is shown as plain paragraphs.
@@ -198,7 +198,7 @@ These are open to change.
 26. **A login link carries `?return=<Studio address>`** as a hint for the auth plugin. A plugin that has no use for it ignores it. The start route is resolved against where the API is mounted, through `adapter.loginUrl`.
 27. **A sign-in counts as run out on the first `unauthenticated` answer**, and only when someone signed in through a login at start. In local mode, or with no login, nothing can run out.
 28. **Signing in again happens in a window named `vandra-login`**, so the page with the unsaved work is never navigated away from. The Studio that loads in that window, once signed in, posts a message to the one that opened it and closes. The opener also checks `system.info` when that window closes, when it gets focus, and on "I have signed in". If pop-ups are blocked it offers the same link to open in a new tab.
-29. **While signed out, changes are kept in memory and not sent**, so typing does not send a refused request every half second. After signing in they are sent as one save. If a different person signs in, the kept changes are saved as that person.
+29. **While signed out, changes are kept in memory and not sent**, so typing does not send a refused request every half second. After signing in they are sent as one save. If a different person signs in, nothing is sent until they choose: the editor says whose changes it is holding and offers to save them under the new name or discard them, so history never names the wrong author without anyone deciding it.
 30. **Direct uploads are tried first wherever the adapter can send a file** (`adapter.transfer`). The first `unsupported` answer to `assets.requestUpload` switches the Studio to `assets.upload` until it is reloaded. The file is sent with `credentials: 'omit'`, so no cookie of this server goes to the asset store. The whole file is read into memory to hash it, since Web Crypto has no streaming digest.
 31. **The file sent to the signed address is the one request that is not an operation.** The route test checks that it goes only to the address the server returned, and without credentials.
 32. **Whether a type has a preview is learnt from the first answer.** The Studio asks `documents.preview` once when a document opens, and shows the button only if the answer is a URL or a reason the page cannot be shown yet (such as a missing slug). An `unsupported` answer hides it for that type, or for every type when the config has no preview at all, until reload. While the pane is open the link is asked again after every save, which also renews the token.
@@ -214,7 +214,7 @@ These are open to change.
 41. **Vite and `@vitejs/plugin-react` are dependencies**, not optional, so a project that adds a `vandra.studio.ts` needs nothing more installed.
 42. **The back control counts a move as "from inside the document"** when it follows a click in the document region within a second. Moving to another document that way adds a step; going back removes one; moving any other way (the list, the palette, the rail) clears the trail. Views of one document keep it.
 43. **The list asks once more for the drafts on the page** in the published perspective (`_id in [...]`), so a row can say "published, with unpublished changes" and not just "draft". A query row does not say whether a published version exists.
-44. **Recently opened documents are kept per browser** (`vandra.studio.recent`, eight), with their titles as last seen, and are listed first in the palette before anything is typed.
+44. **Recently opened documents are kept per browser and per person** (`vandra.studio.recent`, eight), with their titles as last seen, and are listed first in the palette before anything is typed. The list is forgotten when the sign-in runs out or someone else signs in, so the next person at a shared computer does not see the titles.
 45. **A singleton type and the media library have no documents pane.** A singleton opens its one document beside the types; an asset opens with only the rail's Media marked.
 46. **Problems is a view, not a banner.** The old "N to fix before publishing" button is the Problems tab with its count; inline issues beside each field are unchanged.
 47. **Form groups are sections on one page, not tabs**, so every field and every problem stays visible, and Problems can lead to a field without switching tabs. A project that wants tabs can draw them with a `Form` override, which gets the sections with their titles and problem counts.
@@ -227,9 +227,9 @@ These are open to change.
 54. **Discard and delete ask in a dialog**, not with `window.confirm`, and every other action runs at once. A toast reports each action that succeeded; failures stay as a banner with what to do next, since a toast never carries the only copy of information.
 55. **The rich text toolbar's classes are `vs-rt-*`**, so a plugin tool screen (`.vs-tool`) no longer picks up toolbar button styles.
 56. **A conflict replaces the document body** in every view, not only Edit, since nothing saves until it is settled. The view tabs stay.
-57. **The conflict's choice is a pair of toggle buttons per row** ("Keep theirs", "Keep mine", `aria-pressed`, named with the field), not radio buttons, because the two choices sit in different table cells. Each row starts on "Keep mine", as before (choice 24).
+57. **The conflict's choice is a pair of toggle buttons per row** ("Keep theirs", "Keep mine", `aria-pressed`, named with the field), not radio buttons, because the two choices sit in different table cells. Each row starts on "Keep mine", as before (decision 24).
 58. **History groups writes by local day** ("Today", "Yesterday", then the date) and shows only the time on each row; the chosen version's header has the full date. A write that kept no content is listed but cannot be chosen.
-59. **Restore asks in a dialog and says what it did in a toast**, like discard and delete (choice 54). After a restore the Studio goes back to Edit, which reads the document again.
+59. **Restore asks in a dialog and says what it did in a toast**, like discard and delete (decision 54). After a restore the Studio goes back to Edit, which reads the document again.
 60. **"Compared with" offers an empty document** as well as every other version with content, so the first version can be read as "everything that was set". By default the comparison is with the version just before the chosen one.
 61. **`DataTable` in `@vandra/ui` takes `rowProps`** (attributes for each `<tr>`) and passes other attributes to the `<table>`, which the comparison uses for its `data-path` and `data-testid` hooks.
 62. **axe-core runs from the e2e scripts** (`e2e/axe.mjs`, pinned 4.14.0, a dev dependency, MPL-2.0 and unmodified, not in the bundle), not through `@axe-core/playwright`, which would bring a second Playwright API. Best-practice rules are left out; every WCAG A and AA violation fails.

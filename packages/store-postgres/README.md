@@ -51,7 +51,9 @@ The suite runs on [PGlite](https://pglite.dev), which is Postgres itself compile
 
 PGlite has one connection. The races in the tests are therefore real statements in real transactions, but one after another. Row locks held across connections are only exercised against a real server.
 
-## Choices made that the spec leaves open
+## Design decisions
+
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 06.
 
 1. **Documents are `jsonb`.** Key order inside a document is not kept, and a string containing the character U+0000 is refused by Postgres. Neither matters to core, which compares documents by value.
 2. **`pg` is the driver for `url`**, and the only dependency. A serverless client with a `pg`-compatible pool is passed as `pool`.

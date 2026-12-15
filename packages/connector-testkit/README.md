@@ -33,7 +33,9 @@ The factory is called once per check and must return a new, empty store. The sui
 
 `runStoreConformance` prints the table for the store's README after the suite. Pass `printCapabilities: false` to turn it off, or call `capabilityTable(store.capabilities)` yourself.
 
-## Choices made where the spec was silent
+## Design decisions
+
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 06.
 
 1. A store without drafts may refuse a draft write by throwing or by returning `ok: false`. If it throws, nothing from that write may be applied.
 2. Deleting a missing asset key is not an error.

@@ -58,9 +58,9 @@ The inputs use the Studio's class names and CSS variables, plus a few `vf-` rule
 
 Try them with `pnpm --filter @vandra/fields dev` (the Studio on an in-memory store, port 5176).
 
-## Choices made where the spec was silent
+## Design decisions
 
-Not yet confirmed.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
 
 1. **Type names use the prefix `fields`**: `fields.slug`, `fields.colour`, `fields.url`, `fields.seo`, `fields.seoText`. The package registers no schema plugin, since it adds no document types; nothing stops another plugin reserving `fields` as its prefix.
 2. **No server half.** A slug is not generated on the server; `source` is an editing aid in the Studio only. A slug hook can be added later as a server plugin if wanted.
@@ -74,6 +74,6 @@ Not yet confirmed.
 
 ## Not built
 
-- A search-result or share preview for the SEO group (see choice 8).
-- Server-side slug generation (choice 2).
+- A search-result or share preview for the SEO group (see decision 8).
+- Server-side slug generation (decision 2).
 - Loading `vandra.studio.ts` is the Studio's job; this package only provides the plugin.

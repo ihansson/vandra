@@ -44,19 +44,19 @@ pnpm --filter create-vandra build && pnpm --filter create-vandra sync-examples
 node packages/create-vandra/bin/create-vandra.js ../try-it --starter astro --link .
 ```
 
-`--link` writes `file:` paths for npm and Bun and `link:` paths for pnpm and Yarn. Every starter works this way. For Next.js, `--link` also writes `turbopack.root` into `next.config.ts`, set to the folder that holds both the project and the checkout, because Turbopack reads nothing outside its root and the linked packages resolve to the checkout (choice 22).
+`--link` writes `file:` paths for npm and Bun and `link:` paths for pnpm and Yarn. Every starter works this way. For Next.js, `--link` also writes `turbopack.root` into `next.config.ts`, set to the folder that holds both the project and the checkout, because Turbopack reads nothing outside its root and the linked packages resolve to the checkout (decision 22).
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 11.
 
 ### The project
 
 1. **Pages have a `slug` field, unique, and the homepage is a reference in settings** (`settings.homepage`, required). Using the id as the URL path was the first idea, but the Studio gives new documents generated ids, so editors could not choose a page's address.
-2. **The page's rich text relies on core's default `link` annotation.** Core used to have none, so this starter declared it. Since review 9.3 `f.richText()` allows `link` unless the schema names its own annotations, so the starter no longer spells it out (see choice 21).
-3. **The two sample documents are the homepage and the settings.** They are written by hand with sorted keys and no system timestamps, which the file store fills in from the file (store-fs choice 3).
+2. **The page's rich text relies on core's default `link` annotation.** Core used to have none, so this starter declared it. Since review 9.3 `f.richText()` allows `link` unless the schema names its own annotations, so the starter no longer spells it out (see decision 21).
+3. **The two sample documents are the homepage and the settings.** They are written by hand with sorted keys and no system timestamps, which the file store fills in from the file (store-fs decision 3).
 4. **`.mcp.json` runs `npx vandra mcp`**, which finds the project's own `vandra` with every package manager.
-5. **The config does not turn watching off for builds.** An earlier version carried `watch: process.env.NODE_ENV !== 'production'` on the belief that a watching store would stop a build from exiting. It does not: the file store's watchers never keep a process alive (store-fs choice 14), and the Next.js, Astro and docs builds were run with watching on to confirm it. A setting keyed on `NODE_ENV` would also have turned watching off in any long-lived production process.
+5. **The config does not turn watching off for builds.** An earlier version carried `watch: process.env.NODE_ENV !== 'production'` on the belief that a watching store would stop a build from exiting. It does not: the file store's watchers never keep a process alive (store-fs decision 14), and the Next.js, Astro and docs builds were run with watching on to confirm it. A setting keyed on `NODE_ENV` would also have turned watching off in any long-lived production process.
 6. **The site's dev server runs on port 3000 in both starters**, because `vandra dev` uses 4321, which is also Astro's default.
 7. **`build` runs `vandra check` first**, so a dangling reference or a document that no longer fits stops the deploy. Unpublished drafts are only warnings.
 

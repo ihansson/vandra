@@ -1,4 +1,4 @@
-/** What the M3 plugin API freeze added: see `src/plugins/README.md`, choices 32 to 39. */
+/** What the M3 plugin API freeze added: see `src/plugins/README.md`, decisions 32 to 39. */
 import { describe, expect, it, vi } from 'vitest'
 import {
   builtinOperations,

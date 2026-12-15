@@ -50,15 +50,15 @@ The actor is `github:<user id>`, kind `person`, with `claims.github.login`. Unde
 
 It needs the `authGithub.manage` permission, which the default policy gives every signed-in person and never a token. Each request with a session costs one read of the account by id, at most once a minute per person.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
 
 1. **`allow` is required and needs at least one rule.** Without it any GitHub account in the world would be an editor under the default policy. There is no "anyone" setting.
 2. **The flow uses `state` and PKCE (S256).** GitHub has supported PKCE since July 2025. `pkce: false` is there for a GitHub Enterprise Server that does not.
-3. **The `state`, the PKCE verifier and the return page live in a second signed cookie**, `__Host-vandra_oauth_github`, made with core's `sessionCookie` and lasting 10 minutes. Its name is signed with it, so it is never accepted as a session (core choice 16). It is cleared on every callback, so a callback cannot be replayed.
+3. **The `state`, the PKCE verifier and the return page live in a second signed cookie**, `__Host-vandra_oauth_github`, made with core's `sessionCookie` and lasting 10 minutes. Its name is signed with it, so it is never accepted as a session (core decision 16). It is cleared on every callback, so a callback cannot be replayed.
 4. **The session is core's `sessionCookie`**, `__Host-vandra_session`, holding the GitHub id, login, display name and a fingerprint of `allow`. It lasts 7 days by default (`sessionMaxAge`), with no sliding renewal.
-5. **Membership is checked at sign-in only.** Someone removed from the org keeps working until their session ends. Changing `allow` in the config changes the fingerprint and signs everybody out, which is the way to remove someone at once. Rotating `secret` does the same.
+5. **Membership is checked at sign-in only.** Someone removed from the org keeps working until their session ends, unless they are signed out with `authGithub.signOut` (above), which is the way to remove one person at once. Changing `allow` in the config changes the fingerprint and signs everybody out. Rotating `secret` does the same.
 6. **GitHub's access token is used during the callback only and then revoked** (`DELETE /applications/{client_id}/token`). Nothing secret is stored, so a stolen store or export gives no GitHub access.
 7. **One account document per person, `authGithub.account`, id `github-<user id>`**, holding the public profile so history can show names and avatars without calling GitHub. It is written through core operations as `system:auth-github` and only when the profile changed, and hidden from every other actor like token documents. A failed write does not stop the sign-in.
 8. **`return` is honoured when it is a path on this server or a URL on the same origin**, as the Studio's login popup needs. Anything else, including `//host`, backslashes, control characters and credentials in the URL, falls back to the default. The default is the Studio at `<mount>/studio`, or `redirect`.

@@ -61,9 +61,9 @@ The spec names the routes but not the bodies. `@vandra/server` should match this
 - An upload's `Content-Type` is its `mimeType`, or `application/octet-stream` when none was given, and it carries the header `Vandra-Upload: 1`, which a plain HTML form cannot send (the cookie request rules of section 10). Uploads as `base64` go through `POST /v1/op/assets.upload` like any operation.
 - `q` is `canonicalJson(query)` (keys sorted at every depth, `undefined` left out) in UTF-8, base64url without padding. `encodeQuery`, `decodeQuery` and `canonicalJson` are in `@vandra/core` so both ends use one implementation.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 05.
 
 1. **The 2 KB limit is on the `q` parameter**, 2048 characters, not the whole URL.
 2. **A failure is always a `VandraError`.** The server's error body is used when it has one, with the HTTP status added as `details.status`. Otherwise the code comes from the status (400 `validation`, 401, 403, 404, 409 `conflict`, 501 `unsupported`, else `internal`). A network failure is not turned into one: `fetch`'s own error comes through.

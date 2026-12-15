@@ -38,7 +38,9 @@ pnpm --filter @vandra/i18n test  # the status rules against core, and the plugin
 pnpm --filter @vandra/i18n e2e   # 8 browser checks on the same project; starts its own server
 ```
 
-## Choices made where the spec was silent
+## Design decisions
+
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 09.
 
 1. **The source is the schema's default locale.** Translations are compared with it and go out of date against it, as `documents.translations` reports.
 2. **Edits in the side-by-side view are saved straight away**, as one `documents.patch` each, into the draft. Publishing stays in the document's header. The Studio's own editor reloads the document when it next opens it; with an editor open on the same document over HTTP, its next save can meet a conflict, which it already handles.

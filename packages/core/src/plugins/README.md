@@ -49,9 +49,9 @@ Each failure is an `invalid_schema` error that says what to change.
 - A hosted server with no auth plugin and no `auth: 'none'`, or `auth: 'none'` together with an auth plugin.
 - Whatever each plugin's `setup` checks. It runs last, in config order, with every operation, hook and access rule in place.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
 
 ### Plugins
 
@@ -65,7 +65,7 @@ These are open to change.
 
 ### Auth
 
-8. **Login routes must be under `/auth/`** (other routes: choice 27), and match the path exactly, for every HTTP method. They can then never shadow the API, MCP or the Studio. Only `auth` has routes. Paths are relative to where the server is mounted, and the server passes the remaining path to `host.route`.
+8. **Login routes must be under `/auth/`** (other routes: decision 27), and match the path exactly, for every HTTP method. They can then never shadow the API, MCP or the Studio. Only `auth` has routes. Paths are relative to where the server is mounted, and the server passes the remaining path to `host.route`.
 9. **A login's `start` must be one of the plugin's own routes.**
 10. **`authenticate` returns `null` to pass and throws `unauthenticated` to refuse.** A refusal stops the chain, so a wrong token is never retried as another provider's credential and never falls back to anonymous.
 11. **The host's mode is an option of `createHost`, not part of the config**, because one config file commonly runs local on a laptop and hosted in production. It defaults to `hosted`, the strict one. A third mode, `in-process`, was added after the decision review (1.5) for `createClient({ config })`: it needs no auth plugin, every request is anonymous, and `@vandra/server` and `@vandra/mcp` refuse it, since nothing should serve requests from a host meant for code that passes its own actor.
@@ -98,14 +98,14 @@ These are open to change.
 ### Added in M2
 
 24. **The host turns a preview token into its actor before asking any auth plugin**, from `Authorization: Bearer vpt_...` or, on a `GET`, the `vandra-preview` query parameter. A token that is wrong or expired is `unauthenticated`. Actor ids starting with `preview:` are refused from auth plugins, like `local:` and `system:`.
-25. **`preview` is a config key**: `urls` (a function per type), `origin`, `secret`, `maxAge` and `param`. `defineConfig` checks its shape. `createHost` in hosted mode requires the secret. See `../operations/README.md`, choices 60 to 64.
+25. **`preview` is a config key**: `urls` (a function per type), `origin`, `secret`, `maxAge` and `param`. `defineConfig` checks its shape. `createHost` in hosted mode requires the secret. See `../operations/README.md`, decisions 60 to 64.
 26. **`host.resolveActors` is also the answer to the `actors.resolve` operation.**
 
 ### Added in M3
 
 27. **Routes that are not logins go in `routes`, under `/plugins/<plugin name>/`** (or `/auth/`), such as `/plugins/graphql` or `/plugins/webhooks/receive`. Namespacing by plugin name means two plugins can never collide and no plugin can shadow the API, MCP or the Studio. The plugin's own root, `/plugins/<name>`, is a valid route. A path ending in `/*` also matches every path below it, and the handler gets that part as `context.rest`. An exact route wins over a wildcard and a longer wildcard over a shorter one. `ServerPlugin.routes` holds every route of the plugin, its `auth.routes` included. `@vandra/server` passes every path under `/auth/` and `/plugins/` to `host.route`.
-28. **`PluginContext.authenticate(request)` gives a route the request's actor**, found exactly as for an operation (preview token, auth plugins in order, then the local or anonymous actor), so a GraphQL route can run operations as the caller. Since the freeze the host also applies the origin rule to routes (choice 32).
-29. **`committed` hooks hear about every change after the store has it** (see `../operations/README.md`, choice 67). They are the durable event hook the webhooks plugin is built on.
+28. **`PluginContext.authenticate(request)` gives a route the request's actor**, found exactly as for an operation (preview token, auth plugins in order, then the local or anonymous actor), so a GraphQL route can run operations as the caller. Since the freeze the host also applies the origin rule to routes (decision 32).
+29. **`committed` hooks hear about every change after the store has it** (see `../operations/README.md`, decision 67). They are the durable event hook the webhooks plugin is built on.
 
 ### Added in M3 for Studio plugins
 

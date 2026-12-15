@@ -35,16 +35,16 @@ tokenAuth({
 
 `hashToken(token)` makes the hash, and `newToken('ci')` a token for that id.
 
-## Choices made where the spec was silent
+## Design decisions
 
-These are open to change.
+These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 08 and 10.
 
 1. **Tokens are documents of the plugin's own type, `authToken.token`**, so they live in whatever store the site uses and need no second database. The schema half has to be listed in `schema.ts`, and the host's startup error names the import when it is missing.
 2. **Nobody but the plugin reads or writes token documents through `documents.*`.** Its access rules refuse the type to every actor except `system:auth-token`, so tokens are absent from the schema, queries, the Studio and tool lists. The plugin's operations write through the operation context, which runs no hooks, so a webhook never sees a hash.
 3. **The format is `vat_<id>_<secret>`.** The id names the document, so a request costs one lookup by id on any store. The secret is 32 random bytes in base64url. Ids hold no `_`, so the token parses without ambiguity. The `vat_` prefix also lets secret scanners find leaked tokens.
 4. **The hash is SHA-256 of the whole token, written `sha256:<hex>`**, compared in constant time. A slow password hash buys nothing against 256 random bits and would cost every request.
 5. **Every refusal has one message**, whether the token is malformed, unknown, wrong, revoked or expired. An unknown id is still hashed, so its timing matches a wrong secret. A malformed token is refused at once, since the format is public.
-6. **A bearer token that does not start with `vat_` is passed to the next plugin**, and a `vat_` token that fails stops the chain (core choice 10). Tokens are never read from the query string.
+6. **A bearer token that does not start with `vat_` is passed to the next plugin**, and a `vat_` token that fails stops the chain (core decision 10). Tokens are never read from the query string.
 7. **Tokens cannot manage tokens.** `authToken.manage` is granted to people by the default policy, which would also grant it to `write` tokens, so the operations themselves refuse any actor that is not a person or carries a scope. A leaked write token cannot mint a longer-lived one.
 8. **The plugin applies the `types` limit in its own access rules too, for every actor that carries one**, preview tokens made from a typed token included. Core now applies `claims.types` to every read and write whatever the access plugins say, so this is a second check, kept so the plugin is safe on its own.
 9. **Revoking keeps the document** with `revokedAt`, so history can still name the token. Revoking twice is not an error.

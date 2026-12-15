@@ -357,7 +357,7 @@
           "_key": "c6b9f26a5673",
           "_type": "span",
           "marks": [],
-          "text": " operation, and the token is shown once. Only people can manage tokens: a token can never make another."
+          "text": " operation, and the token is shown once. Only people can manage tokens: a token can never make another. From a terminal on a machine that can reach the store, vandra token create --name \"Site build\" --scope read does the same, and vandra token list and vandra token revoke <id> manage them."
         }
       ],
       "markDefs": [],

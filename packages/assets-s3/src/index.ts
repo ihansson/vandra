@@ -45,8 +45,12 @@ export interface S3AssetsOptions {
    * most S3-compatible services want it, false for Amazon S3.
    */
   pathStyle?: boolean
-  /** Default `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`. */
-  credentials?: Credentials
+  /**
+   * Default `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`.
+   * A function is asked before every signature, so short-lived credentials
+   * from a role or your own provider can be refreshed: cache them in it.
+   */
+  credentials?: Credentials | (() => Credentials | Promise<Credentials>)
   /** Prepended to every published key, such as `media/`. Default `media/`. Use `''` for none. */
   prefix?: string
   /**
@@ -260,16 +264,29 @@ export function s3Assets(options: S3AssetsOptions): S3AssetStore {
     invalidOption('s3Assets needs a `bucket`.')
   const env = typeof process === 'undefined' ? {} : process.env
   const region = options.region ?? env.AWS_REGION ?? env.AWS_DEFAULT_REGION ?? 'us-east-1'
-  const credentials: Credentials = options.credentials ?? {
-    accessKeyId: env.AWS_ACCESS_KEY_ID ?? '',
-    secretAccessKey: env.AWS_SECRET_ACCESS_KEY ?? '',
-    sessionToken: env.AWS_SESSION_TOKEN || undefined,
+  const checkCredentials = (credentials: Credentials): Credentials => {
+    if (!credentials?.accessKeyId || !credentials.secretAccessKey)
+      invalidOption(
+        's3Assets needs credentials: pass `credentials`, or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.',
+      )
+    return credentials
   }
-  if (!credentials.accessKeyId || !credentials.secretAccessKey)
-    invalidOption(
-      's3Assets needs credentials: pass `credentials`, or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.',
-    )
-  const scope: SigningScope = { credentials, region }
+  const provider = typeof options.credentials === 'function' ? options.credentials : undefined
+  // Static credentials are checked now, so a store without them is refused at start.
+  const fixed = provider
+    ? undefined
+    : checkCredentials(
+        (options.credentials as Credentials | undefined) ?? {
+          accessKeyId: env.AWS_ACCESS_KEY_ID ?? '',
+          secretAccessKey: env.AWS_SECRET_ACCESS_KEY ?? '',
+          sessionToken: env.AWS_SESSION_TOKEN || undefined,
+        },
+      )
+  /** The credentials to sign with now: a provider is asked every time. */
+  const signingScope = async (): Promise<SigningScope> => ({
+    credentials: fixed ?? checkCredentials(await provider!()),
+    region,
+  })
 
   let endpoint: URL
   try {
@@ -375,7 +392,7 @@ export function s3Assets(options: S3AssetsOptions): S3AssetStore {
       payloadHash?: string
     } = {},
   ): Promise<Response> {
-    const headers = signHeaders(scope, {
+    const headers = signHeaders(await signingScope(), {
       method,
       url,
       headers: init.headers ?? {},
@@ -549,7 +566,11 @@ export function s3Assets(options: S3AssetsOptions): S3AssetStore {
 
     async signedGetUrl(key, expiresIn) {
       const seconds = Math.min(Math.max(Math.floor(expiresIn ?? readExpiresIn), 1), MAX_EXPIRES)
-      return presign(scope, { method: 'GET', url: urlOf(published(key)), expiresIn: seconds }).toString()
+      return presign(await signingScope(), {
+        method: 'GET',
+        url: urlOf(published(key)),
+        expiresIn: seconds,
+      }).toString()
     },
 
     async signedUploadUrl(key, meta): Promise<SignedUpload> {
@@ -563,7 +584,7 @@ export function s3Assets(options: S3AssetsOptions): S3AssetStore {
       }
       if (cacheControl) headers['cache-control'] = cacheControl
       const date = new Date()
-      const url = presign(scope, {
+      const url = presign(await signingScope(), {
         method: 'PUT',
         url: urlOf(incoming(key)),
         headers: { ...headers, 'content-length': String(meta.size) },

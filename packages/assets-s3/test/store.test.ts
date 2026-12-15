@@ -201,6 +201,28 @@ describe('options and errors', () => {
     expect(() => store({ extensions: ['html'] })).toThrow(/pages or scripts/)
   })
 
+  it('asks a credentials function before every signature', async () => {
+    let asked = 0
+    let good = true
+    const s3 = store({
+      credentials: async () => {
+        asked++
+        return good ? fake.credentials : { accessKeyId: 'AKIAFAKEFAKEFAKE', secretAccessKey: 'expired' }
+      },
+    })
+    // Nothing is asked when the store is made, so a provider that needs the network does not run at start.
+    expect(asked).toBe(0)
+    expect(await s3.get(KEY)).toBeNull()
+    expect(asked).toBeGreaterThan(0)
+    good = false
+    await expect(s3.get(KEY)).rejects.toMatchObject({ code: 'forbidden' })
+    good = true
+    expect(await s3.get(KEY)).toBeNull()
+    await expect(
+      store({ credentials: () => ({ accessKeyId: '', secretAccessKey: '' }) }).get(KEY),
+    ).rejects.toThrow(/credentials/)
+  })
+
   it('reports what S3 said', async () => {
     const s3 = store({ credentials: { accessKeyId: 'AKIAFAKEFAKEFAKE', secretAccessKey: 'wrong' } })
     await expect(s3.get(KEY)).rejects.toMatchObject({

@@ -28,7 +28,18 @@ export const schema = defineSchema({
     defineType({
       name: 'post',
       description: 'An article on the blog.',
-      studio: { title: 'title' },
+      studio: {
+        title: 'title',
+        groups: [
+          { name: 'content', title: 'Content', fields: ['title', 'slug', 'excerpt', 'body'] },
+          {
+            name: 'details',
+            title: 'Details',
+            description: 'Where and when the post appears.',
+            fields: ['status', 'featured', 'publishedAt', 'author', 'cover', 'tags'],
+          },
+        ],
+      },
       fields: {
         title: f.string().required().max(80),
         slug: f.string().required().unique().describe('The last part of the address, such as hello-world.'),

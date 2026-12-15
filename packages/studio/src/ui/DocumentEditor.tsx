@@ -1,16 +1,40 @@
 /** One document: its generated form, its save state, and the draft and publish controls. */
-import type { FieldManifest, TypeManifest, ValidationIssue } from '@vandra/core'
-import { Banner, Button, EmptyState, IconButton, icons, ListRow, Menu, Tabs } from '@vandra/ui'
+import type { FieldManifest, StudioFieldGroup, TypeManifest, ValidationIssue } from '@vandra/core'
+import {
+  Badge,
+  Banner,
+  Button,
+  Dialog,
+  EmptyState,
+  IconButton,
+  icons,
+  ListRow,
+  Menu,
+  Skeleton,
+  Tabs,
+  useToast,
+  VisuallyHidden,
+} from '@vandra/ui'
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { type StudioError, toStudioError } from '../adapter.js'
 import { diffDocuments } from '../history.js'
-import { ASSET_TYPE, documentTitle, findType, humanize, indexIssues, typeLabel } from '../model.js'
+import {
+  ASSET_TYPE,
+  documentTitle,
+  findType,
+  humanize,
+  type IssueIndex,
+  indexIssues,
+  issuesUnder,
+  typeLabel,
+} from '../model.js'
 import { useDocumentViews } from '../plugins.js'
 import { DocumentSession, type SessionState } from '../session.js'
 import {
   type DocumentAction,
   type DocumentHeaderState,
   type DocumentViewItem,
+  type FormSection,
   Slot,
   type StudioSlotProps,
 } from '../slots.js'
@@ -121,19 +145,28 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit' }: Documen
     if (openedId && openedType) opened({ id: openedId, type: openedType, title: openedTitle ?? openedId })
   }, [opened, openedId, openedType, openedTitle])
 
-  if (state.status === 'loading') return <p className="vs-empty vs-region-note">Loading…</p>
+  if (state.status === 'loading') return <LoadingDocument />
   if (state.status === 'missing')
     return (
-      <p className="vs-empty vs-region-note">There is no document with this id, or you cannot read it.</p>
+      <EmptyState title="Nothing here" icon={icons.Document}>
+        There is no document with this id, or you cannot read it.
+      </EmptyState>
     )
   if (state.status === 'error' || !doc)
     return (
-      <p className="vs-issues vs-region-note">
-        {state.error?.message ?? 'The document could not be loaded.'}
-      </p>
+      <div className="vs-region-note">
+        <Banner tone="danger" title="The document could not be loaded">
+          {state.error?.message}
+        </Banner>
+      </div>
     )
   const type = findType(manifest, doc._type)
-  if (!type) return <p className="vs-issues vs-region-note">The schema has no type named “{doc._type}”.</p>
+  if (!type)
+    return (
+      <div className="vs-region-note">
+        <Banner tone="danger">The schema has no type named “{doc._type}”.</Banner>
+      </div>
+    )
   return <LoadedDocument session={session} state={state} doc={doc} type={type} view={view} />
 }
 
@@ -155,6 +188,8 @@ function LoadedDocument({
   const { api, manifest, capabilities, bump, navigate } = studio
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<ActionFailure>()
+  const [confirming, setConfirming] = useState<Confirmation>()
+  const toast = useToast()
   const [previewing, setPreviewing] = useState(readPreviewOpen)
   const preview = usePreviewLink(
     state.isNew ? undefined : session.documentId,
@@ -185,8 +220,8 @@ function LoadedDocument({
   const fields: Record<string, FieldManifest> = { ...type.fields }
   if (isAsset) for (const name of ASSET_FIXED) delete fields[name]
 
-  /** Run a lifecycle operation after saving, then read the document again. */
-  const act = async (run: () => Promise<unknown>, after?: () => void) => {
+  /** Run a lifecycle operation after saving, then read the document again. `done` is the toast it ends with. */
+  const act = async (run: () => Promise<unknown>, after?: () => void, done?: string) => {
     setBusy(true)
     setFailure(undefined)
     try {
@@ -197,6 +232,7 @@ function LoadedDocument({
       bump()
       if (after) after()
       else await session.reload()
+      if (done) toast({ title: done, tone: 'ok' })
     } catch (error) {
       const failed = toStudioError(error)
       const details = failed.details ?? {}
@@ -208,12 +244,21 @@ function LoadedDocument({
         retry = {
           label: `Publish together with ${others.length} linked ${others.length === 1 ? 'document' : 'documents'}`,
           run: () =>
-            act(() => api['documents.publish']({ documents: [documentId, ...others].map((id) => ({ id })) })),
+            act(
+              () => api['documents.publish']({ documents: [documentId, ...others].map((id) => ({ id })) }),
+              undefined,
+              `Published with ${others.length} linked ${others.length === 1 ? 'document' : 'documents'}`,
+            ),
         }
       } else if (failed.code === 'conflict' && details.reason === 'base_changed') {
         retry = {
           label: 'Publish this version anyway',
-          run: () => act(() => api['documents.publish']({ documents: [{ id: documentId }], force: true })),
+          run: () =>
+            act(
+              () => api['documents.publish']({ documents: [{ id: documentId }], force: true }),
+              undefined,
+              'Published',
+            ),
         }
         if (typeof details.published === 'object' && typeof details.draft === 'object')
           compare = {
@@ -232,23 +277,46 @@ function LoadedDocument({
     const value = session.revision
     return value !== undefined ? { ifRev: value } : {}
   }
-  const publish = () => act(() => api['documents.publish']({ documents: [{ id: documentId(), ...rev() }] }))
-  const unpublish = () => act(() => api['documents.unpublish']({ id: documentId() }))
+  const publish = () =>
+    act(
+      () => api['documents.publish']({ documents: [{ id: documentId(), ...rev() }] }),
+      undefined,
+      'Published',
+    )
+  const unpublish = () =>
+    act(
+      () => api['documents.unpublish']({ id: documentId() }),
+      undefined,
+      'Unpublished. It is a draft again.',
+    )
   const discard = () => {
-    if (!window.confirm('Discard the changes in this draft? The published version stays as it is.')) return
     const gone = !state.hasPublished
-    void act(
-      () => api['documents.discardDraft']({ id: documentId(), ...rev() }),
-      gone ? () => navigate(`/type/${type.name}`) : undefined,
-    )
+    setConfirming({
+      title: 'Discard this draft?',
+      body: gone
+        ? 'This document was never published, so discarding the draft removes it.'
+        : 'The changes in this draft are lost. The published version stays as it is.',
+      label: 'Discard draft',
+      run: () =>
+        void act(
+          () => api['documents.discardDraft']({ id: documentId(), ...rev() }),
+          gone ? () => navigate(`/type/${type.name}`) : undefined,
+          'Draft discarded',
+        ),
+    })
   }
-  const remove = () => {
-    if (!window.confirm('Delete this document? Both the draft and the published version are removed.')) return
-    void act(
-      () => api['documents.delete']({ id: documentId() }),
-      () => navigate(isAsset ? '/media' : `/type/${type.name}`),
-    )
-  }
+  const remove = () =>
+    setConfirming({
+      title: 'Delete this document?',
+      body: 'Both the draft and the published version are removed.',
+      label: 'Delete',
+      run: () =>
+        void act(
+          () => api['documents.delete']({ id: documentId() }),
+          () => navigate(isAsset ? '/media' : `/type/${type.name}`),
+          `Deleted “${title}”`,
+        ),
+    })
   const translate = (locale: string) =>
     act(
       async () => {
@@ -493,21 +561,36 @@ function LoadedDocument({
             </p>
           </div>
         ) : null}
-        {type.description ? <p className="vs-help">{type.description}</p> : null}
-        <div className="vs-form">
-          <PendingContext.Provider value={session}>
-            <FieldSet
-              fields={fields}
-              path={[]}
-              value={doc}
-              doc={doc}
-              onChange={(steps) => session.change(steps)}
-              issues={issues}
-              readOnly={conflict}
-              epoch={state.epoch}
-            />
-          </PendingContext.Provider>
-        </div>
+        {type.description ? <p className="vs-doc-description">{type.description}</p> : null}
+        <PendingContext.Provider value={session}>
+          <Slot
+            name="Form"
+            Default={Form}
+            props={{
+              document: doc,
+              type,
+              readOnly: conflict,
+              sections: formSections(type, fields, issues).map((section) => ({
+                ...section,
+                content: (
+                  <FieldSet
+                    top
+                    fields={Object.fromEntries(
+                      section.fields.flatMap((name) => (fields[name] ? [[name, fields[name]]] : [])),
+                    )}
+                    path={[]}
+                    value={doc}
+                    doc={doc}
+                    onChange={(steps) => session.change(steps)}
+                    issues={issues}
+                    readOnly={conflict}
+                    epoch={state.epoch}
+                  />
+                ),
+              })),
+            }}
+          />
+        </PendingContext.Provider>
       </>
     )
 
@@ -586,7 +669,150 @@ function LoadedDocument({
         ) : null}
         {body}
       </div>
+      <Dialog
+        open={confirming !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(undefined)
+        }}
+        size="sm"
+        title={confirming?.title ?? ''}
+        description={confirming?.body}
+        actions={
+          <>
+            <Button onClick={() => setConfirming(undefined)}>Cancel</Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                const run = confirming?.run
+                setConfirming(undefined)
+                run?.()
+              }}
+            >
+              {confirming?.label}
+            </Button>
+          </>
+        }
+      />
     </article>
+  )
+}
+
+/** A question before an action that cannot be undone. */
+interface Confirmation {
+  title: string
+  body: string
+  label: string
+  run(): void
+}
+
+/** The shape of the document's form while it loads. */
+function LoadingDocument() {
+  return (
+    <div className="vs-editor vs-editor-loading" aria-busy="true">
+      <VisuallyHidden>Loading the document</VisuallyHidden>
+      <div className="vs-doc-head">
+        <Skeleton width="6rem" height="0.8em" />
+        <Skeleton width="45%" height="1.4em" />
+      </div>
+      <div className="vs-editor-body">
+        {[0, 1, 2, 3].map((row) => (
+          <div key={row} className="vs-skeleton-field">
+            <Skeleton width="8rem" height="0.8em" />
+            <Skeleton height="var(--vs-control-h)" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The form's sections: one per `studio.groups` entry, in order, then the
+ * fields in no group. A type without groups has one untitled section.
+ */
+export function formSections(
+  type: TypeManifest,
+  fields: Record<string, FieldManifest>,
+  issues: IssueIndex,
+): Array<Omit<FormSection, 'content'>> {
+  const groups = (type.studio?.groups ?? []) as StudioFieldGroup[]
+  const problems = (names: string[]) => names.reduce((sum, name) => sum + issuesUnder(issues, [name]), 0)
+  const grouped = new Set(groups.flatMap((group) => group.fields))
+  const rest = Object.keys(fields).filter((name) => !grouped.has(name))
+  if (groups.length === 0) return [{ name: 'ungrouped', fields: rest, problems: problems(rest) }]
+  const sections: Array<Omit<FormSection, 'content'>> = groups.map((group) => {
+    const names = group.fields.filter((name) => name in fields)
+    return {
+      name: group.name,
+      title: group.title ?? humanize(group.name),
+      ...(group.description ? { description: group.description } : {}),
+      fields: names,
+      problems: problems(names),
+    }
+  })
+  if (rest.length)
+    sections.push({ name: 'ungrouped', title: 'Other', fields: rest, problems: problems(rest) })
+  return sections.filter((section) => section.fields.length > 0)
+}
+
+/**
+ * The default `Form`: its sections one after another, each under its title,
+ * with a row of links to them when there are several.
+ */
+export function Form({ sections }: StudioSlotProps['Form']) {
+  const titled = sections.filter((section) => section.title)
+  const id = (name: string) => `vs-section-${name}`
+  return (
+    <div className="vs-form">
+      {titled.length > 1 ? (
+        <nav className="vs-form-nav" aria-label="Sections of the form">
+          {titled.map((section) => (
+            <Button
+              key={section.name}
+              size="sm"
+              variant="quiet"
+              onClick={() => {
+                const target = document.getElementById(id(section.name))
+                target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+                target
+                  ?.querySelector<HTMLElement>('input, textarea, button, [contenteditable="true"]')
+                  ?.focus({
+                    preventScroll: true,
+                  })
+              }}
+            >
+              {section.title}
+              {section.problems ? (
+                <Badge tone="danger" aria-label={`${section.problems} problems`}>
+                  {section.problems}
+                </Badge>
+              ) : null}
+            </Button>
+          ))}
+        </nav>
+      ) : null}
+      {sections.map((section) =>
+        section.title ? (
+          <section
+            key={section.name}
+            id={id(section.name)}
+            className="vs-form-section"
+            aria-labelledby={`${id(section.name)}-title`}
+            data-section={section.name}
+          >
+            <header className="vs-form-section-head">
+              <h2 id={`${id(section.name)}-title`}>{section.title}</h2>
+              {section.description ? <p className="vs-field-help">{section.description}</p> : null}
+            </header>
+            {section.content}
+          </section>
+        ) : (
+          <div key={section.name} className="vs-form-section" data-section={section.name}>
+            {section.content}
+          </div>
+        ),
+      )}
+    </div>
   )
 }
 

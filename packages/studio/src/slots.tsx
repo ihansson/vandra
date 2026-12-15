@@ -10,11 +10,11 @@
  *     },
  *   })
  *
- * Every slot but `Form`, `FieldWrapper`, `FieldLabel` and `BlockItem` is
- * drawn through its slot. Those four are reserved, so a project can rely on
- * the names, and their props are settled with the editing screens.
+ * Every slot is drawn through its slot. `FieldWrapper`, `FieldLabel` and
+ * `BlockItem` are drawn for the Studio's own inputs; a custom input
+ * registered for a field type draws its own frame.
  */
-import type { TypeManifest } from '@vandra/core'
+import type { FieldManifest, Path, TypeManifest, ValidationIssue } from '@vandra/core'
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react'
 import type { SignInWatch } from './auth.js'
 
@@ -36,12 +36,6 @@ export const SLOT_NAMES = [
 ] as const
 
 export type SlotName = (typeof SLOT_NAMES)[number]
-
-/** Props of a slot whose props are not settled yet. */
-export interface PendingSlotProps {
-  children?: ReactNode
-  [prop: string]: unknown
-}
 
 /** One entry on the rail: a tool such as Content or Media, or a plugin's tool. */
 export interface RailItem {
@@ -89,6 +83,31 @@ export interface DocumentHeaderState {
 
 type Doc = Record<string, unknown> & { _id: string; _type: string }
 
+/** One section of the form: a `studio.groups` entry, or the fields in no group. */
+export interface FormSection {
+  /** The group's name, or `ungrouped` for the fields in no group. */
+  name: string
+  /** Left out for the one section of a type without groups. */
+  title?: string
+  description?: string
+  /** Top-level field names, in order. */
+  fields: string[]
+  /** How many problems the section's fields have. */
+  problems: number
+  /** The section's inputs, already drawn. */
+  content: ReactNode
+}
+
+/** What can be done to one item of a block list. Left out where the list is read-only. */
+export interface BlockItemActions {
+  /** Left out on the first item. */
+  moveUp?: () => void
+  /** Left out on the last item. */
+  moveDown?: () => void
+  duplicate(): void
+  remove(): void
+}
+
 /** The props each slot's component receives, not counting `Default`. */
 export interface StudioSlotProps {
   /** Everything after sign-in: rail, panes and the current screen. */
@@ -126,10 +145,45 @@ export interface StudioSlotProps {
   DocumentActions: { document: Doc; type: TypeManifest; actions: DocumentAction[] }
   /** What a region shows when it has nothing yet. */
   EmptyState: { title: string; children?: ReactNode; action?: ReactNode }
-  Form: PendingSlotProps
-  FieldWrapper: PendingSlotProps
-  FieldLabel: PendingSlotProps
-  BlockItem: PendingSlotProps
+  /** The Edit view's form: its sections in order. An override can draw them as tabs, or reorder them. */
+  Form: { document: Doc; type: TypeManifest; sections: FormSection[]; readOnly: boolean }
+  /**
+   * The frame around one built-in input: label, help, the input and its
+   * problems. `group` is set for an input made of several controls (an
+   * object, a list, a reference, rich text), which is a labelled group
+   * rather than a labelled control.
+   */
+  FieldWrapper: {
+    name: string
+    path: Path
+    field: FieldManifest
+    /** The `FieldLabel` slot, already drawn. */
+    label: ReactNode
+    issues: ValidationIssue[]
+    group: boolean
+    /** Set while the form cannot be edited, for controls that have no read-only state of their own. */
+    disabled: boolean
+    children: ReactNode
+  }
+  /** The words of a field's label. The required mark is drawn by `FieldWrapper`. */
+  FieldLabel: { name: string; path: Path; field: FieldManifest; label: string }
+  /** One item of a block list: its head (kind, summary, problems, actions) and, when open, its fields. */
+  BlockItem: {
+    item: Record<string, unknown> & { _key: string }
+    index: number
+    count: number
+    path: Path
+    /** Such as "Quote", "Item" or "Reference". */
+    kind: string
+    summary: string
+    problems: number
+    open: boolean
+    /** Left out for items that are always open, such as references. */
+    onToggle?: () => void
+    actions?: BlockItemActions
+    /** The item's inputs, drawn only while it is open. */
+    children?: ReactNode
+  }
 }
 
 /** A replacement for one slot: the slot's props, and the Studio's own component as `Default`. */

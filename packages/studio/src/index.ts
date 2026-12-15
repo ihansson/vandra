@@ -53,7 +53,12 @@ export {
   type SessionState,
 } from './session.js'
 export {
-  type PendingSlotProps,
+  type BlockItemActions,
+  type DocumentAction,
+  type DocumentHeaderState,
+  type DocumentViewItem,
+  type FormSection,
+  type RailItem,
   SLOT_NAMES,
   type SlotName,
   type SlotOverride,

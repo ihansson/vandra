@@ -41,7 +41,7 @@ import {
 import { useCommands } from './commands.js'
 import { formatTime, PendingContext, useLoad, useStudio } from './context.js'
 import { FieldSet } from './fields.js'
-import { Compare, ConflictPanel, HistoryScreen } from './history.js'
+import { Compare, ConflictScreen, HistoryView } from './history.js'
 import { type BuiltinView, docRoute } from './navigation.js'
 import { PreviewPane, UsedByView, usePreviewLink, useUsedBy } from './panels.js'
 import { AssetThumb, formatSize } from './pickers.js'
@@ -515,7 +515,10 @@ function LoadedDocument({
   )
 
   let body: ReactNode
-  if (shown === 'history' && !state.isNew) body = <HistoryScreen id={doc._id} embedded />
+  // A conflict takes the document's place until it is settled: nothing saves before then.
+  if (conflictDetail)
+    body = <ConflictScreen key={conflictDetail.theirs._rev} session={session} conflict={conflictDetail} />
+  else if (shown === 'history' && !state.isNew) body = <HistoryView id={doc._id} />
   else if (shown === 'used-by' && !state.isNew) body = <UsedByView found={usedBy} />
   else if (shown === 'problems')
     body = (
@@ -603,9 +606,7 @@ function LoadedDocument({
         props={{ views, current: shown, onChange: choose }}
       />
       <div className="vs-editor-body">
-        {conflictDetail ? (
-          <ConflictPanel key={conflictDetail.theirs._rev} session={session} conflict={conflictDetail} />
-        ) : state.error && state.status === 'ready' ? (
+        {!conflictDetail && state.error && state.status === 'ready' ? (
           <Banner
             tone="danger"
             actions={

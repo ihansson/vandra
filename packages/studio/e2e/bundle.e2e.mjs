@@ -101,6 +101,7 @@ try {
   await page.waitForSelector('[data-testid="history"] .vs-timeline-entry')
   await page.locator('.vs-timeline-entry', { hasText: 'Published' }).click()
   await page.getByRole('button', { name: 'Restore this version' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Restore', exact: true }).click()
   await page.waitForFunction(() => /^#\/doc\/[^/]+$/.test(window.location.hash))
   await page.waitForFunction(
     () => document.querySelector('[data-field="title"] input')?.value === 'Written over HTTP',

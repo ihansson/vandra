@@ -53,7 +53,10 @@ const SCREENS = [
     'picker',
     '/doc/hello-world',
     async (page) => {
-      await page.locator('.vs-form > [data-field="author"]').getByRole('button', { name: 'Change' }).click()
+      await page
+        .locator('.vs-form-top > [data-field="author"]')
+        .getByRole('button', { name: 'Change' })
+        .click()
       await page.getByRole('dialog').waitFor()
     },
   ],
@@ -69,7 +72,7 @@ const SCREENS = [
     'invalid',
     '/doc/hello-world',
     async (page) => {
-      await page.locator('.vs-form > [data-field="title"] input').fill('')
+      await page.locator('.vs-form-top > [data-field="title"] input').fill('')
       await page.waitForTimeout(900)
     },
   ],
@@ -78,7 +81,7 @@ const SCREENS = [
     '/doc/grace',
     async (page) => {
       for (const name of ['role', 'name']) {
-        await page.locator(`.vs-form > [data-field="${name}"] input`).focus()
+        await page.locator(`.vs-form-top > [data-field="${name}"] input`).focus()
         await page.keyboard.press('End')
         await page.keyboard.type(' (mine)')
       }

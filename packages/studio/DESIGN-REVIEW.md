@@ -119,3 +119,10 @@ Text passes. Control edges fail in both schemes, which item 13 covers. The new d
 - 18a: the chosen side of a conflict is `--vs-selected` with an ink bar, not green.
 
 The text is smaller (13 px, compact) because the density tokens apply everywhere. The layout items (1 to 8) and the per-screen items are stream D's. `pnpm --filter @vandra/studio shots` takes the screenshots again.
+
+## What stream D3 does about it
+
+- 3: History is the History view under the document title, at the document's width: the timeline on the left (grouped by day, avatars, the current version marked), the comparison on the right with "Compared with" and Restore. Under about 720 px the two stack.
+- 18a: the conflict screen takes the document's place, a danger banner over a neutral comparison table. The kept side is `--vs-selected` with an ink bar, and its button carries a check and `aria-pressed`, so the choice is not shown by colour alone.
+- Restore asks in a `Dialog` (no more `window.confirm`) and reports in a toast.
+- `scripts/design-shots.mjs` used `.vs-form > [data-field]`, which stopped matching when the form moved to `.vs-form-top`; the invalid and conflict shots work again.

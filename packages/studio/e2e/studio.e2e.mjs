@@ -670,13 +670,19 @@ await check('a conflict shows both versions side by side and keeps a choice per 
   const rows = page.locator('[data-testid="conflict"] tbody tr')
   expect(await rows.count(), 2, 'one row per field')
   const role = page.locator('[data-testid="conflict"] tr[data-path="role"]')
-  expect(await role.locator('td[data-side="theirs"] .vs-compare-value').textContent(), 'Commodore', 'theirs')
+  expect(await role.locator('[data-side="theirs"] .vs-compare-value').textContent(), 'Commodore', 'theirs')
   expect(
-    await role.locator('td[data-side="mine"] .vs-compare-value').textContent(),
+    await role.locator('[data-side="mine"] .vs-compare-value').textContent(),
     `${before.role} (mine)`,
     'mine',
   )
-  await role.getByLabel('Keep theirs').check()
+  await role.getByRole('button', { name: /^Keep theirs/ }).click()
+  expect(
+    await role.getByRole('button', { name: /^Keep theirs/ }).getAttribute('aria-pressed'),
+    'true',
+    'chosen',
+  )
+  expect(await role.locator('td.vs-selected [data-side="theirs"]').count(), 1, 'the kept side is marked')
   await page.getByRole('button', { name: 'Save these choices' }).click()
   await page.waitForSelector('[data-testid="conflict"]', { state: 'detached' })
   await saved()
@@ -703,9 +709,29 @@ await check('history names who changed what and compares two versions', async ()
   expect(await row.locator('td').allTextContents(), ['Editor', 'Editor at large'], 'the comparison')
 })
 
+await check('the timeline moves with the arrow keys and compares with any version', async () => {
+  const selected = () => page.locator('.vs-timeline-entry[aria-pressed="true"]').getAttribute('data-rev')
+  const first = await selected()
+  await page.locator('.vs-timeline-entry[aria-pressed="true"]').focus()
+  await page.keyboard.press('Home')
+  const top = await selected()
+  await page.keyboard.press('ArrowDown')
+  const next = await selected()
+  if (next === top) throw new Error('ArrowDown did not move')
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('data-rev')), next, 'focus follows')
+  expect(await page.locator('.vs-timeline-entry[tabindex="0"]').count(), 1, 'one Tab stop')
+  await pick(page.locator('.vs-history-tools'), 'Nothing (an empty document)')
+  await page.waitForSelector('[data-testid="compare"] tr[data-path="name"]')
+  // Back to the version the previous check chose.
+  await page.locator(`.vs-timeline-entry[data-rev="${first}"]`).click()
+  expect(await selected(), first, 'chosen again')
+})
+
 await check('restoring an old version makes it the draft and leaves the live copy', async () => {
   const live = (await get('ada', 'published')).role
   await page.getByRole('button', { name: 'Restore this version' }).click()
+  await confirm('Restore')
+  await page.locator('.vs-toast', { hasText: 'Restored as a draft' }).waitFor()
   await page.waitForFunction(() => window.location.hash === '#/doc/ada')
   await page.waitForSelector('.vs-form')
   expect((await get('ada')).role, 'Editor at large', 'draft')

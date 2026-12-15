@@ -31,17 +31,8 @@ export const STUDIO_OPERATIONS = [
   'assets.requestUpload',
   'assets.completeUpload',
   'assets.get',
+  'actors.resolve',
 ] as const
-
-/**
- * Operations the Studio uses when the server has them, and does without
- * otherwise. `actors.resolve` turns actor ids into names for history (spec
- * section 03). Until core registers it the Studio shows ids. The Studio asks
- * for it once, and an unknown-operation answer means "not here".
- */
-export const OPTIONAL_OPERATIONS = ['actors.resolve'] as const
-
-export type OptionalOperation = (typeof OPTIONAL_OPERATIONS)[number]
 
 export type StudioOperation = (typeof STUDIO_OPERATIONS)[number]
 

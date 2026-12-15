@@ -18,14 +18,13 @@ import {
   createApi,
   createHttpAdapter,
   DocumentSession,
-  OPTIONAL_OPERATIONS,
   STUDIO_OPERATIONS,
   Uploader,
 } from '../src/index.js'
 import { setStep } from '../src/model.js'
 
 const SRC = path.join(import.meta.dirname, '../src')
-const ALLOWED = new Set<string>([...STUDIO_OPERATIONS, ...OPTIONAL_OPERATIONS])
+const ALLOWED = new Set<string>(STUDIO_OPERATIONS)
 
 async function sources(dir = SRC): Promise<Array<{ file: string; text: string }>> {
   const out: Array<{ file: string; text: string }> = []

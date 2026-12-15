@@ -9,8 +9,6 @@ export {
 } from './adapter.js'
 export {
   createApi,
-  OPTIONAL_OPERATIONS,
-  type OptionalOperation,
   STUDIO_OPERATIONS,
   type StudioApi,
   type StudioOperation,

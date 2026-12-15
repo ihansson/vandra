@@ -22,6 +22,8 @@ A caller sends `Authorization: Bearer vat_<id>_<secret>`. The actor is `token:<i
 
 All three need the permission `authToken.manage`, and only a person can run them, never a token of any scope.
 
+From a terminal, `vandra token create --name "Build server" --scope read`, `vandra token list` and `vandra token revoke <id>` call them as the local actor against the configured store. `create` prints the token alone on stdout, once.
+
 Tokens from the config, for a store you cannot write to or a token kept in the environment:
 
 ```ts
@@ -54,5 +56,4 @@ These are open to change.
 
 ## Not done
 
-- The `vandra token` CLI command, which belongs to the CLI package. It can call these operations as the local actor.
 - A Studio screen for tokens. The operations are there for it.

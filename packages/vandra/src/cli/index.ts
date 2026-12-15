@@ -14,6 +14,7 @@ import { mcp } from './commands/mcp.js'
 import { migrate } from './commands/migrate.js'
 import { publish } from './commands/publish.js'
 import { startHosted } from './commands/start.js'
+import { token } from './commands/token.js'
 import { typegen } from './commands/typegen.js'
 import { describeError, Failed, type Io, processIo, UsageError } from './io.js'
 import { loadProject, localActor, type ModuleImporter } from './project.js'
@@ -61,6 +62,9 @@ Commands
   check                Validate the schema and every document. Exits 1 on errors
   publish <id...>      Publish the named drafts
   publish --all        Publish every draft that passes validation
+  token create         Make an API token and print it once. Needs --name
+  token list           List the API tokens, revoked ones included
+  token revoke <id>    Stop a token working
   mcp                  Start the MCP server over stdio, for a coding agent
   export <dir>         Write every document and asset to a portable archive
   import <dir>         Load an archive into the configured store
@@ -77,7 +81,11 @@ Options
   --host <name>        start: the address to bind. Default $HOST, else 0.0.0.0
   --url <address>      start: the public address behind a proxy, such as
                        https://cms.example.com. Default $VANDRA_PUBLIC_URL
-  --json               check, migrate: print the report as JSON
+  --json               check, migrate, token: print the report as JSON
+  --name <text>        token create: what the token is for
+  --scope <scope>      token create: read, draft or write. Default draft
+  --types <a,b>        token create: limit the token to these document types
+  --expires <days>     token create: days until it stops working. Default never
   --fix                check: make public the files of published assets
                        that are still in staging
   --dry-run            publish: say what would be published, change nothing
@@ -123,6 +131,10 @@ const OPTIONS = {
   overwrite: { type: 'boolean' },
   status: { type: 'boolean' },
   out: { type: 'string' },
+  name: { type: 'string' },
+  scope: { type: 'string' },
+  types: { type: 'string' },
+  expires: { type: 'string' },
   check: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -134,6 +146,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   start: ['port', 'host', 'url'],
   check: ['json', 'fix'],
   publish: ['all', 'dry-run', 'force'],
+  token: ['name', 'scope', 'types', 'expires', 'json'],
   mcp: [],
   export: ['force'],
   import: ['overwrite'],
@@ -184,7 +197,11 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
     for (const name of Object.keys(values))
       if (name !== 'config' && !allowed.includes(name))
         throw new UsageError(`\`vandra ${command}\` does not take --${name}.`)
-    if (command !== 'publish' && rest.length > (command === 'export' || command === 'import' ? 1 : 0))
+    if (
+      command !== 'publish' &&
+      command !== 'token' &&
+      rest.length > (command === 'export' || command === 'import' ? 1 : 0)
+    )
       throw new UsageError(`Unexpected argument "${rest.at(-1)}". Run \`vandra --help\` for usage.`)
 
     let port: number | undefined
@@ -276,6 +293,22 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
           all: values.all ?? false,
           dryRun: values['dry-run'] ?? false,
           force: values.force ?? false,
+        })
+      } finally {
+        await host.close()
+      }
+      return 0
+    }
+
+    if (command === 'token') {
+      try {
+        await token(host, actor, io, {
+          args: rest,
+          name: values.name,
+          scope: values.scope,
+          types: values.types,
+          expires: values.expires,
+          json: values.json ?? false,
         })
       } finally {
         await host.close()

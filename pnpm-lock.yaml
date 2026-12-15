@@ -920,6 +920,9 @@ importers:
       '@vandra/assets-fs':
         specifier: workspace:*
         version: link:../assets-fs
+      '@vandra/auth-token':
+        specifier: workspace:*
+        version: link:../auth-token
       '@vandra/store-fs':
         specifier: workspace:*
         version: link:../store-fs

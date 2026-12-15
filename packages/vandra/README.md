@@ -9,6 +9,8 @@ vandra check               # validate the schema and every document; exit 1 on e
 vandra check --fix         # also make public the files of published assets left in staging
 vandra publish hello-world # publish named drafts
 vandra publish --all       # publish every draft that passes validation
+vandra token create --name "Build server" --scope read   # make an API token, printed once
+vandra token list          # the tokens, revoked ones included; vandra token revoke <id> stops one
 vandra mcp                 # MCP over stdio, for a coding agent
 vandra export ./backup     # write every document and asset to a folder
 vandra import ./backup     # load that folder into the configured store
@@ -19,17 +21,18 @@ vandra typegen             # write vandra.types.d.ts from the schema; --check fo
 
 Every command reads `vandra.config.ts` from the working directory, or the file passed with `--config`. `vandra --help` lists the options.
 
-| Command   | Built on                                                                      |
-| --------- | ----------------------------------------------------------------------------- |
-| `dev`     | `serve()` from `@vandra/server`, local mode, plus the Studio hook below       |
-| `start`   | `serve()`, hosted mode, with `createMcpHandler` at `/mcp` and the Studio hook |
-| `check`   | core's `checkStore`, the same check `system.check` runs, plus `--fix`         |
-| `publish` | the `documents.publish` operation                                             |
-| `mcp`     | `serveStdio()` from `@vandra/mcp`                                             |
-| `export`  | `store.list` and `assets.get`                                                 |
-| `import`  | `store.write` and `assets.put`                                                |
-| `migrate` | core's `runMigrations` and `migrationStatus`                                  |
-| `typegen` | the schema manifest, `schema.toJSON()`                                        |
+| Command   | Built on                                                                         |
+| --------- | -------------------------------------------------------------------------------- |
+| `dev`     | `serve()` from `@vandra/server`, local mode, plus the Studio hook below          |
+| `start`   | `serve()`, hosted mode, with `createMcpHandler` at `/mcp` and the Studio hook    |
+| `check`   | core's `checkStore`, the same check `system.check` runs, plus `--fix`            |
+| `publish` | the `documents.publish` operation                                                |
+| `token`   | the `authToken.create`, `.list` and `.revoke` operations of `@vandra/auth-token` |
+| `mcp`     | `serveStdio()` from `@vandra/mcp`                                                |
+| `export`  | `store.list` and `assets.get`                                                    |
+| `import`  | `store.write` and `assets.put`                                                   |
+| `migrate` | core's `runMigrations` and `migrationStatus`                                     |
+| `typegen` | the schema manifest, `schema.toJSON()`                                           |
 
 The same commands can be run from code through `vandra/cli`: `main(argv, options)` returns the exit code, and `runCheck`, `runPublish`, `runExport`, `runImport`, `runMigrateCommand`, `generateTypes`, `startDev` and `startHosted` return results without printing.
 

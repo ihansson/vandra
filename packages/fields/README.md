@@ -60,7 +60,7 @@ Try them with `pnpm --filter @vandra/fields dev` (the Studio on an in-memory sto
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 08](../../spec/08-plugins-and-auth.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **Type names use the prefix `fields`**: `fields.slug`, `fields.colour`, `fields.url`, `fields.seo`, `fields.seoText`. The package registers no schema plugin, since it adds no document types; nothing stops another plugin reserving `fields` as its prefix.
 2. **No server half.** A slug is not generated on the server; `source` is an editing aid in the Studio only. A slug hook can be added later as a server plugin if wanted.

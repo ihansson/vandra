@@ -17,7 +17,7 @@ A conflict error carries `details: { id, ifRev, currentRev, current, paths, conf
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 09.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../../../spec/README.md), here [section 09](../../../../spec/09-content-lifecycle.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **Each step is checked against the result of the steps before it**, not against the document as it was. For steps on different paths the two are the same. It lets one patch insert an item and then set a field inside it, or set the same field twice.
 2. **A conflict lists every step that overlaps**, not only the first. Nothing is applied when any step conflicts.

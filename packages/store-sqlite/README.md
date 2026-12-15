@@ -53,7 +53,7 @@ Inside one process, statements outside a transaction wait for a transaction in p
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 06.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 06](../../spec/06-connectors.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **`node:sqlite` is the built-in driver**, so the package has no native dependency to compile. Any synchronous database with `prepare`, `exec` and `close` can be passed in its place.
 2. **The documents table has an integer key beside (`id`, `perspective`)**, which is unique but not the primary key the spec names. FTS5 needs an integer row id to delete a document's text without scanning the index.

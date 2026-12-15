@@ -1,6 +1,6 @@
 # @vandra/e2e
 
-The end-to-end suite for the M2 and M3 exit criteria in spec section 12. Part of `pnpm check`.
+The end-to-end suite: one project run unchanged in every built mode, and export and import between stores (spec sections 10 and 12). Part of `pnpm check`.
 
 | File                  | What it checks                                                                                                                                                                                                                                                                                 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -47,7 +47,7 @@ tokenAuth({
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 08 and 10.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 08](../../spec/08-plugins-and-auth.md) and [section 10](../../spec/10-deployment-modes.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **Tokens are documents of the plugin's own type, `authToken.token`**, so they live in whatever store the site uses and need no second database. The schema half has to be listed in `schema.ts`, and the host's startup error names the import when it is missing.
 2. **Nobody but the plugin reads or writes token documents through `documents.*`.** Its access rules refuse the type to every actor except `system:auth-token`, so tokens are absent from the schema, queries, the Studio and tool lists. The plugin's operations write through the operation context, which runs no hooks, so a webhook never sees a hash.

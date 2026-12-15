@@ -146,7 +146,7 @@ curl -X POST https://cms.example.com/v1/op/webhooks.deliver \
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 08 and 09.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 08](../../spec/08-plugins-and-auth.md) and [section 09](../../spec/09-content-lifecycle.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **Built on `committed`, not `after`.** A `committed` hook hears about every change once the store has it, with both copies, also when the operation fails after writing (core operations decision 67). An `after` hook misses those.
 2. **Standard Webhooks for the body and the signature**, so receivers can use an existing library in any language, and a secret rotates by signing with both for a while.

@@ -28,6 +28,7 @@ const { title, description, current } = Astro.props
             <li><a href={`/docs/${doc.slug}/`} aria-current={doc.slug === current ? 'page' : undefined}>{doc.title}</a></li>
           ))}
           <li class="nav-extra"><a href="/directory/" aria-current={current === 'directory' ? 'page' : undefined}>Community directory</a></li>
+          <li><a href="/spec/" aria-current={current === 'spec' ? 'page' : undefined}>Specification</a></li>
         </ul>
       </nav>
     </aside>

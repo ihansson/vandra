@@ -52,7 +52,7 @@ It needs the `authGithub.manage` permission, which the default policy gives ever
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 08](../../spec/08-plugins-and-auth.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **`allow` is required and needs at least one rule.** Without it any GitHub account in the world would be an editor under the default policy. There is no "anyone" setting.
 2. **The flow uses `state` and PKCE (S256).** GitHub has supported PKCE since July 2025. `pkce: false` is there for a GitHub Enterprise Server that does not.

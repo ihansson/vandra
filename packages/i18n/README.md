@@ -40,7 +40,7 @@ pnpm --filter @vandra/i18n e2e   # 8 browser checks on the same project; starts 
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 09.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 09](../../spec/09-content-lifecycle.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **The source is the schema's default locale.** Translations are compared with it and go out of date against it, as `documents.translations` reports.
 2. **Edits in the side-by-side view are saved straight away**, as one `documents.patch` each, into the draft. Publishing stays in the document's header. The Studio's own editor reloads the document when it next opens it; with an editor open on the same document over HTTP, its next save can meet a conflict, which it already handles.

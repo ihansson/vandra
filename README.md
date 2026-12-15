@@ -177,10 +177,11 @@ The documentation site is itself a Vandra project, in [`docs/`](docs). It is not
 pnpm --filter vandra-docs dev    # http://localhost:3000
 ```
 
-It covers getting started, the content model, reading content, working with agents, the CLI, running a server, embedding, logins and tokens, moving between modes, deploying to four hosts, and guides for writing your own store, auth plugin, field type and Studio plugin.
+It covers getting started, the content model, reading content, working with agents, the CLI, running a server, embedding, logins and tokens, moving between modes, deploying to four hosts, and guides for writing your own store, auth plugin, field type and Studio plugin. It also renders the specification at `/spec/`.
 
 Also in this repository:
 
+- [`spec/`](spec/README.md): the specification. What Vandra is, how it is put together, what it promises, and the roadmap to 1.0
 - [CONTRIBUTING.md](CONTRIBUTING.md): how the repository is laid out, how to work on it, and every automated suite
 - [`rfcs/`](rfcs): proposals for changes to core interfaces
 - `packages/*/api.md`: the frozen plugin API of each package

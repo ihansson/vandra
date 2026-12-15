@@ -54,7 +54,7 @@ What goes back to core:
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 05, 06 and 09.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 05](../../spec/05-queries.md), [section 06](../../spec/06-connectors.md) and [section 09](../../spec/09-content-lifecycle.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **The schema arrives through `bind`.** The spec says a store never needs to understand the schema, and this one still works without it, but it cannot translate a filter on content without knowing each field's kind. `bind` is a new optional method on the store interface, called by the query engine when it is created. The stores also take `schema` as an option for use without core.
 2. **Nothing is translated loosely.** Each test is typed in SQL the way the engine types it in JavaScript, using `json_type` and `jsonb_typeof`. A document left over from an older schema, with a string where a number now belongs, is filtered and ordered exactly as the engine would.

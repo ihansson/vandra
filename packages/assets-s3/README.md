@@ -63,7 +63,7 @@ It declares `signedUpload`, `staging` (unless turned off) and `signedRead` (when
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 06.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 06](../../spec/06-connectors.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **No AWS SDK.** Signature Version 4 is written in `src/sigv4.ts` (about 150 lines, `node:crypto` only), so the package has no dependency beyond core. It is checked against the six worked examples in the S3 documentation.
 2. **A direct upload is a presigned `PUT`**, not a presigned `POST` form. It signs `Content-Length` (the announced size), `Content-Type`, `Cache-Control` and `x-amz-checksum-sha256` (the announced SHA-256, which S3 checks against the body), so S3 refuses any other file, a different length or a missing header. The returned `headers` leave out `Content-Length`, which the browser sets from the body and may not set itself. A stream body without a length fails. The URL works for 15 minutes.

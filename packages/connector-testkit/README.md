@@ -35,7 +35,7 @@ The factory is called once per check and must return a new, empty store. The sui
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 06.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 06](../../spec/06-connectors.md). Where the two differ, the specification is right and this list has a bug.
 
 1. A store without drafts may refuse a draft write by throwing or by returning `ok: false`. If it throws, nothing from that write may be applied.
 2. Deleting a missing asset key is not an error.

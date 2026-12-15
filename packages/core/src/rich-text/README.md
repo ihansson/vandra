@@ -88,7 +88,7 @@ In a query with `richText: 'markdown'`, references and assets inside the Markdow
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 03.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../../../spec/README.md), here [section 03](../../../../spec/03-data-model.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **The converter is behind `@vandra/core/markdown`, and core loads it on first use.** `@vandra/core` itself does not import it, so the Studio and frontends that import core for the schema builder do not bundle a Markdown parser. `@portabletext/markdown` and `@portabletext/schema` are pinned to exact versions and are core's only dependencies. Only `markdown.ts` and `schema.ts` import them.
 2. **Seven operations take the option**: `documents.get`, `documents.query`, `documents.create`, `documents.createTranslation`, `documents.patch`, `documents.patchMany` and `documents.validate`. `documents.history` and `documents.restore` do not yet.
@@ -108,8 +108,8 @@ These are settled. They were reviewed and accepted in December 2026, and the one
 16. **New keys are the converter's**, twelve random hex characters. `fromMarkdown` and `reconcileMarkdown` take a `generateKey` option. The operations do not expose it.
 17. **Rich text inside a custom block stays Portable Text on the way out**, inside its block's fence. On the way in, a Markdown string is accepted there too.
 18. **Markdown the field has no place for is refused, not flattened.** A code block, an image, a table or a horizontal rule in a field that does not declare the matching block is reported as a problem. So is an image in the middle of a sentence, which the converter would otherwise move into a block of its own.
-19. **Core ships the four block definitions and maps them** (`markdownBlocks`, above). Closes decision review 2.9. They live in core, not in a starter or a fields package, so the mapping and the definitions it looks for cannot drift apart.
-20. **The shapes are the ones the docs site already stored** (decision review 9.4): `code` with `language` and `code`, and `table` with rows of string cells and the first row as the header. The docs content reads and writes as Markdown without a migration. This was checked against every page in `docs/content`.
+19. **Core ships the four block definitions and maps them** (`markdownBlocks`, above). They live in core, not in a starter or a fields package, so the mapping and the definitions it looks for cannot drift apart.
+20. **The shapes are the ones the docs site already stored**: `code` with `language` and `code`, and `table` with rows of string cells and the first row as the header. The docs content reads and writes as Markdown without a migration. This was checked against every page in `docs/content`.
 21. **The plain table is the default and the rich table is opt-in.** String cells are easy to edit in a plain form and are what the docs use. The cost is that an agent's table with a link or bold text in a cell is refused, with a message that says why. A site that wants formatted cells declares `table: markdownRichTable()`.
 22. **The rule block is `horizontalRule`.** The converter's own name, `horizontal-rule`, is not a name a Vandra block can have.
 23. **An image block holds an address, not an asset.** `![alt](src)` gives a URL and nothing says which asset it is. An image from the asset store stays a custom block with an asset field, written as a fence.
@@ -118,7 +118,7 @@ These are settled. They were reviewed and accepted in December 2026, and the one
 26. **A plain cell must read back as the same string.** Code that itself holds a backtick is refused, because the cell's string could not tell where the code ends.
 27. **Rows of an edited plain table keep their keys by content**, then by position when the number of rows is unchanged. For the rich shape the converter matches rows and cells itself, and gives new keys where it cannot.
 28. **The converter also maps blocks named `html` and `callout`** when a schema declares them with its field names. Vandra does not ship or test those.
-29. **`f.richText()` allows a `link` annotation unless it names its own** (review 9.3, confirmed by Ian on 14 December). The default is `link` with a required string `href`, exported as `defaultAnnotations()`. Without it neither the Studio nor Markdown could make a link in a field declared as plain `f.richText()`, and an agent's Markdown with a link was refused. Naming any `annotations` replaces the default, so a schema that wants other fields on its links declares `link` itself, and `annotations: {}` allows none.
+29. **`f.richText()` allows a `link` annotation unless it names its own**. The default is `link` with a required string `href`, exported as `defaultAnnotations()`. Without it neither the Studio nor Markdown could make a link in a field declared as plain `f.richText()`, and an agent's Markdown with a link was refused. Naming any `annotations` replaces the default, so a schema that wants other fields on its links declares `link` itself, and `annotations: {}` allows none.
 
 ## What Vandra owns around the converter
 

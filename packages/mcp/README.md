@@ -47,7 +47,7 @@ if (path === '/mcp') return mcp(request)
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 07.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 07](../../spec/07-ai-and-mcp.md). Where the two differ, the specification is right and this list has a bug.
 
 ### Actors
 
@@ -72,9 +72,9 @@ These are settled. They were reviewed and accepted in December 2026, and the one
 13. **Hidden files and anything inside a hidden folder are refused** (`.env`, `.git/…`, `.vandra/…`). Asset folders are often served publicly, and an agent misled by content it read must not be able to publish a secret by uploading it.
 14. **The upload size limit is checked from the file's size before reading it**, and while downloading, so a large file is never read whole only to be refused. The limit is the config's `uploads.maxSize`, as in core.
 15. **`url` is downloaded by the server's own downloader**, `downloadUrl` from `@vandra/server/node`, so MCP and HTTP uploads follow one set of rules (server decisions 13 and 14): http and https only, no user name or password, up to five redirects, 30 seconds, and the size limit while reading. The content type comes from the response unless the call names one, and `application/octet-stream` is ignored in favour of the extension. Closes review 2.4, which found two copies of this code, the MCP one weaker.
-16. **Private addresses are refused, on a local host too, unless the project opts in** with `uploads.allowPrivateUrls: true` in the config (or `allowPrivateUrls` on `createMcpServer`). Refused means loopback, private, link-local, carrier-grade NAT, documentation, multicast and reserved ranges, IPv4 and IPv6. The address is checked inside the socket's DNS lookup, so the address checked is the one connected to, which closes DNS rebinding. An agent misled by content it read could otherwise copy a service on this machine or network into a public folder (review 2.4).
+16. **Private addresses are refused, on a local host too, unless the project opts in** with `uploads.allowPrivateUrls: true` in the config (or `allowPrivateUrls` on `createMcpServer`). Refused means loopback, private, link-local, carrier-grade NAT, documentation, multicast and reserved ranges, IPv4 and IPv6. The address is checked inside the socket's DNS lookup, so the address checked is the one connected to, which closes DNS rebinding. An agent misled by content it read could otherwise copy a service on this machine or network into a public folder.
 17. **Decision 13 covers hidden files only.** `vandra.config.ts`, a `secrets.json` or anything else in the project folder that is not hidden can still be uploaded with `filePath`. Keep secrets in hidden files or outside the project folder.
-18. **`createMcpServer` and `serveStdio` take a host or a `HostSource`**, a function asked for the host on every request, so `vandra mcp` can swap in a new host after the schema changes (decision review 5.3). The server declares `tools.listChanged`, and `toolsChanged()` sends the notification. `serveStdio` closes a host it was given when stdin closes, but not the hosts of a source, which belong to the source. An `in-process` host is refused.
+18. **`createMcpServer` and `serveStdio` take a host or a `HostSource`**, a function asked for the host on every request, so `vandra mcp` can swap in a new host after the schema changes. The server declares `tools.listChanged`, and `toolsChanged()` sends the notification. `serveStdio` closes a host it was given when stdin closes, but not the hosts of a source, which belong to the source. An `in-process` host is refused.
 
 ### Streamable HTTP
 

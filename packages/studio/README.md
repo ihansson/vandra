@@ -1,6 +1,6 @@
 # @vandra/studio
 
-The editing UI (spec section 08, and the M1 scope in section 12). A React 19 single-page app that draws its forms from the schema manifest and does everything through registered operations.
+The editing UI (spec section 14, and section 08 for Studio plugins). A React 19 single-page app that draws its forms from the schema manifest and does everything through registered operations.
 
 ```tsx
 import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
@@ -34,7 +34,7 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 
 ## What it does
 
-- **A shell of three regions** (M3 design brief): a rail of tools on the left (Content, Media, plugin tools, unpublished drafts, then the command palette, the scheme and density switches and the signed-in person), then types, documents and the open document, left to right. The two side panes resize by dragging or with the arrow keys on their edge, collapse with Enter or a double click, and keep their sizes per browser. Under 640 px one region shows at a time, with a back control.
+- **A shell of three regions** (spec section 14): a rail of tools on the left (Content, Media, plugin tools, unpublished drafts, then the command palette, the scheme and density switches and the signed-in person), then types, documents and the open document, left to right. The two side panes resize by dragging or with the arrow keys on their edge, collapse with Enter or a double click, and keep their sizes per browser. Under 640 px one region shows at a time, with a back control.
 - **One document at a time.** A reference opens in place, with a "Back to …" control, and the browser's back button returns the same way. The list beside a document is always that document's type.
 - **Document views** as tabs under the title: Edit, History, Used by (with a count), Problems (with a count, shown only when there are any, each problem a way to its field) and the views plugins add. Each is an address, `#/doc/<id>`, `#/doc/<id>/history`, `#/doc/<id>/used-by`, `#/doc/<id>/problems`, `#/doc/<id>/view/<key>`.
 - **A command palette** on Cmd or Ctrl + K: go to a type, a tool or any document by search, recently opened documents, the open document's actions and views, new documents, and the scheme and density settings.
@@ -167,7 +167,7 @@ pnpm --filter @vandra/studio shots      # the design review screenshots, light a
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 08](../../spec/08-plugins-and-auth.md) and [section 14](../../spec/14-studio.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **The data layer is one method**, `call(operation, input)`, plus an optional `watch`. Uploads are the `assets.upload` operation with the file as `body`, which the HTTP transport sends as a streamed `PUT`.
 2. **Lists and pickers ask for assets as stored** (`raw: true`). A list needs no asset URLs, and it then also works when no asset store is configured.

@@ -1,5 +1,5 @@
 /**
- * The Studio's shell (M3 design brief): a rail of tools, then three fixed
+ * The Studio's shell (spec section 14): a rail of tools, then three fixed
  * regions left to right for content (types, documents, the document). The
  * two side panes resize and collapse and remember their sizes; under 640 px
  * one region shows at a time with a back control. One document is open at

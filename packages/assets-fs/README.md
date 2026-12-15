@@ -27,7 +27,7 @@ It passes the asset store conformance kit in `@vandra/connector-testkit`. It dec
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 06.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 06](../../spec/06-connectors.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **Files are stored flat under their key**, such as `public/media/5d41…e2.jpg`. The key is core's: the SHA-256 of the content plus the original extension. No sidecar metadata files, no subfolders. The content type the site serves comes from the extension, and the asset document holds the declared `mimeType`.
 2. **A file is written to a temporary name beside the target and renamed into place.** A reader never sees half a file, and an upload that fails leaves nothing under the key.

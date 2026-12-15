@@ -1,6 +1,6 @@
 # Studio design review
 
-Written 15 December 2026, on `main` at `b9b9c26`, before the M3 rework (stream D). It is the list of what to change, measured against the design brief (`spec/m3-studio-design.md`). The screens themselves are reworked in stream D; stream A gives them the tokens and primitives to do it with.
+Written 15 December 2026, on `main` at `b9b9c26`, before the M3 rework (stream D). It is the list of what to change, measured against the design brief (now spec section 14). The screens themselves are reworked in stream D; stream A gives them the tokens and primitives to do it with.
 
 ## How the screenshots were taken
 
@@ -37,7 +37,7 @@ The login screen and the "signed out" banner need a hosted server with a login, 
 
 ## What to change
 
-Numbered so stream D can refer to them. "Brief" points to the section of `m3-studio-design.md` that settles it.
+Numbered so stream D can refer to them. "Brief" points to the section of the brief that settles it.
 
 Ian's feedback on the first mock (15 December) changed the brief the same day: no accent colour (colour only for status and document state; what was blue is black in light and white in dark), one document at a time with no document tabs, no status bar, and no fourth column. History, Used by and Problems become quiet text tabs under the document title ("document views"), and Preview is a button that splits the document area while it is on. The items below are written against the revised brief.
 

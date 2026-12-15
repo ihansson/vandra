@@ -1,0 +1,13 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import { getSpecPages } from '../../lib/spec'
+
+const pages = await getSpecPages()
+const readme = pages.find((page) => page.slug === 'index')
+if (!readme) throw new Error('spec/README.md is missing')
+---
+
+<Docs title={readme.title} description="What Vandra is, how it is put together and what it promises." current="spec">
+  <h1>{readme.title}</h1>
+  <Fragment set:html={readme.html} />
+</Docs>

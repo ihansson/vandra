@@ -57,7 +57,7 @@ This matches what `@vandra/client` expects (its README, "What the HTTP client ex
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 02 and 10.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 02](../../spec/02-architecture.md) and [section 10](../../spec/10-deployment-modes.md). Where the two differ, the specification is right and this list has a bug.
 
 ### Routes and bodies
 
@@ -76,7 +76,7 @@ These are settled. They were reviewed and accepted in December 2026, and the one
 10. **`PUT /v1/assets` takes the other inputs in the query string**: `filename` (required), `mimeType`, `id`, and `fields` as JSON. Without `mimeType`, the request's `Content-Type` is used unless it is `application/octet-stream`. A new asset answers 201, an existing one 200.
 11. **An upload by URL is `POST /v1/op/assets.upload` with `url` instead of `base64`.** Core takes only bytes and base64, so the server downloads the file and passes the bytes. `filename` defaults to the response's `Content-Disposition`, else the URL's last path segment, and `mimeType` to the response's `Content-Type`.
 12. **The upload permission is checked before anything is downloaded**, so nobody can use the server to fetch files they may not keep.
-13. **Downloads refuse loopback, private, link-local, carrier-grade NAT, documentation, multicast and reserved addresses, on a local server too, unless the config sets `uploads.allowPrivateUrls: true`** (review 2.4). IPv4 and IPv6, including IPv4 written as IPv6, and `localhost` by name. The address list is plain code in `addresses.ts`, so every downloader and runtime uses the same one. `downloadUrl` (`@vandra/server/node`) checks inside the socket's DNS lookup, so the address checked is the one connected to and a name cannot change between check and fetch. Redirects are followed by hand, five at most, and each hop is checked again. `@vandra/mcp` uses the same `downloadUrl`, so there is one implementation (review 2.4).
+13. **Downloads refuse loopback, private, link-local, carrier-grade NAT, documentation, multicast and reserved addresses, on a local server too, unless the config sets `uploads.allowPrivateUrls: true`**. IPv4 and IPv6, including IPv4 written as IPv6, and `localhost` by name. The address list is plain code in `addresses.ts`, so every downloader and runtime uses the same one. `downloadUrl` (`@vandra/server/node`) checks inside the socket's DNS lookup, so the address checked is the one connected to and a name cannot change between check and fetch. Redirects are followed by hand, five at most, and each hop is checked again. `@vandra/mcp` uses the same `downloadUrl`, so there is one implementation.
 14. **Downloads time out after 30 seconds** and stop as soon as they pass the config's `uploads.maxSize`.
 
 ### Serving asset files
@@ -103,9 +103,9 @@ These are settled. They were reviewed and accepted in December 2026, and the one
 28. **CORS answers only origins listed in `origins`**, with credentials allowed, `ETag` and `Vandra-Cache-Tags` exposed, and a preflight cached for ten minutes. A preflight from any other origin is a 403 with no CORS headers.
 29. **`/auth/` routes are the plugin's business**, including their method and body rules. The JSON and Origin rules above do not apply to them, so an OAuth callback can be a plain redirect.
 
-### Added after the decision review
+### Added later
 
-30. **A hosted `createHandler` refuses upload by URL unless it is given a `download`**, with a 501 `unsupported` error that names `downloadUrl` from `@vandra/server/node` (review 2.5). A local one falls back to `fetchDownload()`, which runs anywhere but cannot pin addresses: `fetch` does not say which address it connects to, so it refuses private IP literals and local names but not a public name that resolves to a private address. On Node, pass `download: downloadUrl`, as `serve` does (decision 13). Off Node, a hosted server can pass `fetchDownload()` knowingly, or leave upload by URL off.
+30. **A hosted `createHandler` refuses upload by URL unless it is given a `download`**, with a 501 `unsupported` error that names `downloadUrl` from `@vandra/server/node`. A local one falls back to `fetchDownload()`, which runs anywhere but cannot pin addresses: `fetch` does not say which address it connects to, so it refuses private IP literals and local names but not a public name that resolves to a private address. On Node, pass `download: downloadUrl`, as `serve` does (decision 13). Off Node, a hosted server can pass `fetchDownload()` knowingly, or leave upload by URL off.
 31. **`GET /v1/assets/:id` serves an asset's file by its id, below `basePath`** (spec section 06, review 1.4). Core hands out this URL, as `${basePath}/v1/assets/<id>`, for an unpublished upload on a store with the `staging` capability, and for every file under `publicRead: false` when the store cannot sign URLs. The handler sets core's `assetRoute` when it creates the host. When you pass it a `Host` you made yourself under a `basePath`, give `createHost` the same `assetRoute`. In a hosted Studio an image request carries no `Authorization` header, so draft images there load with the login's session cookie. Local mode is unaffected, since every request runs as the local user.
 32. **`serve` and `downloadUrl` live at `@vandra/server/node`, and the main entry imports nothing from Node** (spec section 02, review 2.5), so Deno and edge runtimes can load `createHandler` as written. `isPrivateAddress` is plain code and stays in the main entry. This moved `serve` out of `@vandra/server`, so imports of it change.
 

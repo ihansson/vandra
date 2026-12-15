@@ -51,7 +51,7 @@ Each failure is an `invalid_schema` error that says what to change.
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../../../spec/README.md), here [section 08](../../../../spec/08-plugins-and-auth.md). Where the two differ, the specification is right and this list has a bug.
 
 ### Plugins
 

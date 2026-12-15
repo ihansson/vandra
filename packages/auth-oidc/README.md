@@ -89,7 +89,7 @@ It needs the `authOidc.manage` permission, which the default policy gives every 
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 08](../../spec/08-plugins-and-auth.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **`allow` is required and needs at least one rule.** Under the default access policy everyone who signs in can do everything, and a public provider such as Google signs in anyone in the world. Letting in everyone is spelt out as `check: () => true`.
 2. **The provider is found through discovery only**, from `<issuer>/.well-known/openid-configuration`, whose `issuer` must equal the configured one exactly. Its endpoints must be https (http on localhost only). The document is kept for an hour, and a failure is not kept, so the next sign-in asks again.

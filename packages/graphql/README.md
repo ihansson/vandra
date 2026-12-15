@@ -118,7 +118,7 @@ Errors from core keep their code in `extensions.code` (`invalid_query`, `forbidd
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 05.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 05](../../spec/05-queries.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **The dependency is `graphql` (graphql-js), pinned exact.** It is MIT licensed, has no dependencies, and is the reference implementation.
 2. **A schema with locales always reads in one.** Without `locale` the default locale is used, so a localised field is a single value and its GraphQL type can say so. Lists of a type localised per document show the default locale's versions. `post(id:)` on such a type reads the document in its own locale unless `locale` is given.

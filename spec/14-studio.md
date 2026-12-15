@@ -1,0 +1,96 @@
+# 14. The Studio
+
+The Studio is the editing UI: a React single-page app that draws its forms from the schema manifest, adapts to the store's capabilities, and does everything through registered operations. It can be served by the Vandra server, embedded in a route of the user's own app, or built to static files and hosted anywhere.
+
+How a plugin's Studio half is wired and built is in [section 08](08-plugins-and-auth.md). This section is what the Studio is and what it promises.
+
+## What holds it together
+
+- **The Studio has no private API.** Its data layer is one method, `call(operation, input)`. A test that is part of `pnpm check` fails if the source names an operation that is not registered, if it has any other way out of the page, or if a run of everything the Studio does sends a request whose route is not a registered operation. Anything a person can do in the Studio, an agent can do over MCP. The one request that is not an operation is a file sent straight to the address a signed upload returned, without credentials.
+- **Every change is patch steps.** An input never sends a new whole value. It sends `set`, `unset`, `insert`, `move` and `remove` steps, each with the value it expects to replace, so two people editing different fields or blocks merge and two editing the same field get a clear conflict ([section 09](09-content-lifecycle.md)).
+- **Changes are saved to the draft as they are made**, applied locally at once and sent in order. On a store without drafts nothing is written until Save, because every write there is live. A new document is created by its first save, so an abandoned form leaves nothing behind.
+- **It never imports `schema.ts` or `vandra.config.ts`.** It learns the schema from the manifest, the logins from `system.info`, what the store supports from `system.capabilities`, and what the signed-in person may do from `system.permissions`. What cannot work is hidden, and every operation still checks when it runs.
+- **Nothing is rendered as raw HTML.**
+
+## Layout
+
+Three fixed regions, read left to right, so an editor always sees where they are.
+
+```
+┌──┬──────────┬───────────────┬────────────────────────────────────────┐
+│  │ Types    │ Documents     │ Title · state · saved   Preview Publish│
+│R │          │ search/filter │ Edit  History  Used by 3  Problems 1   │
+│a │ Pages    │ ───────────── │ ────────────────────────────────────── │
+│i │ Posts    │ row           │ form (or the chosen view)              │
+│l │ Authors  │ row           │                                        │
+│  │ Settings │ row           │                                        │
+└──┴──────────┴───────────────┴────────────────────────────────────────┘
+```
+
+- **A rail of tools**: Content, Media, the tools plugins add, the count of unpublished drafts, then the command palette, the scheme and density switches and the signed-in person.
+- **Types, documents and the document**, each with a fixed role. The two side panes resize and collapse, by pointer or keyboard, and the sizes are remembered per browser. Under 640 px one region shows at a time with a back control.
+- **One document at a time.** There are no tabs for open documents. A reference opens in place, with a back control, and the browser's back button returns the same way. Recently opened documents are in the command palette, kept per browser and per person, and forgotten when the sign-in ends or someone else signs in.
+- **Document views** are a quiet row of tabs under the title: Edit, History, Used by, Problems, and the views plugins add. A view takes the full width of the document, and each has an address. Problems shows only when there are any, and each problem leads to its field.
+- **Preview** is a button that splits the document region in two. It is the only thing that adds a column, and only while it is on.
+- **There is no status bar.** Save state and draft or published sit beside the title. Conflicts and a lost sign-in are banners.
+- **The command palette**, on Cmd or Ctrl + K, goes to any type, tool or document and runs the open document's actions. Every action the Studio offers is a command, which is also what gives every task a keyboard route.
+
+## What it does
+
+- **Document lists** per type with search, filter and sort, and state marks that tell a draft never published from a published document with changes.
+- **A form generated from the schema**, with an input for every core field kind, field descriptions as help text, and the issues that block publishing shown beside their field. Field groups from the `studio.groups` hint are sections on one page, not tabs, so every field and every problem stays visible.
+- **Block editing as a list** for arrays and unions: add, reorder, duplicate, remove and edit in place, at any depth. Visual in-page editing is not in 1.0.
+- **Rich text** on the Portable Text editor, configured by the styles, lists, decorators, annotations and custom blocks the field allows. Annotations and custom blocks are edited with the same generated form, in a dialog.
+- **References and assets** chosen from a searchable picker. An asset field keeps its own alternative text, crop and focus point for each use.
+- **A media library** with upload by button or by drop. Width, height and a small preview are computed in the browser. Where the asset store signs uploads, the file goes straight to it and never through the Vandra server.
+- **Draft and publish controls**, with a screen that publishes everything that is ready, and documents that must go live together published together.
+- **History**, on stores that keep it: every write with who made it and when, a field-by-field comparison between any two versions, and restore, which writes the old version as a new draft. An agent acting for a person is shown as that person's agent.
+- **A conflict screen.** When someone else changed the same fields, the document's place is taken by their version and yours side by side for each of those fields. Each starts on "keep mine", since the person was in the middle of typing. Every other unsaved change is kept and saved on top of their version.
+- **Sign-in that runs out mid-edit loses nothing.** The editor keeps its unsaved changes and stops sending them, the login opens in a window of its own, and afterwards everything kept is saved. If a different person signs in, nothing is sent until they choose to save the held changes under their own name or discard them, so history never names the wrong author unasked.
+- **Localisation as core has it**: one input per locale for a localised field, and a language per document with "Translate to" for a localised type. The translation workflow (status per locale, side-by-side source and target) is the `@vandra/i18n` plugin.
+- **The inputs of `@vandra/fields`** are built into the prebuilt Studio, and a project's own Studio build keeps them.
+
+## The design system
+
+`@vandra/ui` is the design system the Studio and its plugins are built from. It has React as its only peer dependency and depends on neither the Studio nor core, so a plugin screen can look like the rest of the Studio without importing it.
+
+- **There is no key colour.** Primary buttons, selection, focus rings and links use the text colour. Colour is kept for status (danger, warning, success) and document state, so anything coloured means something.
+- **State is never shown by hue alone.** A draft is a hollow amber ring, unpublished changes a filled amber dot, published a filled green dot, each with a text label.
+- **Light and dark everywhere.** The scheme switch has three states (system, light, dark), is stored per browser and is applied before first paint, so a reload never flashes the wrong scheme. The rich text editor, the media library, the login screen and every plugin panel use the same tokens.
+- **Compact by default**, with a comfortable setting one switch away: 13 px type and 28 px controls against 14 px and 34 px. Density is one attribute that changes a handful of size tokens, and no component has density-specific rules. Pointer targets stay at or above 24 by 24 px.
+- **Tokens in three tiers**, all CSS custom properties: twelve-step colour scales per scheme, semantic tokens (surfaces, text, lines, interaction, status, document state), and size and shape tokens. Components read only semantic tokens, and a test fails if a component style holds a raw colour, so a theme never has to restyle components.
+- **Styles sit in cascade layers**, so a project's own CSS wins without `!important`, and ship as a string in a `<style>` tag, so no CSS loader is needed.
+- **Menus, dialogs, popovers and comboboxes sit on Base UI**, an unstyled, MIT-licensed accessibility library, pinned and wrapped by Vandra's own components so it can be replaced.
+- **Each primitive has a keyboard contract**, documented in the package README and exercised in its gallery.
+
+## Customisation
+
+Three levels, each enough for a larger share of what people want. All are set in `vandra.studio.ts`.
+
+1. **Theme**, with no React: `defineStudio({ theme: defineTheme({ radius: 'sm', font: '...', brand: { name: 'Acme' }, light: { ... }, dark: { ... } }) })`. Any semantic token can be set per scheme. A theme may add an accent colour, which the default does not have, set the default density, and fix or default the scheme. `defineTheme` rejects a token name it does not know, and in development the Studio warns when a theme fails a contrast pair.
+2. **Component overrides**, in React: `defineStudio({ components: { Login, DocumentListItem, ... } })`. Each named slot gets the same props as the built-in component plus `Default`, the built-in itself, so an override can wrap it instead of replacing it. The slots are `Shell`, `Rail`, `TypeList`, `DocumentList`, `DocumentListItem`, `DocumentHeader`, `DocumentViews`, `DocumentActions`, `Form`, `FieldWrapper`, `FieldLabel`, `BlockItem`, `Login` and `EmptyState`. A name that is not a slot is an error.
+3. **Plugins**: custom inputs keyed by field type name, document views, and tools with a button on the rail. A plugin component gets what it needs as props, so a plugin package does not have to import `@vandra/studio`, and each is drawn inside an error boundary, so one that throws shows its error in its own place and the rest of the Studio keeps working.
+
+The project's own overrides win over a plugin's, and a later plugin's over an earlier one's. View and tool keys go into addresses, so they are lowercase words joined by hyphens, and two plugins with the same key are refused when the config loads.
+
+Presentation that belongs to the content model, such as a type's title field, list columns, default ordering, field groups and field width, is set by `studio` hints in the schema ([section 04](04-schema-and-type-inference.md)).
+
+## Accessibility
+
+The target is WCAG 2.2 AA, in both schemes and both densities. It is checked in a browser by the Studio's accessibility suite:
+
+- **axe-core**, with the WCAG 2.0 to 2.2 A and AA rules, on every screen, in light and dark, compact and comfortable. Any violation fails.
+- **Every task by keyboard alone**: create, edit, publish, restore an old version, resolve a conflict, unpublish and delete.
+- **What axe cannot see**: every Tab stop has a visible focus indicator and is not covered or off screen, and the screens reflow at 320 CSS pixels with no sideways scrolling.
+- **Contrast** is computed for every token pair of the default theme and a set of accent themes: 4.5:1 for text, 3:1 for control boundaries, focus rings and state marks.
+
+What the Studio does for it: a skip link as the first Tab stop, focus that is never dropped on the page when the focused control goes away, a new document that starts at its first field, and Tab that leaves rich text except inside a list item, where it indents and Escape then Tab moves on.
+
+The browser checks are run separately from `pnpm check`. An audit by people, including a screen reader pass, is part of 1.0 ([section 12](12-roadmap.md)).
+
+## Not there yet
+
+- Commands from plugins in the command palette.
+- "Delete anyway" for a document that is still referenced. The Studio shows core's refusal.
+- Hot module replacement in a project's Studio build. A rebuild reloads the page, and since the Studio saves as it goes only the scroll position is lost.
+- Splitting the bundle, which is one chunk of about 810 kB minified.

@@ -66,6 +66,7 @@ examples/            the starters as create-vandra writes them, built in pnpm ch
 e2e/                 the end-to-end suite: examples/hosted in every mode, the M3 plugins
                      against a fake OpenID Connect provider, export/import parity
 docs/                the documentation site, itself a Vandra project, with the guides and the community directory
+spec/                the specification: what Vandra promises, section by section
 rfcs/                proposals for changes to core interfaces
 prototypes/          the M0 Portable Text spike and its findings, which the Studio and core cite
 scripts/             the API report behind pnpm api

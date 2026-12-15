@@ -25,7 +25,7 @@ A core instance can be passed as the target: it has `schema`, `store` and an `en
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 09.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../../../spec/README.md), here [section 09](../../../../spec/09-content-lifecycle.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **A migration is applied to each copy on its own**, published first, with `{ perspective, schema }` as the second argument of `up`. A published copy must pass complete validation afterwards and a draft must pass structural validation. Any copy that would not, or an `up` that throws, fails the migration: it writes nothing, its problems are listed with each document's id, perspective and issues, and the migrations after it are reported as `blocked`.
 2. **`up` returns the whole document.** Fields set to `undefined` are removed, system fields are kept from the stored copy whatever is returned, and `undefined` leaves the copy as it is. A copy that comes back equal is not written.

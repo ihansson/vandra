@@ -89,7 +89,7 @@ A token from `@vandra/auth-token` (an agent with a `claims.scope`) keeps its sco
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec section 08.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 08](../../spec/08-plugins-and-auth.md). Where the two differ, the specification is right and this list has a bug.
 
 1. A signed-in actor with no role holds nothing, not even what an anonymous request may do. Otherwise a role that reads only its own documents would sit beside one that reads everything. `signedIn: 'public'` gives everyone the floor.
 2. Roles add up per role, not per permission: a write needs one role that holds the permission and allows the type.

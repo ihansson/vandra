@@ -8,6 +8,6 @@ coverage/
 *.log
 benchmarks/type-perf/generated/
 
-# Kept beside the code but out of the repository
-/spec/
+# Kept beside the code but out of the repository (review history, superseded drafts, marketing)
+/spec/archive/
 /marketing/

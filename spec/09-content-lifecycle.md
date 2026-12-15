@@ -1,0 +1,197 @@
+# 09. Content lifecycle
+
+A document moves between a draft copy and a published copy, and every write is checked against what the writer last saw. The lifecycle is the same on every store that supports drafts. On a store without drafts, every write is live and this section reduces to revisions and validation.
+
+## Draft and published
+
+A document id can have up to two copies: a draft and a published version. That gives three states.
+
+| State | Draft copy | Published copy | Visible to `published` queries |
+| --- | --- | --- | --- |
+| Draft | Yes | No | No |
+| Published | No | Yes | Yes |
+| Published with changes | Yes | Yes | Yes, the published copy |
+
+Both copies share one `_id`, so references never need rewriting when a document is published. The `draft` perspective returns the draft where one exists and the published copy otherwise, which is exactly what a preview needs.
+
+| Operation | Effect |
+| --- | --- |
+| `documents.create` | Creates a draft, applying field defaults (a patch applies them to each item it inserts). On stores without drafts, creates a published document after complete validation |
+| `documents.patch` | Changes the draft. If there is none, starts one from the published copy and records that copy's revision as `_baseRev` |
+| `documents.publish` | Takes one or more documents. Runs complete validation on all of them, then replaces each published copy with its draft and removes the drafts. Atomic where the store has transactions |
+| `documents.unpublish` | Removes the published copy. If a draft exists it is kept untouched. If not, the published content becomes the draft, so nothing is lost |
+| `documents.discardDraft` | Removes the draft and leaves the published copy as it was |
+| `documents.delete` | Removes both copies, subject to the reference checks below |
+
+Two details matter:
+
+- **Publishing several documents at once** is what allows documents that reference each other to go live together. Neither could be published first on its own.
+- **Publishing over a changed base is a conflict.** If the published copy has changed since the draft was started (its revision no longer equals the draft's `_baseRev`), publish fails with a `conflict` error that shows both versions. The caller reviews and repeats with `force: true`. This happens in practice when a colleague's change arrives through `git pull`, or when two editors start drafts from the same published page.
+
+### Where drafts live
+
+| Store | Draft copies are kept | Notes |
+| --- | --- | --- |
+| `store-fs` | In `.vandra/drafts`, ignored by git | Local working copies. Publish writes into `content/`. Commit and push deploys. Can be moved into the repository to share drafts, or turned off |
+| `store-github` (designed, not built) | On one separate branch, `vandra-drafts` | Saving never touches the production branch. Publish is one commit to it |
+| SQL stores | As rows with `perspective = 'draft'` | |
+
+In the local mode the whole path is: edit (a draft is saved), publish (the file appears in `content/`), then commit and push (the site rebuilds). The Studio and the CLI show how many drafts are unpublished, and `vandra publish --all` publishes everything that passes validation.
+
+## Patches
+
+A patch is a list of small steps on paths inside one document.
+
+```json
+{
+  "id": "hello-world",
+  "ifRev": "9f2c1b7e",
+  "patch": [
+    { "set": { "path": ["title"], "value": "Hello again", "expect": "Hello, world" } },
+    { "set": { "path": ["blocks", { "_key": "a1f3" }, "heading"], "value": "Welcome back", "expect": "Welcome" } },
+    { "insert": { "path": ["blocks"], "after": "b82d", "value": { "_type": "quote", "text": "New." } } },
+    { "set": { "path": ["subtitle"], "value": "A fresh start", "expect": null } },
+    { "unset": { "path": ["publishedAt"], "expect": "2026-12-01T09:00:00.000Z" } },
+    { "remove": { "path": ["blocks"], "key": "c900", "expect": { "_key": "c900", "_type": "quote", "text": "Third." } } }
+  ]
+}
+```
+
+- The steps are `set`, `unset`, `insert`, `move` and `remove`.
+- A path is an array of field names and `{ _key }` selectors. Array items are addressed by key, never by position, so a patch still means the same thing after someone else reorders the array. Paths are structured data, not strings, so there is nothing to parse or escape.
+- `expect` is the value the writer believes it is replacing. It is optional, and it is what makes safe merging possible on every store. `set` and `unset` both take it. `remove` takes it too: there it is the item the writer believes it is taking out, so a removal cannot carry away an edit someone else has just made to that item.
+- An item added with `insert` gets its field defaults, as a new document does. A block has the same values whether a person adds it in the Studio or an agent inserts it.
+- `expect: null` means "this field was absent". Vandra never stores `null`, so the meaning is unambiguous, and unlike `undefined` it survives being sent as JSON. Leaving `expect` out altogether means "no expectation stated".
+
+### How patches are typed
+
+The typed client checks top-level field names and their values at compile time. A document id carries no type, so the call names the type as a value. The compiler infers the fields from it, and the server refuses the patch if the document is of another type:
+
+```ts
+await vandra.documents.patch({ type: 'post', id: 'hello-world' }, (p) => p.set('title', 'Hello again'))   // checked
+```
+
+The same type value types `documents.get`, `restore` and `createTranslation`. Without it the call is untyped.
+
+Deep paths (`p.setIn([...], value)`) are checked at runtime against the schema, with the same structured errors as any other validation failure. Compile-time checking of deep paths is deliberately not attempted. It cannot be sound, because the compiler does not know which union member a given `_key` refers to, and the type machinery it needs is a well-known cause of slow editors.
+
+## Revisions and concurrent edits
+
+Vandra uses optimistic concurrency. There are no locks, and no store needs to keep history for it to work.
+
+1. A write carries `ifRev`, the revision the writer last saw. If it matches the stored revision, the patch is applied.
+2. If it does not match, someone else has written in between. Core then looks at each step's `expect`:
+   - If every step has an `expect` and each still equals the current value at its path, the two sets of changes did not overlap. The patch is applied on top of the current document.
+   - For `insert` and `move`, the check is that the items they name by key still exist.
+   - `remove` of an item that is already gone counts as done, not as a conflict. A `remove` that carries `expect` is applied only if the item still equals it.
+3. Otherwise the write fails with a `conflict` error that includes the current document and the paths that differ.
+4. A write with no `ifRev` makes no claim about the revision, but any `expect` it states is still honoured. A step that carries `expect` is applied only if the expectation holds, and the write fails with a `conflict` if it does not. A step without `expect` is last-writer-wins.
+
+Because the comparison is between the writer's expected values and the current document, core needs nothing but the current document. It works the same on a file store, a database or GitHub.
+
+In practice two editors working on different fields or different blocks of one page never see a conflict, and two editors changing the same field get a clear choice in the Studio. An agent receives the same structured error and can re-read and retry. The Studio always sends `expect`. A caller that sends `ifRev` and omits `expect` gets strict behaviour: any intervening write is a conflict. A write with neither `ifRev` nor `expect` is last-writer-wins. An `expect` is never ignored because `ifRev` was left out: a writer that says what it expects to replace is guarded either way.
+
+## History
+
+On stores that declare `history`, every write appends an entry: the revision, the actor, the time, the operation and the patch. The Studio shows this as a timeline with a diff between any two revisions, with actor names supplied by the auth plugins.
+
+`documents.restore` writes an old revision's content as a new draft. History is never rewritten, so a restore can itself be undone.
+
+How history is kept depends on the store. SQL stores keep a history table, thinned by the same rule as the file store below, which the store's `history` option changes or turns off. `store-fs` never commits on its own, and its drafts are not in git, so it keeps a local revision log in `.vandra/history`: the newest 100 revisions of each document, then one an hour for 30 days. The log is local to one machine, like drafts. Git remains the history of what was committed.
+
+## Reference integrity
+
+| Situation | Behaviour |
+| --- | --- |
+| Saving a draft that references a missing document | Rejected. Structural validation checks that targets exist |
+| Publishing a document that references an unpublished one | Rejected, with the list of documents to publish with it |
+| Deleting or unpublishing a document that published documents reference | Rejected, with the list of referrers. `force: true` overrides and leaves dangling references |
+| A reference declared `.weak()` | Exempt from the publish and delete checks. Queries return `null` for a missing target |
+
+References are found wherever they occur, including inside rich text: in custom blocks, in annotations such as internal links, and in asset fields at any depth.
+
+Reference edges are tracked per perspective. A draft that stops referencing an author does not make that author deletable while the published copy still points at them.
+
+A document cannot be deleted while a draft still references it either. Core finds referrers from its reference index, or from the store where it keeps reference edges.
+
+Dangling references never break a query. They resolve to `null`, and `vandra check` lists them.
+
+## Schema changes and existing content
+
+Because the schema is code and stores hold plain JSON, changing the schema never touches the store. Content that predates the change is handled by three rules.
+
+1. **Reads never fail.** A stored document that no longer matches the schema is still returned. Unknown fields are kept in storage and omitted from typed results. Missing fields are `undefined`.
+2. **Drift is reported, not hidden.** `vandra check` validates every document against the current schema and lists the mismatches. It exits non-zero, so it can gate CI.
+3. **Changes to content are explicit migrations.**
+
+```ts
+// migrations/2026-12-20-split-name.ts
+import { defineMigration } from 'vandra'
+
+export default defineMigration({
+  name: 'split-name',
+  types: ['person'],
+  up(doc) {
+    const [first, ...rest] = String(doc.name ?? '').split(' ')
+    return { ...doc, firstName: first, lastName: rest.join(' '), name: undefined }
+  },
+})
+```
+
+`vandra migrate` runs pending migrations in file order and records each one in a `vandra.migration` document, so every environment knows what it has applied. `vandra migrate --dry-run` prints the diffs.
+
+A migration is applied to **both copies** of every affected document, each on its own. The published copy must pass complete validation afterwards and the draft must pass structural validation. If any copy would fail, or `up` throws, the whole migration stops before writing anything and lists the documents to fix. In a git-backed project a migration produces an ordinary commit that is reviewed with the schema change that needed it.
+
+- **`up` returns the whole document.** A field set to `undefined` is removed, system fields are kept from the stored copy whatever is returned, and a copy that comes back equal is not written.
+- **The changed copies and the record are one store write**, so a store with transactions applies a migration whole or not at all.
+- **A draft started from a published copy the migration changed is pointed at the new published revision**, so publishing it later is not taken for a conflict.
+- **The run is recorded as `system:migrate`**, not as whoever ran it, so committed files name the migration. History records the operation as `migrate:<name>`.
+- **Migrations run no hooks and emit no events**, as an import does not. They write through the store. A project that needs a rebuild afterwards triggers one itself.
+- **A dry run checks everything and writes nothing**, and later migrations in the same run see what the earlier ones would have left.
+
+Adding an optional field, adding a type, and adding an enum value need no migration. Renaming or removing a field, tightening a constraint, and changing a field's type do.
+
+## Preview
+
+Preview is the user's own frontend rendered with the `draft` perspective.
+
+- The config names a preview URL pattern per type, for example `post: (doc) => '/blog/' + doc.slug`.
+- The Studio opens that URL in a pane with a short-lived preview token, which it gets from the `documents.preview` operation. The frontend passes the token to the client, which switches to the draft perspective.
+- A preview token shows what publishing that one document would show: the document's draft, the unpublished assets it uses, and everything else as published. It cannot write. Tokens are signed with `preview.secret` from the config, last an hour by default, and are not stored.
+- A preview token is core's own credential. The host recognises it before asking any auth plugin, its actor is `preview:<document id>`, and core refuses that actor everything but reading. It never carries its issuer's roles or rights ([section 08](08-plugins-and-auth.md)).
+- The token travels as a bearer token, or in the `vandra-preview` query parameter on a `GET`. The second exists because a browser loading an image sends no header. It is acceptable because the token is short-lived, read-only and limited to one document.
+- Draft results carry `_status` and `_incomplete`, so the frontend can flag unfinished documents. See [section 05](05-queries.md).
+- Where the store supports `watch`, the server pushes change events over server-sent events and the pane refreshes as the editor types. Otherwise it refreshes on save.
+
+In the local mode the frontend dev server reads drafts through the in-process client, so preview is simply the dev server with the draft perspective switched on. The in-process client is anonymous unless told otherwise, so the dev server makes it with `createClient({ config, actor: 'local', perspective: 'draft' })`, which runs as the local user and is refused when `NODE_ENV` is `production`. The starters do exactly this while `NODE_ENV` is `development`, so `npm run dev` shows drafts and `npm run build` never does. There is no shareable preview link in this mode.
+
+## Publishing events
+
+Every mutating operation emits an event for each document it changed: `document.created`, `document.updated`, `document.published`, `document.unpublished`, `document.deleted`. `committed` hooks receive them once the store has the write ([section 08](08-plugins-and-auth.md)). The webhooks plugin forwards these as HTTP requests, which is how a static site is rebuilt on publish in the database mode. In the git-backed modes the commit to the production branch is the trigger and no webhook is needed.
+
+- **A delivery is recorded before it is sent.** The plugin writes each delivery to an outbox before the operation returns, so an acknowledged write does not lose its webhook once the outbox is durable. The default outbox is in memory. `storeOutbox()` keeps deliveries in the site's store.
+- **Delivery is `inline` by default**: the operation waits for the receivers, up to a timeout. It is the only mode that works on a serverless host with no schedule. `background` is for a server that keeps running.
+- **A deploy hook gets one request for each operation**, however many documents it changed. Signed endpoints get one for each document ([section 08](08-plugins-and-auth.md)).
+- **Failed deliveries are retried** for about a day, and `webhooks.deliver` sends what is due when called on a schedule. A receiver may get a delivery twice and should dedupe on its id.
+
+## Localised content
+
+- **Field-level localisation** has no lifecycle of its own. The document is drafted and published as a whole, with every language in it. Complete validation requires the default locale's value for a required localised field.
+- **Document-level localisation** gives each language its own document, so each is drafted, published, unpublished and restored independently. `documents.createTranslation` starts a new language version from an existing one and links them with the shared `_translationKey`. The new document's id is the source id with the locale appended (`hello-world-de`) when that id is free, and a generated id otherwise. Deleting one version leaves the others.
+- **Localised singletons** follow the document-level rules, with fixed ids of the type name and locale.
+- **`documents.translations` reports the translation status of a document for every locale of the schema**: which versions exist, which have unpublished changes, and for localised fields which are still empty.
+- **A translation is stale when the default locale's version changed after it did**, by `_updatedAt`. This needs no stored marker and survives export and import. Its known limit: publishing the source after the translation marks the translation stale though nothing in the text changed.
+
+## Scheduling and releases
+
+Scheduled publishing needs a clock, which a static deployment does not have, so it is a plugin, and that plugin is not written yet. The design: it stores a `publishAt` time and exposes a `schedule.run` operation that any cron, including a free CI schedule, can call.
+
+Grouping changes to many documents into one named release that is previewed and published together is deferred until after 1.0. Multi-document publish already covers the common small case.
+
+## Assets
+
+Uploading creates the binary in the asset store and a `vandra.asset` document, in that order.
+
+An asset is never edited as a draft, but a new upload is not public straight away either. The asset document is created in the draft perspective and is published automatically, in the same operation, with the first document that uses it. Until then it is visible in the Studio and to draft queries only. On an asset store with staging the file itself stays private until then ([section 06](06-connectors.md)). An asset can be published directly for the rare case where it is wanted on its own.
+
+An asset that nothing references is listed as unused in the media library, and deleting an asset is subject to the same reference check as any other document.

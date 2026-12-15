@@ -34,7 +34,7 @@ The operations layer, the content lifecycle and access control are described in 
 
 ## Design decisions
 
-These are settled. They were reviewed and accepted in December 2026, and the ones that change what Vandra promises are also written in spec sections 03, 04 and 05.
+These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 03](../../spec/03-data-model.md), [section 04](../../spec/04-schema-and-type-inference.md) and [section 05](../../spec/05-queries.md). Where the two differ, the specification is right and this list has a bug.
 
 1. **Filter combinators are `$and`, `$or` and `$not`.** The spec names them without a prefix, but a bare `and` could not be told apart from a field called `and`. Keys starting with `$` are already reserved for the query form.
 2. **An object in a filter means different things by field kind.** On a scalar or array it is operators. On an object field it is a nested filter. On a reference it is a filter on the target, one level deep, and a bare string is the target's id. To test whether a reference is set, use `{ author: { _id: { exists: true } } }`.

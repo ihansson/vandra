@@ -34,8 +34,8 @@ export function sourceText(doc: unknown, path: Path, source: string): string {
  * become hyphens, and a trailing hyphen is kept so the next word can follow.
  * The full `slugify` runs when the input loses focus.
  */
-export function typingSlug(input: string, segments: boolean): string {
-  const out = slugify(input, { segments })
+export function typingSlug(input: string, segments: boolean, unicode = false): string {
+  const out = slugify(input, { segments, unicode })
   if (!out) return ''
   if (segments && input.endsWith('/')) return `${out}/`
   return /[^\p{L}\p{N}]$/u.test(input) ? `${out}-` : out
@@ -48,7 +48,8 @@ export function SlugInput(props: FieldInputProps) {
   const segments = field.studio?.segments === true
   const maxLength = typeof field.studio?.maxLength === 'number' ? field.studio.maxLength : undefined
   const source = typeof field.studio?.source === 'string' ? field.studio.source : undefined
-  const rules = maxLength === undefined ? { segments } : { segments, maxLength }
+  const unicode = field.studio?.unicode === true
+  const rules = maxLength === undefined ? { segments, unicode } : { segments, unicode, maxLength }
   const from = source ? sourceText(doc, path, source) : ''
   const generated = from ? slugify(from, rules) : ''
   const problem = current ? checkSlug(current, rules) : undefined
@@ -64,7 +65,7 @@ export function SlugInput(props: FieldInputProps) {
           autoCapitalize="off"
           value={current}
           readOnly={readOnly}
-          onChange={(event) => write(typingSlug(event.target.value, segments))}
+          onChange={(event) => write(typingSlug(event.target.value, segments, unicode))}
           onBlur={() => {
             const tidy = slugify(current, rules)
             if (tidy !== current) write(tidy)

@@ -23,16 +23,16 @@ export const page = defineType({
 })
 ```
 
-| Builder    | Stored as                                                                     | Type name       | Options                                                                                                        |
-| ---------- | ----------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `slug()`   | string, such as `hello-world`                                                 | `fields.slug`   | `source` (sibling field the Studio fills it from), `maxLength` (96), `segments` (allow `docs/getting-started`) |
-| `colour()` | string, `#rrggbb` lowercase                                                   | `fields.colour` | `alpha` (also `#rrggbbaa`), `presets` (swatches in the Studio)                                                 |
-| `url()`    | string                                                                        | `fields.url`    | `schemes` (`['https', 'http']`), `relative` (also `/pricing`, `?q`, `#team`)                                   |
-| `seo()`    | object: `title`, `description`, `image`, `canonical`, `noIndex`, all optional | `fields.seo`    | `titleLength` (60), `descriptionLength` (160)                                                                  |
+| Builder    | Stored as                                                                     | Type name       | Options                                                                                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slug()`   | string, such as `hello-world`                                                 | `fields.slug`   | `source` (sibling field the Studio fills it from), `maxLength` (96), `segments` (allow `docs/getting-started`), `unicode` (letters of any script, such as `привет-мир`) |
+| `colour()` | string, `#rrggbb` lowercase                                                   | `fields.colour` | `alpha` (also `#rrggbbaa`), `presets` (swatches in the Studio)                                                                                                          |
+| `url()`    | string                                                                        | `fields.url`    | `schemes` (`['https', 'http']`), `relative` (also `/pricing`, `?q`, `#team`)                                                                                            |
+| `seo()`    | object: `title`, `description`, `image`, `canonical`, `noIndex`, all optional | `fields.seo`    | `titleLength` (60), `descriptionLength` (160)                                                                                                                           |
 
 Every builder takes `description` and `studio` like any core field, and returns a field you can chain as usual: `.required()`, `.unique()`, `.localized()`, `.describe()`.
 
-The rules are exported as plain functions too, for a frontend or a hook: `slugify(text, { maxLength, segments })`, `checkSlug`, `checkColour`, `normalizeColour` (`F00` → `#ff0000`) and `checkUrl`.
+The rules are exported as plain functions too, for a frontend or a hook: `slugify(text, { maxLength, segments, unicode })`, `checkSlug`, `checkColour`, `normalizeColour` (`F00` → `#ff0000`) and `checkUrl`.
 
 `@vandra/fields` and `@vandra/fields/schema` are the same entry point. Neither loads React or any server code.
 
@@ -65,7 +65,7 @@ These are settled. They were reviewed and accepted in December 2026, and the one
 1. **Type names use the prefix `fields`**: `fields.slug`, `fields.colour`, `fields.url`, `fields.seo`, `fields.seoText`. The package registers no schema plugin, since it adds no document types; nothing stops another plugin reserving `fields` as its prefix.
 2. **No server half.** A slug is not generated on the server; `source` is an editing aid in the Studio only. A slug hook can be added later as a server plugin if wanted.
 3. **Validation runs through core's custom validators** (`.validate()` with a hand-written Standard Schema object, no Zod). So a bad value is allowed in a draft and refused at publish, like `min` and `max`, and the manifest shows `customValidation: true`, not the rule itself. Agents learn the format from each field's default description.
-4. **Slug format:** `[a-z0-9]+` parts joined by single hyphens, Latin letters only. `slugify` maps `ß æ ø œ đ ð þ ł ı &` by hand and drops other accents through Unicode normalisation; text in other scripts gives an empty slug rather than a transliteration. Default maximum 96 characters, cut at a hyphen when that keeps more than half.
+4. **Slug format:** `[a-z0-9]+` parts joined by single hyphens, Latin letters only. `slugify` maps `ß æ ø œ đ ð þ ł ı &` by hand and drops other accents through Unicode normalisation; text in other scripts gives an empty slug rather than a transliteration. Default maximum 96 characters, cut at a hyphen when that keeps more than half. With `unicode: true` a part is letters and digits of any script instead, stored lowercase and composed (NFC) so two slugs that look alike compare equal. `slugify` then keeps the text as written, accents included, and transliterates nothing. Lengths count characters, not UTF-16 units. A browser shows such a slug as written and sends it percent-encoded, which frameworks decode.
 5. **Colour storage:** lowercase `#rrggbb`, and `#rrggbbaa` only with `alpha`. Shorthand and uppercase are accepted by the Studio input but refused by validation, so stored values compare and query exactly. An opaque `#rrggbbff` is stored as `#rrggbb`. No named colours, `rgb()` or other colour spaces.
 6. **URL rules:** `https` and `http` by default, checked with `URL.canParse` plus a host for web addresses. `javascript:` and the like are refused unless listed in `schemes`. `relative` allows `/`, `?` and `#` starts but not `//host`. No spaces.
 7. **SEO lengths are a guide, not a limit.** The title and description show a count and warn past 60 and 160 characters but publish either way. The group's fields are fixed; options change only the guides. Its share image accepts `image/*`.

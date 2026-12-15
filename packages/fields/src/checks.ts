@@ -27,22 +27,43 @@ export function standard(check: (value: string) => string | undefined): Standard
 // ---------------------------------------------------------------------------
 
 export interface SlugRules {
+  /** Longest slug allowed, counted in characters (code points). */
   maxLength?: number
   segments?: boolean
+  /** Allow letters and digits of any script, such as `привет-мир` or `你好`. Default false: `a` to `z` and digits only. */
+  unicode?: boolean
 }
 
 const SLUG_PART = '[a-z0-9]+(?:-[a-z0-9]+)*'
 const SLUG = new RegExp(`^${SLUG_PART}$`)
 const SLUG_PATH = new RegExp(`^${SLUG_PART}(?:/${SLUG_PART})*$`)
+// A word starts with a letter or digit. Marks may follow, which Devanagari, Thai and other scripts need.
+const UNICODE_WORD = '[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M}]*'
+const UNICODE_PART = `${UNICODE_WORD}(?:-${UNICODE_WORD})*`
+const UNICODE_SLUG = new RegExp(`^${UNICODE_PART}$`, 'u')
+const UNICODE_SLUG_PATH = new RegExp(`^${UNICODE_PART}(?:/${UNICODE_PART})*$`, 'u')
+
+/** Characters as a person counts them, so a letter outside the Basic Multilingual Plane is one. */
+const count = (value: string) => [...value].length
 
 export function checkSlug(value: string, rules: SlugRules = {}): string | undefined {
-  const { maxLength, segments = false } = rules
+  const { maxLength, segments = false, unicode = false } = rules
   if (value === '') return 'Must not be empty.'
-  if (!(segments ? SLUG_PATH : SLUG).test(value))
+  if (unicode) {
+    // One stored form for each slug: lowercase and composed (NFC), so two that look alike compare equal.
+    if (
+      !(segments ? UNICODE_SLUG_PATH : UNICODE_SLUG).test(value) ||
+      value !== value.toLowerCase() ||
+      value !== value.normalize('NFC')
+    )
+      return segments
+        ? 'Use lowercase letters and digits of any script and single hyphens, with / between parts, such as docs/getting-started.'
+        : 'Use lowercase letters and digits of any script and single hyphens, such as hello-world.'
+  } else if (!(segments ? SLUG_PATH : SLUG).test(value))
     return segments
       ? 'Use lowercase letters, digits and single hyphens, with / between parts, such as docs/getting-started.'
       : 'Use lowercase letters, digits and single hyphens, such as hello-world.'
-  if (maxLength !== undefined && value.length > maxLength) return `Must be at most ${maxLength} characters.`
+  if (maxLength !== undefined && count(value) > maxLength) return `Must be at most ${maxLength} characters.`
   return undefined
 }
 
@@ -66,17 +87,32 @@ const LETTERS: Record<string, string> = {
  * hyphen, and a long result is cut at a hyphen where it can be. With
  * `segments`, `/` is kept between parts. The result can be empty, for text
  * with no Latin letters or digits in it.
+ *
+ * With `unicode`, letters and digits of every script are kept as written,
+ * accents included, in lowercase and composed form: `"Привет, мир!"` becomes
+ * `привет-мир` and `"Über uns"` becomes `über-uns`. Nothing is transliterated.
  */
 export function slugify(text: string, rules: SlugRules = {}): string {
-  const { maxLength, segments = false } = rules
-  const part = (piece: string) =>
-    piece
-      .toLowerCase()
-      .replace(/[ßæøœđðþłı&]/g, (letter) => LETTERS[letter] ?? letter)
-      .normalize('NFKD')
-      .replace(/\p{M}+/gu, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
+  const { maxLength, segments = false, unicode = false } = rules
+  const part = unicode
+    ? (piece: string) =>
+        piece
+          .normalize('NFKC')
+          .toLowerCase()
+          .normalize('NFC')
+          .replace(/[^\p{L}\p{N}\p{M}]+/gu, '-')
+          // A mark with no letter before it has nothing to sit on.
+          .replace(/(^|-)\p{M}+/gu, '$1')
+          .replace(/-{2,}/g, '-')
+          .replace(/^-+|-+$/g, '')
+    : (piece: string) =>
+        piece
+          .toLowerCase()
+          .replace(/[ßæøœđðþłı&]/g, (letter) => LETTERS[letter] ?? letter)
+          .normalize('NFKD')
+          .replace(/\p{M}+/gu, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
   let out = segments
     ? text
         .split('/')
@@ -84,12 +120,13 @@ export function slugify(text: string, rules: SlugRules = {}): string {
         .filter((piece) => piece !== '')
         .join('/')
     : part(text)
-  if (maxLength !== undefined && out.length > maxLength) {
-    out = out.slice(0, maxLength)
+  if (maxLength !== undefined && count(out) > maxLength) {
+    out = [...out].slice(0, maxLength).join('')
     const cut = Math.max(out.lastIndexOf('-'), out.lastIndexOf('/'))
     // Cut at a word boundary unless that throws away more than half.
     if (cut > maxLength / 2) out = out.slice(0, cut)
     out = out.replace(/[-/]+$/, '')
+    // The cut may have left a base letter without the mark that followed it, which is still a slug.
   }
   return out
 }

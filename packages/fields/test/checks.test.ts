@@ -34,6 +34,45 @@ describe('slugify', () => {
   })
 })
 
+describe('slugs in any script', () => {
+  const unicode = { unicode: true }
+  it('keeps letters and digits as written, lowercase and composed', () => {
+    for (const [input, out] of [
+      ['Привет, мир!', 'привет-мир'],
+      ['Γειά σου Κόσμε', 'γειά-σου-κόσμε'],
+      ['你好，世界', '你好-世界'],
+      ['مرحبا بالعالم', 'مرحبا-بالعالم'],
+      ['नमस्ते दुनिया', 'नमस्ते-दुनिया'],
+      ['Über uns & Team!', 'über-uns-team'],
+      ['Cafe\u0301 2', 'café-2'],
+      ['Ｆｕｌｌ　ｗｉｄｔｈ', 'full-width'],
+      ['--- !!! ---', ''],
+    ] as const) {
+      expect(slugify(input, unicode)).toBe(out)
+      if (out) expect(checkSlug(out, unicode)).toBeUndefined()
+    }
+    expect(slugify('Документы / Начало', { unicode: true, segments: true })).toBe('документы/начало')
+  })
+
+  it('is off unless asked for', () => {
+    expect(slugify('Привет, мир!')).toBe('')
+    expect(checkSlug('привет-мир')).toBeTypeOf('string')
+  })
+
+  it('refuses capitals, a decomposed form, marks alone and anything that is not a letter or digit', () => {
+    for (const bad of ['Привет', 'cafe\u0301', '\u0301a', 'a--b', '-a', 'a b', 'a_b', 'a.b', '😀', 'a/b'])
+      expect(checkSlug(bad, unicode), bad).toBeTypeOf('string')
+    expect(checkSlug('a/б', { unicode: true, segments: true })).toBeUndefined()
+  })
+
+  it('counts and cuts by character, never through one', () => {
+    expect(checkSlug('𠮷𠮷𠮷', { unicode: true, maxLength: 3 })).toBeUndefined()
+    expect(checkSlug('𠮷𠮷𠮷𠮷', { unicode: true, maxLength: 3 })).toBeTypeOf('string')
+    expect(slugify('𠮷𠮷𠮷𠮷', { unicode: true, maxLength: 3 })).toBe('𠮷𠮷𠮷')
+    expect(slugify('привет мир всем', { unicode: true, maxLength: 12 })).toBe('привет-мир')
+  })
+})
+
 describe('checkSlug', () => {
   it('accepts slugs and refuses the rest', () => {
     expect(checkSlug('hello-world')).toBeUndefined()

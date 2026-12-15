@@ -43,6 +43,13 @@ export interface SlugOptions extends FieldOptions {
   maxLength?: number
   /** Allow `/` between parts, for nested paths such as `docs/getting-started`. Default false. */
   segments?: boolean
+  /**
+   * Allow letters and digits of any script, for sites written in Cyrillic,
+   * Greek, Arabic, CJK and the like: `привет-мир`. The Studio then fills the
+   * slug from the source as written, without dropping accents. Default false:
+   * `a` to `z` and digits only.
+   */
+  unicode?: boolean
 }
 
 /**
@@ -50,17 +57,18 @@ export interface SlugOptions extends FieldOptions {
  * such as `hello-world`. Chain `.required().unique()` as on any string.
  */
 export function slug(options: SlugOptions = {}): Field<'string', string> {
-  const { source, maxLength = DEFAULT_SLUG_MAX, segments = false, studio, ...rest } = options
-  const rules = { maxLength, segments }
-  const hints: Record<string, unknown> = { ...studio, maxLength, segments }
+  const { source, maxLength = DEFAULT_SLUG_MAX, segments = false, unicode = false, studio, ...rest } = options
+  const rules = { maxLength, segments, unicode }
+  const hints: Record<string, unknown> = { ...studio, maxLength, segments, ...(unicode ? { unicode } : {}) }
+  const letters = unicode ? 'lowercase letters and digits of any script' : 'lowercase letters, digits'
   if (source !== undefined) hints.source = source
   return defineFieldType(
     FIELD_TYPES.slug,
     f
       .string({
         description: segments
-          ? 'The address path: lowercase letters, digits and hyphens, with / between parts, such as docs/getting-started.'
-          : 'The last part of the address: lowercase letters, digits and hyphens, such as hello-world.',
+          ? `The address path: ${letters} and hyphens, with / between parts, such as docs/getting-started.`
+          : `The last part of the address: ${letters} and hyphens, such as hello-world.`,
         ...rest,
         studio: hints,
       })

@@ -2,7 +2,7 @@
   "name": "@vandra/e2e",
   "version": "0.0.0",
   "private": true,
-  "description": "The end-to-end suite: one example project run in modes A, C and D, and export/import between every pair of stores",
+  "description": "The end-to-end suite: one example project run in modes A, C and D with the M3 plugins on, and export/import between every pair of stores",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -25,6 +25,7 @@
     "@vandra/store-postgres": "workspace:*",
     "@vandra/store-sqlite": "workspace:*",
     "@vandra/studio": "workspace:*",
+    "@vandra/webhooks": "workspace:*",
     "pg": "8.23.1",
     "vandra": "workspace:*",
     "vandra-example-hosted": "workspace:*",

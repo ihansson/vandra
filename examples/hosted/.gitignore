@@ -5,3 +5,5 @@ node_modules/
 data/
 *.log
 .DS_Store
+# Written by `npm run typegen`. A real project commits it; here it is left out so trying it changes nothing.
+vandra.types.d.ts

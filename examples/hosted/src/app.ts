@@ -6,7 +6,9 @@
  *
  * Run it with `node src/app.ts` (Node 22.18 or later runs TypeScript).
  */
+import { existsSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
+import path from 'node:path'
 import { createClient } from '@vandra/client'
 import { createHost } from '@vandra/core'
 import { createMcpHandler } from '@vandra/mcp'
@@ -27,10 +29,13 @@ const cms = createHandler(host, {
   download: downloadUrl,
   mcp: (h) => ({ handle: createMcpHandler(h, { download: downloadUrl }) }),
 })
+// The Studio, built with the plugins of vandra.studio.ts, as `vandra start` builds it.
+const studioConfig = path.resolve('vandra.studio.ts')
 const studio = await createStudioServer({
   basePath: `${BASE}/studio`,
   apiBasePath: BASE,
   projectDir: process.cwd(),
+  ...(existsSync(studioConfig) ? { studioConfig } : {}),
 })
 // Server-side code reads published content in-process, as an anonymous visitor.
 const content = createClient<Schema>({ core: host.core })

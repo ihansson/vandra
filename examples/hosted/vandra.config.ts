@@ -1,10 +1,14 @@
+import { roles } from '@vandra/access-roles'
 import { fsAssets } from '@vandra/assets-fs'
 import { s3Assets } from '@vandra/assets-s3'
 import { githubAuth } from '@vandra/auth-github'
+import { oidcAuth } from '@vandra/auth-oidc'
 import { tokenAuth } from '@vandra/auth-token'
+import { graphql } from '@vandra/graphql'
 import { fsStore } from '@vandra/store-fs'
 import { postgresStore } from '@vandra/store-postgres'
 import { sqliteStore } from '@vandra/store-sqlite'
+import { webhooks } from '@vandra/webhooks'
 import { defineConfig } from 'vandra'
 import { schema } from './schema.ts'
 
@@ -16,7 +20,9 @@ import { schema } from './schema.ts'
  * - `DATABASE_URL=./data/content.db`: one SQLite file (mode C or D, one instance).
  *
  * The auth plugins only matter on a hosted server. Locally every request
- * runs as you.
+ * runs as you. GraphQL is always on, at `/plugins/graphql`; roles decide what
+ * a signed-in person may do; a webhook is sent on every change when
+ * `WEBHOOK_URL` is set.
  */
 const env = process.env
 const database = env.DATABASE_URL?.trim()
@@ -52,6 +58,25 @@ export default defineConfig({
   assets: assets(),
   plugins: [
     tokenAuth({ tokens: adminToken }),
+    ...(env.OIDC_ISSUER
+      ? [
+          oidcAuth({
+            issuer: env.OIDC_ISSUER,
+            clientId: env.OIDC_CLIENT_ID ?? '',
+            clientSecret: env.OIDC_CLIENT_SECRET ?? '',
+            secret: env.VANDRA_SECRET ?? '',
+            label: env.OIDC_LABEL ?? 'Sign in',
+            // Everyone the provider signs in from these domains, with roles from its groups.
+            allow: { domains: (env.OIDC_DOMAINS ?? '').split(',').filter(Boolean) },
+            roles: {
+              claim: 'groups',
+              map: { 'cms-admins': ['admin'], 'cms-editors': ['editor'], 'cms-authors': ['author'] },
+            },
+            // Only for a provider and a server on localhost over http, as in the end-to-end suite.
+            ...(env.OIDC_INSECURE_COOKIES === '1' ? { secureCookies: false } : {}),
+          }),
+        ]
+      : []),
     ...(env.GITHUB_CLIENT_ID
       ? [
           githubAuth({
@@ -61,6 +86,13 @@ export default defineConfig({
             allow: { users: (env.GITHUB_USERS ?? '').split(',').filter(Boolean) },
           }),
         ]
+      : []),
+    // A signed-in person holds the roles their sign-in gives them, and nothing without one.
+    // API tokens keep their scope, and the local user of `vandra dev` is an admin.
+    roles(),
+    graphql(),
+    ...(env.WEBHOOK_URL
+      ? [webhooks({ endpoints: [{ name: 'site', url: env.WEBHOOK_URL, secret: env.WEBHOOK_SECRET ?? '' }] })]
       : []),
   ],
   ...(env.VANDRA_ORIGINS ? { origins: env.VANDRA_ORIGINS.split(',') } : {}),

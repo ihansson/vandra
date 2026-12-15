@@ -10,103 +10,18 @@
  */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { hashToken, newToken } from '@vandra/auth-token'
+import { newToken } from '@vandra/auth-token'
 import { createClient } from '@vandra/client'
 import type { Schema } from 'vandra-example-hosted/schema.ts'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import {
-  copyProject,
-  freshDatabase,
-  POSTGRES_URL,
-  type Running,
-  startApp,
-  startVandra,
-  vandraOk,
-} from './harness.ts'
-
-const TOKEN = newToken('admin')
-const TOKEN_HASH = await hashToken(TOKEN)
+import { copyProject, type Running } from './harness.ts'
+import { MODES, TOKEN } from './modes.ts'
 
 // The smallest valid PNG: one transparent pixel.
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
 )
-
-interface Mode {
-  name: string
-  /** `local` for mode A, where every request runs as the developer. */
-  kind: 'local' | 'hosted'
-  /** Where the CMS is mounted below the origin. */
-  basePath: string
-  /** Mode D's app serves the site itself. */
-  site: boolean
-  start(dir: string): Promise<{ running: Running; cleanup?: () => Promise<void>; dir: string }>
-}
-
-/**
- * Moves the example's content into a database the way spec section 10 says
- * to go from A to C: `vandra export` from the file store, then `vandra import`
- * with the database configured.
- */
-async function seed(dir: string, database: string): Promise<void> {
-  const archive = path.join(dir, '..', 'archive')
-  await vandraOk(dir, ['export', archive])
-  await vandraOk(dir, ['import', archive], { DATABASE_URL: database })
-}
-
-const hostedEnv = (database: string) => ({
-  DATABASE_URL: database,
-  VANDRA_ADMIN_TOKEN_HASH: TOKEN_HASH,
-  HOST: '127.0.0.1',
-  PORT: '0',
-})
-
-/** A database for a hosted mode: an SQLite file in the copy, or a new Postgres database. */
-async function database(kind: 'sqlite' | 'postgres') {
-  if (kind === 'sqlite') return { url: './data/content.db', drop: async () => {} }
-  return freshDatabase(POSTGRES_URL!)
-}
-
-const stores: ('sqlite' | 'postgres')[] = POSTGRES_URL ? ['sqlite', 'postgres'] : ['sqlite']
-
-const MODES: Mode[] = [
-  {
-    name: 'A: local files, vandra dev',
-    kind: 'local',
-    basePath: '',
-    site: false,
-    async start(dir) {
-      return { dir, running: await startVandra(dir, 'dev', {}) }
-    },
-  },
-  ...stores.map(
-    (store): Mode => ({
-      name: `C: ${store}, vandra start`,
-      kind: 'hosted',
-      basePath: '',
-      site: false,
-      async start(dir) {
-        const db = await database(store)
-        await seed(dir, db.url)
-        return { dir, running: await startVandra(dir, 'start', hostedEnv(db.url)), cleanup: db.drop }
-      },
-    }),
-  ),
-  ...stores.map(
-    (store): Mode => ({
-      name: `D: ${store}, embedded in the app at /cms`,
-      kind: 'hosted',
-      basePath: '/cms',
-      site: true,
-      async start(dir) {
-        const db = await database(store)
-        await seed(dir, db.url)
-        return { dir, running: await startApp(dir, hostedEnv(db.url)), cleanup: db.drop }
-      },
-    }),
-  ),
-]
 
 /** Calls MCP's JSON-RPC over streamable HTTP and returns the result. */
 async function mcp(url: string, method: string, params: unknown, headers: Record<string, string>) {

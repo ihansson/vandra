@@ -16,14 +16,15 @@ The tables, how queries are translated and what is handed back to core are descr
 
 ## Options
 
-| Option         | Default   | Meaning                                                                                                            |
-| -------------- | --------- | ------------------------------------------------------------------------------------------------------------------ |
-| `url`          |           | A connection string. The store opens its own pool with `pg` and closes it                                          |
-| `pool`         |           | A pool to use instead of `url`: `pg`'s `Pool`, or one with the same `query` and `connect`. Not closed by the store |
-| `tablePrefix`  | `vandra_` | Put in front of every table name                                                                                   |
-| `createTables` | `true`    | Create the tables on first use. With `false`, a role without that right can run the store                          |
-| `search`       | `true`    | Keep a `tsvector` column with a GIN index and declare `search`                                                     |
-| `schema`       |           | Only for use without core, which passes the schema itself                                                          |
+| Option         | Default                   | Meaning                                                                                                                         |
+| -------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `url`          |                           | A connection string. The store opens its own pool with `pg` and closes it                                                       |
+| `pool`         |                           | A pool to use instead of `url`: `pg`'s `Pool`, or one with the same `query` and `connect`. Not closed by the store              |
+| `tablePrefix`  | `vandra_`                 | Put in front of every table name                                                                                                |
+| `createTables` | `true`                    | Create the tables on first use. With `false`, a role without that right can run the store                                       |
+| `search`       | `true`                    | Keep a `tsvector` column with a GIN index and declare `search`                                                                  |
+| `schema`       |                           | Only for use without core, which passes the schema itself                                                                       |
+| `history`      | `{ keep: 100, days: 30 }` | The newest `keep` revisions of each document are kept, then one an hour for `days` days. `{ thin: false }` keeps every revision |
 
 Give `url` or `pool`, not both. Beyond the store interface the store has `ready()`, which creates the tables now, and `referencing(id, { perspective })`. To keep the application's role from creating tables, call `ready()` once from a role that may, and run with `createTables: false`.
 

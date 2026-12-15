@@ -8,7 +8,14 @@
  * ```
  */
 import type { AnySchema } from '@vandra/core'
-import { createSqlStore, type Row, type SqlDriver, type SqlExecutor, type SqlStore } from '@vandra/store-sql'
+import {
+  createSqlStore,
+  type Row,
+  type SqlDriver,
+  type SqlExecutor,
+  type SqlHistoryOptions,
+  type SqlStore,
+} from '@vandra/store-sql'
 
 /**
  * A synchronous SQLite database, as `node:sqlite`, `better-sqlite3` and
@@ -36,10 +43,16 @@ export interface SqliteStoreOptions {
   search?: boolean
   /** Only for use without core, which passes the schema itself. */
   schema?: AnySchema
+  /**
+   * How much history is kept: the newest `keep` revisions of each document
+   * (default 100), then one an hour for `days` days (default 30).
+   * `thin: false` keeps every revision.
+   */
+  history?: SqlHistoryOptions
 }
 
 export type SqliteStore = SqlStore
-export type { SqlDriver } from '@vandra/store-sql'
+export type { SqlDriver, SqlHistoryOptions } from '@vandra/store-sql'
 
 const STATEMENTS = 256
 
@@ -140,5 +153,6 @@ export function sqliteStore(options: SqliteStoreOptions = {}): SqliteStore {
     ...(options.createTables !== undefined ? { createTables: options.createTables } : {}),
     ...(options.search !== undefined ? { search: options.search } : {}),
     ...(options.schema !== undefined ? { schema: options.schema } : {}),
+    ...(options.history !== undefined ? { history: options.history } : {}),
   })
 }

@@ -4,4 +4,10 @@
  */
 export type { Row, SqlDriver, SqlExecutor } from './driver.js'
 export { numbered } from './sql.js'
-export { createSqlStore, type SqlStore, type SqlStoreOptions } from './store.js'
+export {
+  createSqlStore,
+  retainHistory,
+  type SqlHistoryOptions,
+  type SqlStore,
+  type SqlStoreOptions,
+} from './store.js'

@@ -39,6 +39,45 @@ export interface SqlStoreOptions {
   concurrentWriters: boolean
   /** The schema, for a store used without core, which otherwise passes it through `bind`. */
   schema?: AnySchema
+  /** How much history is kept. See `SqlHistoryOptions`. */
+  history?: SqlHistoryOptions
+}
+
+/**
+ * How much of each document's history is kept (spec section 09). The rule is
+ * the file store's: the newest revisions whole, then one an hour for a while.
+ */
+export interface SqlHistoryOptions {
+  /** How many of the newest revisions of each document are always kept. Default 100. */
+  keep?: number
+  /** How many days older revisions are kept for, thinned to the last one of each hour. Default 30. */
+  days?: number
+  /** False keeps every revision for ever, and the table then grows with every write. Default true. */
+  thin?: boolean
+}
+
+const HOUR_MS = 3_600_000
+/** How many writes to one document go by between two thinnings of its history. */
+const THIN_EVERY = 32
+
+/**
+ * Which history rows to keep, given them oldest first: the newest `keep`, and
+ * of the older ones the last of each hour for `days` days.
+ */
+export function retainHistory<T extends { time: string }>(
+  rows: readonly T[],
+  keep: number,
+  days: number,
+  now = Date.now(),
+): T[] {
+  const recentFrom = Math.max(0, rows.length - keep)
+  return rows.filter((row, index) => {
+    if (index >= recentFrom) return true
+    const time = Date.parse(row.time)
+    if (Number.isNaN(time) || now - time > days * 24 * HOUR_MS) return false
+    const next = Date.parse(rows[index + 1]!.time)
+    return Math.floor(time / HOUR_MS) !== Math.floor(next / HOUR_MS)
+  })
 }
 
 /** What the SQL stores add to the store interface. */
@@ -131,6 +170,11 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     search: raw(names.search),
   }
   let schema = options.schema
+  const thinning = options.history?.thin !== false
+  const keepNewest = Math.max(1, Math.floor(options.history?.keep ?? 100))
+  const keepDays = Math.max(0, options.history?.days ?? 30)
+  /** Writes to each document since its history was last thinned, as far as this process knows. */
+  const sinceThinned = new Map<string, number>()
 
   let opening: Promise<{ driver: SqlDriver; d: Dialect }> | undefined
   let closed = false
@@ -231,6 +275,27 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
           patch ? sql`${JSON.stringify(patch)}${raw(d.name === 'postgres' ? '::jsonb' : '')}` : raw('NULL')
         }, ${doc === null ? raw('NULL') : sql`${doc}${raw(d.name === 'postgres' ? '::jsonb' : '')}`})`,
       )
+      await thin()
+    }
+    /** Drop the revisions of this document that the retention rule no longer keeps. */
+    const thin = async () => {
+      if (!thinning) return
+      const written = (sinceThinned.get(id) ?? 0) + 1
+      if (written < THIN_EVERY) {
+        sinceThinned.set(id, written)
+        return
+      }
+      sinceThinned.delete(id)
+      const rows = (await all(tx, sql`SELECT seq, time FROM ${T.history} WHERE id = ${id} ORDER BY seq`)).map(
+        (row) => ({ seq: row.seq, time: String(row.time) }),
+      )
+      const kept = new Set(retainHistory(rows, keepNewest, keepDays).map((row) => row.seq))
+      const dropped = rows.filter((row) => !kept.has(row.seq)).map((row) => row.seq)
+      for (let start = 0; start < dropped.length; start += CHUNK)
+        await run(
+          tx,
+          sql`DELETE FROM ${T.history} WHERE id = ${id} AND seq IN (${list(dropped.slice(start, start + CHUNK))})`,
+        )
     }
     const unindex = async () => {
       await run(tx, sql`DELETE FROM ${T.refs} WHERE from_id = ${id} AND from_perspective = ${perspective}`)

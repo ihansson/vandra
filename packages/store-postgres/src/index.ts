@@ -15,6 +15,7 @@ import {
   type Row,
   type SqlDriver,
   type SqlExecutor,
+  type SqlHistoryOptions,
   type SqlStore,
 } from '@vandra/store-sql'
 
@@ -41,10 +42,16 @@ export interface PostgresStoreOptions {
   search?: boolean
   /** Only for use without core, which passes the schema itself. */
   schema?: AnySchema
+  /**
+   * How much history is kept: the newest `keep` revisions of each document
+   * (default 100), then one an hour for `days` days (default 30).
+   * `thin: false` keeps every revision.
+   */
+  history?: SqlHistoryOptions
 }
 
 export type PostgresStore = SqlStore
-export type { SqlDriver } from '@vandra/store-sql'
+export type { SqlDriver, SqlHistoryOptions } from '@vandra/store-sql'
 
 /** Deadlock and serialisation failures, which Postgres asks the client to try again. */
 const RETRY = new Set(['40P01', '40001'])
@@ -113,5 +120,6 @@ export function postgresStore(options: PostgresStoreOptions): PostgresStore {
     ...(options.createTables !== undefined ? { createTables: options.createTables } : {}),
     ...(options.search !== undefined ? { search: options.search } : {}),
     ...(options.schema !== undefined ? { schema: options.schema } : {}),
+    ...(options.history !== undefined ? { history: options.history } : {}),
   })
 }

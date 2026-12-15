@@ -18,14 +18,15 @@ The tables, how queries are translated and what is handed back to core are descr
 
 ## Options
 
-| Option         | Default   | Meaning                                                                                                             |
-| -------------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
-| `path`         |           | The database file. Its folder is created when missing. `:memory:` keeps everything in the process                   |
-| `database`     |           | An open database to use instead of `path`: `node:sqlite`, `better-sqlite3` or `bun:sqlite`. Not closed by the store |
-| `tablePrefix`  | `vandra_` | Put in front of every table name                                                                                    |
-| `createTables` | `true`    | Create the tables on first use                                                                                      |
-| `search`       | `true`    | Keep an FTS5 index and declare `search`                                                                             |
-| `schema`       |           | Only for use without core, which passes the schema itself                                                           |
+| Option         | Default                   | Meaning                                                                                                                         |
+| -------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `path`         |                           | The database file. Its folder is created when missing. `:memory:` keeps everything in the process                               |
+| `database`     |                           | An open database to use instead of `path`: `node:sqlite`, `better-sqlite3` or `bun:sqlite`. Not closed by the store             |
+| `tablePrefix`  | `vandra_`                 | Put in front of every table name                                                                                                |
+| `createTables` | `true`                    | Create the tables on first use                                                                                                  |
+| `search`       | `true`                    | Keep an FTS5 index and declare `search`                                                                                         |
+| `schema`       |                           | Only for use without core, which passes the schema itself                                                                       |
+| `history`      | `{ keep: 100, days: 30 }` | The newest `keep` revisions of each document are kept, then one an hour for `days` days. `{ thin: false }` keeps every revision |
 
 Give `path` or `database`, not both. Beyond the store interface the store has `ready()`, which creates the tables now instead of on first use, and `referencing(id, { perspective })`.
 

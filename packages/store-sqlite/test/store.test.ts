@@ -75,6 +75,29 @@ describe('sqliteStore', () => {
     await second.close()
   })
 
+  it("thins a document's history as it grows, and keeps it all when told to", async () => {
+    const revisions = async (options: Parameters<typeof sqliteStore>[0]) => {
+      const store = sqliteStore({ path: ':memory:', ...options })
+      await store.write([create('a', { n: 0 })])
+      let last = ''
+      for (let n = 1; n <= 70; n++) {
+        const written = await store.write([{ op: 'replace', doc: doc('a', { n }), perspective: 'published' }])
+        last = (written.results[0] as { rev: string }).rev
+      }
+      const entries = []
+      for await (const entry of store.history!('a')) entries.push(entry)
+      await store.close()
+      return { entries, last }
+    }
+    // 71 writes in one hour: the newest are kept whole and the older ones go, a batch at a time.
+    const thinned = await revisions({ history: { keep: 5 } })
+    expect(thinned.entries.length).toBeLessThan(5 + 32 + 2)
+    expect(thinned.entries[0]).toMatchObject({ rev: thinned.last, doc: { n: 70 } })
+    // The default keeps the newest 100, so nothing has gone yet.
+    expect((await revisions({})).entries).toHaveLength(71)
+    expect((await revisions({ history: { keep: 5, thin: false } })).entries).toHaveLength(71)
+  })
+
   it('lets two stores on one file take turns, as two processes would', async () => {
     const at = await file()
     const one = sqliteStore({ path: at })

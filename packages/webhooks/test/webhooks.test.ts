@@ -512,7 +512,7 @@ describe('store outbox', () => {
     const docs = []
     for await (const doc of store.list(DELIVERY_TYPE, { perspective: 'published' })) docs.push(doc)
     expect(docs).toHaveLength(1)
-    await expect(storeOutbox().list({})).rejects.toThrow('has no store yet')
+    await expect(storeOutbox().list({ limit: 1 })).rejects.toThrow('has no store yet')
   })
 
   it('hands background sending to waitUntil', async () => {

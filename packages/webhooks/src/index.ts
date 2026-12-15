@@ -21,6 +21,7 @@ import {
   type DocumentEventType,
   defineOperation,
   definePlugin,
+  type HookCall,
   type ServerPlugin,
   s,
   VandraError,

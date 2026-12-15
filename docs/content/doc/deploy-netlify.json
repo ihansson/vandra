@@ -1,0 +1,350 @@
+{
+  "_createdAt": "2026-12-15T08:21:06.608Z",
+  "_id": "deploy-netlify",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T08:21:06.608Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "340716350153",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "202a1ecd17e6",
+          "_type": "span",
+          "marks": [],
+          "text": "Netlify builds the site each time you push. Put the settings in a "
+        },
+        {
+          "_key": "fdeae7a59a5c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "netlify.toml"
+        },
+        {
+          "_key": "998c5b27d661",
+          "_type": "span",
+          "marks": [],
+          "text": " at the root of the repository, so they are reviewed and versioned with the code."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b1a540b9e3ed",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2ffe79eb27ec",
+          "_type": "span",
+          "marks": [],
+          "text": "Astro"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "c1b21bebb676",
+      "_type": "code",
+      "code": "[build]\n  command = \"npm run build\"\n  publish = \"dist\"",
+      "language": "toml"
+    },
+    {
+      "_key": "6bcfde8019c6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c3aefb85ccc3",
+          "_type": "span",
+          "marks": [],
+          "text": "Next.js"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "0c4f6d59de41",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ce627fbc65e4",
+          "_type": "span",
+          "marks": [],
+          "text": "The Next.js starter is a static export, so it needs no server and none of Netlify's Next.js runtime. Tell Netlify to skip the runtime and publish the "
+        },
+        {
+          "_key": "a300f0920ac3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "out"
+        },
+        {
+          "_key": "622fc94944e8",
+          "_type": "span",
+          "marks": [],
+          "text": " folder:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3f5533ebf110",
+      "_type": "code",
+      "code": "[build]\n  command = \"npm run build\"\n  publish = \"out\"\n\n[build.environment]\n  NETLIFY_NEXT_PLUGIN_SKIP = \"true\"",
+      "language": "toml"
+    },
+    {
+      "_key": "b0dba6006707",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "80fe8235a463",
+          "_type": "span",
+          "marks": [],
+          "text": "Connect the repository"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ad9586722e0a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "de2ba83e5fb5",
+          "_type": "span",
+          "marks": [],
+          "text": "Push the project to GitHub, GitLab, Bitbucket or Azure DevOps."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "807ff50652f4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5d3271c76dd8",
+          "_type": "span",
+          "marks": [],
+          "text": "In Netlify, choose Add new project, then Import an existing project, and pick the repository."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "d3fcd01da741",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "28798940f9a2",
+          "_type": "span",
+          "marks": [],
+          "text": "Netlify reads "
+        },
+        {
+          "_key": "516baa2f0c44",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "netlify.toml"
+        },
+        {
+          "_key": "1b2d050285d1",
+          "_type": "span",
+          "marks": [],
+          "text": ". Leave the build settings on the form as they are, then deploy."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "6edade316a5f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4048a2c32ff7",
+          "_type": "span",
+          "marks": [],
+          "text": "Netlify uses the Node.js version in "
+        },
+        {
+          "_key": "c694c797537b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".node-version"
+        },
+        {
+          "_key": "3120a0395637",
+          "_type": "span",
+          "marks": [],
+          "text": " (see "
+        },
+        {
+          "_key": "4bcfd4734c54",
+          "_type": "span",
+          "marks": [
+            "229cc2a8cc78"
+          ],
+          "text": "Deploying"
+        },
+        {
+          "_key": "d8c46b7d7b59",
+          "_type": "span",
+          "marks": [],
+          "text": "). Without one, a new site builds with Node.js 24, and an existing site keeps the version it first built with."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "229cc2a8cc78",
+          "_type": "link",
+          "href": "/docs/deploying/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "1cd68cd5fa7e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0618e745664c",
+          "_type": "span",
+          "marks": [],
+          "text": "Deploy from your machine"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "53820dbec19a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "731f8088e0a2",
+          "_type": "span",
+          "marks": [],
+          "text": "The Netlify CLI can build here and upload the result, which is handy before the repository is connected:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "daa95dc3b96d",
+      "_type": "code",
+      "code": "npx netlify-cli deploy --build          # a draft URL to check\nnpx netlify-cli deploy --build --prod   # the live site",
+      "language": "sh"
+    },
+    {
+      "_key": "e02c3cc24827",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8a9bdcfa9452",
+          "_type": "span",
+          "marks": [],
+          "text": "Only the publish folder is uploaded, so "
+        },
+        {
+          "_key": "f61234a3478c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/"
+        },
+        {
+          "_key": "82a5e889eb4c",
+          "_type": "span",
+          "marks": [],
+          "text": " stays on your machine."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8019ad96cd38",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "724dd892579a",
+          "_type": "span",
+          "marks": [],
+          "text": "Publishing content"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "49a7c5d87e51",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "198b01a5726b",
+          "_type": "span",
+          "marks": [],
+          "text": "Publish in the Studio, commit "
+        },
+        {
+          "_key": "94ca836c4305",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "190b4c1b7988",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "5c2a70dcea62",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "732807c1a394",
+          "_type": "span",
+          "marks": [],
+          "text": ", and push. Netlify builds the push. Deploy previews of pull requests show what each branch has published."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "deploy-netlify",
+  "summary": "Build the site on Netlify from your repository, with the settings in netlify.toml.",
+  "title": "Deploy to Netlify"
+}

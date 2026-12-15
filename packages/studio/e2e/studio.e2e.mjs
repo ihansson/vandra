@@ -50,17 +50,26 @@ const richSaved = async () => {
   await saved()
 }
 const status = () => page.textContent('[data-testid="status"]')
-const field = (name) => page.locator(`.vs-form > [data-field="${name}"]`)
+const field = (name) => page.locator(`.vs-form-top > [data-field="${name}"]`)
 const rows = '.vs-documents .vs-rows a'
 /** Choose an option of a labelled select (a Base UI listbox, not a native select). */
 async function choose(label, option) {
   await page.getByLabel(label, { exact: true }).click()
   await page.getByRole('option', { name: option, exact: true }).click()
 }
+/** Choose an option of a select inside a locator, such as a field. */
+async function pick(within, option) {
+  await within.getByRole('combobox').first().click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+}
 /** Run one of the open document's actions from its More menu. */
 async function more(action) {
   await page.getByRole('button', { name: 'More actions' }).click()
   await page.getByRole('menuitem', { name: action }).click()
+}
+/** Answer the question an action asks before it runs. */
+async function confirm(label) {
+  await page.getByRole('dialog').getByRole('button', { name: label, exact: true }).click()
 }
 
 async function check(name, run) {
@@ -176,8 +185,8 @@ await check('typing saves a draft and leaves the published copy alone', async ()
 })
 
 await check('scalars, enums, booleans, dates and plain lists save', async () => {
-  await field('status').locator('select').selectOption('writing')
-  await field('featured').locator('input').uncheck()
+  await pick(field('status'), 'Writing')
+  await field('featured').getByRole('checkbox').uncheck()
   await field('publishedAt').locator('input').fill('2026-12-24T10:30')
   await field('tags').getByRole('button', { name: 'Add item' }).click()
   await field('tags').locator('input').nth(1).fill('launch')
@@ -212,6 +221,52 @@ await check('an asset is chosen and its alternative text is kept per use', async
   await field('cover').getByLabel('Alternative text').fill('A tidy desk')
   await saved()
   expect((await get('hello-world')).cover, { _ref: 'asset-desk', alt: 'A tidy desk' }, 'cover')
+})
+
+await check('the picker works from the keyboard: type, move, Enter', async () => {
+  await field('author').getByRole('button', { name: 'Change' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Search').fill('a')
+  await dialog.locator('.vs-pick-active').waitFor()
+  await dialog.getByLabel('Search').fill('ada')
+  await dialog.locator('.vs-pick-active', { hasText: 'Ada Lovelace' }).waitFor()
+  await page.keyboard.press('Enter')
+  await saved()
+  expect((await get('hello-world')).author, { _ref: 'ada' }, 'author')
+  await field('author').getByRole('button', { name: 'Change' }).click()
+  await dialog.getByLabel('Search').fill('grace')
+  await dialog.locator('.vs-pick-active', { hasText: 'Grace Hopper' }).waitFor()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await saved()
+  expect((await get('hello-world')).author, { _ref: 'grace' }, 'author again')
+})
+
+await check('an image use gets its own crop and focus point', async () => {
+  await field('cover').getByRole('button', { name: 'Crop' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Crop and focus point' })
+  await dialog.locator('.vs-framing-stage img').waitFor()
+  await dialog.getByLabel('Cut from the top').fill('10')
+  await dialog.getByLabel('Cut from the top').press('Tab')
+  await dialog.getByRole('button', { name: /^Focus point/ }).focus()
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Shift+ArrowDown')
+  await dialog.getByRole('button', { name: 'Apply' }).click()
+  await saved()
+  const cover = (await get('hello-world')).cover
+  expect([cover._ref, cover.alt], ['asset-desk', 'A tidy desk'], 'the use is kept')
+  expect(cover.crop, { top: 0.1, bottom: 0, left: 0, right: 0 }, 'crop')
+  expect(cover.hotspot, { x: 0.55, y: 0.6 }, 'focus point')
+  if (!/cropped/.test(await field('cover').textContent()))
+    throw new Error('the field does not say it is cropped')
+})
+
+await check('a type with groups shows them as sections, with links to each', async () => {
+  const sections = await page.locator('.vs-form-section-head h2').allTextContents()
+  expect(sections, ['Content', 'Details'], 'sections')
+  const nav = page.getByRole('navigation', { name: 'Sections of the form' })
+  await nav.getByRole('button', { name: 'Details' }).click()
+  await page.waitForFunction(() => document.activeElement?.closest('[data-section="details"]'))
 })
 
 const editable = () => field('body').locator('[contenteditable="true"]')
@@ -257,7 +312,8 @@ await check('rich text: typing, a new paragraph and bold', async () => {
 })
 
 await check('rich text: a style, a list and a link with its own fields', async () => {
-  await field('body').getByLabel('Text style').selectOption('h3')
+  await field('body').getByLabel('Text style').click()
+  await page.getByRole('option', { name: 'Heading 3', exact: true }).click()
   await richSaved()
   expect((await get('hello-world')).body[2].style, 'h3', 'style')
   await field('body').getByRole('button', { name: 'Bulleted list' }).click()
@@ -278,7 +334,7 @@ await check('rich text: a style, a list and a link with its own fields', async (
 })
 
 await check('rich text: a custom block is inserted and edited with the generated form', async () => {
-  await field('body').getByRole('button', { name: '+ Call to action' }).click()
+  await field('body').getByRole('button', { name: 'Insert call to action' }).click()
   await richSaved()
   const before = (await get('hello-world')).body.filter((b) => b._type === 'callToAction')
   expect(before.length, 2, 'call to action blocks')
@@ -310,6 +366,7 @@ await check('discarding a draft brings the published version back', async () => 
   await field('title').locator('input').fill('Scrap this')
   await saved()
   await more('Discard draft')
+  await confirm('Discard draft')
   await page.waitForFunction(
     () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
   )
@@ -337,8 +394,21 @@ await check('blocks: add, fill in, move, duplicate and remove', async () => {
   expect(new Set(keys).size, 4, 'distinct keys')
 })
 
+await check('blocks: Alt and an arrow key move the focused block', async () => {
+  const blocks = field('blocks')
+  const types = async () => (await get('home')).blocks.map((b) => `${b._type}:${b.heading ?? b.text}`)
+  const before = await types()
+  await blocks.locator(':scope .vs-list > .vs-item').first().locator('.vs-item-toggle').focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  await saved()
+  expect(await types(), [before[1], before[0], ...before.slice(2)], 'moved down')
+  await page.keyboard.press('Alt+ArrowUp')
+  await saved()
+  expect(await types(), before, 'moved back')
+})
+
 await check('blocks: a list inside a block', async () => {
-  const features = field('blocks').locator(':scope > .vs-list > .vs-item').last()
+  const features = field('blocks').locator(':scope > .vs-field-set > .vs-list > .vs-item').last()
   await features.getByRole('button', { name: /Features/ }).click()
   await features.getByRole('button', { name: 'Add item' }).click()
   await features.locator('.vs-item').last().getByLabel(/Title/).fill('Fast')
@@ -382,14 +452,15 @@ await check('a new document is created by the first change, and says what is mis
   await page.getByRole('button', { name: /Slug/ }).click()
   await page.waitForSelector('.vs-form')
   await page.waitForFunction(() => document.activeElement?.closest('[data-field="slug"]'))
-  if ((await field('slug').locator('.vs-issues').count()) !== 1) throw new Error('no inline issue on slug')
+  if ((await field('slug').locator('.vs-field-errors').count()) !== 1)
+    throw new Error('no inline issue on slug')
 })
 
 await check('publishing an incomplete document is refused, then works once complete', async () => {
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
   await page.waitForSelector('.vs-banner-danger')
   expect(await get(createdId, 'published'), null, 'not published')
-  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await page.locator('.vs-banner-danger').getByRole('button', { name: 'Dismiss' }).click()
   await field('slug').locator('input').fill('made-in-the-studio')
   await field('author').getByRole('button', { name: 'Choose' }).click()
   await page.getByRole('dialog').getByLabel('Search').fill('ada')
@@ -422,6 +493,7 @@ await check('a document is unpublished and deleted', async () => {
   await page.waitForFunction(() => document.querySelector('[data-testid="status"]')?.textContent === 'Draft')
   expect(await get(createdId, 'published'), null, 'unpublished')
   await more('Delete')
+  await confirm('Delete')
   await page.waitForFunction(() => window.location.hash === '#/type/post')
   expect(await get(createdId), null, 'deleted')
 })
@@ -430,7 +502,7 @@ await check('a singleton opens straight away, with one input per language', asyn
   await go('/type/settings')
   await page.waitForSelector('.vs-form')
   await field('siteName').getByLabel('de').fill('Beispielseite')
-  await field('visitorsPerMonth').locator('input').fill('1200')
+  await field('visitorsPerMonth').getByRole('textbox').fill('1200')
   await field('launch').locator('input').fill('2027-01-15')
   await field('related').getByRole('button', { name: 'Add reference' }).click()
   await field('related').getByRole('button', { name: 'Choose' }).click()
@@ -566,7 +638,8 @@ await check('the preview pane shows the draft on the site, and follows each save
   await go('/doc/grace')
   await page.waitForSelector('.vs-form')
   await page.waitForTimeout(300)
-  if (await page.getByRole('button', { name: 'Preview' }).count())
+  // Exact: the back control may name a post whose title has "preview" in it.
+  if (await page.getByRole('button', { name: 'Preview', exact: true }).count())
     throw new Error('a person has a preview button')
   // The pane stays open from one post to the next.
   await go('/doc/hello-world')

@@ -1,9 +1,10 @@
 /** The drafts and media screens. The document list is in `list.tsx`. */
-import { useId, useRef, useState } from 'react'
+import { Banner, Button, cx, EmptyState, icons, Select, TextInput, useToast } from '@vandra/ui'
+import { useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { ASSET_TYPE, documentTitle, findType, typeLabel } from '../model.js'
 import { formatTime, useLoad, useStudio } from './context.js'
-import { AssetThumb, formatSize } from './pickers.js'
+import { AssetThumb, formatSize, UploadButton, useDropFiles, useUpload } from './pickers.js'
 
 type Row = Record<string, unknown> & { _id: string; _type: string }
 
@@ -157,31 +158,21 @@ export function DraftsScreen() {
   )
 }
 
-/** Width, height and a tiny preview, computed here so the server needs no image library (spec section 03). */
-async function measure(file: File): Promise<{ width?: number; height?: number; lqip?: string }> {
-  if (!file.type.startsWith('image/') || typeof createImageBitmap !== 'function') return {}
-  try {
-    const bitmap = await createImageBitmap(file)
-    const { width, height } = bitmap
-    const scale = 20 / Math.max(width, height)
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(width * scale))
-    canvas.height = Math.max(1, Math.round(height * scale))
-    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close()
-    return { width, height, lqip: canvas.toDataURL('image/webp', 0.4) }
-  } catch {
-    return {}
-  }
-}
+const KINDS = [
+  { value: 'all', label: 'All files' },
+  { value: 'image', label: 'Images' },
+  { value: 'other', label: 'Other files' },
+]
 
+/**
+ * The media library: every asset, newest first, with search, a filter by
+ * kind, and upload by button or by dropping files anywhere on the screen.
+ */
 export function MediaScreen() {
-  const { api, assets, uploader, version, bump } = useStudio()
+  const { api, assets, version } = useStudio()
   const [search, setSearch] = useState('')
-  const [problem, setProblem] = useState<string>()
-  const [busy, setBusy] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
-  const searchId = useId()
+  const [kind, setKind] = useState('all')
+  const toast = useToast()
   const result = useLoad(
     () =>
       api['documents.query']({
@@ -195,90 +186,106 @@ export function MediaScreen() {
       }),
     [search, version],
   )
-  const rows = (result.data?.items ?? []) as Row[]
-  const upload = async (files: FileList | null) => {
-    if (!files) return
-    setBusy(true)
-    setProblem(undefined)
-    try {
-      for (const file of Array.from(files)) {
-        await uploader.upload({
-          file,
-          filename: file.name,
-          ...(file.type ? { mimeType: file.type } : {}),
-          fields: await measure(file),
-        })
-      }
-      bump()
-    } catch (error) {
-      setProblem(toStudioError(error).message)
-    } finally {
-      setBusy(false)
-      if (input.current) input.current.value = ''
-    }
-  }
+  const upload = useUpload((ids) =>
+    toast({ title: ids.length === 1 ? 'Uploaded 1 file' : `Uploaded ${ids.length} files`, tone: 'ok' }),
+  )
+  const drop = useDropFiles((files) => void upload.run(files), assets)
+  const all = (result.data?.items ?? []) as Row[]
+  const image = (row: Row) => typeof row.mimeType === 'string' && row.mimeType.startsWith('image/')
+  const rows = all.filter((row) => kind === 'all' || (kind === 'image') === image(row))
+  const total = result.data?.count
 
   return (
-    <section className="vs-list-screen">
-      <header className="vs-editor-head">
+    <section
+      className={cx('vs-media-screen', drop.over && 'vs-drop-over')}
+      aria-label="Media"
+      {...drop.handlers}
+    >
+      <header className="vs-screen-head">
         <div>
           <h1>Media</h1>
-          {assets ? null : (
-            <p className="vs-help">No asset store is configured, so files cannot be uploaded here.</p>
-          )}
+          <p className="vs-muted">
+            {assets
+              ? typeof total === 'number'
+                ? `${total} ${total === 1 ? 'file' : 'files'}. Drop files anywhere here to upload them.`
+                : 'Drop files anywhere here to upload them.'
+              : 'No asset store is configured, so files cannot be uploaded here.'}
+          </p>
         </div>
         {assets ? (
-          <div className="vs-actions">
-            <input
-              ref={input}
-              type="file"
-              multiple
-              className="vs-visually-hidden"
-              aria-label="Files to upload"
-              onChange={(event) => void upload(event.target.files)}
-            />
-            <button
-              type="button"
-              className="vs-button vs-button-primary"
-              disabled={busy}
-              onClick={() => input.current?.click()}
-            >
-              {busy ? 'Uploading…' : 'Upload'}
-            </button>
-          </div>
+          <UploadButton
+            variant="primary"
+            multiple
+            busy={upload.busy}
+            onFiles={(files) => void upload.run(files)}
+          />
         ) : null}
       </header>
-      <div className="vs-filters">
-        <span>
-          <label className="vs-label" htmlFor={searchId}>
-            Search
-          </label>
-          <input
-            id={searchId}
-            className="vs-input"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </span>
+      <div className="vs-media-tools">
+        <TextInput
+          type="search"
+          placeholder="Search by name"
+          aria-label="Search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <Select
+          aria-label="Kind of file"
+          value={kind}
+          options={KINDS}
+          onChange={(next) => setKind(next ?? 'all')}
+        />
       </div>
-      {problem ? <p className="vs-issues">{problem}</p> : null}
-      {result.error ? <p className="vs-issues">{result.error.message}</p> : null}
-      <ul className="vs-media">
-        {rows.map((row) => (
-          <li key={row._id}>
-            <a href={`#/doc/${row._id}`} className="vs-media-card">
-              <AssetThumb asset={row} />
-              <span className="vs-media-name">{String(row.filename ?? row._id)}</span>
-              <span className="vs-muted">
-                {formatSize(row.size)}
-                {row._status === 'draft' ? ' · not yet used' : ''}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      {!result.loading && rows.length === 0 ? <p className="vs-empty">No files yet.</p> : null}
+      {upload.problem ? (
+        <Banner
+          tone="danger"
+          actions={
+            <Button size="sm" variant="quiet" onClick={upload.clear}>
+              Dismiss
+            </Button>
+          }
+        >
+          {upload.problem}
+        </Banner>
+      ) : null}
+      {result.error ? <Banner tone="danger">{result.error.message}</Banner> : null}
+      {rows.length ? (
+        <ul className="vs-media" aria-busy={result.loading || undefined}>
+          {rows.map((row) => (
+            <li key={row._id}>
+              <a href={`#/doc/${row._id}`} className="vs-media-card">
+                <AssetThumb asset={row} />
+                <span className="vs-media-name">{String(row.filename ?? row._id)}</span>
+                <span className="vs-media-meta">
+                  {[
+                    formatSize(row.size),
+                    row.width && row.height ? `${String(row.width)} × ${String(row.height)}` : '',
+                    row._status === 'draft' ? 'not yet used' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : result.loading ? null : (
+        <EmptyState
+          icon={icons.Image}
+          title={search.trim() || kind !== 'all' ? 'Nothing matches' : 'No files yet'}
+          {...(assets && !search.trim() && kind === 'all'
+            ? {
+                action: (
+                  <UploadButton multiple busy={upload.busy} onFiles={(files) => void upload.run(files)} />
+                ),
+              }
+            : {})}
+        >
+          {search.trim() || kind !== 'all'
+            ? 'Try another search or kind.'
+            : 'Uploaded images and files are listed here, and can be used in any asset field.'}
+        </EmptyState>
+      )}
     </section>
   )
 }

@@ -25,11 +25,20 @@ import {
 } from '@portabletext/editor/selectors'
 import { applyAll } from '@portabletext/patches'
 import { applyPatchSteps, type FieldManifest } from '@vandra/core'
-import { createElement, type ReactNode, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  Button,
+  Dialog,
+  IconButton,
+  type IconComponent,
+  icons,
+  Menu,
+  Select,
+  Toolbar as ToolRow,
+} from '@vandra/ui'
+import { createElement, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { expectFrom, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
 import { PendingContext } from '../ui/context.js'
-import { blankValue, type FieldInputProps, FieldSet } from '../ui/fields.js'
-import { Modal } from '../ui/pickers.js'
+import { blankValue, type FieldInputProps, FieldSet, isMac } from '../ui/fields.js'
 import { fromEditorPatches, getAt } from './patches.js'
 import { type RichTextConfig, richTextConfig, toSchemaDefinition } from './schema.js'
 
@@ -70,6 +79,38 @@ const DECORATOR_LABELS: Record<string, string> = {
   'strike-through': 'Strikethrough',
 }
 const LIST_LABELS: Record<string, string> = { bullet: 'Bulleted list', number: 'Numbered list' }
+
+/** Letters drawn as icons, for marks the icon set has no glyph for. */
+function UnderlineLetter() {
+  return (
+    <u className="vs-rt-letter" aria-hidden="true">
+      U
+    </u>
+  )
+}
+UnderlineLetter.displayName = 'UnderlineLetter'
+function StrikeLetter() {
+  return (
+    <s className="vs-rt-letter" aria-hidden="true">
+      S
+    </s>
+  )
+}
+StrikeLetter.displayName = 'StrikeLetter'
+const DECORATOR_ICONS: Record<string, IconComponent> = {
+  strong: icons.Bold,
+  em: icons.Italic,
+  code: icons.Code,
+  underline: UnderlineLetter as unknown as IconComponent,
+  'strike-through': StrikeLetter as unknown as IconComponent,
+}
+/** The editor's own shortcuts for these marks (from `@portabletext/keyboard-shortcuts`). */
+const DECORATOR_KEYS: Record<string, string> = { strong: 'B', em: 'I', underline: 'U', code: "'" }
+const LIST_ICONS: Record<string, IconComponent> = { bullet: icons.ListBullet, number: icons.ListNumber }
+const ANNOTATION_ICONS: Record<string, IconComponent> = { link: icons.Link }
+
+/** Up to this many kinds of custom block get a button each on the toolbar; more go in an "Insert" menu. */
+const INSERT_BUTTONS = 2
 
 function buildNodes(
   config: RichTextConfig,
@@ -122,18 +163,15 @@ function buildNodes(
               <span className="vs-item-summary">{summarize(node)}</span>
               {readOnly ? null : (
                 <span className="vs-item-actions">
-                  <button type="button" className="vs-button" onClick={() => edit(node._key)}>
+                  <Button size="sm" icon={icons.Edit} onClick={() => edit(node._key)}>
                     Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="vs-icon"
-                    aria-label={`Remove ${humanize(type).toLowerCase()}`}
-                    title="Remove"
+                  </Button>
+                  <IconButton
+                    size="sm"
+                    icon={icons.Trash}
+                    label={`Remove ${humanize(type).toLowerCase()}`}
                     onClick={() => send()({ type: 'delete.block', at: [{ _key: node._key }] })}
-                  >
-                    ✕
-                  </button>
+                  />
                 </span>
               )}
             </span>
@@ -144,49 +182,55 @@ function buildNodes(
   ]
 }
 
+/**
+ * A toolbar button that is on or off. With an icon it is an icon button
+ * with its name as a tooltip; without one, the name is its text.
+ */
 function ToggleButton({
   label,
+  icon,
+  shortcut,
   active,
   onClick,
-  children,
 }: {
   label: string
+  icon?: IconComponent | undefined
+  shortcut?: string | undefined
   active: boolean
   onClick(): void
-  children?: ReactNode
 }) {
+  if (icon)
+    return (
+      <IconButton
+        size="sm"
+        icon={icon}
+        label={label}
+        {...(shortcut ? { shortcut } : {})}
+        className="vs-rt-tool"
+        aria-pressed={active}
+        onClick={onClick}
+      />
+    )
   return (
-    <button
-      type="button"
-      className="vs-tool"
-      aria-pressed={active}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      {children ?? label}
-    </button>
+    <Button size="sm" variant="quiet" className="vs-rt-tool" aria-pressed={active} onClick={onClick}>
+      {label}
+    </Button>
   )
 }
+
+const shortcutOf = (key: string | undefined) => (key ? (isMac() ? `⌘${key}` : `Ctrl+${key}`) : undefined)
 
 function DecoratorButton({ name, send }: { name: string; send: Send }) {
   const editor = useEditor()
   const active = useEditorSelector(editor, isActiveDecorator(name))
-  const short: Record<string, ReactNode> = {
-    strong: <strong>B</strong>,
-    em: <em>I</em>,
-    underline: <u>U</u>,
-    'strike-through': <s>S</s>,
-    code: <code>{'<>'}</code>,
-  }
   return (
     <ToggleButton
       label={DECORATOR_LABELS[name] ?? humanize(name)}
+      icon={DECORATOR_ICONS[name]}
+      shortcut={shortcutOf(DECORATOR_KEYS[name])}
       active={active}
       onClick={() => send({ type: 'decorator.toggle', decorator: name })}
-    >
-      {short[name]}
-    </ToggleButton>
+    />
   )
 }
 
@@ -196,6 +240,7 @@ function ListButton({ name, send }: { name: string; send: Send }) {
   return (
     <ToggleButton
       label={LIST_LABELS[name] ?? humanize(name)}
+      icon={LIST_ICONS[name]}
       active={active}
       onClick={() => send({ type: 'list item.toggle', listItem: name })}
     />
@@ -225,9 +270,31 @@ function ValueDialog({
   onClose(): void
 }) {
   const [value, setValue] = useState<Obj>(initial)
+  const formId = useId()
   return (
-    <Modal title={title} onClose={onClose}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={title}
+      actions={
+        <>
+          {onRemove ? (
+            <Button variant="quiet" icon={icons.Trash} className="vs-dialog-aside" onClick={onRemove}>
+              Remove
+            </Button>
+          ) : null}
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" form={formId}>
+            {applyLabel}
+          </Button>
+        </>
+      }
+    >
       <form
+        id={formId}
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
           event.stopPropagation()
@@ -244,21 +311,8 @@ function ValueDialog({
           readOnly={false}
           epoch={props.epoch}
         />
-        <div className="vs-dialog-actions">
-          <button type="submit" className="vs-button vs-button-primary">
-            {applyLabel}
-          </button>
-          {onRemove ? (
-            <button type="button" className="vs-button" onClick={onRemove}>
-              Remove
-            </button>
-          ) : null}
-          <button type="button" className="vs-button vs-button-quiet" onClick={onClose}>
-            Cancel
-          </button>
-        </div>
       </form>
-    </Modal>
+    </Dialog>
   )
 }
 
@@ -292,7 +346,12 @@ function AnnotationButton({
   }
   return (
     <>
-      <ToggleButton label={label} active={active !== undefined} onClick={() => setOpen(true)} />
+      <ToggleButton
+        label={label}
+        icon={ANNOTATION_ICONS[name]}
+        active={active !== undefined}
+        onClick={() => setOpen(true)}
+      />
       {open ? (
         <ValueDialog
           title={active ? `Edit ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
@@ -329,54 +388,72 @@ function AnnotationButton({
 function Toolbar({ config, send, props }: { config: RichTextConfig; send: Send; props: FieldInputProps }) {
   const editor = useEditor()
   const style = useEditorSelector(editor, getActiveStyle)
-  const styleId = useId()
+  const insert = (name: string, field: FieldManifest) =>
+    send({
+      type: 'insert.block',
+      block: { _type: name, ...blankValue(field.fields) },
+      placement: 'auto',
+    })
+  const blocks = Object.entries(config.blocks)
+  const marks = config.decorators.length > 0
+  const lists = config.lists.length > 0
+  const annotations = Object.keys(config.annotations).length > 0
   return (
-    <div className="vs-toolbar" role="toolbar" aria-label="Formatting">
+    <ToolRow label="Formatting" className="vs-rich-toolbar">
       {config.styles.length > 1 ? (
-        <>
-          <label className="vs-visually-hidden" htmlFor={styleId}>
-            Text style
-          </label>
-          <select
-            id={styleId}
-            className="vs-tool-select"
-            value={style ?? 'normal'}
-            onChange={(event) => send({ type: 'style.toggle', style: event.target.value })}
-          >
-            {config.styles.map((name) => (
-              <option key={name} value={name}>
-                {STYLE_LABELS[name] ?? humanize(name)}
-              </option>
-            ))}
-          </select>
-        </>
+        <Select
+          aria-label="Text style"
+          className="vs-rt-select"
+          value={style ?? 'normal'}
+          options={config.styles.map((name) => ({
+            value: name,
+            label: STYLE_LABELS[name] ?? humanize(name),
+          }))}
+          onChange={(next) => {
+            if (next) send({ type: 'style.toggle', style: next })
+          }}
+        />
       ) : null}
+      {marks ? <span className="vs-rt-gap" aria-hidden="true" /> : null}
       {config.decorators.map((name) => (
         <DecoratorButton key={name} name={name} send={send} />
       ))}
+      {lists ? <span className="vs-rt-gap" aria-hidden="true" /> : null}
       {config.lists.map((name) => (
         <ListButton key={name} name={name} send={send} />
       ))}
+      {annotations ? <span className="vs-rt-gap" aria-hidden="true" /> : null}
       {Object.entries(config.annotations).map(([name, field]) => (
         <AnnotationButton key={name} name={name} field={field} send={send} props={props} />
       ))}
-      {Object.entries(config.blocks).map(([name, field]) => (
-        <button
-          key={name}
-          type="button"
-          className="vs-tool"
-          onClick={() =>
-            send({
-              type: 'insert.block',
-              block: { _type: name, ...blankValue(field.fields) },
-              placement: 'auto',
-            })
+      {blocks.length ? <span className="vs-rt-gap vs-rt-push" aria-hidden="true" /> : null}
+      {blocks.length > INSERT_BUTTONS ? (
+        <Menu
+          trigger={
+            <Button size="sm" variant="quiet" icon={icons.Plus} iconEnd={icons.ChevronDown}>
+              Insert
+            </Button>
           }
-        >
-          + {humanize(name)}
-        </button>
-      ))}
-    </div>
+          items={blocks.map(([name, field]) => ({
+            label: humanize(name),
+            onSelect: () => insert(name, field),
+          }))}
+        />
+      ) : (
+        blocks.map(([name, field]) => (
+          <Button
+            key={name}
+            size="sm"
+            variant="quiet"
+            icon={icons.Plus}
+            aria-label={`Insert ${humanize(name).toLowerCase()}`}
+            onClick={() => insert(name, field)}
+          >
+            {humanize(name)}
+          </Button>
+        ))
+      )}
+    </ToolRow>
   )
 }
 
@@ -479,7 +556,7 @@ function Editor(props: FieldInputProps) {
         <PortableTextEditable className="vs-rich-editable" aria-label={props.label ?? humanize(props.name)} />
       </div>
       {broken ? (
-        <p className="vs-issues">
+        <p className="vs-field-note vs-text-danger" role="alert">
           A change in this field could not be saved ({broken}). Reload the page to carry on from the last
           saved version.
         </p>

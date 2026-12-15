@@ -1,6 +1,6 @@
 /** The Studio shell: loads the schema, draws the navigation and routes between screens. */
 import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
-import { ThemeProvider } from '@vandra/ui'
+import { ThemeProvider, ToastRegion } from '@vandra/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
@@ -145,7 +145,9 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
 
   return (
     <ThemeProvider theme={theme} css={STYLES}>
-      <SlotProvider value={components}>{body}</SlotProvider>
+      <SlotProvider value={components}>
+        <ToastRegion>{body}</ToastRegion>
+      </SlotProvider>
     </ThemeProvider>
   )
 }

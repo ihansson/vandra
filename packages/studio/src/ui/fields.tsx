@@ -1,10 +1,31 @@
 /**
  * The form editor, generated from the schema manifest. One input per core
- * field kind. Every input reports its change as patch steps, never as a new
- * whole value, so concurrent edits to other fields merge (spec section 09).
+ * field kind, drawn with the `@vandra/ui` controls. Every input reports its
+ * change as patch steps, never as a new whole value, so concurrent edits to
+ * other fields merge (spec section 09).
+ *
+ * Each built-in input sits in the `FieldWrapper` slot with its label from
+ * the `FieldLabel` slot, and each item of a block list is the `BlockItem`
+ * slot, so a project can restyle these without rewriting the inputs.
  */
 import type { FieldManifest, PatchStep, Path, ValidationIssue } from '@vandra/core'
-import { type ReactNode, useEffect, useId, useState } from 'react'
+import {
+  Badge,
+  Button,
+  Checkbox,
+  cx,
+  DateInput,
+  Field,
+  IconButton,
+  icons,
+  Menu,
+  NumberInput as NumberControl,
+  Select,
+  TextArea,
+  TextInput,
+  VisuallyHidden,
+} from '@vandra/ui'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from 'react'
 import {
   fieldLabel,
   humanize,
@@ -18,6 +39,7 @@ import {
   summarize,
 } from '../model.js'
 import { RichTextInput } from '../richtext/RichTextInput.js'
+import { type BlockItemActions, Slot, type StudioSlotProps } from '../slots.js'
 import { useStudio } from './context.js'
 import { AssetInput, ReferenceInput } from './pickers.js'
 
@@ -52,35 +74,110 @@ export function blankValue(fields: Record<string, FieldManifest> | undefined): R
   return out
 }
 
-function IssueList({ issues }: { issues: ValidationIssue[] }) {
+/** Kinds that are short enough to sit two to a row where the form is wide enough. */
+const SHORT_KINDS = new Set(['number', 'boolean', 'date', 'datetime', 'enum'])
+
+/** `half` or `full`: the `studio.width` hint, else half for short kinds. */
+export function fieldWidth(field: FieldManifest): 'half' | 'full' {
+  const hint = field.studio?.width
+  if (hint === 'half' || hint === 'full') return hint
+  return SHORT_KINDS.has(field.kind) && !field.localized ? 'half' : 'full'
+}
+
+/** Problems with no label of their own: under an item of a list, or under an input drawn bare. */
+export function IssueList({ issues, id }: { issues: ValidationIssue[]; id?: string }) {
   if (issues.length === 0) return null
   return (
-    <ul className="vs-issues">
+    <ul className="vs-field-errors" id={id}>
       {issues.map((issue) => (
-        <li key={`${issue.rule}:${issue.message}`}>{issue.message}</li>
+        <li key={`${issue.rule}:${issue.message}`}>
+          <icons.Error />
+          <span>{issue.message}</span>
+        </li>
       ))}
     </ul>
   )
 }
 
+/** The default `FieldLabel`: the words, from the name or a `studio.title` hint. */
+export function FieldLabel({ label }: StudioSlotProps['FieldLabel']) {
+  return <>{label}</>
+}
+
+/**
+ * The default `FieldWrapper`. A single control is a `Field` from
+ * `@vandra/ui`, which wires its id, help and errors to the control. A group
+ * of controls is a `fieldset` named by its label as the legend.
+ */
+export function FieldWrapper({
+  field,
+  label,
+  issues,
+  group,
+  disabled,
+  children,
+}: StudioSlotProps['FieldWrapper']) {
+  const id = useId()
+  const messages = issues.map((issue) => issue.message)
+  if (!group)
+    return (
+      <Field
+        label={label}
+        help={field.description}
+        error={messages}
+        required={field.required === true}
+        disabled={disabled}
+      >
+        {children}
+      </Field>
+    )
+  const helpId = field.description ? `${id}-help` : undefined
+  const errorId = messages.length ? `${id}-error` : undefined
+  return (
+    <fieldset
+      aria-describedby={[helpId, errorId].filter(Boolean).join(' ') || undefined}
+      className={cx('vs-field', 'vs-field-set', messages.length > 0 && 'vs-field-invalid')}
+    >
+      <legend className="vs-field-label">
+        {label}
+        {field.required ? (
+          <>
+            <span className="vs-field-required" aria-hidden="true">
+              *
+            </span>
+            <VisuallyHidden> (required)</VisuallyHidden>
+          </>
+        ) : null}
+      </legend>
+      {field.description ? (
+        <p className="vs-field-help" id={helpId}>
+          {field.description}
+        </p>
+      ) : null}
+      {children}
+      <IssueList issues={issues} {...(errorId ? { id: errorId } : {})} />
+    </fieldset>
+  )
+}
+
 export function FieldShell({
   props,
-  htmlFor,
   group,
   bare,
+  lock,
   children,
 }: {
   props: FieldInputProps
-  htmlFor?: string
   /** Leaves out the label and help text, for an input that is an item of a list. */
   bare?: boolean
   /** A field made of several controls is a group with a caption, not a labelled control. */
   group?: boolean
+  /** The control has no read-only state of its own, so it is disabled while the form is read-only. */
+  lock?: boolean
   children: ReactNode
 }) {
-  const { field, name, path, issues } = props
+  const { field, name, path, issues, readOnly } = props
   const own = issuesAt(issues, path)
-  const label = props.label ?? fieldLabel(name, field)
   if (bare)
     return (
       <>
@@ -88,30 +185,22 @@ export function FieldShell({
         <IssueList issues={own} />
       </>
     )
-  const head = (
-    <>
-      {label}
-      {field.required ? (
-        <span className="vs-required" title="Required to publish">
-          {' '}
-          *
-        </span>
-      ) : null}
-    </>
-  )
+  const text = props.label ?? fieldLabel(name, field)
   return (
-    <div className={`vs-field${own.length ? ' vs-field-invalid' : ''}`} data-field={name}>
-      {group ? (
-        <div className="vs-label">{head}</div>
-      ) : (
-        <label className="vs-label" htmlFor={htmlFor}>
-          {head}
-        </label>
-      )}
-      {field.description ? <p className="vs-help">{field.description}</p> : null}
-      {children}
-      <IssueList issues={own} />
-    </div>
+    <Slot
+      name="FieldWrapper"
+      Default={FieldWrapper}
+      props={{
+        name,
+        path,
+        field,
+        label: <Slot name="FieldLabel" Default={FieldLabel} props={{ name, path, field, label: text }} />,
+        issues: own,
+        group: group === true,
+        disabled: lock === true && readOnly,
+        children,
+      }}
+    />
   )
 }
 
@@ -120,26 +209,20 @@ export function FieldShell({
 // ---------------------------------------------------------------------------
 
 function StringInput(props: FieldInputProps) {
-  const id = useId()
   const { value, doc, path, onChange, readOnly, field } = props
   const text = typeof value === 'string' ? value : ''
   const change = (next: string) => onChange(setStep(doc, path, next))
-  const multiline = field.studio?.multiline === true
   return (
-    <FieldShell props={props} htmlFor={id}>
-      {multiline ? (
-        <textarea
-          id={id}
-          className="vs-input"
+    <FieldShell props={props}>
+      {field.studio?.multiline === true ? (
+        <TextArea
           rows={4}
           value={text}
           readOnly={readOnly}
           onChange={(event) => change(event.target.value)}
         />
       ) : (
-        <input
-          id={id}
-          className="vs-input"
+        <TextInput
           type="text"
           value={text}
           readOnly={readOnly}
@@ -151,47 +234,24 @@ function StringInput(props: FieldInputProps) {
 }
 
 function NumberInput(props: FieldInputProps) {
-  const id = useId()
-  const { value, doc, path, onChange, readOnly, field, epoch } = props
-  // The text is kept apart from the number so that "1." and "-" can be typed.
-  const [text, setText] = useState(typeof value === 'number' ? String(value) : '')
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only an outside change replaces what was typed
-  useEffect(() => {
-    setText(typeof value === 'number' ? String(value) : '')
-  }, [epoch])
+  const { value, doc, path, onChange, field } = props
   return (
-    <FieldShell props={props} htmlFor={id}>
-      <input
-        id={id}
-        className="vs-input vs-input-short"
-        type="number"
-        value={text}
-        min={field.min}
-        max={field.max}
-        readOnly={readOnly}
-        onChange={(event) => {
-          setText(event.target.value)
-          const parsed = event.target.value === '' ? undefined : Number(event.target.value)
-          if (parsed === undefined || Number.isFinite(parsed)) onChange(setStep(doc, path, parsed))
-        }}
+    <FieldShell props={props} lock>
+      <NumberControl
+        value={typeof value === 'number' ? value : null}
+        {...(field.min !== undefined ? { min: field.min } : {})}
+        {...(field.max !== undefined ? { max: field.max } : {})}
+        onChange={(next) => onChange(setStep(doc, path, next ?? undefined))}
       />
     </FieldShell>
   )
 }
 
 function BooleanInput(props: FieldInputProps) {
-  const id = useId()
-  const { value, doc, path, onChange, readOnly } = props
+  const { value, doc, path, onChange } = props
   return (
-    <FieldShell props={props} htmlFor={id}>
-      <input
-        id={id}
-        type="checkbox"
-        className="vs-checkbox"
-        checked={value === true}
-        disabled={readOnly}
-        onChange={(event) => onChange(setStep(doc, path, event.target.checked))}
-      />
+    <FieldShell props={props} lock>
+      <Checkbox checked={value === true} onChange={(checked) => onChange(setStep(doc, path, checked))} />
     </FieldShell>
   )
 }
@@ -207,15 +267,12 @@ export function toLocalInput(value: unknown): string {
 }
 
 function DateTimeInput(props: FieldInputProps) {
-  const id = useId()
   const { value, doc, path, onChange, readOnly, field } = props
   const dateOnly = field.kind === 'date'
   return (
-    <FieldShell props={props} htmlFor={id}>
-      <input
-        id={id}
-        className="vs-input vs-input-short"
-        type={dateOnly ? 'date' : 'datetime-local'}
+    <FieldShell props={props}>
+      <DateInput
+        time={!dateOnly}
         value={dateOnly ? (typeof value === 'string' ? value : '') : toLocalInput(value)}
         readOnly={readOnly}
         onChange={(event) => {
@@ -229,31 +286,27 @@ function DateTimeInput(props: FieldInputProps) {
   )
 }
 
+/** The option that clears a choice. Not a value a schema can list, since enum values are words. */
+const UNSET = ' unset'
+
 function EnumInput(props: FieldInputProps) {
-  const id = useId()
-  const { value, doc, path, onChange, readOnly, field } = props
+  const { value, doc, path, onChange, field } = props
   return (
-    <FieldShell props={props} htmlFor={id}>
-      <select
-        id={id}
-        className="vs-input vs-input-short"
-        value={typeof value === 'string' ? value : ''}
-        disabled={readOnly}
-        onChange={(event) => onChange(setStep(doc, path, event.target.value))}
-      >
-        <option value="">Not set</option>
-        {(field.values ?? []).map((option) => (
-          <option key={option} value={option}>
-            {humanize(option)}
-          </option>
-        ))}
-      </select>
+    <FieldShell props={props} lock>
+      <Select
+        value={typeof value === 'string' && value ? value : null}
+        placeholder="Not set"
+        options={[
+          { value: UNSET, label: 'Not set' },
+          ...(field.values ?? []).map((option) => ({ value: option, label: humanize(option) })),
+        ]}
+        onChange={(next) => onChange(setStep(doc, path, next && next !== UNSET ? next : undefined))}
+      />
     </FieldShell>
   )
 }
 
 function JsonInput(props: FieldInputProps) {
-  const id = useId()
   const { value, doc, path, onChange, readOnly, epoch } = props
   const format = (v: unknown) => (v === undefined ? '' : JSON.stringify(v, null, 2))
   const [text, setText] = useState(() => format(value))
@@ -264,10 +317,9 @@ function JsonInput(props: FieldInputProps) {
     setProblem(undefined)
   }, [epoch])
   return (
-    <FieldShell props={props} htmlFor={id}>
-      <textarea
-        id={id}
-        className="vs-input vs-code"
+    <FieldShell props={props}>
+      <TextArea
+        mono
         rows={5}
         value={text}
         readOnly={readOnly}
@@ -288,7 +340,11 @@ function JsonInput(props: FieldInputProps) {
           }
         }}
       />
-      {problem ? <p className="vs-issues">{problem}</p> : null}
+      {problem ? (
+        <p className="vs-field-note vs-text-danger" role="alert">
+          {problem}
+        </p>
+      ) : null}
     </FieldShell>
   )
 }
@@ -297,7 +353,12 @@ function JsonInput(props: FieldInputProps) {
 // Structure
 // ---------------------------------------------------------------------------
 
-/** The inputs for a record of fields, at a path. Used for documents, objects and blocks. */
+/**
+ * The inputs for a record of fields, at a path, in a grid where short
+ * fields sit two to a row. Used for documents, objects and blocks. Each
+ * input is in a cell named by `data-field`, which is how a problem finds its
+ * field. `top` marks the document's own fields.
+ */
 export function FieldSet({
   fields,
   path,
@@ -307,6 +368,7 @@ export function FieldSet({
   issues,
   readOnly,
   epoch,
+  top,
 }: {
   fields: Record<string, FieldManifest>
   path: Path
@@ -316,25 +378,31 @@ export function FieldSet({
   issues: IssueIndex
   readOnly: boolean
   epoch: number
+  top?: boolean
 }) {
   const record = isRecord(value) ? value : {}
   return (
-    <>
+    <div className={cx('vs-form-fields', top && 'vs-form-top')}>
       {Object.entries(fields).map(([name, field]) => (
-        <FieldInput
+        <div
           key={name}
-          name={name}
-          field={field}
-          path={[...path, name]}
-          value={record[name]}
-          doc={doc}
-          onChange={onChange}
-          issues={issues}
-          readOnly={readOnly}
-          epoch={epoch}
-        />
+          className={cx('vs-form-cell', fieldWidth(field) === 'half' && 'vs-form-cell-half')}
+          data-field={name}
+        >
+          <FieldInput
+            name={name}
+            field={field}
+            path={[...path, name]}
+            value={record[name]}
+            doc={doc}
+            onChange={onChange}
+            issues={issues}
+            readOnly={readOnly}
+            epoch={epoch}
+          />
+        </div>
       ))}
-    </>
+    </div>
   )
 }
 
@@ -360,33 +428,38 @@ function ObjectInput(props: FieldInputProps) {
 
 /** A single tagged choice: pick the member, then fill in its fields. */
 function UnionInput(props: FieldInputProps) {
-  const id = useId()
   const { field, path, value, doc, onChange, issues, readOnly, epoch } = props
   const members = field.members ?? {}
   const tag = isRecord(value) && typeof value._type === 'string' ? value._type : ''
   const member = members[tag]
   return (
-    <FieldShell props={props} htmlFor={id}>
-      <select
-        id={id}
-        className="vs-input vs-input-short"
-        value={tag}
-        disabled={readOnly}
-        onChange={(event) => {
-          const next = event.target.value
-          // Another member has other fields, so the whole value is replaced.
-          onChange(
-            setStep(doc, path, next ? { _type: next, ...blankValue(members[next]?.fields) } : undefined),
-          )
-        }}
-      >
-        <option value="">Not set</option>
-        {Object.keys(members).map((name) => (
-          <option key={name} value={name}>
-            {humanize(name)}
-          </option>
-        ))}
-      </select>
+    <FieldShell props={props} group>
+      <div className="vs-form-fields">
+        <div className="vs-form-cell vs-form-cell-half">
+          <Field label="Kind" disabled={readOnly}>
+            <Select
+              value={tag || null}
+              placeholder="Not set"
+              options={[
+                { value: UNSET, label: 'Not set' },
+                ...Object.keys(members).map((name) => ({ value: name, label: humanize(name) })),
+              ]}
+              onChange={(next) => {
+                const chosen = next && next !== UNSET ? next : undefined
+                if ((chosen ?? '') === tag) return
+                // Another member has other fields, so the whole value is replaced.
+                onChange(
+                  setStep(
+                    doc,
+                    path,
+                    chosen ? { _type: chosen, ...blankValue(members[chosen]?.fields) } : undefined,
+                  ),
+                )
+              }}
+            />
+          </Field>
+        </div>
+      </div>
       {member ? (
         <div className="vs-nested">
           <FieldSet
@@ -424,54 +497,147 @@ function ScalarArrayInput(props: FieldInputProps) {
   const write = (next: unknown[]) => onChange(setStep(doc, path, next.length ? next : undefined))
   return (
     <FieldShell props={props} group>
-      <div className="vs-list">
-        {items.map((item, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: plain values have no identity but their position
-          <div className="vs-scalar-item" key={index}>
-            <FieldInput
-              name={`${props.name} ${index + 1}`}
-              label={`Item ${index + 1}`}
-              field={of}
-              path={[...path, String(index)]}
-              value={item}
-              // The item is edited on its own and written back as part of the list.
-              doc={standIn([...path, String(index)], item)}
-              onChange={(steps) => {
-                const step = steps[0]
-                const next = [...items]
-                if (step && 'set' in step) next[index] = step.set.value
-                else next.splice(index, 1)
-                write(next)
-              }}
-              issues={issues}
-              readOnly={readOnly}
-              epoch={epoch}
-            />
-            {readOnly ? null : (
-              <button
-                type="button"
-                className="vs-button vs-button-quiet"
-                aria-label={`Remove item ${index + 1}`}
-                onClick={() => write(items.filter((_, i) => i !== index))}
-              >
-                Remove
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
+      {items.length ? (
+        <div className="vs-scalar-list">
+          {items.map((item, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: plain values have no identity but their position
+            <div className="vs-scalar-item" key={index}>
+              <FieldInput
+                name={`${props.name} ${index + 1}`}
+                label={`Item ${index + 1}`}
+                field={of}
+                path={[...path, String(index)]}
+                value={item}
+                // The item is edited on its own and written back as part of the list.
+                doc={standIn([...path, String(index)], item)}
+                onChange={(steps) => {
+                  const step = steps[0]
+                  const next = [...items]
+                  if (step && 'set' in step) next[index] = step.set.value
+                  else next.splice(index, 1)
+                  write(next)
+                }}
+                issues={issues}
+                readOnly={readOnly}
+                epoch={epoch}
+              />
+              {readOnly ? null : (
+                <IconButton
+                  icon={icons.Trash}
+                  label={`Remove item ${index + 1}`}
+                  onClick={() => write(items.filter((_, i) => i !== index))}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      ) : null}
       {readOnly ? null : (
-        <button
-          type="button"
-          className="vs-button"
-          onClick={() => write([...items, of.kind === 'boolean' ? false : of.kind === 'number' ? 0 : ''])}
-        >
-          Add item
-        </button>
+        <div className="vs-add">
+          <Button
+            size="sm"
+            icon={icons.Plus}
+            onClick={() => write([...items, of.kind === 'boolean' ? false : of.kind === 'number' ? 0 : ''])}
+          >
+            Add item
+          </Button>
+        </div>
       )}
     </FieldShell>
   )
 }
+
+/** Whether shortcuts are written with the Mac's symbols. */
+export const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+
+/**
+ * The default `BlockItem`: a head that opens and closes the item, with its
+ * kind, a summary, a count of problems and the item's actions, then its
+ * fields while open.
+ *
+ * Keyboard: the head's toggle is a button (Enter or Space). With focus
+ * anywhere in the head, Alt + Up and Alt + Down move the item; focus stays
+ * on it.
+ */
+export function BlockItem({
+  item,
+  index,
+  kind,
+  summary,
+  problems,
+  open,
+  onToggle,
+  actions,
+  children,
+}: StudioSlotProps['BlockItem']) {
+  const alt = isMac() ? '⌥' : 'Alt+'
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!actions || !event.altKey) return
+    const run =
+      event.key === 'ArrowUp' ? actions.moveUp : event.key === 'ArrowDown' ? actions.moveDown : undefined
+    if (!run) return
+    event.preventDefault()
+    run()
+  }
+  const problemBadge =
+    problems > 0 ? (
+      <Badge tone="danger" aria-label={`${problems} ${problems === 1 ? 'problem' : 'problems'}`}>
+        {problems}
+      </Badge>
+    ) : null
+  return (
+    <li className={cx('vs-item', open && 'vs-item-open')} data-key={item._key}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the head only passes on Alt+arrow keys from the buttons in it */}
+      <div className="vs-item-head" onKeyDown={onKeyDown}>
+        {onToggle ? (
+          <button type="button" className="vs-item-toggle" aria-expanded={open} onClick={onToggle}>
+            {open ? <icons.ChevronDown /> : <icons.ChevronRight />}
+            <span className="vs-item-kind">{kind}</span>
+            <span className="vs-item-summary">{summary}</span>
+            {problemBadge}
+          </button>
+        ) : (
+          <span className="vs-item-title">
+            <span className="vs-item-kind">
+              {kind} {index + 1}
+            </span>
+            {problemBadge}
+          </span>
+        )}
+        {actions ? <BlockActions actions={actions} alt={alt} /> : null}
+      </div>
+      {open && children ? <div className="vs-item-body">{children}</div> : null}
+    </li>
+  )
+}
+
+function BlockActions({ actions, alt }: { actions: BlockItemActions; alt: string }) {
+  return (
+    <span className="vs-item-actions">
+      <IconButton
+        size="sm"
+        icon={icons.ArrowUp}
+        label="Move up"
+        shortcut={`${alt}↑`}
+        disabled={!actions.moveUp}
+        onClick={actions.moveUp}
+      />
+      <IconButton
+        size="sm"
+        icon={icons.ArrowDown}
+        label="Move down"
+        shortcut={`${alt}↓`}
+        disabled={!actions.moveDown}
+        onClick={actions.moveDown}
+      />
+      <IconButton size="sm" icon={icons.Copy} label="Duplicate" onClick={actions.duplicate} />
+      <IconButton size="sm" icon={icons.Trash} label="Remove" onClick={actions.remove} />
+    </span>
+  )
+}
+
+/** Up to this many kinds of block get a button each; more go in an "Add" menu. */
+const ADD_BUTTONS = 3
 
 /**
  * The block editor: a list of keyed items that can be added, reordered,
@@ -489,6 +655,7 @@ function ArrayInput(props: FieldInputProps) {
     (item): item is Record_ & { _key: string } => isRecord(item) && typeof item._key === 'string',
   )
   const members = of.kind === 'union' ? (of.members ?? {}) : undefined
+  const always = of.kind === 'reference' || of.kind === 'asset'
   const toggle = (key: string) =>
     setOpen((previous) => {
       const next = new Set(previous)
@@ -507,131 +674,109 @@ function ArrayInput(props: FieldInputProps) {
     onChange(steps)
     setOpen((previous) => new Set(previous).add(key))
   }
+  const noun = of.kind === 'object' ? 'item' : humanize(of.kind).toLowerCase()
+  const tags = members ? Object.keys(members) : []
 
   return (
     <FieldShell props={props} group>
-      <ol className="vs-list">
-        {items.map((item, index) => {
-          const key = item._key
-          const itemPath: Path = [...path, { _key: key }]
-          const tag = typeof item._type === 'string' ? item._type : undefined
-          const kind = members
-            ? tag
-              ? humanize(tag)
-              : 'Unknown block'
-            : of.kind === 'object'
-              ? 'Item'
-              : humanize(of.kind)
-          const isOpen = open.has(key) || of.kind === 'reference' || of.kind === 'asset'
-          const problems = issuesUnder(issues, itemPath)
-          const itemField: FieldManifest | undefined = members ? (tag ? members[tag] : undefined) : of
-          return (
-            <li className="vs-item" key={key} data-key={key}>
-              <div className="vs-item-head">
-                {of.kind === 'reference' || of.kind === 'asset' ? (
-                  <span className="vs-item-title">
-                    {kind} {index + 1}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="vs-item-title vs-item-toggle"
-                    aria-expanded={isOpen}
-                    onClick={() => toggle(key)}
-                  >
-                    <span className="vs-chevron" aria-hidden="true">
-                      {isOpen ? '▾' : '▸'}
-                    </span>
-                    <strong>{kind}</strong>
-                    <span className="vs-item-summary">{summarize(item, manifest)}</span>
-                    {problems > 0 ? <span className="vs-badge vs-badge-warn">{problems}</span> : null}
-                  </button>
-                )}
-                {readOnly ? null : (
-                  <span className="vs-item-actions">
-                    <button
-                      type="button"
-                      className="vs-icon"
-                      aria-label="Move up"
-                      title="Move up"
-                      disabled={index === 0}
-                      onClick={() => onChange(moveStep(doc, path, key, -1))}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className="vs-icon"
-                      aria-label="Move down"
-                      title="Move down"
-                      disabled={index === items.length - 1}
-                      onClick={() => onChange(moveStep(doc, path, key, 1))}
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      className="vs-icon"
-                      aria-label="Duplicate"
-                      title="Duplicate"
-                      onClick={() => {
-                        const { _key: _dropped, ...copy } = rekey(item)
-                        onChange(insertStep(doc, path, copy, key))
-                      }}
-                    >
-                      ⧉
-                    </button>
-                    <button
-                      type="button"
-                      className="vs-icon"
-                      aria-label="Remove"
-                      title="Remove"
-                      onClick={() => onChange([{ remove: { path, key, expect: structuredClone(item) } }])}
-                    >
-                      ✕
-                    </button>
-                  </span>
-                )}
-              </div>
-              {isOpen ? (
-                <div className="vs-item-body">
-                  {!itemField ? (
-                    <p className="vs-help">The schema has no block named “{tag}”.</p>
-                  ) : of.kind === 'reference' ? (
-                    <ReferenceInput {...props} bare field={of} path={itemPath} value={item} />
-                  ) : of.kind === 'asset' ? (
-                    <AssetInput {...props} bare field={of} path={itemPath} value={item} />
-                  ) : (
-                    <FieldSet
-                      fields={itemField.fields ?? {}}
-                      path={itemPath}
-                      value={item}
-                      doc={doc}
-                      onChange={onChange}
-                      issues={issues}
-                      readOnly={readOnly}
-                      epoch={epoch}
-                    />
-                  )}
-                </div>
-              ) : null}
-            </li>
-          )
-        })}
-      </ol>
-      {items.length === 0 ? <p className="vs-empty">Nothing here yet.</p> : null}
-      {readOnly ? null : members ? (
+      {items.length ? (
+        <ol className="vs-list">
+          {items.map((item, index) => {
+            const key = item._key
+            const itemPath: Path = [...path, { _key: key }]
+            const tag = typeof item._type === 'string' ? item._type : undefined
+            const kind = members
+              ? tag
+                ? humanize(tag)
+                : 'Unknown block'
+              : of.kind === 'object'
+                ? 'Item'
+                : humanize(of.kind)
+            const isOpen = always || open.has(key)
+            const itemField: FieldManifest | undefined = members ? (tag ? members[tag] : undefined) : of
+            const actions: BlockItemActions | undefined = readOnly
+              ? undefined
+              : {
+                  ...(index > 0 ? { moveUp: () => onChange(moveStep(doc, path, key, -1)) } : {}),
+                  ...(index < items.length - 1
+                    ? { moveDown: () => onChange(moveStep(doc, path, key, 1)) }
+                    : {}),
+                  duplicate: () => {
+                    const { _key: _dropped, ...copy } = rekey(item)
+                    onChange(insertStep(doc, path, copy, key))
+                  },
+                  remove: () => onChange([{ remove: { path, key, expect: structuredClone(item) } }]),
+                }
+            return (
+              <Slot
+                key={key}
+                name="BlockItem"
+                Default={BlockItem}
+                props={{
+                  item,
+                  index,
+                  count: items.length,
+                  path: itemPath,
+                  kind,
+                  summary: summarize(item, manifest),
+                  problems: issuesUnder(issues, itemPath),
+                  open: isOpen,
+                  ...(always ? {} : { onToggle: () => toggle(key) }),
+                  ...(actions ? { actions } : {}),
+                  children: isOpen ? (
+                    !itemField ? (
+                      <p className="vs-field-help">The schema has no block named “{tag}”.</p>
+                    ) : of.kind === 'reference' ? (
+                      <ReferenceInput {...props} bare field={of} path={itemPath} value={item} />
+                    ) : of.kind === 'asset' ? (
+                      <AssetInput {...props} bare field={of} path={itemPath} value={item} />
+                    ) : (
+                      <FieldSet
+                        fields={itemField.fields ?? {}}
+                        path={itemPath}
+                        value={item}
+                        doc={doc}
+                        onChange={onChange}
+                        issues={issues}
+                        readOnly={readOnly}
+                        epoch={epoch}
+                      />
+                    )
+                  ) : undefined,
+                }}
+              />
+            )
+          })}
+        </ol>
+      ) : (
+        <p className="vs-field-note">Nothing here yet.</p>
+      )}
+      {readOnly ? null : members && tags.length > ADD_BUTTONS ? (
         <div className="vs-add">
-          {Object.keys(members).map((tag) => (
-            <button type="button" className="vs-button" key={tag} onClick={() => add(tag)}>
-              Add {humanize(tag).toLowerCase()}
-            </button>
+          <Menu
+            align="start"
+            trigger={
+              <Button size="sm" icon={icons.Plus} iconEnd={icons.ChevronDown}>
+                Add
+              </Button>
+            }
+            items={tags.map((name) => ({ label: humanize(name), onSelect: () => add(name) }))}
+          />
+        </div>
+      ) : members ? (
+        <div className="vs-add">
+          {tags.map((name) => (
+            <Button size="sm" icon={icons.Plus} key={name} onClick={() => add(name)}>
+              Add {humanize(name).toLowerCase()}
+            </Button>
           ))}
         </div>
       ) : (
-        <button type="button" className="vs-button" onClick={() => add()}>
-          Add {of.kind === 'object' ? 'item' : humanize(of.kind).toLowerCase()}
-        </button>
+        <div className="vs-add">
+          <Button size="sm" icon={icons.Plus} onClick={() => add()}>
+            Add {noun}
+          </Button>
+        </div>
       )}
     </FieldShell>
   )

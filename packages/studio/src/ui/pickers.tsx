@@ -1,30 +1,36 @@
-/** Reference and asset inputs, and the dialogs they pick from. */
+/**
+ * Reference and asset inputs, the dialog they pick from, uploading from a
+ * field, and the crop and focus point of one use of an image.
+ */
 import type { FieldManifest } from '@vandra/core'
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import {
+  Button,
+  cx,
+  Dialog,
+  Field,
+  IconButton,
+  icons,
+  ListRow,
+  NumberInput,
+  StatusDot,
+  TextInput,
+} from '@vandra/ui'
+import {
+  type DragEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+import { toStudioError } from '../adapter.js'
 import { ASSET_TYPE, documentTitle, findType, setStep, typeLabel } from '../model.js'
+import type { Uploader } from '../upload.js'
 import { useLoad, useStudio } from './context.js'
 import { type FieldInputProps, FieldSet, FieldShell } from './fields.js'
 
 type Row = Record<string, unknown> & { _id: string; _type: string }
-
-export function Modal({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-  }, [])
-  return (
-    <dialog ref={ref} className="vs-dialog" aria-label={title} onClose={onClose}>
-      <header className="vs-dialog-head">
-        <h2>{title}</h2>
-        <button type="button" className="vs-icon" aria-label="Close" onClick={onClose}>
-          ✕
-        </button>
-      </header>
-      <div className="vs-dialog-body">{children}</div>
-    </dialog>
-  )
-}
 
 export function formatSize(bytes: unknown): string {
   if (typeof bytes !== 'number') return ''
@@ -33,41 +39,185 @@ export function formatSize(bytes: unknown): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
+const isImage = (asset: Record<string, unknown> | null | undefined) =>
+  typeof asset?.mimeType === 'string' && asset.mimeType.startsWith('image/')
+
+/** The URL of an asset's file, which the asset store produces and nothing stores (spec section 03). */
+function useAssetUrl(asset: Record<string, unknown> | null | undefined, wanted: boolean) {
+  const { api, assets } = useStudio()
+  const id = typeof asset?._id === 'string' ? asset._id : undefined
+  return useLoad(
+    async () => (assets && wanted && id ? (await api['assets.get']({ id, perspective: 'draft' })).url : null),
+    [id, wanted, assets],
+  )
+}
+
 /**
- * A small picture of an asset. Lists show the tiny preview stored on the asset
- * document. With `full`, or when there is no preview, the file's own URL is
- * asked for, which is produced by the asset store and never stored (spec section 03).
+ * A small picture of an asset. Lists show the tiny preview stored on the
+ * asset document. With `full`, or when there is no preview, the file's own
+ * URL is asked for.
  */
 export function AssetThumb({
   asset,
   full,
+  className,
 }: {
   asset: Record<string, unknown> | null | undefined
   full?: boolean
+  className?: string
 }) {
-  const { api, assets } = useStudio()
-  const id = typeof asset?._id === 'string' ? asset._id : undefined
-  const image = typeof asset?.mimeType === 'string' && asset.mimeType.startsWith('image/')
+  const image = isImage(asset)
   const preview = typeof asset?.lqip === 'string' ? asset.lqip : undefined
-  const wanted = assets && image && id !== undefined && (full === true || !preview)
-  const file = useLoad(
-    async () => (wanted && id ? (await api['assets.get']({ id, perspective: 'draft' })).url : null),
-    [id, wanted],
-  )
+  const file = useAssetUrl(asset, image && (full === true || !preview))
   const [failed, setFailed] = useState(false)
   const source = (failed ? undefined : file.data) ?? preview
   return (
-    <span className="vs-thumb">
+    <span className={cx('vs-thumb', className)}>
       {source && image ? (
         <img src={source} alt="" onError={() => setFailed(true)} />
+      ) : image ? (
+        <icons.Image />
       ) : (
-        <span aria-hidden="true">{image ? '🖼' : '📄'}</span>
+        <icons.Document />
       )}
     </span>
   )
 }
 
-/** Search the documents of some types and pick one. */
+/** Width, height and a tiny preview, computed here so the server needs no image library (spec section 03). */
+export async function measure(file: File): Promise<{ width?: number; height?: number; lqip?: string }> {
+  if (!file.type.startsWith('image/') || typeof createImageBitmap !== 'function') return {}
+  try {
+    const bitmap = await createImageBitmap(file)
+    const { width, height } = bitmap
+    const scale = 20 / Math.max(width, height)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(width * scale))
+    canvas.height = Math.max(1, Math.round(height * scale))
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+    return { width, height, lqip: canvas.toDataURL('image/webp', 0.4) }
+  } catch {
+    return {}
+  }
+}
+
+/** Uploads files one after another and returns the new assets' ids. */
+export async function uploadFiles(uploader: Uploader, files: Iterable<File>): Promise<string[]> {
+  const ids: string[] = []
+  for (const file of files) {
+    const result = await uploader.upload({
+      file,
+      filename: file.name,
+      ...(file.type ? { mimeType: file.type } : {}),
+      fields: await measure(file),
+    })
+    ids.push(result.asset._id)
+  }
+  return ids
+}
+
+/** Uploading from a control: whether it is busy, what went wrong, and `run`. */
+export function useUpload(onDone: (ids: string[]) => void) {
+  const { uploader, bump } = useStudio()
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string>()
+  const run = async (files: Iterable<File> | null | undefined) => {
+    const list = files ? Array.from(files) : []
+    if (list.length === 0) return
+    setBusy(true)
+    setProblem(undefined)
+    try {
+      const ids = await uploadFiles(uploader, list)
+      bump()
+      onDone(ids)
+    } catch (error) {
+      setProblem(toStudioError(error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, problem, run, clear: () => setProblem(undefined) }
+}
+
+/** A button that opens the file chooser. */
+export function UploadButton({
+  busy,
+  multiple,
+  onFiles,
+  variant,
+  size,
+  label = 'Upload',
+}: {
+  busy: boolean
+  multiple?: boolean
+  onFiles(files: FileList | null): void
+  variant?: 'primary' | 'default' | 'quiet'
+  size?: 'sm' | 'md'
+  label?: string
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        multiple={multiple}
+        className="vs-visually-hidden"
+        tabIndex={-1}
+        aria-label="Files to upload"
+        onChange={(event) => {
+          onFiles(event.target.files)
+          event.target.value = ''
+        }}
+      />
+      <Button
+        {...(variant ? { variant } : {})}
+        {...(size ? { size } : {})}
+        icon={icons.Upload}
+        busy={busy}
+        disabled={busy}
+        onClick={() => input.current?.click()}
+      >
+        {busy ? 'Uploading…' : label}
+      </Button>
+    </>
+  )
+}
+
+/** Handlers that take files dropped on an element, and whether some are over it. */
+export function useDropFiles(onFiles: (files: FileList) => void, enabled = true) {
+  const [over, setOver] = useState(false)
+  const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files')
+  if (!enabled) return { over: false, handlers: {} }
+  return {
+    over,
+    handlers: {
+      onDragOver: (event: DragEvent) => {
+        if (!hasFiles(event)) return
+        event.preventDefault()
+        setOver(true)
+      },
+      onDragLeave: () => setOver(false),
+      onDrop: (event: DragEvent) => {
+        if (!hasFiles(event)) return
+        event.preventDefault()
+        setOver(false)
+        onFiles(event.dataTransfer.files)
+      },
+    },
+  }
+}
+
+const rowState = (row: Row): 'draft' | 'published' => (row._status === 'draft' ? 'draft' : 'published')
+
+/**
+ * Search the documents of some types and pick one.
+ *
+ * Keyboard: focus starts in the search field. Down and Up move through the
+ * results while focus stays there, Enter picks the marked one, Escape
+ * closes. The results are also buttons in Tab order.
+ */
 export function DocumentPicker({
   title,
   types,
@@ -79,9 +229,10 @@ export function DocumentPicker({
   onPick(row: Row): void
   onClose(): void
 }) {
-  const { api, manifest, version } = useStudio()
+  const { api, manifest, version, assets } = useStudio()
   const [search, setSearch] = useState('')
-  const id = useId()
+  const [active, setActive] = useState(0)
+  const listId = useId()
   const result = useLoad(
     () =>
       api['documents.query']({
@@ -95,41 +246,96 @@ export function DocumentPicker({
     [types.join(','), search, version],
   )
   const rows = (result.data?.items ?? []) as Row[]
+  const marked = Math.min(active, Math.max(rows.length - 1, 0))
+  const forAssets = types.length === 1 && types[0] === ASSET_TYPE
+  const upload = useUpload((ids) => {
+    const id = ids[0]
+    if (id) onPick({ _id: id, _type: ASSET_TYPE })
+  })
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
+  })
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActive(Math.min(Math.max(marked + step, 0), Math.max(rows.length - 1, 0)))
+    } else if (event.key === 'Enter') {
+      const row = rows[marked]
+      if (row) {
+        event.preventDefault()
+        onPick(row)
+      }
+    }
+  }
   return (
-    <Modal title={title} onClose={onClose}>
-      <label className="vs-label" htmlFor={id}>
-        Search
-      </label>
-      <input
-        id={id}
-        className="vs-input"
-        type="search"
-        value={search}
-        // biome-ignore lint/a11y/noAutofocus: the dialog exists to search, and focus moves into it on open
-        autoFocus
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      {result.error ? <p className="vs-issues">{result.error.message}</p> : null}
-      <ul className="vs-pick-list">
-        {rows.map((row) => {
-          const type = findType(manifest, row._type)
-          return (
-            <li key={row._id}>
-              <button type="button" className="vs-pick" onClick={() => onPick(row)}>
-                {row._type === ASSET_TYPE ? <AssetThumb asset={row} /> : null}
-                <span className="vs-pick-title">{documentTitle(manifest, row)}</span>
-                <span className="vs-muted">
-                  {row._type === ASSET_TYPE
-                    ? formatSize(row.size)
-                    : `${type ? typeLabel(type) : row._type}${row._status === 'draft' ? ' · draft' : ''}`}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      {!result.loading && rows.length === 0 ? <p className="vs-empty">Nothing found.</p> : null}
-    </Modal>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={title}
+      {...(forAssets && assets
+        ? {
+            actions: (
+              <UploadButton
+                busy={upload.busy}
+                label="Upload a new file"
+                onFiles={(files) => void upload.run(files)}
+              />
+            ),
+          }
+        : {})}
+    >
+      <div className="vs-picker">
+        <Field label="Search">
+          <TextInput
+            type="search"
+            value={search}
+            autoComplete="off"
+            aria-controls={listId}
+            // biome-ignore lint/a11y/noAutofocus: the dialog exists to search, and focus moves into it on open
+            autoFocus
+            onKeyDown={onKeyDown}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setActive(0)
+            }}
+          />
+        </Field>
+        {result.error ? <p className="vs-field-note vs-text-danger">{result.error.message}</p> : null}
+        {upload.problem ? <p className="vs-field-note vs-text-danger">{upload.problem}</p> : null}
+        <ul className="vs-rows vs-pick-list" id={listId} ref={list} aria-busy={result.loading || undefined}>
+          {rows.map((row, index) => {
+            const type = findType(manifest, row._type)
+            const asset = row._type === ASSET_TYPE
+            return (
+              <li key={row._id}>
+                <ListRow
+                  onSelect={() => onPick(row)}
+                  onMouseMove={() => index !== marked && setActive(index)}
+                  className={index === marked ? 'vs-pick-active' : undefined}
+                  {...(index === marked ? { 'data-active': '' } : {})}
+                  leading={asset ? <AssetThumb asset={row} /> : <StatusDot state={rowState(row)} />}
+                  title={documentTitle(manifest, row)}
+                  meta={
+                    asset
+                      ? [formatSize(row.size), row.width && row.height ? `${row.width} × ${row.height}` : '']
+                          .filter(Boolean)
+                          .join(' · ')
+                      : `${type ? typeLabel(type) : row._type}${row._status === 'draft' ? ' · draft' : ''}`
+                  }
+                />
+              </li>
+            )
+          })}
+        </ul>
+        {!result.loading && rows.length === 0 ? (
+          <p className="vs-field-note">{search.trim() ? 'Nothing matches.' : 'Nothing here yet.'}</p>
+        ) : null}
+      </div>
+    </Dialog>
   )
 }
 
@@ -146,6 +352,17 @@ const refOf = (value: unknown): string | undefined =>
     ? (value as { _ref: string })._ref
     : undefined
 
+/** Names the types a reference may point to, such as "post or page". */
+function targetNames(manifest: ReturnType<typeof useStudio>['manifest'], to: string[]): string {
+  return to
+    .map((name) =>
+      typeLabel(
+        findType(manifest, name) ?? { name, fields: {}, localized: false, singleton: false },
+      ).toLowerCase(),
+    )
+    .join(' or ')
+}
+
 /** `bare` leaves out the label and Clear, for use as an item of a list. */
 export function ReferenceInput(props: FieldInputProps & { bare?: boolean }) {
   const { field, path, value, doc, onChange, readOnly, bare } = props
@@ -154,36 +371,51 @@ export function ReferenceInput(props: FieldInputProps & { bare?: boolean }) {
   const id = refOf(value)
   const target = useDocument(id)
   const to = field.to ?? []
+  const type = target.data ? findType(manifest, String(target.data._type)) : undefined
+  const missing = id !== undefined && !target.loading && target.data === null
   return (
     <FieldShell props={props} group bare={bare === true}>
-      <div className="vs-ref">
+      <div className={cx('vs-ref', !id && 'vs-ref-empty')}>
         {id ? (
-          <button type="button" className="vs-link" onClick={() => navigate(`/doc/${id}`)}>
-            {target.loading && !target.data ? id : documentTitle(manifest, target.data)}
-          </button>
+          <>
+            <span className="vs-ref-mark">
+              {missing ? (
+                <icons.Warning />
+              ) : (
+                <StatusDot state={target.data?._status === 'draft' ? 'draft' : 'published'} />
+              )}
+            </span>
+            <span className="vs-ref-main">
+              <button type="button" className="vs-link" onClick={() => navigate(`/doc/${id}`)}>
+                {target.loading && !target.data ? id : missing ? id : documentTitle(manifest, target.data)}
+              </button>
+              <span className="vs-ref-meta">
+                {missing ? 'Not found, or you cannot read it' : type ? typeLabel(type) : ''}
+              </span>
+            </span>
+          </>
         ) : (
-          <span className="vs-muted">Nothing chosen</span>
+          <span className="vs-ref-main vs-ref-meta">No {targetNames(manifest, to) || 'document'} chosen</span>
         )}
         {readOnly ? null : (
           <span className="vs-item-actions">
-            <button type="button" className="vs-button" onClick={() => setPicking(true)}>
+            <Button size="sm" onClick={() => setPicking(true)}>
               {id ? 'Change' : 'Choose'}
-            </button>
+            </Button>
             {id && !bare ? (
-              <button
-                type="button"
-                className="vs-button vs-button-quiet"
+              <IconButton
+                size="sm"
+                icon={icons.Close}
+                label="Clear"
                 onClick={() => onChange(setStep(doc, path, undefined))}
-              >
-                Clear
-              </button>
+              />
             ) : null}
           </span>
         )}
       </div>
       {picking ? (
         <DocumentPicker
-          title={`Choose ${to.map((name) => typeLabel(findType(manifest, name) ?? { name, fields: {}, localized: false, singleton: false }).toLowerCase()).join(' or ')}`}
+          title={`Choose ${targetNames(manifest, to)}`}
           types={to}
           onClose={() => setPicking(false)}
           onPick={(row) => {
@@ -196,76 +428,376 @@ export function ReferenceInput(props: FieldInputProps & { bare?: boolean }) {
   )
 }
 
+export interface Crop {
+  top: number
+  bottom: number
+  left: number
+  right: number
+}
+export interface Hotspot {
+  x: number
+  y: number
+}
+
+const NO_CROP: Crop = { top: 0, bottom: 0, left: 0, right: 0 }
+const CENTRE: Hotspot = { x: 0.5, y: 0.5 }
+
+const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high)
+const round = (value: number) => Math.round(value * 1000) / 1000
+
+function readCrop(value: unknown): Crop | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const crop = value as Partial<Crop>
+  const sides = ['top', 'bottom', 'left', 'right'] as const
+  if (!sides.every((side) => typeof crop[side] === 'number')) return undefined
+  return {
+    top: crop.top as number,
+    bottom: crop.bottom as number,
+    left: crop.left as number,
+    right: crop.right as number,
+  }
+}
+
+function readHotspot(value: unknown): Hotspot | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const spot = value as Partial<Hotspot>
+  return typeof spot.x === 'number' && typeof spot.y === 'number' ? { x: spot.x, y: spot.y } : undefined
+}
+
+/**
+ * Where an image goes in a box of the given aspect ratio (width / height),
+ * cropped by `crop` and framed around `hotspot` as far as the crop allows:
+ * the image's size and offset as fractions of the box. What a site does
+ * with the stored crop and hotspot is up to it; this is the usual reading,
+ * used for the previews.
+ */
+export function frame(
+  image: { width: number; height: number },
+  box: number,
+  crop: Crop,
+  hotspot: Hotspot,
+): { width: number; height: number; left: number; top: number } {
+  const cropW = image.width * (1 - crop.left - crop.right)
+  const cropH = image.height * (1 - crop.top - crop.bottom)
+  // Box of height 1 and width `box`, in the units of the image's pixels times `scale`.
+  const scale = Math.max(box / cropW, 1 / cropH)
+  const viewW = box / scale
+  const viewH = 1 / scale
+  const cropX = crop.left * image.width
+  const cropY = crop.top * image.height
+  const x = clamp(hotspot.x * image.width - viewW / 2, cropX, cropX + cropW - viewW)
+  const y = clamp(hotspot.y * image.height - viewH / 2, cropY, cropY + cropH - viewH)
+  return {
+    width: (image.width * scale) / box,
+    height: image.height * scale,
+    left: (-x * scale) / box,
+    top: -y * scale,
+  }
+}
+
+const PREVIEW_RATIOS: Array<[string, number]> = [
+  ['Square', 1],
+  ['Wide, 16:9', 16 / 9],
+  ['Tall, 3:4', 3 / 4],
+]
+
+/**
+ * The crop and focus point of one use of an image (spec section 03). The
+ * crop is what to cut from each side, as a share of the image; the focus
+ * point is what to keep in view when a site fits the image to another shape.
+ *
+ * Keyboard: the crop sides are number fields; the focus point is a button
+ * on the image that the arrow keys move by 1 % (with Shift, 10 %).
+ */
+function FramingDialog({
+  url,
+  size,
+  initial,
+  onApply,
+  onClose,
+}: {
+  url: string
+  size: { width: number; height: number } | undefined
+  initial: { crop: Crop; hotspot: Hotspot }
+  onApply(value: { crop: Crop; hotspot: Hotspot }): void
+  onClose(): void
+}) {
+  const [crop, setCrop] = useState(initial.crop)
+  const [hotspot, setHotspot] = useState(initial.hotspot)
+  const [natural, setNatural] = useState(size)
+  const stage = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
+  const toPoint = (event: PointerEvent) => {
+    const box = stage.current?.getBoundingClientRect()
+    if (!box) return
+    setHotspot({
+      x: round(clamp((event.clientX - box.left) / box.width, crop.left, 1 - crop.right)),
+      y: round(clamp((event.clientY - box.top) / box.height, crop.top, 1 - crop.bottom)),
+    })
+  }
+  const nudge = (event: KeyboardEvent) => {
+    const step = event.shiftKey ? 0.1 : 0.01
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    }
+    const move = moves[event.key]
+    if (!move) return
+    event.preventDefault()
+    setHotspot((spot) => ({
+      x: round(clamp(spot.x + move[0], crop.left, 1 - crop.right)),
+      y: round(clamp(spot.y + move[1], crop.top, 1 - crop.bottom)),
+    }))
+  }
+  const side = (name: keyof Crop, other: keyof Crop) => (percent: number | null) => {
+    const share = clamp((percent ?? 0) / 100, 0, 0.95 - crop[other])
+    const next = { ...crop, [name]: round(share) }
+    setCrop(next)
+    setHotspot((spot) => ({
+      x: round(clamp(spot.x, next.left, 1 - next.right)),
+      y: round(clamp(spot.y, next.top, 1 - next.bottom)),
+    }))
+  }
+  const pct = (share: number) => `${Math.round(share * 100)}%`
+  return (
+    <Dialog
+      open
+      size="lg"
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title="Crop and focus point"
+      description="The crop cuts the image for this use only. The focus point is what stays in view when a page fits the image to another shape."
+      actions={
+        <>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              setCrop(NO_CROP)
+              setHotspot(CENTRE)
+            }}
+          >
+            Reset
+          </Button>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={() => onApply({ crop, hotspot })}>
+            Apply
+          </Button>
+        </>
+      }
+    >
+      <div className="vs-framing">
+        <div className="vs-framing-main">
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the focus point button below is the keyboard route */}
+          <div
+            ref={stage}
+            className="vs-framing-stage"
+            onPointerDown={(event) => {
+              dragging.current = true
+              event.currentTarget.setPointerCapture(event.pointerId)
+              toPoint(event)
+            }}
+            onPointerMove={(event) => dragging.current && toPoint(event)}
+            onPointerUp={() => {
+              dragging.current = false
+            }}
+          >
+            <img
+              src={url}
+              alt=""
+              draggable={false}
+              onLoad={(event) =>
+                setNatural({
+                  width: event.currentTarget.naturalWidth,
+                  height: event.currentTarget.naturalHeight,
+                })
+              }
+            />
+            <span
+              className="vs-framing-crop"
+              style={{
+                top: pct(crop.top),
+                bottom: pct(crop.bottom),
+                left: pct(crop.left),
+                right: pct(crop.right),
+              }}
+            />
+            <button
+              type="button"
+              className="vs-framing-spot"
+              style={{ left: pct(hotspot.x), top: pct(hotspot.y) }}
+              aria-label={`Focus point, ${pct(hotspot.x)} from the left and ${pct(hotspot.y)} from the top. Arrow keys move it.`}
+              onKeyDown={nudge}
+              onPointerDown={(event) => event.stopPropagation()}
+            />
+          </div>
+          <div className="vs-framing-sides">
+            {(
+              [
+                ['top', 'bottom', 'Cut from the top'],
+                ['bottom', 'top', 'Cut from the bottom'],
+                ['left', 'right', 'Cut from the left'],
+                ['right', 'left', 'Cut from the right'],
+              ] as const
+            ).map(([name, other, label]) => (
+              <Field key={name} label={label} hint="%">
+                <NumberInput
+                  value={Math.round(crop[name] * 100)}
+                  min={0}
+                  max={95}
+                  onChange={side(name, other)}
+                />
+              </Field>
+            ))}
+          </div>
+        </div>
+        {natural ? (
+          <div className="vs-framing-previews">
+            <p className="vs-field-label">How it may look</p>
+            {PREVIEW_RATIOS.map(([label, ratio]) => {
+              const at = frame(natural, ratio, crop, hotspot)
+              return (
+                <figure key={label} className="vs-framing-preview">
+                  <span className="vs-framing-box" style={{ aspectRatio: String(ratio) }}>
+                    <img
+                      src={url}
+                      alt=""
+                      style={{
+                        width: `${at.width * 100}%`,
+                        height: `${at.height * 100}%`,
+                        left: `${at.left * 100}%`,
+                        top: `${at.top * 100}%`,
+                      }}
+                    />
+                  </span>
+                  <figcaption>{label}</figcaption>
+                </figure>
+              )
+            })}
+          </div>
+        ) : null}
+      </div>
+    </Dialog>
+  )
+}
+
 /** An asset field: which asset, and the details of this one use of it (spec section 03). */
 export function AssetInput(props: FieldInputProps & { bare?: boolean }) {
   const { field, path, value, doc, onChange, issues, readOnly, epoch, bare } = props
+  const { assets } = useStudio()
   const [picking, setPicking] = useState(false)
-  const altId = useId()
+  const [framing, setFraming] = useState(false)
   const id = refOf(value)
   const asset = useDocument(id)
   const use = (value ?? {}) as Record<string, unknown>
+  const image = isImage(asset.data)
+  const url = useAssetUrl(asset.data, framing)
   const extra: Record<string, FieldManifest> = { ...field.fields }
   for (const reserved of ['alt', 'crop', 'hotspot']) delete extra[reserved]
+  // A new asset: alternative text and framing belong to the old one, so they are not carried over.
+  const choose = (assetId: string) => onChange(setStep(doc, path, { _ref: assetId }))
+  const upload = useUpload((ids) => {
+    if (ids[0]) choose(ids[0])
+  })
+  const drop = useDropFiles((files) => void upload.run([...files].slice(0, 1)), !readOnly && assets)
+  const crop = readCrop(use.crop)
+  const hotspot = readHotspot(use.hotspot)
+  const framed = [
+    crop ? 'cropped' : '',
+    hotspot ? `focus at ${Math.round(hotspot.x * 100)}%, ${Math.round(hotspot.y * 100)}%` : '',
+  ]
+    .filter(Boolean)
+    .join(', ')
+  const width = typeof asset.data?.width === 'number' ? asset.data.width : undefined
+  const height = typeof asset.data?.height === 'number' ? asset.data.height : undefined
   return (
     <FieldShell props={props} group bare={bare === true}>
-      <div className="vs-ref">
+      <div
+        className={cx('vs-ref', 'vs-asset', drop.over && 'vs-drop-over', !id && 'vs-ref-empty')}
+        {...drop.handlers}
+      >
         {id ? (
           <>
-            <AssetThumb asset={asset.data} full />
-            <span>
-              {typeof asset.data?.filename === 'string' ? asset.data.filename : id}
-              <span className="vs-muted"> {formatSize(asset.data?.size)}</span>
+            <AssetThumb asset={asset.data} full className="vs-asset-thumb" />
+            <span className="vs-ref-main">
+              <span className="vs-ref-title">
+                {typeof asset.data?.filename === 'string' ? asset.data.filename : id}
+              </span>
+              <span className="vs-ref-meta">
+                {[formatSize(asset.data?.size), width && height ? `${width} × ${height}` : '', framed]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
             </span>
           </>
         ) : (
-          <span className="vs-muted">Nothing chosen</span>
+          <span className="vs-ref-main vs-ref-meta">
+            {assets && !readOnly ? 'No file chosen. Drop one here, upload or choose.' : 'No file chosen'}
+          </span>
         )}
         {readOnly ? null : (
           <span className="vs-item-actions">
-            <button type="button" className="vs-button" onClick={() => setPicking(true)}>
+            {id && image ? (
+              <Button size="sm" icon={icons.Edit} onClick={() => setFraming(true)}>
+                Crop
+              </Button>
+            ) : null}
+            {assets ? (
+              <UploadButton
+                size="sm"
+                variant="quiet"
+                busy={upload.busy}
+                onFiles={(files) => void upload.run(files ? [...files].slice(0, 1) : [])}
+              />
+            ) : null}
+            <Button size="sm" onClick={() => setPicking(true)}>
               {id ? 'Change' : 'Choose'}
-            </button>
+            </Button>
             {id && !bare ? (
-              <button
-                type="button"
-                className="vs-button vs-button-quiet"
+              <IconButton
+                size="sm"
+                icon={icons.Close}
+                label="Clear"
                 onClick={() => onChange(setStep(doc, path, undefined))}
-              >
-                Clear
-              </button>
+              />
             ) : null}
           </span>
         )}
       </div>
+      {upload.problem ? <p className="vs-field-note vs-text-danger">{upload.problem}</p> : null}
       {id ? (
         <div className="vs-nested">
-          <div className="vs-field">
-            <label className="vs-label" htmlFor={altId}>
-              Alternative text
-            </label>
-            <p className="vs-help">
-              Describes the image here, for people who cannot see it. Leave empty to use the asset’s own text
-              {typeof asset.data?.alt === 'string' && asset.data.alt ? `: “${asset.data.alt}”.` : '.'}
-            </p>
-            <input
-              id={altId}
-              className="vs-input"
-              type="text"
-              value={typeof use.alt === 'string' ? use.alt : ''}
-              readOnly={readOnly}
-              onChange={(event) => onChange(setStep(doc, [...path, 'alt'], event.target.value))}
-            />
+          <div className="vs-form-fields">
+            <div className="vs-form-cell" data-field="alt">
+              <Field
+                label="Alternative text"
+                help={`Describes the image here, for people who cannot see it. Leave empty to use the asset’s own text${
+                  typeof asset.data?.alt === 'string' && asset.data.alt ? `: “${asset.data.alt}”.` : '.'
+                }`}
+              >
+                <TextInput
+                  type="text"
+                  value={typeof use.alt === 'string' ? use.alt : ''}
+                  readOnly={readOnly}
+                  onChange={(event) => onChange(setStep(doc, [...path, 'alt'], event.target.value))}
+                />
+              </Field>
+            </div>
           </div>
-          <FieldSet
-            fields={extra}
-            path={path}
-            value={value}
-            doc={doc}
-            onChange={onChange}
-            issues={issues}
-            readOnly={readOnly}
-            epoch={epoch}
-          />
+          {Object.keys(extra).length ? (
+            <FieldSet
+              fields={extra}
+              path={path}
+              value={value}
+              doc={doc}
+              onChange={onChange}
+              issues={issues}
+              readOnly={readOnly}
+              epoch={epoch}
+            />
+          ) : null}
         </div>
       ) : null}
       {picking ? (
@@ -275,8 +807,24 @@ export function AssetInput(props: FieldInputProps & { bare?: boolean }) {
           onClose={() => setPicking(false)}
           onPick={(row) => {
             setPicking(false)
-            // Alternative text and framing belong to the old asset, so they are not carried over.
-            onChange(setStep(doc, path, { _ref: row._id }))
+            choose(row._id)
+          }}
+        />
+      ) : null}
+      {framing && url.data ? (
+        <FramingDialog
+          url={url.data}
+          size={width && height ? { width, height } : undefined}
+          initial={{ crop: crop ?? NO_CROP, hotspot: hotspot ?? CENTRE }}
+          onClose={() => setFraming(false)}
+          onApply={(next) => {
+            setFraming(false)
+            const uncut = Object.values(next.crop).every((share) => share === 0)
+            const centred = next.hotspot.x === CENTRE.x && next.hotspot.y === CENTRE.y
+            onChange([
+              ...setStep(doc, [...path, 'crop'], uncut ? undefined : next.crop),
+              ...setStep(doc, [...path, 'hotspot'], centred && !hotspot ? undefined : next.hotspot),
+            ])
           }}
         />
       ) : null}

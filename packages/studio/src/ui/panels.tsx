@@ -3,7 +3,7 @@
  * site (spec section 09), and the documents that use it (spec section 08).
  */
 import type { BuiltinOutput } from '@vandra/core'
-import { Button, ButtonLink, EmptyState, icons, ListRow } from '@vandra/ui'
+import { Banner, ButtonLink, EmptyState, IconButton, icons, ListRow, Select } from '@vandra/ui'
 import { useEffect, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { findType, typeLabel } from '../model.js'
@@ -60,39 +60,70 @@ export function usePreviewLink(
   return available ? link : undefined
 }
 
+const WIDTHS = [
+  { value: 'fill', label: 'Fill the pane' },
+  { value: '768', label: 'Tablet, 768 px' },
+  { value: '390', label: 'Phone, 390 px' },
+]
+
+/**
+ * The preview split: the project's own page in a frame, at the width of the
+ * pane or of a tablet or phone, with a way to open it in a tab and to load
+ * it again.
+ */
 export function PreviewPane({ link, onClose }: { link: PreviewLink; onClose(): void }) {
+  const [width, setWidth] = useState('fill')
+  const [reloads, setReloads] = useState(0)
   return (
     <aside className="vs-preview" aria-label="Preview" data-testid="preview">
       <header className="vs-preview-head">
         <strong>Preview</strong>
         <span className="vs-preview-actions">
           {'url' in link ? (
-            <ButtonLink
-              size="sm"
-              variant="quiet"
-              icon={icons.External}
-              href={link.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open in a new tab
-            </ButtonLink>
+            <>
+              <Select
+                aria-label="Preview width"
+                className="vs-rt-select"
+                value={width}
+                options={WIDTHS}
+                onChange={(next) => setWidth(next ?? 'fill')}
+              />
+              <IconButton
+                size="sm"
+                icon={icons.History}
+                label="Load again"
+                onClick={() => setReloads((n) => n + 1)}
+              />
+              <ButtonLink
+                size="sm"
+                variant="quiet"
+                icon={icons.External}
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open in a new tab
+              </ButtonLink>
+            </>
           ) : null}
-          <Button size="sm" variant="quiet" icon={icons.Close} onClick={onClose}>
-            Close
-          </Button>
+          <IconButton size="sm" icon={icons.Close} label="Close" onClick={onClose} />
         </span>
       </header>
       {'url' in link ? (
-        // A token may come out the same within one second, so the revision decides when to load again.
-        <iframe
-          key={`${link.rev}:${link.url}`}
-          src={link.url}
-          title="Preview of this draft"
-          className="vs-preview-frame"
-        />
+        <div className="vs-preview-body">
+          {/* A token may come out the same within one second, so the revision decides when to load again. */}
+          <iframe
+            key={`${link.rev}:${link.url}:${reloads}`}
+            src={link.url}
+            title="Preview of this draft"
+            className="vs-preview-frame"
+            style={width === 'fill' ? { width: '100%' } : { width: `${width}px`, maxWidth: '100%' }}
+          />
+        </div>
       ) : (
-        <p className="vs-help">{link.problem}</p>
+        <Banner tone="warn" title="This draft cannot be previewed yet">
+          {link.problem}
+        </Banner>
       )}
     </aside>
   )
@@ -115,7 +146,7 @@ export function UsedByView({ found }: { found: Loaded<UsedBy> }) {
   const items = found.data?.items ?? []
   return (
     <section className="vs-used-by" data-testid="used-by" aria-busy={found.loading || undefined}>
-      {found.error ? <p className="vs-issues">{found.error.message}</p> : null}
+      {found.error ? <Banner tone="danger">{found.error.message}</Banner> : null}
       {found.data && items.length === 0 ? (
         <EmptyState title="Nothing references this yet" icon={icons.Link}>
           Documents that link to this one are listed here.

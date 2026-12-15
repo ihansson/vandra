@@ -505,6 +505,18 @@ importers:
         specifier: workspace:*
         version: link:../store-memory
 
+  packages/auth-oidc:
+    devDependencies:
+      '@vandra/core':
+        specifier: workspace:*
+        version: link:../core
+      '@vandra/server':
+        specifier: workspace:*
+        version: link:../server
+      '@vandra/store-memory':
+        specifier: workspace:*
+        version: link:../store-memory
+
   packages/auth-token:
     devDependencies:
       '@vandra/core':

@@ -111,6 +111,52 @@ describe('a sign-in that runs out mid-edit', () => {
     expect(watch.getState().expired).toBe(false)
   })
 
+  it('says who was signed in before when someone else signs in, and lets the kept changes go', async () => {
+    let who: { id: string; name: string; anonymous: boolean } | undefined = {
+      id: 'test:ada',
+      name: 'Ada',
+      anonymous: false,
+    }
+    const stored = { _id: 'ada', _type: 'person', _rev: 'r1', name: 'Ada' }
+    const adapter: StudioAdapter = {
+      call: async (operation) => {
+        if (operation === 'system.info') return { actor: who ?? { id: 'anonymous', anonymous: true } }
+        if (who === undefined) throw new StudioError({ code: 'unauthenticated', message: 'Sign in.' })
+        if (operation === 'documents.get') return { document: { ...stored, _status: 'published' } }
+        throw new Error(`unexpected ${operation}`)
+      },
+    }
+    const watch = new SignInWatch(adapter)
+    watch.started(who, 1)
+    const session = new DocumentSession({
+      api: createApi(watch.wrap()),
+      id: 'ada',
+      drafts: true,
+      debounceMs: 1,
+    })
+    await session.load()
+
+    who = undefined
+    session.change(setStep(session.getState().doc as StoredDocument, ['name'], 'Ada Lovelace'))
+    await session.flush()
+    expect(session.signedOut).toBe(true)
+
+    // The same person again: nothing to ask.
+    who = { id: 'test:ada', name: 'Ada', anonymous: false }
+    expect(await watch.check()).toBe(true)
+    expect(watch.getState().previous).toBeUndefined()
+
+    watch.expire()
+    who = { id: 'test:grace', name: 'Grace', anonymous: false }
+    expect(await watch.check()).toBe(true)
+    expect(watch.getState()).toMatchObject({ actor: { id: 'test:grace' }, previous: { id: 'test:ada' } })
+
+    // Grace does not want Ada's unsaved change.
+    await session.discardKept()
+    expect(session.dirty).toBe(false)
+    expect(session.getState().doc).toMatchObject({ name: 'Ada' })
+  })
+
   it('links a login relative to where the server is mounted, with where to come back to', () => {
     const watch = new SignInWatch({
       call: async () => ({}),

@@ -57,9 +57,7 @@ export declare function createCoreAdapter(core: Core, options?: CoreAdapterOptio
 ```ts
 import { type BuiltinInput, type BuiltinOutput, CORE_OPERATIONS } from '@vandra/core';
 import type { StudioAdapter } from './adapter.js';
-export declare const STUDIO_OPERATIONS: readonly ['schema.get', 'system.capabilities', 'system.info', 'documents.query', 'documents.get', 'documents.create', 'documents.createTranslation', 'documents.patch', 'documents.publish', 'documents.unpublish', 'documents.discardDraft', 'documents.delete', 'documents.history', 'documents.restore', 'documents.usedBy', 'documents.preview', 'assets.upload', 'assets.requestUpload', 'assets.completeUpload', 'assets.get'];
-export declare const OPTIONAL_OPERATIONS: readonly ['actors.resolve'];
-export type OptionalOperation = (typeof OPTIONAL_OPERATIONS)[number];
+export declare const STUDIO_OPERATIONS: readonly ['schema.get', 'system.capabilities', 'system.info', 'documents.query', 'documents.get', 'documents.create', 'documents.createTranslation', 'documents.patch', 'documents.publish', 'documents.unpublish', 'documents.discardDraft', 'documents.delete', 'documents.history', 'documents.restore', 'documents.usedBy', 'documents.preview', 'assets.upload', 'assets.requestUpload', 'assets.completeUpload', 'assets.get', 'actors.resolve'];
 export type StudioOperation = (typeof STUDIO_OPERATIONS)[number];
 export type CoreOperation = (typeof CORE_OPERATIONS)[number];
 export type StudioApi = {
@@ -83,6 +81,7 @@ export interface SignInState {
     actor: SignedInActor;
     expired: boolean;
     epoch: number;
+    previous?: SignedInActor;
 }
 export declare const LOGIN_WINDOW = "vandra-login";
 export declare const SIGNED_IN_MESSAGE = "vandra:signed-in";
@@ -206,7 +205,7 @@ export declare function createHttpAdapter(options: HttpAdapterOptions): StudioAd
 ```ts
 export { ActorNames, type ActorProfile } from './actors.js';
 export { type CoreAdapterOptions, createCoreAdapter, type StudioAdapter, StudioError, toStudioError, type UploadRequest, } from './adapter.js';
-export { createApi, OPTIONAL_OPERATIONS, type OptionalOperation, STUDIO_OPERATIONS, type StudioApi, type StudioOperation, } from './api.js';
+export { createApi, STUDIO_OPERATIONS, type StudioApi, type StudioOperation, } from './api.js';
 export { LOGIN_WINDOW, SIGNED_IN_MESSAGE, type SignedInActor, type SignInState, SignInWatch, } from './auth.js';
 export { defineStudio, defineStudioPlugin, defineTheme, type StudioConfig, type StudioInput, type StudioPlugin, type Theme, type ThemeInput, } from './define.js';
 export { actorLabel, type Difference, diffDocuments, operationLabel } from './history.js';
@@ -391,6 +390,7 @@ export declare class DocumentSession {
     private schedule;
     get signedOut(): boolean;
     resume(): Promise<void>;
+    discardKept(): Promise<void>;
     get dirty(): boolean;
     flush(): Promise<void>;
     private send;

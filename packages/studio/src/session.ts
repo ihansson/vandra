@@ -236,6 +236,16 @@ export class DocumentSession {
     if (this.options.drafts) await this.flush()
   }
 
+  /**
+   * Drop what was kept while nobody was signed in and read the document again.
+   * For when a different person signed in and does not want those changes.
+   */
+  async discardKept(): Promise<void> {
+    while (this.running) await this.running
+    this.pending = []
+    await this.load()
+  }
+
   /** Whether there is anything the server has not seen. */
   get dirty(): boolean {
     return this.pending.length > 0 || this.sending.length > 0 || this.holds.size > 0

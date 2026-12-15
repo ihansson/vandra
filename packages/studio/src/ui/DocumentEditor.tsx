@@ -96,8 +96,11 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit' }: Documen
   const { signIn } = studio
   const signedInEpoch = useSyncExternalStore(signIn.subscribe, () => signIn.getState().epoch)
   useEffect(() => {
-    if (signedInEpoch > 0) void session.resume()
-  }, [session, signedInEpoch])
+    if (signedInEpoch === 0) return
+    // Changes kept from before someone else signed in are not theirs to save without being asked.
+    if (signIn.getState().previous !== undefined && session.signedOut && session.dirty) return
+    void session.resume()
+  }, [session, signIn, signedInEpoch])
 
   useEffect(() => {
     void session.load()
@@ -200,7 +203,14 @@ function LoadedDocument({
 }) {
   const studio = useStudio()
   const shell = useShell()
-  const { api, manifest, capabilities, bump, navigate } = studio
+  const { api, manifest, capabilities, bump, navigate, signIn } = studio
+  const signedInEpoch = useSyncExternalStore(signIn.subscribe, () => signIn.getState().epoch)
+  const signedInAs = useSyncExternalStore(signIn.subscribe, () => signIn.getState().actor)
+  const signedInBefore = useSyncExternalStore(signIn.subscribe, () => signIn.getState().previous)
+  const [askedEpoch, setAskedEpoch] = useState(0)
+  // Someone else signed in while changes were waiting: ask before saving them under the new name.
+  const keptFromAnother =
+    signedInBefore !== undefined && session.signedOut && session.dirty && askedEpoch !== signedInEpoch
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<ActionFailure>()
   const [confirming, setConfirming] = useState<Confirmation>()
@@ -625,7 +635,29 @@ function LoadedDocument({
           <Banner
             tone="danger"
             actions={
-              session.signedOut ? null : conflict ? (
+              keptFromAnother ? (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setAskedEpoch(signedInEpoch)
+                      void session.resume()
+                    }}
+                  >
+                    Save as {signedInAs.name ?? signedInAs.id}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    onClick={() => {
+                      setAskedEpoch(signedInEpoch)
+                      void session.discardKept()
+                    }}
+                  >
+                    Discard them
+                  </Button>
+                </>
+              ) : session.signedOut ? null : conflict ? (
                 <Button size="sm" onClick={() => void session.reload()}>
                   Load their version
                 </Button>
@@ -638,9 +670,11 @@ function LoadedDocument({
           >
             {conflict
               ? 'Someone else changed the same part of this document, so your last changes were not saved.'
-              : session.signedOut
-                ? 'Your sign-in has run out, so your latest changes are not saved yet. They are kept here and saved as soon as you sign in again.'
-                : `Your changes were not saved. ${state.error.message}`}
+              : keptFromAnother
+                ? `These unsaved changes were made while ${signedInBefore?.name ?? signedInBefore?.id} was signed in. You are signed in as ${signedInAs.name ?? signedInAs.id}.`
+                : session.signedOut
+                  ? 'Your sign-in has run out, so your latest changes are not saved yet. They are kept here and saved as soon as you sign in again.'
+                  : `Your changes were not saved. ${state.error.message}`}
           </Banner>
         ) : null}
 

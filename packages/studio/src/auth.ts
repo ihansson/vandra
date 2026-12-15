@@ -22,6 +22,12 @@ export interface SignInState {
   expired: boolean
   /** Goes up every time someone signs in again after it ran out. */
   epoch: number
+  /**
+   * Who was signed in before, when the person who signed in again is someone
+   * else. Changes kept from before are theirs, so an editor asks before it
+   * saves them under the new name.
+   */
+  previous?: SignedInActor
 }
 
 /** The name of the window a login opens in, so the Studio in it knows to report back and close. */
@@ -91,8 +97,18 @@ export class SignInWatch {
         const { id, name, anonymous } = info.actor
         if (anonymous) return false
         const actor: SignedInActor = { id, anonymous, ...(name !== undefined ? { name } : {}) }
-        if (this.state.expired) this.update({ actor, expired: false, epoch: this.state.epoch + 1 })
-        else this.update({ actor })
+        if (this.state.expired) {
+          const was = this.state.actor
+          const { previous: _before, ...rest } = this.state
+          this.state = {
+            ...rest,
+            actor,
+            expired: false,
+            epoch: this.state.epoch + 1,
+            ...(!was.anonymous && was.id !== id ? { previous: was } : {}),
+          }
+          for (const listener of this.listeners) listener()
+        } else this.update({ actor })
         return true
       } catch {
         return false

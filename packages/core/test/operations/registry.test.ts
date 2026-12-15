@@ -132,8 +132,10 @@ describe('the operation registry', () => {
       'schema.get',
       'system.capabilities',
       'system.info',
+      'system.permissions',
       'documents.query',
       'documents.get',
+      'documents.translations',
       'documents.usedBy',
     ])
     expect(core.operationsFor(editor).length).toBe(core.operations.list().length)

@@ -9,6 +9,7 @@
  */
 import { assetKeyOf } from '../asset-urls.js'
 import { ASSET_TYPE, type Perspective, type StoredDocument } from '../document.js'
+import { MIGRATION_TYPE } from '../migrations/index.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AssetStore, DocumentStore } from '../store.js'
 import { type IssuePath, storeLookups, type ValidationIssue, validateDocument } from '../validation/index.js'
@@ -176,7 +177,9 @@ export async function checkStore(config: {
   const collect = async (perspective: Perspective): Promise<StoredDocument[] | null> => {
     const docs: StoredDocument[] = []
     try {
-      for await (const doc of store.list(null, { perspective })) docs.push(doc)
+      // Migration records are core's own bookkeeping, not content.
+      for await (const doc of store.list(null, { perspective }))
+        if (doc._type !== MIGRATION_TYPE) docs.push(doc)
     } catch (error) {
       // The store refuses to list, for example because of an id collision.
       // Its own check has usually said why already.

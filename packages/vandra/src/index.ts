@@ -11,6 +11,7 @@ export {
   type DocInput,
   defineConfig,
   defineFieldType,
+  defineMigration,
   defineOperation,
   definePlugin,
   defineSchema,

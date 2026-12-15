@@ -13,9 +13,12 @@ export {
   CORE_PREFIXES,
   definePlugin,
   isServerPlugin,
+  PLUGIN_ROUTE_ROOT,
   type PluginContext,
   type PluginDef,
   pluginActor,
+  pluginRouteRoots,
+  ROUTE_WILDCARD,
   type RouteHandler,
   type ServerPlugin,
 } from './plugin.js'

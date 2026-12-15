@@ -20,6 +20,8 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                        | `src/operations`         |
 | Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                | `src/operations`         |
 | Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`               | `src/plugins`            |
+| Migrations    | `defineMigration`, `runMigrations`, `migrationStatus`                            | `src/migrations`         |
+| Roles         | `actorRoles`, `listPermissions`, `system.permissions`                            | `src/operations`         |
 | Rich text     | `richText: 'markdown'`, `diffBlocks`, `markdownBlocks`, `@vandra/core/markdown`  | `src/rich-text`          |
 
 ## Not here yet
@@ -28,7 +30,7 @@ The signed session cookie helper. The typed builder only produces the JSON query
 
 The plugin host, `defineConfig` and the three plugin entry points are described in [`src/plugins/README.md`](src/plugins/README.md), with the choices made there. A server, MCP or CLI surface starts from `createHost(config, { mode })`.
 
-The operations layer, the content lifecycle and access control are described in [`src/operations/README.md`](src/operations/README.md), with the choices made there. Markdown rich text and its choices are in [`src/rich-text/README.md`](src/rich-text/README.md).
+The operations layer, the content lifecycle and access control are described in [`src/operations/README.md`](src/operations/README.md), with the choices made there. Markdown rich text and its choices are in [`src/rich-text/README.md`](src/rich-text/README.md). Content migrations are in [`src/migrations/README.md`](src/migrations/README.md).
 
 ## Choices made where the spec was silent
 
@@ -45,6 +47,8 @@ These were made while implementing and are open to change.
 9. **The schema half of a plugin is `defineSchemaPlugin`**, which holds document types and reserves a prefix. Plugin field types are plain functions made with `defineFieldType` and need no registration.
 10. **Arrays of arrays are rejected**, and `unique()` is limited to top-level fields.
 11. **Reference targets are checked when `defineSchema` runs**, not by the compiler. A query that selects into a missing type is still a compile error.
+
+**Studio hints on a type are checked by `defineType`** (added in M3). `title` and `subtitle` name fields; `groups` are `{ name, title?, description?, fields }` with each field in at most one group; `columns` are field names, paths into object fields (`seo.title`) or `_id`, `_createdAt`, `_updatedAt`, `_updatedBy`, `_status`, `_locale`, and come out of `defineType` as `{ field, title?, width? }` objects; `orderBy` and each of `orderings[].by` sort by a top-level field, `_createdAt` or `_updatedAt`. A hint naming anything else is an `invalid_schema` error. Other keys pass through unchecked for Studio plugins, and field-level `studio` hints stay free-form.
 
 ### Validation
 

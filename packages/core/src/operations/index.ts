@@ -38,6 +38,8 @@ export {
 } from './core.js'
 export {
   type AnyOperation,
+  type CommittedEvent,
+  type DocumentCopies,
   type DocumentEvent,
   type DocumentEventType,
   defineOperation,
@@ -52,7 +54,9 @@ export {
   type SystemInfo,
   toolName,
 } from './define.js'
+export type { TranslationStatus, TranslationsResult } from './documents/translations.js'
 export { type AnyInput, type Infer, type InputIssue, InputSchema, type JsonSchema, s } from './input.js'
+export { actorRoles, listPermissions, type PermissionInfo, ROLES_CLAIM } from './permissions.js'
 export {
   PREVIEW_DOCUMENTS,
   PREVIEW_OPERATIONS,

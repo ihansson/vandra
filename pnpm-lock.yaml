@@ -601,6 +601,22 @@ importers:
         specifier: 8.4.2
         version: 8.4.2(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
 
+  packages/graphql:
+    dependencies:
+      graphql:
+        specifier: 17.1.0
+        version: 17.1.0
+    devDependencies:
+      '@vandra/core':
+        specifier: workspace:*
+        version: link:../core
+      '@vandra/server':
+        specifier: workspace:*
+        version: link:../server
+      '@vandra/store-memory':
+        specifier: workspace:*
+        version: link:../store-memory
+
   packages/mcp:
     dependencies:
       '@modelcontextprotocol/sdk':
@@ -2455,6 +2471,10 @@ packages:
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
+
+  graphql@17.1.0:
+    resolution: {integrity: sha512-JKCOa7rSQNrket/JFhuua86hljUO+IIpyUHfKxlKD6FEfbrLX8jc1FDrA0KPKI+s8OspBCF/5npYccAICHXPpQ==}
+    engines: {node: ^22.0.0 || ^24.0.0 || >=26.0.0}
 
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}
@@ -4880,6 +4900,8 @@ snapshots:
   github-slugger@2.0.0: {}
 
   gopd@1.2.0: {}
+
+  graphql@17.1.0: {}
 
   h3@1.15.11:
     dependencies:

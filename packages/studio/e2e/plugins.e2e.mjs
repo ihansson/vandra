@@ -60,7 +60,7 @@ page.on('pageerror', (error) => problems.push(String(error)))
 let failed = false
 try {
   await page.goto(`${origin}/studio/`)
-  await page.waitForSelector('[data-testid="plugin-shell"] .vs-nav')
+  await page.waitForSelector('[data-testid="plugin-shell"] .vs-rail')
   if ((await page.title()) !== 'Acme Studio') throw new Error(`the page title is "${await page.title()}"`)
   const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
   if (background !== 'rgb(253, 246, 227)') throw new Error(`the page background is ${background}`)
@@ -75,7 +75,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector('[data-testid="tool-route"]')?.textContent === 'detail',
   )
-  console.log('✓ a plugin tool is on the nav, gets the manifest, and owns the address below it')
+  console.log('✓ a plugin tool is on the rail, gets the manifest, and owns the address below it')
 
   await page.getByRole('link', { name: 'Note', exact: true }).click()
   await page.getByRole('button', { name: 'New note' }).click()
@@ -84,17 +84,17 @@ try {
   await page.waitForFunction(
     () => document.querySelector('[data-testid="save-state"]')?.textContent === 'Saved',
   )
-  await page.getByRole('link', { name: 'Word count' }).click()
+  await page.getByRole('tab', { name: 'Word count' }).click()
   await page.waitForFunction(() => /^#\/doc\/[^/]+\/view\/word-count$/.test(window.location.hash))
   const count = await page.getByTestId('word-count').textContent()
   if (count !== '3 words') throw new Error(`the view shows "${count}"`)
-  await page.getByRole('link', { name: 'Edit', exact: true }).click()
+  await page.getByRole('tab', { name: 'Edit', exact: true }).click()
   await page.waitForSelector('[data-field="title"] input')
   console.log('✓ a plugin view is a tab under the document title, and reads the document')
 
   const file = join(projectDir, 'studio', 'WordCount.tsx')
   const source = await readFile(file, 'utf8')
-  await page.getByRole('link', { name: 'Word count' }).click()
+  await page.getByRole('tab', { name: 'Word count' }).click()
   await page.getByTestId('word-count').waitFor()
   await writeFile(file, source.replace('words`', 'words counted`'))
   await page.waitForFunction(

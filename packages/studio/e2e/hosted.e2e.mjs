@@ -285,8 +285,13 @@ await check('"used by" lists the notes that reference this one', async () => {
     { actor: ADA },
   )
   await page.reload()
+  await page.getByRole('tab', { name: /Used by/ }).click()
   await page.waitForSelector('[data-testid="used-by"] li')
-  expect(await page.locator('[data-testid="used-by"] li a').allTextContents(), ['Other note'], 'used by')
+  expect(
+    await page.locator('[data-testid="used-by"] li .vs-row-title').allTextContents(),
+    ['Other note'],
+    'used by',
+  )
 })
 
 await check(

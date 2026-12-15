@@ -156,7 +156,7 @@ export function PaneGroup({ side, children, split, storageKey, className }: Pane
     <div className={cx('vs-pane-group', className)}>
       {side.map((pane) => {
         const collapsed = layout.collapsed.includes(pane.id)
-        const size = layout.sizes[pane.id] ?? 240
+        const size = layout.sizes[pane.id] ?? pane.size ?? 240
         return (
           <div
             key={pane.id}
@@ -181,10 +181,7 @@ export function PaneGroup({ side, children, split, storageKey, className }: Pane
         )
       })}
       <div className="vs-pane-main" ref={mainRef}>
-        <div
-          className="vs-pane-main-part"
-          style={split ? { flexBasis: `${layout.split * 100}%` } : undefined}
-        >
+        <div className="vs-pane-main-part" style={split ? { flex: `0 0 ${layout.split * 100}%` } : undefined}>
           {children}
         </div>
         {split ? (

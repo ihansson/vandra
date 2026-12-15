@@ -1,16 +1,28 @@
 /** One document: its generated form, its save state, and the draft and publish controls. */
-import type { FieldManifest, ValidationIssue } from '@vandra/core'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import type { FieldManifest, TypeManifest, ValidationIssue } from '@vandra/core'
+import { Banner, Button, EmptyState, IconButton, icons, ListRow, Menu, Tabs } from '@vandra/ui'
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { type StudioError, toStudioError } from '../adapter.js'
 import { diffDocuments } from '../history.js'
 import { ASSET_TYPE, documentTitle, findType, humanize, indexIssues, typeLabel } from '../model.js'
-import { DocumentSession } from '../session.js'
-import { formatTime, PendingContext, useStudio } from './context.js'
+import { useDocumentViews } from '../plugins.js'
+import { DocumentSession, type SessionState } from '../session.js'
+import {
+  type DocumentAction,
+  type DocumentHeaderState,
+  type DocumentViewItem,
+  Slot,
+  type StudioSlotProps,
+} from '../slots.js'
+import { useCommands } from './commands.js'
+import { formatTime, PendingContext, useLoad, useStudio } from './context.js'
 import { FieldSet } from './fields.js'
-import { Compare, ConflictPanel } from './history.js'
-import { PreviewPane, UsedByPanel, usePreviewLink } from './panels.js'
+import { Compare, ConflictPanel, HistoryScreen } from './history.js'
+import { type BuiltinView, docRoute } from './navigation.js'
+import { PreviewPane, UsedByView, usePreviewLink, useUsedBy } from './panels.js'
 import { AssetThumb, formatSize } from './pickers.js'
-import { DocumentViewLinks } from './plugin-screens.js'
+import { PluginBoundary } from './plugin-screens.js'
+import { useShell } from './shell-context.js'
 
 /** Set by upload, not by hand. */
 const ASSET_FIXED = ['filename', 'mimeType', 'size', 'hash', 'width', 'height', 'lqip']
@@ -19,7 +31,11 @@ export interface DocumentEditorProps {
   id?: string
   create?: { type: string; locale?: string }
   onCreated?(id: string): void
+  /** The view to show: `edit`, `history`, `used-by`, `problems` or `view/<name>`. Defaults to `edit`. */
+  view?: string
 }
+
+type Doc = Record<string, unknown> & { _id: string; _type: string }
 
 function issueLabel(issue: ValidationIssue): string {
   const where = issue.path
@@ -36,9 +52,9 @@ interface ActionFailure {
   compare?: { published: Record<string, unknown>; draft: Record<string, unknown> }
 }
 
-export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
+export function DocumentEditor({ id, create, onCreated, view = 'edit' }: DocumentEditorProps) {
   const studio = useStudio()
-  const { api, manifest, capabilities, bump, navigate } = studio
+  const { api, manifest, capabilities, bump } = studio
   const [session] = useState(
     () =>
       new DocumentSession({
@@ -51,20 +67,6 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
       }),
   )
   const state = useSyncExternalStore(session.subscribe, session.getState)
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<ActionFailure>()
-  const [showIssues, setShowIssues] = useState(false)
-  const [previewing, setPreviewing] = useState(readPreviewOpen)
-  const preview = usePreviewLink(
-    state.isNew ? undefined : session.documentId,
-    state.doc?._type ?? create?.type ?? '',
-    state.save === 'saved' ? state.doc?._rev : undefined,
-    previewing,
-  )
-  const togglePreview = (open: boolean) => {
-    setPreviewing(open)
-    writePreviewOpen(open)
-  }
 
   // Someone signed in again after the sign-in ran out: send what was kept.
   const { signIn } = studio
@@ -98,17 +100,86 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [session])
 
-  const issues = useMemo(() => indexIssues(state.issues), [state.issues])
+  // History may have restored a version: read it again on the way back to Edit.
+  const lastView = useRef(view)
+  useEffect(() => {
+    if (lastView.current !== view && view === 'edit') void session.refresh()
+    lastView.current = view
+  }, [session, view])
+
   const doc = state.doc
+  // Tell the shell what is open, so the list beside it is this document's type.
+  const { opened } = useShell()
+  const openedTitle = doc
+    ? doc._type === ASSET_TYPE
+      ? String(doc.filename ?? 'Asset')
+      : documentTitle(manifest, doc)
+    : undefined
+  const openedId = state.isNew ? undefined : doc?._id
+  const openedType = doc?._type
+  useEffect(() => {
+    if (openedId && openedType) opened({ id: openedId, type: openedType, title: openedTitle ?? openedId })
+  }, [opened, openedId, openedType, openedTitle])
 
-  if (state.status === 'loading') return <p className="vs-empty">Loading…</p>
+  if (state.status === 'loading') return <p className="vs-empty vs-region-note">Loading…</p>
   if (state.status === 'missing')
-    return <p className="vs-empty">There is no document with this id, or you cannot read it.</p>
+    return (
+      <p className="vs-empty vs-region-note">There is no document with this id, or you cannot read it.</p>
+    )
   if (state.status === 'error' || !doc)
-    return <p className="vs-issues">{state.error?.message ?? 'The document could not be loaded.'}</p>
-
+    return (
+      <p className="vs-issues vs-region-note">
+        {state.error?.message ?? 'The document could not be loaded.'}
+      </p>
+    )
   const type = findType(manifest, doc._type)
-  if (!type) return <p className="vs-issues">The schema has no type named “{doc._type}”.</p>
+  if (!type) return <p className="vs-issues vs-region-note">The schema has no type named “{doc._type}”.</p>
+  return <LoadedDocument session={session} state={state} doc={doc} type={type} view={view} />
+}
+
+function LoadedDocument({
+  session,
+  state,
+  doc,
+  type,
+  view,
+}: {
+  session: DocumentSession
+  state: SessionState
+  doc: Doc
+  type: TypeManifest
+  view: string
+}) {
+  const studio = useStudio()
+  const shell = useShell()
+  const { api, manifest, capabilities, bump, navigate } = studio
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<ActionFailure>()
+  const [previewing, setPreviewing] = useState(readPreviewOpen)
+  const preview = usePreviewLink(
+    state.isNew ? undefined : session.documentId,
+    doc._type,
+    state.save === 'saved' ? state.doc?._rev : undefined,
+    previewing,
+  )
+  const togglePreview = (open: boolean) => {
+    setPreviewing(open)
+    writePreviewOpen(open)
+  }
+  const issues = useMemo(() => indexIssues(state.issues), [state.issues])
+  const pluginViews = useDocumentViews(type.name)
+  const pluginView = view.startsWith('view/')
+    ? pluginViews.find((entry) => `view/${entry.key}` === view)
+    : undefined
+  // A plugin view gets the published version beside the draft.
+  const published = useLoad(
+    async () =>
+      pluginView && !state.isNew
+        ? ((await api['documents.get']({ id: doc._id, perspective: 'published' })).document as Doc | null)
+        : null,
+    [pluginView?.key, doc._id, doc._rev, state.isNew],
+  )
+  const usedBy = useUsedBy(state.isNew ? undefined : doc._id)
 
   const isAsset = type.name === ASSET_TYPE
   const fields: Record<string, FieldManifest> = { ...type.fields }
@@ -151,7 +222,6 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
           }
       }
       setFailure({ error: failed, ...(retry ? { retry } : {}), ...(compare ? { compare } : {}) })
-      if (failed.code === 'validation') setShowIssues(true)
     } finally {
       setBusy(false)
     }
@@ -215,224 +285,438 @@ export function DocumentEditor({ id, create, onCreated }: DocumentEditorProps) {
     ? (failure.error.details.issues as Array<ValidationIssue & { id?: string }>)
     : []
 
-  const pane = previewing && preview ? preview : undefined
-  const article = (
-    <article className="vs-editor" data-document={doc._id || 'new'}>
-      <header className="vs-editor-head">
-        <div>
-          <p className="vs-muted">
-            {typeLabel(type)}
-            {typeof doc._locale === 'string' ? ` · ${doc._locale}` : ''}
-          </p>
-          <h1>{isAsset ? String(doc.filename ?? 'Asset') : documentTitle(manifest, doc)}</h1>
-          <p className="vs-status-line">
-            <span
-              className={`vs-badge${status === 'Published' || status === 'Live' ? ' vs-badge-ok' : ''}`}
-              data-testid="status"
-            >
-              {status}
-            </span>
-            <span
-              className={state.save === 'failed' ? 'vs-text-danger' : 'vs-muted'}
-              data-testid="save-state"
-              aria-live="polite"
-            >
-              {saveText}
-            </span>
-            {doc._updatedAt ? (
-              <span className="vs-muted">Last changed {formatTime(doc._updatedAt)}</span>
-            ) : null}
-          </p>
-        </div>
-        <div className="vs-actions">
-          {state.issues.length > 0 ? (
-            <button
-              type="button"
-              className="vs-button"
-              aria-expanded={showIssues}
-              onClick={() => setShowIssues(!showIssues)}
-            >
-              {state.issues.length} to fix before publishing
-            </button>
-          ) : null}
-          {!capabilities.drafts ? (
-            <button
-              type="button"
-              className="vs-button vs-button-primary"
-              disabled={busy || (state.save === 'saved' && !state.isNew)}
-              onClick={() => void session.flush()}
-            >
-              {state.isNew ? 'Create' : 'Save'}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="vs-button vs-button-primary"
-              disabled={busy || conflict || (!state.hasDraft && !state.isNew && state.save === 'saved')}
-              onClick={() => void publish()}
-            >
-              Publish
-            </button>
-          )}
-          {preview ? (
-            <button
-              type="button"
-              className="vs-button"
-              aria-pressed={previewing}
-              onClick={() => togglePreview(!previewing)}
-            >
-              Preview
-            </button>
-          ) : null}
-          {capabilities.history && !state.isNew ? (
-            <a className="vs-button" href={`#/doc/${doc._id}/history`}>
-              History
-            </a>
-          ) : null}
-          {state.isNew ? null : (
-            <details className="vs-menu">
-              <summary className="vs-button">More</summary>
-              {/* biome-ignore lint/a11y/noStaticElementInteractions: closes the menu after one of its buttons is pressed */}
-              {/* biome-ignore lint/a11y/useKeyWithClickEvents: the buttons inside handle the keyboard */}
-              <div
-                className="vs-menu-items"
-                onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
-              >
-                {capabilities.drafts && state.hasPublished ? (
-                  <button type="button" disabled={busy} onClick={() => void unpublish()}>
-                    Unpublish
-                  </button>
-                ) : null}
-                {capabilities.drafts && state.hasDraft ? (
-                  <button type="button" disabled={busy} onClick={discard}>
-                    Discard draft
-                  </button>
-                ) : null}
-                {otherLocales.map((locale) => (
-                  <button type="button" key={locale} disabled={busy} onClick={() => void translate(locale)}>
-                    Translate to {locale}
-                  </button>
-                ))}
-                {type.singleton && !type.localized ? null : (
-                  <button type="button" className="vs-text-danger" disabled={busy} onClick={remove}>
-                    Delete
-                  </button>
-                )}
-              </div>
-            </details>
-          )}
-        </div>
-      </header>
-      {state.isNew ? null : <DocumentViewLinks id={doc._id as string} type={type.name} />}
+  const title = isAsset ? String(doc.filename ?? 'Asset') : documentTitle(manifest, doc)
+  const headerStatus: DocumentHeaderState['status'] = state.isNew
+    ? 'new'
+    : !capabilities.drafts
+      ? 'live'
+      : state.hasDraft
+        ? state.hasPublished
+          ? 'changed'
+          : 'draft'
+        : 'published'
 
-      {conflictDetail ? (
-        <ConflictPanel key={conflictDetail.theirs._rev} session={session} conflict={conflictDetail} />
-      ) : state.error && state.status === 'ready' ? (
-        <div className="vs-banner vs-banner-danger" role="alert">
-          <p>
+  const actions: DocumentAction[] = []
+  if (!capabilities.drafts)
+    actions.push({
+      id: 'save',
+      label: state.isNew ? 'Create' : 'Save',
+      primary: true,
+      disabled: busy || (state.save === 'saved' && !state.isNew),
+      run: () => void session.flush(),
+    })
+  else
+    actions.push({
+      id: 'publish',
+      label: 'Publish',
+      primary: true,
+      disabled: busy || conflict || (!state.hasDraft && !state.isNew && state.save === 'saved'),
+      run: () => void publish(),
+    })
+  if (!state.isNew) {
+    if (capabilities.drafts && state.hasPublished)
+      actions.push({ id: 'unpublish', label: 'Unpublish', disabled: busy, run: () => void unpublish() })
+    if (capabilities.drafts && state.hasDraft)
+      actions.push({ id: 'discard', label: 'Discard draft', disabled: busy, run: discard })
+    for (const locale of otherLocales)
+      actions.push({
+        id: `translate:${locale}`,
+        label: `Translate to ${locale}`,
+        disabled: busy,
+        run: () => void translate(locale),
+      })
+    if (!(type.singleton && !type.localized))
+      actions.push({ id: 'delete', label: 'Delete', danger: true, disabled: busy, run: remove })
+  }
+
+  const views: DocumentViewItem[] = [
+    { value: 'edit', label: 'Edit' },
+    { value: 'history', label: 'History', hidden: !capabilities.history || state.isNew },
+    {
+      value: 'used-by',
+      label: 'Used by',
+      hidden: state.isNew,
+      ...(usedBy.data ? { count: usedBy.data.items.length } : {}),
+    },
+    {
+      value: 'problems',
+      label: 'Problems',
+      count: state.issues.length,
+      hidden: state.issues.length === 0 && view !== 'problems',
+    },
+    ...pluginViews.map((entry) => ({ value: `view/${entry.key}`, label: entry.title, hidden: state.isNew })),
+  ]
+  const shown = views.find((entry) => entry.value === view && !entry.hidden) ? view : 'edit'
+  const choose = (value: string) => {
+    if (state.isNew) return
+    navigate(
+      docRoute(
+        documentIdOrNew(),
+        value.startsWith('view/') ? { plugin: value.slice(5) } : (value as BuiltinView),
+      ),
+    )
+  }
+  const documentIdOrNew = () => session.documentId as string
+
+  // The open document's actions and views, in the command palette.
+  const commandKey = JSON.stringify([
+    doc._id,
+    title,
+    actions.map((action) => [action.id, action.disabled]),
+    views.map((entry) => [entry.value, entry.hidden]),
+    preview !== undefined,
+    previewing,
+  ])
+  useCommands(
+    [
+      ...actions
+        .filter((action) => !action.disabled)
+        .map((action) => ({
+          id: `action:${action.id}`,
+          label: `${action.label}`,
+          hint: title,
+          group: 'This document',
+          run: action.run,
+        })),
+      ...views
+        .filter((entry) => !entry.hidden && entry.value !== shown)
+        .map((entry) => ({
+          id: `view:${entry.value}`,
+          label: `Show ${entry.label.toLowerCase()}`,
+          hint: title,
+          group: 'This document',
+          run: () => choose(entry.value),
+        })),
+      ...(preview
+        ? [
+            {
+              id: 'preview',
+              label: previewing ? 'Close the preview' : 'Open the preview',
+              hint: title,
+              group: 'This document',
+              run: () => togglePreview(!previewing),
+            },
+          ]
+        : []),
+    ],
+    commandKey,
+  )
+
+  // The preview splits the document area while it is on.
+  const { setSplit } = shell
+  const pane = previewing && preview ? preview : undefined
+  const paneKey = pane ? JSON.stringify(pane) : ''
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `paneKey` stands for the link
+  useEffect(() => {
+    setSplit(pane ? <PreviewPane link={pane} onClose={() => togglePreview(false)} /> : undefined)
+  }, [paneKey, setSplit])
+  useEffect(() => () => setSplit(undefined), [setSplit])
+
+  const header = (
+    <Slot
+      name="DocumentHeader"
+      Default={DocumentHeader}
+      props={{
+        document: doc,
+        type,
+        title,
+        state: {
+          status: headerStatus,
+          statusText: status,
+          saveText,
+          saveFailed: state.save === 'failed',
+        },
+        ...(shell.back ? { back: shell.back } : {}),
+        actions: (
+          <>
+            {preview ? (
+              <Button
+                variant="quiet"
+                icon={icons.Split}
+                aria-pressed={previewing}
+                onClick={() => togglePreview(!previewing)}
+              >
+                Preview
+              </Button>
+            ) : null}
+            <Slot name="DocumentActions" Default={DocumentActions} props={{ document: doc, type, actions }} />
+          </>
+        ),
+      }}
+    />
+  )
+
+  let body: ReactNode
+  if (shown === 'history' && !state.isNew) body = <HistoryScreen id={doc._id} embedded />
+  else if (shown === 'used-by' && !state.isNew) body = <UsedByView found={usedBy} />
+  else if (shown === 'problems')
+    body = (
+      <ProblemsView
+        issues={state.issues}
+        onPick={(issue) => {
+          choose('edit')
+          focusField(issue)
+        }}
+      />
+    )
+  else if (shown.startsWith('view/')) {
+    const View = pluginView?.component
+    body =
+      pluginView && View ? (
+        <PluginBoundary
+          key={pluginView.key}
+          what={`the "${pluginView.plugin}" plugin's view "${pluginView.title}"`}
+        >
+          <section className="vs-plugin-view" data-view={pluginView.key}>
+            <View
+              documentId={doc._id}
+              schemaType={type}
+              document={doc}
+              published={published.data ?? null}
+              manifest={manifest}
+              capabilities={capabilities}
+              api={api}
+              navigate={navigate}
+            />
+          </section>
+        </PluginBoundary>
+      ) : null
+  } else
+    body = (
+      <>
+        {isAsset ? (
+          <div className="vs-asset-summary">
+            <AssetThumb asset={doc} full />
+            <p className="vs-muted">
+              {String(doc.mimeType ?? '')} · {formatSize(doc.size)}
+              {doc.width && doc.height ? ` · ${String(doc.width)} × ${String(doc.height)}` : ''}
+            </p>
+          </div>
+        ) : null}
+        {type.description ? <p className="vs-help">{type.description}</p> : null}
+        <div className="vs-form">
+          <PendingContext.Provider value={session}>
+            <FieldSet
+              fields={fields}
+              path={[]}
+              value={doc}
+              doc={doc}
+              onChange={(steps) => session.change(steps)}
+              issues={issues}
+              readOnly={conflict}
+              epoch={state.epoch}
+            />
+          </PendingContext.Provider>
+        </div>
+      </>
+    )
+
+  return (
+    <article className="vs-editor" data-document={doc._id || 'new'}>
+      {header}
+      <Slot
+        name="DocumentViews"
+        Default={DocumentViews}
+        props={{ views, current: shown, onChange: choose }}
+      />
+      <div className="vs-editor-body">
+        {conflictDetail ? (
+          <ConflictPanel key={conflictDetail.theirs._rev} session={session} conflict={conflictDetail} />
+        ) : state.error && state.status === 'ready' ? (
+          <Banner
+            tone="danger"
+            actions={
+              session.signedOut ? null : conflict ? (
+                <Button size="sm" onClick={() => void session.reload()}>
+                  Load their version
+                </Button>
+              ) : (
+                <Button size="sm" onClick={() => void session.flush()}>
+                  Try again
+                </Button>
+              )
+            }
+          >
             {conflict
               ? 'Someone else changed the same part of this document, so your last changes were not saved.'
               : session.signedOut
                 ? 'Your sign-in has run out, so your latest changes are not saved yet. They are kept here and saved as soon as you sign in again.'
                 : `Your changes were not saved. ${state.error.message}`}
-          </p>
-          {session.signedOut ? null : conflict ? (
-            <button type="button" className="vs-button" onClick={() => void session.reload()}>
-              Load their version
-            </button>
-          ) : (
-            <button type="button" className="vs-button" onClick={() => void session.flush()}>
-              Try again
-            </button>
-          )}
-        </div>
-      ) : null}
+          </Banner>
+        ) : null}
 
-      {failure ? (
-        <div className="vs-banner vs-banner-danger" role="alert">
-          <p>{failure.error.message}</p>
-          {failure.compare ? (
-            <Compare
-              type={doc._type}
-              differences={diffDocuments(failure.compare.published, failure.compare.draft)}
-              left={failure.compare.published}
-              right={failure.compare.draft}
-              leftLabel="Published now"
-              rightLabel="Your draft"
-            />
-          ) : null}
-          {failureIssues.length > 0 ? (
-            <ul>
-              {failureIssues.map((issue) => (
-                <li key={`${issue.id}:${issueLabel(issue)}`}>
-                  {issue.id && issue.id !== doc._id ? `${issue.id}: ` : ''}
-                  {issueLabel(issue)}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {failure.retry ? (
-            <button
-              type="button"
-              className="vs-button"
-              disabled={busy}
-              onClick={() => void failure.retry?.run()}
-            >
-              {failure.retry.label}
-            </button>
-          ) : null}
-          <button type="button" className="vs-button vs-button-quiet" onClick={() => setFailure(undefined)}>
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
-      {showIssues && state.issues.length > 0 ? (
-        <div className="vs-banner" data-testid="issues">
-          <p>
-            <strong>Before this can be published</strong>
-          </p>
-          <ul>
-            {state.issues.map((issue) => (
-              <li key={issueLabel(issue)}>{issueLabel(issue)}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {isAsset ? (
-        <div className="vs-asset-summary">
-          <AssetThumb asset={doc} full />
-          <p className="vs-muted">
-            {String(doc.mimeType ?? '')} · {formatSize(doc.size)}
-            {doc.width && doc.height ? ` · ${String(doc.width)} × ${String(doc.height)}` : ''}
-          </p>
-        </div>
-      ) : null}
-
-      {type.description ? <p className="vs-help">{type.description}</p> : null}
-      <div className="vs-form">
-        <PendingContext.Provider value={session}>
-          <FieldSet
-            fields={fields}
-            path={[]}
-            value={doc}
-            doc={doc}
-            onChange={(steps) => session.change(steps)}
-            issues={issues}
-            readOnly={conflict}
-            epoch={state.epoch}
-          />
-        </PendingContext.Provider>
+        {failure ? (
+          <Banner
+            tone="danger"
+            actions={
+              <>
+                {failure.retry ? (
+                  <Button size="sm" disabled={busy} onClick={() => void failure.retry?.run()}>
+                    {failure.retry.label}
+                  </Button>
+                ) : null}
+                <Button size="sm" variant="quiet" onClick={() => setFailure(undefined)}>
+                  Dismiss
+                </Button>
+              </>
+            }
+          >
+            <p>{failure.error.message}</p>
+            {failure.compare ? (
+              <Compare
+                type={doc._type}
+                differences={diffDocuments(failure.compare.published, failure.compare.draft)}
+                left={failure.compare.published}
+                right={failure.compare.draft}
+                leftLabel="Published now"
+                rightLabel="Your draft"
+              />
+            ) : null}
+            {failureIssues.length > 0 ? (
+              <ul>
+                {failureIssues.map((issue) => (
+                  <li key={`${issue.id}:${issueLabel(issue)}`}>
+                    {issue.id && issue.id !== doc._id ? `${issue.id}: ` : ''}
+                    {issueLabel(issue)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Banner>
+        ) : null}
+        {body}
       </div>
-      {state.isNew ? null : <UsedByPanel id={doc._id} />}
     </article>
   )
-  if (!pane) return article
+}
+
+/** Scroll to the field an issue is about, and focus its first control. */
+function focusField(issue: ValidationIssue) {
+  const name = issue.path.find((segment) => typeof segment === 'string')
+  if (typeof name !== 'string') return
+  // After the Edit view has been drawn.
+  window.setTimeout(() => {
+    const field = document.querySelector<HTMLElement>(`.vs-form [data-field="${CSS.escape(name)}"]`)
+    if (!field) return
+    field.scrollIntoView({ block: 'center' })
+    field.querySelector<HTMLElement>('input, textarea, select, button, [contenteditable="true"]')?.focus()
+  }, 50)
+}
+
+const STATE_DOT: Partial<Record<DocumentHeaderState['status'], 'draft' | 'changed' | 'published'>> = {
+  draft: 'draft',
+  changed: 'changed',
+  published: 'published',
+  live: 'published',
+}
+
+export function DocumentHeader({
+  document: doc,
+  type,
+  title,
+  state,
+  back,
+  actions,
+}: StudioSlotProps['DocumentHeader']) {
+  const dot = STATE_DOT[state.status]
   return (
-    <div className="vs-with-preview">
-      {article}
-      <PreviewPane link={pane} onClose={() => togglePreview(false)} />
+    <header className="vs-doc-head">
+      {back ? (
+        <Button
+          size="sm"
+          variant="quiet"
+          icon={icons.ArrowLeft}
+          className="vs-doc-back"
+          onClick={back.onBack}
+        >
+          {back.label}
+        </Button>
+      ) : null}
+      <div className="vs-doc-head-row">
+        <div className="vs-doc-title">
+          <p className="vs-doc-type">
+            {typeLabel(type)}
+            {typeof doc._locale === 'string' ? ` · ${doc._locale}` : ''}
+          </p>
+          <h1>{title}</h1>
+          <p className="vs-status-line">
+            <span className="vs-status" data-testid="status">
+              {dot ? <span className={`vs-status-dot vs-status-${dot}`} aria-hidden="true" /> : null}
+              <span>{state.statusText}</span>
+            </span>
+            <span
+              className={state.saveFailed ? 'vs-text-danger' : 'vs-muted'}
+              data-testid="save-state"
+              aria-live="polite"
+            >
+              {state.saveText}
+            </span>
+            {typeof doc._updatedAt === 'string' ? (
+              <span className="vs-muted">Last changed {formatTime(doc._updatedAt)}</span>
+            ) : null}
+          </p>
+        </div>
+        <div className="vs-actions">{actions}</div>
+      </div>
+    </header>
+  )
+}
+
+export function DocumentViews({ views, current, onChange }: StudioSlotProps['DocumentViews']) {
+  return (
+    <Tabs label="Document views" value={current} onChange={onChange} items={views} className="vs-doc-views" />
+  )
+}
+
+export function DocumentActions({ actions }: StudioSlotProps['DocumentActions']) {
+  const primary = actions.find((action) => action.primary)
+  const rest = actions.filter((action) => action !== primary)
+  return (
+    <>
+      {primary ? (
+        <Button variant="primary" disabled={primary.disabled} onClick={primary.run}>
+          {primary.label}
+        </Button>
+      ) : null}
+      {rest.length ? (
+        <Menu
+          trigger={<IconButton icon={icons.More} label="More actions" />}
+          items={rest.map((action) => ({
+            label: action.label,
+            onSelect: action.run,
+            ...(action.disabled ? { disabled: true } : {}),
+            ...(action.danger ? { danger: true } : {}),
+          }))}
+        />
+      ) : null}
+    </>
+  )
+}
+
+/** The Problems view: everything to fix before publishing, each a way to the field. */
+function ProblemsView({
+  issues,
+  onPick,
+}: {
+  issues: ValidationIssue[]
+  onPick(issue: ValidationIssue): void
+}) {
+  if (issues.length === 0)
+    return (
+      <EmptyState title="Nothing to fix" icon={icons.Success}>
+        This document can be published.
+      </EmptyState>
+    )
+  return (
+    <div data-testid="issues" className="vs-problems">
+      <p className="vs-muted">Fix these before publishing.</p>
+      <ul className="vs-rows" aria-label="Problems">
+        {issues.map((issue) => (
+          <li key={issueLabel(issue)}>
+            <ListRow onSelect={() => onPick(issue)} leading={<icons.Error />} title={issueLabel(issue)} />
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

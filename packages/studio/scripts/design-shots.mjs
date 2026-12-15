@@ -37,9 +37,18 @@ const SCREENS = [
     'menu',
     '/doc/hello-world',
     async (page) => {
-      await page.locator('.vs-menu summary').first().click()
+      await page.getByRole('button', { name: 'More actions' }).click()
     },
   ],
+  [
+    'palette',
+    '/doc/hello-world',
+    async (page) => {
+      await page.keyboard.press('ControlOrMeta+k')
+      await page.getByRole('combobox').waitFor()
+    },
+  ],
+  ['used-by', '/doc/ada/used-by'],
   [
     'picker',
     '/doc/hello-world',
@@ -97,7 +106,7 @@ for (const [name, route, before] of SCREENS) {
       try {
         // A fresh page each time: the demo lives in memory, so every shot starts from the same content.
         await page.goto(`${BASE}/#${route}`)
-        await page.waitForSelector('.vs-main h1, .vs-main .vs-empty')
+        await page.waitForSelector('.vs-shell')
         await page.waitForTimeout(250)
         if (before) await before(page)
         await page.waitForTimeout(200)

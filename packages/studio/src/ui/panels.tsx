@@ -3,10 +3,12 @@
  * site (spec section 09), and the documents that use it (spec section 08).
  */
 import type { BuiltinOutput } from '@vandra/core'
+import { Button, ButtonLink, EmptyState, icons, ListRow } from '@vandra/ui'
 import { useEffect, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { findType, typeLabel } from '../model.js'
-import { useLoad, useStudio } from './context.js'
+import { type Loaded, useLoad, useStudio } from './context.js'
+import { docRoute } from './navigation.js'
 
 /** `rev` is the revision the link was asked for, so the frame loads again after each save. */
 export type PreviewLink = { url: string; rev: string; expiresAt?: string } | { problem: string }
@@ -65,13 +67,20 @@ export function PreviewPane({ link, onClose }: { link: PreviewLink; onClose(): v
         <strong>Preview</strong>
         <span className="vs-preview-actions">
           {'url' in link ? (
-            <a href={link.url} target="_blank" rel="noreferrer" className="vs-button vs-button-quiet">
+            <ButtonLink
+              size="sm"
+              variant="quiet"
+              icon={icons.External}
+              href={link.url}
+              target="_blank"
+              rel="noreferrer"
+            >
               Open in a new tab
-            </a>
+            </ButtonLink>
           ) : null}
-          <button type="button" className="vs-button vs-button-quiet" onClick={onClose}>
+          <Button size="sm" variant="quiet" icon={icons.Close} onClick={onClose}>
             Close
-          </button>
+          </Button>
         </span>
       </header>
       {'url' in link ? (
@@ -91,38 +100,50 @@ export function PreviewPane({ link, onClose }: { link: PreviewLink; onClose(): v
 
 type UsedBy = BuiltinOutput<'documents.usedBy'>
 
-/** The documents that reference this one, anywhere inside them. */
-export function UsedByPanel({ id }: { id: string }) {
-  const { api, manifest, version } = useStudio()
-  const found = useLoad<UsedBy>(() => api['documents.usedBy']({ id, limit: 50 }), [id, version])
+/** The documents that reference this one, read again after every write. */
+export function useUsedBy(id: string | undefined): Loaded<UsedBy> {
+  const { api, version } = useStudio()
+  return useLoad<UsedBy>(
+    async () => (id === undefined ? { items: [], more: false } : api['documents.usedBy']({ id, limit: 50 })),
+    [id, version],
+  )
+}
+
+/** The Used by view: the documents that reference this one, anywhere inside them. */
+export function UsedByView({ found }: { found: Loaded<UsedBy> }) {
+  const { manifest } = useStudio()
   const items = found.data?.items ?? []
-  const count = found.data ? `${items.length}${found.data.more ? '+' : ''}` : ''
   return (
-    <details className="vs-used-by" data-testid="used-by" open={items.length > 0 && items.length <= 5}>
-      <summary>
-        Used by{count ? ` (${count})` : ''}
-        {found.loading && !found.data ? ' …' : ''}
-      </summary>
+    <section className="vs-used-by" data-testid="used-by" aria-busy={found.loading || undefined}>
       {found.error ? <p className="vs-issues">{found.error.message}</p> : null}
-      {found.data && items.length === 0 ? <p className="vs-muted">Nothing references this yet.</p> : null}
+      {found.data && items.length === 0 ? (
+        <EmptyState title="Nothing references this yet" icon={icons.Link}>
+          Documents that link to this one are listed here.
+        </EmptyState>
+      ) : null}
       {items.length > 0 ? (
-        <ul>
+        <ul className="vs-rows" aria-label="Documents that use this one">
           {items.map((item) => {
             const type = findType(manifest, item._type)
             return (
               <li key={item._id}>
-                <a href={`#/doc/${item._id}`}>{item.title || item._id}</a>{' '}
-                <span className="vs-muted">
-                  {type ? typeLabel(type) : item._type}
-                  {item._locale ? ` · ${item._locale}` : ''}
-                  {item._status === 'draft' ? ' · draft' : ''}
-                </span>
+                <ListRow
+                  href={`#${docRoute(item._id)}`}
+                  title={item.title || item._id}
+                  meta={[
+                    type ? typeLabel(type) : item._type,
+                    item._locale ?? '',
+                    item._status === 'draft' ? 'draft' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
               </li>
             )
           })}
         </ul>
       ) : null}
       {found.data?.more ? <p className="vs-muted">Only the first 50 are listed.</p> : null}
-    </details>
+    </section>
   )
 }

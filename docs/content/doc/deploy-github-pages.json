@@ -1,0 +1,476 @@
+{
+  "_createdAt": "2026-12-15T08:21:06.703Z",
+  "_id": "deploy-github-pages",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T08:21:06.703Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "eac39011e321",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "67d551c26276",
+          "_type": "span",
+          "marks": [],
+          "text": "GitHub Pages serves the built site. A workflow in GitHub Actions builds it on each push to "
+        },
+        {
+          "_key": "a207ee3dae56",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "main"
+        },
+        {
+          "_key": "bc898ebeb476",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "44b05f24a24c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3ae28d7086fd",
+          "_type": "span",
+          "marks": [],
+          "text": "The site's address"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "d1ebdca96a48",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9fbf693f57c4",
+          "_type": "span",
+          "marks": [],
+          "text": "The starters link to pages and uploads from the root of the domain ("
+        },
+        {
+          "_key": "0821b3a463b6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/about"
+        },
+        {
+          "_key": "0119a65c96e9",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "73a6e636e8e7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/media/..."
+        },
+        {
+          "_key": "09a70e799294",
+          "_type": "span",
+          "marks": [],
+          "text": "). GitHub Pages serves a project's site under its repository name ("
+        },
+        {
+          "_key": "31e182f091a8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "https://<owner>.github.io/<repository>/"
+        },
+        {
+          "_key": "c5794871194b",
+          "_type": "span",
+          "marks": [],
+          "text": "), where those links break. Use one of the addresses served from the root:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8481de770bbb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b07774856164",
+          "_type": "span",
+          "marks": [],
+          "text": "A custom domain, set in the repository under Settings, then Pages."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "d59d814f62ad",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "71c10e72c5ec",
+          "_type": "span",
+          "marks": [],
+          "text": "The repository named "
+        },
+        {
+          "_key": "366b67d6f594",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "<owner>.github.io"
+        },
+        {
+          "_key": "f722e1200e33",
+          "_type": "span",
+          "marks": [],
+          "text": ", which is served at "
+        },
+        {
+          "_key": "04bbe0d50eb4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "https://<owner>.github.io/"
+        },
+        {
+          "_key": "a4909ed74488",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "740fdd60e3be",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "70c8b5c08db3",
+          "_type": "span",
+          "marks": [],
+          "text": "The workflow"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "952d22240835",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "db36e509044f",
+          "_type": "span",
+          "marks": [],
+          "text": "In the repository, open Settings, then Pages, and set Source to GitHub Actions. Then add "
+        },
+        {
+          "_key": "a0943a459fb4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".github/workflows/deploy.yml"
+        },
+        {
+          "_key": "87c9c6985cd7",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c1dc09603996",
+      "_type": "code",
+      "code": "name: Deploy\n\non:\n  push:\n    branches: [main]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n  pages: write\n  id-token: write\n\nconcurrency:\n  group: pages\n  cancel-in-progress: false\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v6\n      - uses: actions/setup-node@v6\n        with:\n          node-version-file: .node-version\n          cache: npm\n      - run: npm ci\n      - run: npm run build\n      - uses: actions/upload-pages-artifact@v5\n        with:\n          path: dist\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment:\n      name: github-pages\n      url: ${{ steps.deployment.outputs.page_url }}\n    steps:\n      - id: deployment\n        uses: actions/deploy-pages@v4",
+      "language": "yaml"
+    },
+    {
+      "_key": "138db1e383fb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5e5b7317cb11",
+          "_type": "span",
+          "marks": [],
+          "text": "That is for Astro. For Next.js, set "
+        },
+        {
+          "_key": "6a4e7506061d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "path"
+        },
+        {
+          "_key": "de1fa77ef308",
+          "_type": "span",
+          "marks": [],
+          "text": " to "
+        },
+        {
+          "_key": "e37bcd97c630",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "out"
+        },
+        {
+          "_key": "ee920397268f",
+          "_type": "span",
+          "marks": [],
+          "text": ". It reads the Node.js version from "
+        },
+        {
+          "_key": "91e457da0199",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".node-version"
+        },
+        {
+          "_key": "033fff14318c",
+          "_type": "span",
+          "marks": [],
+          "text": " (see "
+        },
+        {
+          "_key": "75acb9c41280",
+          "_type": "span",
+          "marks": [
+            "bba76230d3e0"
+          ],
+          "text": "Deploying"
+        },
+        {
+          "_key": "58e76088516d",
+          "_type": "span",
+          "marks": [],
+          "text": "). With pnpm, add "
+        },
+        {
+          "_key": "380b6176aff8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "pnpm/action-setup"
+        },
+        {
+          "_key": "14220b7790a5",
+          "_type": "span",
+          "marks": [],
+          "text": " before "
+        },
+        {
+          "_key": "a3590678cd3c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "setup-node"
+        },
+        {
+          "_key": "9cc642e2a5ec",
+          "_type": "span",
+          "marks": [],
+          "text": ", set "
+        },
+        {
+          "_key": "9c39123c8f21",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "cache: pnpm"
+        },
+        {
+          "_key": "f177862eeea2",
+          "_type": "span",
+          "marks": [],
+          "text": ", and run "
+        },
+        {
+          "_key": "3a0076ef1b78",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "pnpm install --frozen-lockfile"
+        },
+        {
+          "_key": "33bb41adbb19",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "79a837f940a4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "pnpm build"
+        },
+        {
+          "_key": "61f2e0d72825",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "bba76230d3e0",
+          "_type": "link",
+          "href": "/docs/deploying/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "f91e39a8963e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d7e49d87eb25",
+          "_type": "span",
+          "marks": [],
+          "text": "Use the GitHub Actions source, not Deploy from a branch. A branch deploy runs the files through Jekyll, which drops folders whose names start with "
+        },
+        {
+          "_key": "3b55ec103deb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_"
+        },
+        {
+          "_key": "a2de5297dd28",
+          "_type": "span",
+          "marks": [],
+          "text": ", such as Next.js's "
+        },
+        {
+          "_key": "a7ade80908d0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_next"
+        },
+        {
+          "_key": "c1b9316f5e85",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "185c4daeab07",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "065201973e7b",
+          "_type": "span",
+          "marks": [],
+          "text": "Publishing content"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1e2257154b70",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c12e97226a8c",
+          "_type": "span",
+          "marks": [],
+          "text": "Publish in the Studio, commit "
+        },
+        {
+          "_key": "d8520bd70a9b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "3983a417b023",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "7de134f5ca45",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "42643eb9fda7",
+          "_type": "span",
+          "marks": [],
+          "text": ", and push to "
+        },
+        {
+          "_key": "fde256d58cf5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "main"
+        },
+        {
+          "_key": "711cab739a83",
+          "_type": "span",
+          "marks": [],
+          "text": ". The workflow builds and publishes the push. GitHub Pages has no previews of branches."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "deploy-github-pages",
+  "summary": "Build the site in GitHub Actions and publish it to GitHub Pages.",
+  "title": "Deploy to GitHub Pages"
+}

@@ -1,0 +1,354 @@
+{
+  "_createdAt": "2026-12-15T08:21:06.641Z",
+  "_id": "deploy-vercel",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T08:21:06.641Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "e708066b11f2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2d7e9c363c5e",
+          "_type": "span",
+          "marks": [],
+          "text": "Vercel builds the site each time you push. It recognises both starters, so there is nothing to configure beyond the Node.js version."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "51e18c3370c0",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Starter",
+            "Framework preset",
+            "Output"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Next.js",
+            "Next.js",
+            "A static export, from `output: 'export'` in `next.config.ts`"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Astro",
+            "Astro",
+            "`dist`"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "58c5e4652c8d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "84ce48bd1172",
+          "_type": "span",
+          "marks": [],
+          "text": "Connect the repository"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "df0407fcf1a9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ca59aa7aed74",
+          "_type": "span",
+          "marks": [],
+          "text": "Push the project to GitHub, GitLab or Bitbucket."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "6a86804945d5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bafd4f3af1fc",
+          "_type": "span",
+          "marks": [],
+          "text": "In Vercel, choose Add New, then Project, and import the repository."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "efe86c93ebe7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c16ee53ce635",
+          "_type": "span",
+          "marks": [],
+          "text": "Keep the detected framework preset and the default build command ("
+        },
+        {
+          "_key": "87637e30c254",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run build"
+        },
+        {
+          "_key": "95366aa17af5",
+          "_type": "span",
+          "marks": [],
+          "text": "), then deploy."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "113a4e9e0a10",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2c471886b39d",
+          "_type": "span",
+          "marks": [],
+          "text": "Node.js"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "fc26d8aeb8ed",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "486726d768aa",
+          "_type": "span",
+          "marks": [],
+          "text": "Vercel reads the version from "
+        },
+        {
+          "_key": "753b64943154",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "engines"
+        },
+        {
+          "_key": "661db6ac4277",
+          "_type": "span",
+          "marks": [],
+          "text": " in "
+        },
+        {
+          "_key": "d446168d42ef",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "package.json"
+        },
+        {
+          "_key": "e6e7a6cd20a8",
+          "_type": "span",
+          "marks": [],
+          "text": ", or from the project's settings. Pin it so the build does not change when Vercel's default moves:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "752a4067cdd3",
+      "_type": "code",
+      "code": "{\n  \"engines\": { \"node\": \"24.x\" }\n}",
+      "language": "json"
+    },
+    {
+      "_key": "93f7dc7eb2fd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c4db8e239ed8",
+          "_type": "span",
+          "marks": [],
+          "text": "Deploy from your machine"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "fcfad5472ba4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "db2798255186",
+          "_type": "span",
+          "marks": [],
+          "text": "The Vercel CLI uploads your project folder and builds it on Vercel. It does not read "
+        },
+        {
+          "_key": "a23ab8bc4611",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".gitignore"
+        },
+        {
+          "_key": "7ca368789c17",
+          "_type": "span",
+          "marks": [],
+          "text": ", so add a "
+        },
+        {
+          "_key": "57631dbc8b94",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vercelignore"
+        },
+        {
+          "_key": "2e0d240b63be",
+          "_type": "span",
+          "marks": [],
+          "text": " that leaves out local drafts:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "42b160520cf4",
+      "_type": "code",
+      "code": "echo \".vandra/\" >> .vercelignore\nnpx vercel          # a preview URL\nnpx vercel --prod   # the live site",
+      "language": "sh"
+    },
+    {
+      "_key": "02bb8d203580",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "48c4fb74a37f",
+          "_type": "span",
+          "marks": [],
+          "text": "Without "
+        },
+        {
+          "_key": "d7d3f56d4956",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vercelignore"
+        },
+        {
+          "_key": "9a378b63a0ad",
+          "_type": "span",
+          "marks": [],
+          "text": " the drafts still never reach the site, since the build reads published content only, but their text is uploaded to Vercel. "
+        },
+        {
+          "_key": "9ee0ae2a677a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npx vercel deploy --dry"
+        },
+        {
+          "_key": "a0376a8f3338",
+          "_type": "span",
+          "marks": [],
+          "text": " lists what would be uploaded."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c1e082b2ba55",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d621d0cc12c4",
+          "_type": "span",
+          "marks": [],
+          "text": "Publishing content"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "5041e872aed0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d4339f227cc4",
+          "_type": "span",
+          "marks": [],
+          "text": "Publish in the Studio, commit "
+        },
+        {
+          "_key": "69e5ebddf7d0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "8ba401231e0b",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "1fa9f01d5282",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "a80aba596a56",
+          "_type": "span",
+          "marks": [],
+          "text": ", and push. Vercel builds the push, and gives every other branch a preview of what it has published."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "deploy-vercel",
+  "summary": "Build the site on Vercel from your repository. Vercel detects both starters.",
+  "title": "Deploy to Vercel"
+}

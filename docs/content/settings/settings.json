@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-14T20:32:26.529Z",
   "_id": "settings",
   "_type": "settings",
-  "_updatedAt": "2026-12-14T22:36:05.127Z",
+  "_updatedAt": "2026-12-15T08:21:15.747Z",
   "_updatedBy": "local:ian-hansson",
   "description": "Vandra is a TypeScript-native headless CMS that needs no account, server or database to start.",
   "sidebar": [
@@ -41,6 +41,22 @@
     {
       "_key": "deploying",
       "_ref": "deploying"
+    },
+    {
+      "_key": "deploy-netlify",
+      "_ref": "deploy-netlify"
+    },
+    {
+      "_key": "deploy-vercel",
+      "_ref": "deploy-vercel"
+    },
+    {
+      "_key": "deploy-cloudflare",
+      "_ref": "deploy-cloudflare"
+    },
+    {
+      "_key": "deploy-github-pages",
+      "_ref": "deploy-github-pages"
     },
     {
       "_key": "running-a-server",

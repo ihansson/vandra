@@ -2,25 +2,25 @@
   "_createdAt": "2026-12-14T20:34:12.013Z",
   "_id": "deploying",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T22:36:19.696Z",
+  "_updatedAt": "2026-12-15T08:21:06.575Z",
   "_updatedBy": "local:ian-hansson",
   "body": [
     {
-      "_key": "d764b2bc537d",
+      "_key": "b3b5ff2b8ea7",
       "_type": "block",
       "children": [
         {
-          "_key": "6e6f4a61e894",
+          "_key": "6cbee70bf1c2",
           "_type": "span",
           "marks": [],
-          "text": "Your content is in the repository, so a deploy is a build of the repository. Any host that builds static sites works."
+          "text": "Your content is in the repository, so a deploy is a build of the repository. Any host that builds static sites from git works, and every push to your main branch is a deploy."
         }
       ],
       "markDefs": [],
       "style": "normal"
     },
     {
-      "_key": "b541fb401c6a",
+      "_key": "68534efdc6c9",
       "_type": "table",
       "rows": [
         {
@@ -50,11 +50,11 @@
       ]
     },
     {
-      "_key": "7b1372ec8dd4",
+      "_key": "6ae366137e5f",
       "_type": "block",
       "children": [
         {
-          "_key": "949d7963a44c",
+          "_key": "5b6933de1dda",
           "_type": "span",
           "marks": [
             "code"
@@ -62,13 +62,13 @@
           "text": "npm run build"
         },
         {
-          "_key": "14c628643b3e",
+          "_key": "49bbd09929e0",
           "_type": "span",
           "marks": [],
           "text": " runs "
         },
         {
-          "_key": "9be05143cc7e",
+          "_key": "4b44d13e0407",
           "_type": "span",
           "marks": [
             "code"
@@ -76,99 +76,214 @@
           "text": "vandra check"
         },
         {
-          "_key": "dda9798a9c43",
+          "_key": "0714bb011ee6",
           "_type": "span",
           "marks": [],
-          "text": " first, so a dangling reference or an invalid document stops the build instead of reaching the site."
+          "text": " first, so a dangling reference or an invalid published document stops the build instead of reaching the site. Hosts pick npm, pnpm, Yarn or Bun from the lockfile you commit, so commit it."
         }
       ],
       "markDefs": [],
       "style": "normal"
     },
     {
-      "_key": "2997d6ace96c",
+      "_key": "7ffcac6315bb",
       "_type": "block",
       "children": [
         {
-          "_key": "cde5128512a5",
+          "_key": "d9a6cfea2563",
           "_type": "span",
           "marks": [],
-          "text": "Checklist"
+          "text": "Guides for each host"
         }
       ],
       "markDefs": [],
       "style": "h2"
     },
     {
-      "_key": "9f0cbbd965da",
+      "_key": "2ba87d5755d6",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Host",
+            "Guide"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Netlify",
+            "[Deploy to Netlify](/docs/deploy-netlify/)"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Vercel",
+            "[Deploy to Vercel](/docs/deploy-vercel/)"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "Cloudflare",
+            "[Deploy to Cloudflare](/docs/deploy-cloudflare/)"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "GitHub Pages",
+            "[Deploy to GitHub Pages](/docs/deploy-github-pages/)"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "669bfaf170d2",
       "_type": "block",
       "children": [
         {
-          "_key": "09b7120fa278",
+          "_key": "2b468f784e02",
           "_type": "span",
           "marks": [],
-          "text": "Commit "
-        },
-        {
-          "_key": "42b419f6bd36",
-          "_type": "span",
-          "marks": [
-            "code"
-          ],
-          "text": "content/"
-        },
-        {
-          "_key": "5178a4e961ac",
-          "_type": "span",
-          "marks": [],
-          "text": " and "
-        },
-        {
-          "_key": "811a4c375043",
-          "_type": "span",
-          "marks": [
-            "code"
-          ],
-          "text": "public/media/"
-        },
-        {
-          "_key": "f9d32950f5f3",
-          "_type": "span",
-          "marks": [],
-          "text": ". Both are part of the site."
+          "text": "Any other static host works the same way: run the build command, upload the output folder."
         }
       ],
-      "level": 1,
-      "listItem": "bullet",
       "markDefs": [],
       "style": "normal"
     },
     {
-      "_key": "b8b11128ba7f",
+      "_key": "1113df9a2377",
       "_type": "block",
       "children": [
         {
-          "_key": "a0fdf035a32b",
+          "_key": "9448c752042a",
           "_type": "span",
           "marks": [],
-          "text": "Do not commit "
+          "text": "Node.js"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "8bd65c8e5fd7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1a886b811301",
+          "_type": "span",
+          "marks": [],
+          "text": "Vandra needs Node.js 22.13 or later. The hosts above build with Node.js 24 or later by default on a new site, but an older site keeps the version it was created with. Pin the version in the repository so the build does not change under you:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a305adc30b9c",
+      "_type": "code",
+      "code": "echo 24 > .node-version",
+      "language": "sh"
+    },
+    {
+      "_key": "a3dc2e4744b3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "26106c4bdcbe",
+          "_type": "span",
+          "marks": [],
+          "text": "Netlify, Cloudflare and GitHub Actions read "
         },
         {
-          "_key": "d6783e63535c",
+          "_key": "229d19c79db3",
           "_type": "span",
           "marks": [
             "code"
           ],
-          "text": ".vandra/"
+          "text": ".node-version"
         },
         {
-          "_key": "8b18dea83ea9",
+          "_key": "72e76c5dfdd1",
           "_type": "span",
           "marks": [],
-          "text": ". The starter's "
+          "text": ". Vercel reads "
         },
         {
-          "_key": "4930104d8bda",
+          "_key": "e671a94cb382",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "engines.node"
+        },
+        {
+          "_key": "92208e4335e1",
+          "_type": "span",
+          "marks": [],
+          "text": " in "
+        },
+        {
+          "_key": "41c1f184ef70",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "package.json"
+        },
+        {
+          "_key": "3217356c9b9c",
+          "_type": "span",
+          "marks": [],
+          "text": " instead: see its guide."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4e6ca493e962",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c9b00912209b",
+          "_type": "span",
+          "marks": [],
+          "text": "Drafts never reach the build"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "822c471919fb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "91b701788354",
+          "_type": "span",
+          "marks": [],
+          "text": "Drafts live in "
+        },
+        {
+          "_key": "b63faf318cfa",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/drafts"
+        },
+        {
+          "_key": "133c310bc572",
+          "_type": "span",
+          "marks": [],
+          "text": " on your machine, and the starter's "
+        },
+        {
+          "_key": "4ee84bcb0d97",
           "_type": "span",
           "marks": [
             "code"
@@ -176,29 +291,129 @@
           "text": ".gitignore"
         },
         {
-          "_key": "c762152e05ca",
+          "_key": "e409d41c38bc",
+          "_type": "span",
+          "marks": [],
+          "text": " leaves "
+        },
+        {
+          "_key": "ef1121d1b4d6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/"
+        },
+        {
+          "_key": "d0db9316610a",
+          "_type": "span",
+          "marks": [],
+          "text": " out of git. A host that builds from git never has them. A build on your own machine does not use them either: the site reads published content only, outside its dev server."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "75a04df930f8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d892fb9e0826",
+          "_type": "span",
+          "marks": [],
+          "text": "Commit "
+        },
+        {
+          "_key": "a4a6e4f5c2b3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "13f67f4789d9",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "e47cfad8f892",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "6a6bbbec612f",
+          "_type": "span",
+          "marks": [],
+          "text": ". Both are part of the site."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "c6d0909b6119",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "df58df6f56d2",
+          "_type": "span",
+          "marks": [],
+          "text": "Do not commit "
+        },
+        {
+          "_key": "d5b9ae4ad997",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/"
+        },
+        {
+          "_key": "1fc9fbfd0a2e",
+          "_type": "span",
+          "marks": [],
+          "text": ". The starter's "
+        },
+        {
+          "_key": "3316e578184a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".gitignore"
+        },
+        {
+          "_key": "d210f7fc22c1",
           "_type": "span",
           "marks": [],
           "text": " already leaves it out."
         }
       ],
-      "level": 1,
-      "listItem": "bullet",
       "markDefs": [],
-      "style": "normal"
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
     },
     {
-      "_key": "c6b8aca0db4f",
+      "_key": "1bdd36011528",
       "_type": "block",
       "children": [
         {
-          "_key": "2556d6a97429",
+          "_key": "ec4eee0a31d1",
           "_type": "span",
           "marks": [],
           "text": "Publish before you push. "
         },
         {
-          "_key": "728de2311b44",
+          "_key": "3bc9b30d2fb3",
           "_type": "span",
           "marks": [
             "code"
@@ -206,23 +421,135 @@
           "text": "npm run check"
         },
         {
-          "_key": "1b45f361705e",
+          "_key": "a66ebee157af",
           "_type": "span",
           "marks": [],
           "text": " tells you whether any drafts are waiting."
         }
       ],
+      "markDefs": [],
+      "style": "normal",
       "level": 1,
-      "listItem": "bullet",
+      "listItem": "bullet"
+    },
+    {
+      "_key": "03f4263afa7e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "70e0e749b13d",
+          "_type": "span",
+          "marks": [],
+          "text": "Drafts do not stop a build, even ones that are not valid yet. Only problems in published content do."
+        }
+      ],
       "markDefs": [],
       "style": "normal"
     },
     {
-      "_key": "de7526fdc27e",
+      "_key": "2634fd9c827f",
       "_type": "block",
       "children": [
         {
-          "_key": "3dad29801f06",
+          "_key": "1c08f1ba0ec2",
+          "_type": "span",
+          "marks": [],
+          "text": "The build itself writes an empty "
+        },
+        {
+          "_key": "29e3b3d6772f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/"
+        },
+        {
+          "_key": "cca672c6d9ee",
+          "_type": "span",
+          "marks": [],
+          "text": " folder beside "
+        },
+        {
+          "_key": "ac912c40e3af",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "92498e17bb0d",
+          "_type": "span",
+          "marks": [],
+          "text": ", so it needs a folder it can write to. Every host in these guides gives it one."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b5d3bd226cf6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "10244064ca93",
+          "_type": "span",
+          "marks": [],
+          "text": "A command line deploy that uploads your project folder, rather than building from git, uploads "
+        },
+        {
+          "_key": "dca3ea88a6e0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/"
+        },
+        {
+          "_key": "4415fd4773c2",
+          "_type": "span",
+          "marks": [],
+          "text": " too unless that host is told to leave it out. The drafts still do not reach the site, but their text leaves your machine. The Vercel guide shows how to leave it out; Netlify's and Cloudflare's command line tools upload the output folder only."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c6d3767639d8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "12b1024c53db",
+          "_type": "span",
+          "marks": [],
+          "text": "Previews of branches"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "b4e59d66cccf",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b37f8440c9ef",
+          "_type": "span",
+          "marks": [],
+          "text": "Hosts that build every branch or pull request show what that branch has published. Drafts are never in a branch, so a preview is never a preview of drafts. To let someone review a page before it is live, publish it on a branch and share that branch's preview."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a74f294af290",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7254b3f7182f",
           "_type": "span",
           "marks": [],
           "text": "Scheduled publishing"
@@ -232,17 +559,17 @@
       "style": "h2"
     },
     {
-      "_key": "af6696540688",
+      "_key": "e79f9c5265fa",
       "_type": "block",
       "children": [
         {
-          "_key": "39793562ee0a",
+          "_key": "ba22ef79fc9f",
           "_type": "span",
           "marks": [],
           "text": "There is no server to publish at a set time. A scheduled job in your CI can run "
         },
         {
-          "_key": "d9db3ec4798b",
+          "_key": "9b28f8cbb2ba",
           "_type": "span",
           "marks": [
             "code"
@@ -250,7 +577,7 @@
           "text": "vandra publish"
         },
         {
-          "_key": "645961679c2d",
+          "_key": "f4bfb135cfa1",
           "_type": "span",
           "marks": [],
           "text": " and commit the result, but it only sees drafts that were committed, which local drafts never are. Most teams in this mode publish when they merge."
@@ -260,11 +587,11 @@
       "style": "normal"
     },
     {
-      "_key": "28eaa7b63da1",
+      "_key": "d04bc7a798eb",
       "_type": "block",
       "children": [
         {
-          "_key": "c83e461f3271",
+          "_key": "0330a866aaa7",
           "_type": "span",
           "marks": [],
           "text": "When you outgrow local files"
@@ -274,17 +601,17 @@
       "style": "h2"
     },
     {
-      "_key": "87e0618ce4f0",
+      "_key": "08520d3a2248",
       "_type": "block",
       "children": [
         {
-          "_key": "9d61ed676833",
+          "_key": "de3a47301472",
           "_type": "span",
           "marks": [],
           "text": "Local files suit one developer or a small team who all work in the repository. When people without a checkout need to edit, or you need content at request time, change the store in "
         },
         {
-          "_key": "80244a4acfc9",
+          "_key": "bc65ce5e9e4f",
           "_type": "span",
           "marks": [
             "code"
@@ -292,13 +619,13 @@
           "text": "vandra.config.ts"
         },
         {
-          "_key": "9f106f544921",
+          "_key": "a499986f1e2d",
           "_type": "span",
           "marks": [],
           "text": ". "
         },
         {
-          "_key": "313a8995418f",
+          "_key": "40bb4a9d4ee8",
           "_type": "span",
           "marks": [
             "code"
@@ -306,13 +633,13 @@
           "text": "vandra export"
         },
         {
-          "_key": "636587b9557f",
+          "_key": "58e47f100462",
           "_type": "span",
           "marks": [],
           "text": " and "
         },
         {
-          "_key": "78b724bc3621",
+          "_key": "dd5ff07c30d4",
           "_type": "span",
           "marks": [
             "code"
@@ -320,49 +647,49 @@
           "text": "vandra import"
         },
         {
-          "_key": "5c2d0a895b8a",
+          "_key": "338e3545a920",
           "_type": "span",
           "marks": [],
           "text": " move the content. Those set-ups need a host for the Vandra server: see "
         },
         {
-          "_key": "3d86f9bf77bb",
+          "_key": "2c51d80350c4",
           "_type": "span",
           "marks": [
-            "67bc15202cc4"
+            "498df374ba55"
           ],
           "text": "Running a server"
         },
         {
-          "_key": "b092514306b7",
+          "_key": "71b73184195b",
           "_type": "span",
           "marks": [],
           "text": ", "
         },
         {
-          "_key": "550f6f23c426",
+          "_key": "6270722a29dd",
           "_type": "span",
           "marks": [
-            "5c0e90a6f4a4"
+            "c7062d7eccc0"
           ],
           "text": "Embedding in your app"
         },
         {
-          "_key": "3d0b6bb9c6fa",
+          "_key": "7d77226865eb",
           "_type": "span",
           "marks": [],
           "text": " and "
         },
         {
-          "_key": "9db17a832147",
+          "_key": "099144442c26",
           "_type": "span",
           "marks": [
-            "2891c9a314be"
+            "955d424bf83b"
           ],
           "text": "Moving between modes"
         },
         {
-          "_key": "25b57a2923e2",
+          "_key": "549f23ce940c",
           "_type": "span",
           "marks": [],
           "text": "."
@@ -370,17 +697,17 @@
       ],
       "markDefs": [
         {
-          "_key": "67bc15202cc4",
+          "_key": "498df374ba55",
           "_type": "link",
           "href": "/docs/running-a-server/"
         },
         {
-          "_key": "5c0e90a6f4a4",
+          "_key": "c7062d7eccc0",
           "_type": "link",
           "href": "/docs/embedding/"
         },
         {
-          "_key": "2891c9a314be",
+          "_key": "955d424bf83b",
           "_type": "link",
           "href": "/docs/moving-between-modes/"
         }

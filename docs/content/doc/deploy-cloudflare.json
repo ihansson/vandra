@@ -1,0 +1,520 @@
+{
+  "_createdAt": "2026-12-15T08:21:06.674Z",
+  "_id": "deploy-cloudflare",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T08:21:06.674Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "ffe8f5fd46ca",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ec45679d0d42",
+          "_type": "span",
+          "marks": [],
+          "text": "Cloudflare serves a static site from a Worker with static assets, and recommends that for new projects. Cloudflare Pages still works and needs no config file; it is described at the end."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5407d2dc667a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8ab792c9a52d",
+          "_type": "span",
+          "marks": [],
+          "text": "Workers with static assets"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "387e78bcdafd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "492c33483383",
+          "_type": "span",
+          "marks": [],
+          "text": "Add Wrangler to the project and a "
+        },
+        {
+          "_key": "584b1b439e26",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "wrangler.jsonc"
+        },
+        {
+          "_key": "8c3a44bfa27e",
+          "_type": "span",
+          "marks": [],
+          "text": " at the root. There is no Worker script: Cloudflare serves the files in the assets folder."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "6d7692a445b8",
+      "_type": "code",
+      "code": "npm install --save-dev wrangler",
+      "language": "sh"
+    },
+    {
+      "_key": "1accee00f00b",
+      "_type": "code",
+      "code": "{\n  \"name\": \"my-site\",\n  \"compatibility_date\": \"2026-12-01\",\n  \"assets\": {\n    \"directory\": \"./dist\",\n    \"not_found_handling\": \"404-page\"\n  }\n}",
+      "language": "json"
+    },
+    {
+      "_key": "a78736d9a948",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e37d329fcfb5",
+          "_type": "span",
+          "marks": [],
+          "text": "That is for Astro. For Next.js, set "
+        },
+        {
+          "_key": "0a0888f1cc72",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "directory"
+        },
+        {
+          "_key": "08795b5851ae",
+          "_type": "span",
+          "marks": [],
+          "text": " to "
+        },
+        {
+          "_key": "3c43facdde4d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "./out"
+        },
+        {
+          "_key": "982f2d1ea455",
+          "_type": "span",
+          "marks": [],
+          "text": ". With "
+        },
+        {
+          "_key": "cdcc33a2840a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "404-page"
+        },
+        {
+          "_key": "03982d8d8cb4",
+          "_type": "span",
+          "marks": [],
+          "text": ", a missing page gets the site's "
+        },
+        {
+          "_key": "81a90e2d06a1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "404.html"
+        },
+        {
+          "_key": "2d88057faf6e",
+          "_type": "span",
+          "marks": [],
+          "text": ". The Next.js starter writes one; the Astro starter has none until you add "
+        },
+        {
+          "_key": "8215d037fb12",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "src/pages/404.astro"
+        },
+        {
+          "_key": "97c7773e3a81",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1c3b6ca227f4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5e22b92ff750",
+          "_type": "span",
+          "marks": [],
+          "text": "Connect the repository to a Worker"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1de79274b1c4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4f70a201684d",
+          "_type": "span",
+          "marks": [],
+          "text": "Push the project to GitHub or GitLab."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "2ec12158171f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "df0dc76f3636",
+          "_type": "span",
+          "marks": [],
+          "text": "In the Cloudflare dashboard, open Workers and Pages, choose Create, then Import a repository, and pick it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "e92e233610d4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c35ef2742ee7",
+          "_type": "span",
+          "marks": [],
+          "text": "Set the build command to "
+        },
+        {
+          "_key": "1edc847cc5f7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run build"
+        },
+        {
+          "_key": "6a467a339410",
+          "_type": "span",
+          "marks": [],
+          "text": ". Keep the deploy command, "
+        },
+        {
+          "_key": "8b1554efbdf1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npx wrangler deploy"
+        },
+        {
+          "_key": "f949330f7bc0",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "number"
+    },
+    {
+      "_key": "ab389b912fcc",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "58f8c1742e92",
+          "_type": "span",
+          "marks": [],
+          "text": "Cloudflare uses the Node.js version in "
+        },
+        {
+          "_key": "98dd6a802413",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".node-version"
+        },
+        {
+          "_key": "52223f6ea04e",
+          "_type": "span",
+          "marks": [],
+          "text": " (see "
+        },
+        {
+          "_key": "e6c1f189c254",
+          "_type": "span",
+          "marks": [
+            "1dfb6910fd7e"
+          ],
+          "text": "Deploying"
+        },
+        {
+          "_key": "7b1068e4c2d2",
+          "_type": "span",
+          "marks": [],
+          "text": "). Its build image defaults to Node.js 24."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "1dfb6910fd7e",
+          "_type": "link",
+          "href": "/docs/deploying/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "442f7fd4fba9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "641cf73d4d80",
+          "_type": "span",
+          "marks": [],
+          "text": "Deploy a Worker from your machine"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "0425b9c92d2f",
+      "_type": "code",
+      "code": "npm run build\nnpx wrangler deploy",
+      "language": "sh"
+    },
+    {
+      "_key": "9eabd205f593",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1ecdb503b69a",
+          "_type": "span",
+          "marks": [],
+          "text": "Wrangler uploads the assets folder only, so "
+        },
+        {
+          "_key": "4ff8ff39bb3c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".vandra/"
+        },
+        {
+          "_key": "7221abb6ed60",
+          "_type": "span",
+          "marks": [],
+          "text": " stays on your machine."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d7e42d253057",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ce8e13544d74",
+          "_type": "span",
+          "marks": [],
+          "text": "Cloudflare Pages"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "006bb9cc3664",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "954f40737e13",
+          "_type": "span",
+          "marks": [],
+          "text": "Without "
+        },
+        {
+          "_key": "ffec2020b976",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "wrangler.jsonc"
+        },
+        {
+          "_key": "c0040b2a672d",
+          "_type": "span",
+          "marks": [],
+          "text": ", create a Pages project from the repository with these settings:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "256db58c7e0c",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Setting",
+            "Astro",
+            "Next.js"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Build command",
+            "`npm run build`",
+            "`npm run build`"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Build output directory",
+            "`dist`",
+            "`out`"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "6560aa61ff5e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bc7f1cd17603",
+          "_type": "span",
+          "marks": [],
+          "text": "Pages also reads "
+        },
+        {
+          "_key": "aba1fb52d517",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".node-version"
+        },
+        {
+          "_key": "dc7f6e78db56",
+          "_type": "span",
+          "marks": [],
+          "text": ". From your machine, "
+        },
+        {
+          "_key": "ab998939f116",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npx wrangler pages deploy dist"
+        },
+        {
+          "_key": "6d48413c5826",
+          "_type": "span",
+          "marks": [],
+          "text": " uploads a built site."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a8f1a0df639d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a9fe900d58d9",
+          "_type": "span",
+          "marks": [],
+          "text": "Publishing content"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a35620b0c1d0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "26ba885215f0",
+          "_type": "span",
+          "marks": [],
+          "text": "Publish in the Studio, commit "
+        },
+        {
+          "_key": "d42d85cd1a4b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "content/"
+        },
+        {
+          "_key": "ac59aab8e4e2",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "a59dff171817",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "c8fabdf38ecf",
+          "_type": "span",
+          "marks": [],
+          "text": ", and push. Cloudflare builds the push. Other branches get preview URLs that show what they have published."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "deploy-cloudflare",
+  "summary": "Serve the built site as a Worker with static assets, or on Cloudflare Pages.",
+  "title": "Deploy to Cloudflare"
+}

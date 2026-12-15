@@ -19,6 +19,7 @@ packages/
   auth-token/        @vandra/auth-token: API and agent tokens, hashed, with action and type scopes
   auth-github/       @vandra/auth-github: sign in with GitHub
   webhooks/          @vandra/webhooks: signed HTTP callbacks on document events, with retries
+  auth-oidc/         @vandra/auth-oidc: sign in with any OpenID Connect provider
   server/            @vandra/server: the HTTP API
   client/            @vandra/client: the typed client, over HTTP or in-process
   mcp/               @vandra/mcp: the MCP server for coding agents

@@ -287,11 +287,7 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
             Default={StudioEmptyState}
             props={{
               title: `No ${label.toLowerCase()} documents yet`,
-              action: (
-                <Button size="sm" onClick={startNew}>
-                  New {label.toLowerCase()}
-                </Button>
-              ),
+              children: 'Start one with the plus button above.',
             }}
           />
         )

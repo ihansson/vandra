@@ -10,8 +10,10 @@ import { startDev } from './commands/dev.js'
 import { exportCommand } from './commands/export.js'
 import { importCommand } from './commands/import.js'
 import { mcp } from './commands/mcp.js'
+import { migrate } from './commands/migrate.js'
 import { publish } from './commands/publish.js'
 import { startHosted } from './commands/start.js'
+import { typegen } from './commands/typegen.js'
 import { describeError, Failed, type Io, processIo, UsageError } from './io.js'
 import { loadProject, localActor, type ModuleImporter } from './project.js'
 import type { StudioLoader } from './studio.js'
@@ -21,6 +23,14 @@ export { type CheckReport, type Problem, printReport, runCheck } from './command
 export { countDrafts, type DevServer, startDev } from './commands/dev.js'
 export { runExport } from './commands/export.js'
 export { runImport } from './commands/import.js'
+export {
+  diffLines,
+  loadMigrations,
+  MIGRATIONS_DIR,
+  migrationFiles,
+  printMigrateReport,
+  runMigrateCommand,
+} from './commands/migrate.js'
 export { type PublishResult, runPublish } from './commands/publish.js'
 export {
   DEFAULT_HOSTED_HOSTNAME,
@@ -28,6 +38,7 @@ export {
   type StartOptions,
   startHosted,
 } from './commands/start.js'
+export { DEFAULT_TYPES_FILE, generateTypes, typeIdentifier } from './commands/typegen.js'
 export { Failed, type Io, UsageError } from './io.js'
 export {
   CONFIG_FILES,
@@ -51,6 +62,9 @@ Commands
   mcp                  Start the MCP server over stdio, for a coding agent
   export <dir>         Write every document and asset to a portable archive
   import <dir>         Load an archive into the configured store
+  migrate              Run the content migrations in migrations/ that have not run
+  typegen              Write vandra.types.d.ts from the schema, for a frontend
+                       that cannot import the schema
 
 Options
   --config <file>      The config file. Default: vandra.config.ts in this folder
@@ -59,10 +73,15 @@ Options
   --host <name>        start: the address to bind. Default $HOST, else 0.0.0.0
   --url <address>      start: the public address behind a proxy, such as
                        https://cms.example.com. Default $VANDRA_PUBLIC_URL
-  --json               check: print the report as JSON
+  --json               check, migrate: print the report as JSON
   --fix                check: make public the files of published assets
                        that are still in staging
   --dry-run            publish: say what would be published, change nothing
+                       migrate: print the changes, write nothing
+  --status             migrate: list which migrations have run
+  --out <file>         typegen: the file to write, or - to print it.
+                       Default vandra.types.d.ts
+  --check              typegen: write nothing, exit 1 if the file is out of date
   --force              publish: publish over a published copy that changed
                        export: replace an earlier export in that folder
   --overwrite          import: replace documents that already exist
@@ -93,6 +112,9 @@ const OPTIONS = {
   'dry-run': { type: 'boolean' },
   force: { type: 'boolean' },
   overwrite: { type: 'boolean' },
+  status: { type: 'boolean' },
+  out: { type: 'string' },
+  check: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const
@@ -106,6 +128,8 @@ const ALLOWED: Record<string, readonly string[]> = {
   mcp: [],
   export: ['force'],
   import: ['overwrite'],
+  migrate: ['dry-run', 'status', 'json'],
+  typegen: ['out', 'check'],
 }
 
 function signal(): Promise<void> {
@@ -170,6 +194,27 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
     if (command === 'check') {
       try {
         await check(project, io, { json: values.json ?? false, fix: values.fix ?? false })
+      } finally {
+        await project.config.store.close?.()
+      }
+      return 0
+    }
+    if (command === 'migrate') {
+      try {
+        await migrate(project, io, {
+          dryRun: values['dry-run'] ?? false,
+          status: values.status ?? false,
+          json: values.json ?? false,
+          ...(options.importModule ? { importModule: options.importModule } : {}),
+        })
+      } finally {
+        await project.config.store.close?.()
+      }
+      return 0
+    }
+    if (command === 'typegen') {
+      try {
+        await typegen(project, io, { out: values.out, check: values.check ?? false })
       } finally {
         await project.config.store.close?.()
       }

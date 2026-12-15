@@ -12,6 +12,9 @@ vandra publish --all       # publish every draft that passes validation
 vandra mcp                 # MCP over stdio, for a coding agent
 vandra export ./backup     # write every document and asset to a folder
 vandra import ./backup     # load that folder into the configured store
+vandra migrate --dry-run   # print what the pending migrations in migrations/ would change
+vandra migrate             # run them; --status lists what has run
+vandra typegen             # write vandra.types.d.ts from the schema; --check for CI
 ```
 
 Every command reads `vandra.config.ts` from the working directory, or the file passed with `--config`. `vandra --help` lists the options.
@@ -25,10 +28,12 @@ Every command reads `vandra.config.ts` from the working directory, or the file p
 | `mcp`     | `serveStdio()` from `@vandra/mcp`                                             |
 | `export`  | `store.list` and `assets.get`                                                 |
 | `import`  | `store.write` and `assets.put`                                                |
+| `migrate` | core's `runMigrations` and `migrationStatus`                                  |
+| `typegen` | the schema manifest, `schema.toJSON()`                                        |
 
-The same commands can be run from code through `vandra/cli`: `main(argv, options)` returns the exit code, and `runCheck`, `runPublish`, `runExport`, `runImport`, `startDev` and `startHosted` return results without printing.
+The same commands can be run from code through `vandra/cli`: `main(argv, options)` returns the exit code, and `runCheck`, `runPublish`, `runExport`, `runImport`, `runMigrateCommand`, `generateTypes`, `startDev` and `startHosted` return results without printing.
 
-Exit codes: `0` done, `1` problems found (`check`) or the command failed, `2` a mistake in how it was called.
+Exit codes: `0` done, `1` problems found (`check`, a migration that cannot run, `typegen --check` on a stale file) or the command failed, `2` a mistake in how it was called.
 
 ## The Studio hook
 
@@ -125,6 +130,25 @@ Choice 29, added after the decision review: **schema edits are picked up without
 34. **Studio plugins from `vandra.studio.ts` are not built by `start`**, since that needs a Vite build (M4). The prebuilt Studio is served.
 35. **`vandra dev` serves MCP at `/mcp` too**, beside `vandra mcp` over stdio, through the same `createMcpHandler`. On a local host a request with no credentials runs as the local user wrapped as an agent, and `@vandra/mcp` applies the `Host` and `Origin` checks.
 
+### `vandra migrate`
+
+The rules for what a migration may change, how it is checked and how it is recorded are core's (`packages/core/src/migrations/README.md`). These are the CLI's.
+
+36. **Migrations are the files in `migrations/` beside the config**, `.ts`, `.mts`, `.js` or `.mjs`, run in file-name order (plain code-point order, so date prefixes such as `2026-12-20-split-name.ts` sort as written). Files starting with `.` or `_`, `.d.ts` files and `*.test.*` and `*.spec.*` files are skipped, so helpers and tests can live beside them. There is no option for another folder.
+37. **Each file's default export must be made with `defineMigration`.** A file that cannot be loaded or exports something else stops the command before anything runs, with exit code 2. Files are loaded the way the config is, through jiti on Node.
+38. **`--dry-run` prints, for each copy it would change, the fields that change** as `- path: before` and `+ path: after` lines, objects compared field by field and arrays as a whole, with long values cut at 120 characters. System fields are left out, since every changed copy gets a new `_updatedAt`.
+39. **A migration that cannot run lists each copy and its issues on stderr and the command exits 1**, after the migrations before it have been applied. The ones after it are listed as not tried.
+40. **The run is recorded as `system:migrate`**, core's default, not as the local user, so `_updatedBy` in committed files names the migration rather than whoever ran it. The commit says who.
+41. **`--status` lists each migration as `applied` with its record or `pending`**, and `--json` prints the report or the status as JSON, with each change's whole document before and after.
+42. **The command writes through the store, not through a running `vandra dev`.** A file store's watcher picks the change up; with another store, restart `vandra dev` after migrating.
+
+### `vandra typegen`
+
+43. **The file describes documents as stored**, which is what `Doc<Schema, Name>` describes: references are `Ref<'person'>` and asset fields are the stored `AssetRef` with this use's fields. Query results that resolve assets or references are shaped by the query and are not in the file. A test (`test/typegen/equivalence.ts`) checks with `tsc` that each generated type has the same shape as `Doc` for a schema with every field kind.
+44. **The file has no imports.** It declares its own `Ref`, `AssetRef`, `PortableTextBlock`, `SystemFields` and the rest, so it can be copied into a frontend that has no Vandra package installed.
+45. **Each type is an interface named in PascalCase**, `blogPost` as `BlogPost` and `vandra.asset` as `VandraAsset`, plus `Documents` (name to interface), `TypeName`, `AnyDoc`, `DocInput<Name>` and `Locale`. A name the file already uses for itself, such as a type called `ref`, gets `Doc` added (`RefDoc`), as do two types that would get the same name. Descriptions become doc comments.
+46. **The default file is `vandra.types.d.ts` beside the config.** `--out <file>` writes elsewhere and `--out -` prints it. The text depends only on the manifest, with no date, so `--check` can compare it byte for byte in CI and exits 1 when it differs.
+
 ## Not here yet
 
-`migrate`, `build`, `typegen` and `token` from the spec's command table belong to later milestones.
+`build` and `token` from the spec's command table belong to later milestones.

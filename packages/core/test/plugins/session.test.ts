@@ -16,12 +16,12 @@ describe('sessionCookie', () => {
     const header = await sessions.issue({ id: 'github:1' })
     expect(sessions.name).toBe('__Host-vandra_session')
     expect(header).toMatch(
-      /^__Host-vandra_session=[\w-]+\.[\w-]+; Max-Age=1209600; Path=\/; HttpOnly; Secure; SameSite=Lax$/,
+      /^__Host-vandra_session=[\w-]+\.[\w-]+; Max-Age=604800; Path=\/; HttpOnly; Secure; SameSite=Lax$/,
     )
     expect(await sessions.read(carrying(header))).toEqual({
       data: { id: 'github:1' },
       issuedAt: '2026-06-01T00:00:00.000Z',
-      expiresAt: '2026-06-15T00:00:00.000Z',
+      expiresAt: '2026-06-08T00:00:00.000Z',
     })
   })
 

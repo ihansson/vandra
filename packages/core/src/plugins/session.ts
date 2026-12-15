@@ -15,7 +15,7 @@ import { createSigner } from './signing.js'
 
 /** Browsers drop a cookie whose name and value pass 4096 bytes. */
 const MAX_COOKIE_VALUE = 3800
-const DEFAULT_MAX_AGE = 60 * 60 * 24 * 14
+const DEFAULT_MAX_AGE = 60 * 60 * 24 * 7
 
 export interface SessionCookieOptions {
   /**
@@ -29,7 +29,7 @@ export interface SessionCookieOptions {
    * purpose its own name, such as a second cookie for an OAuth `state`.
    */
   name?: string
-  /** How long a session lasts, in seconds. Defaults to 14 days. */
+  /** How long a session lasts, in seconds. Defaults to 7 days. */
   maxAge?: number
   /** Defaults to `/`. */
   path?: string

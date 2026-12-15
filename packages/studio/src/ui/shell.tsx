@@ -49,6 +49,7 @@ import { DocumentListItem, DocumentListPane, type Row } from './list.js'
 import { SignInAgain } from './login.js'
 import {
   addRecent,
+  clearRecents,
   docRoute,
   EMPTY_TRAIL,
   newRoute,
@@ -124,7 +125,15 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
   // What the editor has open, so the list beside it is the open document's type.
   const [current, setCurrent] = useState<OpenedDocument>()
   const titles = useRef(new Map<string, string>()).current
-  const [recents, setRecents] = useState<Recent[]>(readRecents)
+  const [recents, setRecents] = useState<Recent[]>(() => readRecents(actor.id))
+  // Recent documents belong to one person. They go when the sign-in runs out or someone else signs in.
+  const recentsOf = useRef(actor.id)
+  useEffect(() => {
+    if (!expired && recentsOf.current === actor.id) return
+    recentsOf.current = actor.id
+    clearRecents()
+    setRecents([])
+  }, [expired, actor.id])
   const opened = useCallback(
     (doc: OpenedDocument) => {
       titles.set(doc.id, doc.title)
@@ -134,11 +143,11 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
       setRecents((was) => {
         if (was[0]?.id === doc.id && was[0].title === doc.title) return was
         const next = addRecent(was, doc)
-        writeRecents(next)
+        writeRecents(actor.id, next)
         return next
       })
     },
-    [titles],
+    [titles, actor.id],
   )
   const { back, markFromDocument } = useTrail(route, titles)
   const [split, setSplitState] = useState<ReactNode>()

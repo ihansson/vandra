@@ -1,13 +1,16 @@
 import type { TypeManifest } from '@vandra/core'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { relativeTime, rowMeta, rowState } from '../src/ui/list.js'
 import {
   addRecent,
+  clearRecents,
   docRoute,
   EMPTY_TRAIL,
   nextTrail,
   parseRoute,
   RECENT_LIMIT,
+  readRecents,
+  writeRecents,
 } from '../src/ui/navigation.js'
 
 describe('routes', () => {
@@ -73,6 +76,39 @@ describe('recent documents', () => {
     expect(recents.map((r) => r.title)).toEqual(['A again', 'B'])
     for (let n = 0; n < 20; n++) recents = addRecent(recents, { id: `x${n}`, type: 'post', title: '' })
     expect(recents).toHaveLength(RECENT_LIMIT)
+  })
+
+  describe('in the browser', () => {
+    afterEach(() => vi.unstubAllGlobals())
+    const browser = () => {
+      const kept = new Map<string, string>()
+      vi.stubGlobal('window', {
+        localStorage: {
+          getItem: (key: string) => kept.get(key) ?? null,
+          setItem: (key: string, value: string) => void kept.set(key, value),
+          removeItem: (key: string) => void kept.delete(key),
+        },
+      })
+      return kept
+    }
+
+    it('are kept for the person who opened them and nobody else', () => {
+      const kept = browser()
+      writeRecents('github:1', [{ id: 'a', type: 'post', title: 'Unpublished plans' }])
+      expect(readRecents('github:1')).toEqual([{ id: 'a', type: 'post', title: 'Unpublished plans' }])
+      // Someone else on the same computer sees nothing, and the list is gone.
+      expect(readRecents('github:2')).toEqual([])
+      expect(kept.size).toBe(0)
+    })
+
+    it('are forgotten when cleared, and a list in the old form is not read', () => {
+      const kept = browser()
+      writeRecents('github:1', [{ id: 'a', type: 'post', title: 'A' }])
+      clearRecents()
+      expect(readRecents('github:1')).toEqual([])
+      kept.set('vandra.studio.recent', JSON.stringify([{ id: 'a', type: 'post', title: 'A' }]))
+      expect(readRecents('github:1')).toEqual([])
+    })
   })
 })
 

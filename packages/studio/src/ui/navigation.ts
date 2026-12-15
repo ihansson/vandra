@@ -119,11 +119,23 @@ export function addRecent(recents: readonly Recent[], entry: Recent): Recent[] {
 
 const RECENT_KEY = 'vandra.studio.recent'
 
-export function readRecents(): Recent[] {
+/**
+ * The recent documents of `actor`, kept in this browser. A list another
+ * person left behind is not read, and is removed, so titles of unpublished
+ * documents do not pass from one person to the next on a shared computer.
+ */
+export function readRecents(actor: string): Recent[] {
   try {
-    const value = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? '[]') as unknown
-    if (!Array.isArray(value)) return []
-    return value.filter(
+    const value = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? 'null') as {
+      actor?: unknown
+      items?: unknown
+    } | null
+    if (value === null) return []
+    if (typeof value !== 'object' || value.actor !== actor || !Array.isArray(value.items)) {
+      clearRecents()
+      return []
+    }
+    return value.items.filter(
       (entry): entry is Recent =>
         typeof entry?.id === 'string' && typeof entry?.type === 'string' && typeof entry?.title === 'string',
     )
@@ -132,10 +144,19 @@ export function readRecents(): Recent[] {
   }
 }
 
-export function writeRecents(recents: readonly Recent[]): void {
+export function writeRecents(actor: string, recents: readonly Recent[]): void {
   try {
-    window.localStorage.setItem(RECENT_KEY, JSON.stringify(recents))
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify({ actor, items: recents }))
   } catch {
     // Storage is off. The palette just has no recent documents next time.
+  }
+}
+
+/** Forget the recent documents: the sign-in ran out, or someone else signed in. */
+export function clearRecents(): void {
+  try {
+    window.localStorage.removeItem(RECENT_KEY)
+  } catch {
+    // Storage is off, so there is nothing kept.
   }
 }

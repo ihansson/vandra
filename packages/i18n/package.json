@@ -1,0 +1,52 @@
+{
+  "name": "@vandra/i18n",
+  "version": "0.0.0",
+  "description": "The Vandra Studio translation workflow: status per locale, side-by-side source and target, and a missing translations screen",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "vandra"
+  ],
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./studio": {
+      "@vandra/source": "./src/studio/index.ts",
+      "types": "./dist/studio/index.d.ts",
+      "default": "./dist/studio/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "vite",
+    "e2e": "node e2e/i18n.e2e.mjs"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@vandra/ui": "workspace:*",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vandra/store-memory": "workspace:*",
+    "@vandra/studio": "workspace:*",
+    "@vandra/ui": "workspace:*",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "1.55.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2"
+  }
+}

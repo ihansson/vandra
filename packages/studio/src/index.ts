@@ -11,6 +11,7 @@ export {
   createApi,
   OPTIONAL_OPERATIONS,
   type OptionalOperation,
+  PLUGIN_OPERATIONS,
   STUDIO_OPERATIONS,
   type StudioApi,
   type StudioOperation,

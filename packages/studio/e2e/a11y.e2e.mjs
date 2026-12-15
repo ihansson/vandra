@@ -487,52 +487,55 @@ await check('keyboard only: resolve a conflict', async () => {
   await focusKept('resolving the conflict')
 })
 
-await check('keyboard only: Tab moves on from rich text; in a list it indents, and Escape then Tab moves on', async () => {
-  await go('/doc/hello-world')
-  await page.waitForSelector('.vs-form')
-  await tabTo('Body')
-  await page.keyboard.press('Tab')
-  if ((await focusName()) === 'Body') throw new Error('Tab stayed in the editor')
-  await call('documents.patch', {
-    id: 'second-post',
-    patch: [
-      {
-        set: {
-          path: ['body'],
-          value: [
-            {
-              _type: 'block',
-              _key: 'li1',
-              style: 'normal',
-              listItem: 'bullet',
-              level: 1,
-              markDefs: [],
-              children: [{ _type: 'span', _key: 's1', text: 'One', marks: [] }],
-            },
-          ],
+await check(
+  'keyboard only: Tab moves on from rich text; in a list it indents, and Escape then Tab moves on',
+  async () => {
+    await go('/doc/hello-world')
+    await page.waitForSelector('.vs-form')
+    await tabTo('Body')
+    await page.keyboard.press('Tab')
+    if ((await focusName()) === 'Body') throw new Error('Tab stayed in the editor')
+    await call('documents.patch', {
+      id: 'second-post',
+      patch: [
+        {
+          set: {
+            path: ['body'],
+            value: [
+              {
+                _type: 'block',
+                _key: 'li1',
+                style: 'normal',
+                listItem: 'bullet',
+                level: 1,
+                markDefs: [],
+                children: [{ _type: 'span', _key: 's1', text: 'One', marks: [] }],
+              },
+            ],
+          },
         },
-      },
-    ],
-  })
-  await go('/doc/second-post')
-  await page.waitForSelector('.vs-form .vs-rich-li')
-  await tabTo('Body')
-  // Into the list item, then Tab indents it and focus stays.
-  await page.keyboard.press('ArrowRight')
-  // The editor takes up the caret a moment after it moves.
-  await page.waitForTimeout(300)
-  await page.keyboard.press('Tab')
-  // The editor reports changes in batches, up to a second late.
-  const level = async () => (await get('second-post')).body[0].level
-  for (let i = 0; i < 30 && (await level()) !== 2; i++) await page.waitForTimeout(100)
-  if ((await level()) !== 2) throw new Error(`not indented; focus ${await focused()} style ${await page.locator('.vs-rich-li').getAttribute('style')} sel ${await page.evaluate(() => getSelection().anchorNode?.parentElement?.outerHTML.slice(0, 120))}`)
-  expect(await focusName(), 'Body', 'focus stays in the list')
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Tab')
-  if ((await focusName()) === 'Body') throw new Error('Escape then Tab stayed in the editor')
-  await page.waitForTimeout(1200)
-  expect(await level(), 2, 'not indented again')
-})
+      ],
+    })
+    await go('/doc/second-post')
+    await page.waitForSelector('.vs-form .vs-rich-li')
+    await tabTo('Body')
+    // Into the list item, then Tab indents it and focus stays.
+    await page.keyboard.press('ArrowRight')
+    // The editor takes up the caret a moment after it moves.
+    await page.waitForTimeout(300)
+    await page.keyboard.press('Tab')
+    // The editor reports changes in batches, up to a second late.
+    const level = async () => (await get('second-post')).body[0].level
+    for (let i = 0; i < 30 && (await level()) !== 2; i++) await page.waitForTimeout(100)
+    expect(await level(), 2, 'indented')
+    expect(await focusName(), 'Body', 'focus stays in the list')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Tab')
+    if ((await focusName()) === 'Body') throw new Error('Escape then Tab stayed in the editor')
+    await page.waitForTimeout(1200)
+    expect(await level(), 2, 'not indented again')
+  },
+)
 
 await check('keyboard only: delete a document', async () => {
   await page.keyboard.press('ControlOrMeta+k')

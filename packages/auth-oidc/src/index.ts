@@ -383,11 +383,29 @@ function withinTypes(actor: Actor, type: string): boolean {
 /** A JSON body of at most 1 MB, or `undefined`. */
 async function readJson(response: Response): Promise<unknown> {
   const length = Number(response.headers.get('content-length') ?? 0)
-  if (length > MAX_BODY) return undefined
-  const text = await response.text()
-  if (text.length > MAX_BODY) return undefined
+  if (length > MAX_BODY || !response.body) return undefined
+  // Read in chunks and stop at the limit, so a body without a length cannot fill memory.
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > MAX_BODY) {
+      await reader.cancel().catch(() => {})
+      return undefined
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(size)
+  let at = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, at)
+    at += chunk.byteLength
+  }
   try {
-    return JSON.parse(text)
+    return JSON.parse(new TextDecoder().decode(bytes))
   } catch {
     return undefined
   }

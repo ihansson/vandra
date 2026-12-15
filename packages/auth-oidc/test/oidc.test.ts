@@ -581,3 +581,26 @@ describe('safeReturn', () => {
       expect(safeReturn(bad, ORIGIN)).toBeUndefined()
   })
 })
+
+describe('responses from the provider', () => {
+  it('are not read past 1 MB', async () => {
+    const { idp, signIn } = await setup({ allow: { check: () => true } })
+    const real = idp.fetch
+    const huge = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input))
+      if (!url.pathname.endsWith('/token')) return real(input, init)
+      const chunk = new TextEncoder().encode(' '.repeat(64 * 1024))
+      let sent = 0
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (sent++ > 40) controller.close()
+          else controller.enqueue(chunk)
+        },
+      })
+      return new Response(body, { headers: { 'content-type': 'application/json' } })
+    }) as typeof fetch
+    const plugin = await setup({ allow: { check: () => true }, fetch: huge })
+    expect(errorOf(await plugin.signIn('ada-1'))).toBe('failed')
+    void signIn
+  })
+})

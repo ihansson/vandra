@@ -277,6 +277,7 @@ describe('routes and logins', () => {
     expect(await locked.core.call('system.info', {})).toMatchObject({ mode: 'hosted' })
     expect(locked.core.operationsFor(ANONYMOUS_ACTOR).map((operation) => operation.name)).toEqual([
       'system.info',
+      'system.permissions',
     ])
   })
 })

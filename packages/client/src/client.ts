@@ -140,6 +140,7 @@ const SCHEMA_OPERATIONS: Record<OperationsIn<'schema'>, true> = { get: true }
 const SYSTEM_OPERATIONS: Record<OperationsIn<'system'>, true> = {
   capabilities: true,
   info: true,
+  permissions: true,
   check: true,
 }
 const ASSET_OPERATIONS: Record<OperationsIn<'assets'>, true> = {
@@ -153,6 +154,7 @@ const DOCUMENT_OPERATIONS: Record<OperationsIn<'documents'>, true> = {
   get: true,
   create: true,
   createTranslation: true,
+  translations: true,
   patch: true,
   patchMany: true,
   validate: true,

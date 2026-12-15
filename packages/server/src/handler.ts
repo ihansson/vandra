@@ -11,6 +11,7 @@ import {
   type Actor,
   type AnyConfig,
   ASSET_TYPE,
+  AUTH_ROUTE_ROOT,
   assetKeyOf,
   type ConfigInput,
   createHost,
@@ -19,6 +20,7 @@ import {
   type Host,
   type HostOptions,
   isAnonymous,
+  PLUGIN_ROUTE_ROOT,
   type Query,
   VandraError,
 } from '@vandra/core'
@@ -483,7 +485,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
       return openApi(request)
     }
 
-    if (path.startsWith('/auth/')) {
+    if (path.startsWith(AUTH_ROUTE_ROOT) || path.startsWith(PLUGIN_ROUTE_ROOT)) {
       const answer = await host.route(request, path)
       if (answer) return answer
       throw notFound(path)

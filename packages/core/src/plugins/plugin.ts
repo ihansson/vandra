@@ -22,8 +22,20 @@ export const CORE_PREFIXES: readonly string[] = [
 
 export const PLUGIN_NAME_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 export const PLUGIN_PREFIX_PATTERN = /^[a-z][a-zA-Z0-9]*$/
-/** Every plugin route lives under this path, so it can never shadow the API, MCP or the Studio. */
+/** Login routes live under this path, so they can never shadow the API, MCP or the Studio. */
 export const AUTH_ROUTE_ROOT = '/auth/'
+/**
+ * Every other plugin route lives under `/plugins/<plugin name>/`, such as
+ * `/plugins/graphql/` or `/plugins/webhooks/receive`, for the same reason.
+ */
+export const PLUGIN_ROUTE_ROOT = '/plugins/'
+/** A route path that ends in this matches every path below it. */
+export const ROUTE_WILDCARD = '/*'
+
+/** The paths a plugin route may use: under `/auth/`, or under `/plugins/<name>/`. */
+export function pluginRouteRoots(plugin: string): string[] {
+  return [AUTH_ROUTE_ROOT, `${PLUGIN_ROUTE_ROOT}${plugin}/`]
+}
 
 /** What a plugin's auth functions and routes are given besides the request. */
 export interface PluginContext {
@@ -31,10 +43,21 @@ export interface PluginContext {
   readonly core: Core
   readonly mode: HostMode
   /**
-   * The path the request matched, relative to where the server is mounted.
-   * Only set for routes.
+   * The path of the request, relative to where the server is mounted. Only
+   * set for routes. For a wildcard route this is the whole path, and `rest`
+   * is the part below the route's own path.
    */
   readonly path?: string
+  /** For a wildcard route, the path below it, starting with `/`, or `''` for the route's own path. */
+  readonly rest?: string
+  /**
+   * The actor for a request, exactly as the server finds it for an operation:
+   * auth plugins in order, then the local or anonymous actor. A route that
+   * runs operations, such as a GraphQL endpoint, calls this and passes the
+   * actor on. A route that writes on a cookie session must check the
+   * request's origin itself, as the server does for operations.
+   */
+  authenticate(request: Request): Promise<Actor>
 }
 
 export type RouteHandler = (request: Request, context: PluginContext) => Response | Promise<Response>
@@ -69,6 +92,13 @@ export interface PluginDef {
    */
   schema?: { import: string }
   auth?: AuthProvider
+  /**
+   * HTTP routes that are not logins, such as a GraphQL endpoint or a webhook
+   * receiver. Each path is under `/plugins/<name>/` (or `/auth/`), matches
+   * exactly and answers every HTTP method. A path ending in `/*` also matches
+   * every path below it.
+   */
+  routes?: Record<string, RouteHandler>
   access?: AccessPolicy
   hooks?: OperationHooks | readonly OperationHooks[]
   operations?: readonly AnyOperation[]
@@ -80,6 +110,8 @@ export interface ServerPlugin {
   readonly prefix: string | undefined
   readonly schema: { readonly import: string } | undefined
   readonly auth: AuthProvider | undefined
+  /** Every route of the plugin, its login routes included, by path. */
+  readonly routes: Readonly<Record<string, RouteHandler>>
   readonly access: AccessPolicy | undefined
   readonly hooks: readonly OperationHooks[]
   readonly operations: readonly AnyOperation[]
@@ -100,14 +132,19 @@ function invalid(plugin: string, message: string): never {
   throw new VandraError('invalid_schema', `Plugin "${plugin}": ${message}`)
 }
 
-function checkRoutePath(plugin: string, what: string, path: unknown): void {
-  if (typeof path !== 'string' || !path.startsWith(AUTH_ROUTE_ROOT) || path.length <= AUTH_ROUTE_ROOT.length)
-    invalid(plugin, `${what} "${String(path)}" must be a path under "${AUTH_ROUTE_ROOT}".`)
-  if (
-    /[?#\s]/.test(path as string) ||
-    (path as string).split('/').some((part) => part === '..' || part === '.')
-  )
-    invalid(plugin, `${what} "${path}" must be a plain path with no query, fragment or dot segments.`)
+function checkRoutePath(plugin: string, what: string, path: unknown, roots: readonly string[]): void {
+  const text = String(path)
+  const bare = text.endsWith(ROUTE_WILDCARD) ? text.slice(0, -1) : text
+  // `/auth/` itself is no route, but a plugin's own root, `/plugins/<name>`, is.
+  const fits = (root: string) =>
+    root === AUTH_ROUTE_ROOT
+      ? bare.startsWith(root) && (bare.length > root.length || bare !== text)
+      : bare.startsWith(root) || bare === root.slice(0, -1)
+  if (typeof path !== 'string' || !roots.some(fits))
+    invalid(plugin, `${what} "${text}" must be a path under ${roots.map((r) => `"${r}"`).join(' or ')}.`)
+  const inner = bare.slice(1, bare.endsWith('/') ? -1 : undefined)
+  if (/[?#\s*]/.test(bare) || inner.split('/').some((part) => part === '..' || part === '.' || part === ''))
+    invalid(plugin, `${what} "${text}" must be a plain path with no query, fragment, empty or dot segments.`)
 }
 
 /** Define the server half of a plugin. Everything that can be checked without the rest of the config is checked here. */
@@ -146,26 +183,36 @@ export function definePlugin(def: PluginDef): ServerPlugin {
   ).map((hook) => Object.freeze({ ...hook, name: hook.name ?? name }))
 
   const auth = def.auth
+  const routes: Record<string, RouteHandler> = {}
+  const addRoute = (path: string, handler: unknown, roots: readonly string[]) => {
+    checkRoutePath(name, 'the route', path, roots)
+    if (typeof handler !== 'function') invalid(name, `the route "${path}" needs a handler function.`)
+    if (Object.hasOwn(routes, path)) invalid(name, `the route "${path}" is defined twice.`)
+    routes[path] = handler as RouteHandler
+  }
   if (auth !== undefined) {
     if (typeof auth.authenticate !== 'function') invalid(name, '"auth.authenticate" must be a function.')
-    for (const [path, handler] of Object.entries(auth.routes ?? {})) {
-      checkRoutePath(name, 'the route', path)
-      if (typeof handler !== 'function') invalid(name, `the route "${path}" needs a handler function.`)
-    }
+    for (const [path, handler] of Object.entries(auth.routes ?? {}))
+      addRoute(path, handler, [AUTH_ROUTE_ROOT])
     if (auth.login !== undefined) {
       if (typeof auth.login.label !== 'string' || !auth.login.label.trim())
         invalid(name, '"auth.login.label" must be the text of the sign-in button.')
-      checkRoutePath(name, 'the login start', auth.login.start)
+      checkRoutePath(name, 'the login start', auth.login.start, [AUTH_ROUTE_ROOT])
       if (!Object.hasOwn(auth.routes ?? {}, auth.login.start))
         invalid(name, `the login starts at "${auth.login.start}", which is not one of its routes.`)
+      if (auth.login.start.endsWith(ROUTE_WILDCARD))
+        invalid(name, `the login start "${auth.login.start}" must be a plain path, not a wildcard.`)
     }
   }
+  for (const [path, handler] of Object.entries(def.routes ?? {}))
+    addRoute(path, handler, pluginRouteRoots(name))
 
   return Object.freeze({
     name,
     prefix: def.prefix,
     schema: def.schema ? Object.freeze({ import: def.schema.import }) : undefined,
     auth,
+    routes: Object.freeze(routes),
     access: def.access ? { ...def.access, name: def.access.name ?? name } : undefined,
     hooks: Object.freeze(hooks),
     operations: Object.freeze(operations),

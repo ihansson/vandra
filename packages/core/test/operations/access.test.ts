@@ -178,6 +178,12 @@ describe('reading drafts', () => {
       'system.capabilities': [{}],
       'system.info': [{}],
       'system.check': [{}],
+      'system.permissions': [{}, { id: 'secret' }, { id: 'hello' }],
+      'documents.translations': [
+        { id: 'hello' },
+        { id: 'hello', perspective: 'published' },
+        { id: 'secret' },
+      ],
       'actors.resolve': [{ ids: ['seed'] }],
       'documents.query': [
         { from: 'post', perspective: 'draft' },

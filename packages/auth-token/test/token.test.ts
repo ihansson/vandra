@@ -79,7 +79,7 @@ describe('stored tokens', () => {
   it('leaves other bearer tokens and requests with no token to the next plugin', async () => {
     const { host, bearer } = setup()
     const plugin = host.config.plugins[0]!
-    const context = { core: host.core, mode: host.mode }
+    const context = { core: host.core, mode: host.mode, authenticate: host.authenticate }
     expect(await plugin.auth!.authenticate(bearer('something-else'), context)).toBeNull()
     expect(await plugin.auth!.authenticate(new Request('https://cms.example.com/'), context)).toBeNull()
     expect(

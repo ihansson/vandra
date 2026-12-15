@@ -13,6 +13,7 @@ import type { ActorAccess } from './access.js'
 import type { UploadOptions } from './assets.js'
 import type { AnyInput, Infer } from './input.js'
 import type { Preview } from './preview.js'
+import type { OperationRegistry } from './registry.js'
 
 /**
  * Dot-separated segments of letters and digits, each starting with a letter.
@@ -43,6 +44,22 @@ export interface DocumentEvent {
   operation: string
   actor: string
   time: string
+}
+
+/** Both copies of one document at one moment. `draft` is always `null` on a store without drafts. */
+export interface DocumentCopies {
+  draft: StoredDocument | null
+  published: StoredDocument | null
+}
+
+/**
+ * A document event once the store has committed the write (spec section 09),
+ * with both copies of the document as they were before the call and as the
+ * call left them. This is what a webhook sends.
+ */
+export interface CommittedEvent extends DocumentEvent {
+  before: DocumentCopies
+  after: DocumentCopies
 }
 
 /** A way to sign in, as `system.info` lists it. The Studio draws a button from it. */
@@ -99,6 +116,8 @@ export interface OperationContext {
   readonly reading: ExecuteOptions
   /** Names and avatars for actor ids, from the auth plugins. Ids nobody knows are left out. */
   resolveActors(ids: readonly string[]): Promise<ActorProfile[]>
+  /** Every registered operation. */
+  readonly operations: OperationRegistry
   /** The access policy, bound to the actor. */
   readonly access: ActorAccess
   /** Validation lookups answered by the store. */

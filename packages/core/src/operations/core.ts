@@ -33,7 +33,16 @@ import {
 } from './access.js'
 import type { UploadOptions } from './assets.js'
 import { type BuiltinInput, type BuiltinName, type BuiltinOutput, builtinOperations } from './builtin.js'
-import type { AnyOperation, DocumentEvent, OperationContext, SystemInfo } from './define.js'
+import type {
+  AnyOperation,
+  CommittedEvent,
+  DocumentCopies,
+  DocumentEvent,
+  DocumentEventType,
+  OperationContext,
+  SystemInfo,
+} from './define.js'
+import { listPermissions, type PermissionInfo } from './permissions.js'
 import {
   PREVIEW_OPERATIONS,
   type Preview,
@@ -66,6 +75,25 @@ export interface OperationHooks {
   before?(call: HookCall): unknown | Promise<unknown>
   /** Runs after the operation. It observes the result and cannot change what was written. */
   after?(call: HookCall & { output: unknown; events: readonly DocumentEvent[] }): void | Promise<void>
+  /**
+   * Runs once for each document the call changed, after the store committed
+   * the write, with the document's copies before and after. It also runs
+   * when the operation fails after a write was committed, so no committed
+   * change goes unreported. The call resolves only once every `committed`
+   * hook has returned, so a hook that records the event durably (in an
+   * outbox, a queue) has done so before the caller hears back. Errors go to
+   * `onHookError`; the write stands.
+   */
+  committed?(event: CommittedEvent, call: HookCall): void | Promise<void>
+}
+
+/** What one call did to one document, for `committed` hooks. */
+interface Change {
+  type: string
+  before: DocumentCopies
+  after: DocumentCopies
+  /** Set once a write to it was applied. */
+  touched: boolean
 }
 
 export interface CoreConfig {
@@ -134,6 +162,8 @@ export interface Core {
    * wrong or has run out.
    */
   previewActor(token: string): Promise<Actor>
+  /** Every permission the registered operations use, with the operations that need it. */
+  permissions(): PermissionInfo[]
   /** The operations this actor holds the permission for, as tool lists show them. */
   operationsFor(actor: Actor): OperationInfo[]
   /** An executor for the typed query builder that runs `documents.query` as this actor. */
@@ -246,6 +276,53 @@ export function createCore(config: CoreConfig): Core {
 
   const now = () => toDatetime(config.now ? config.now() : Date.now())
 
+  async function deliverCommitted(
+    targets: readonly OperationHooks[],
+    changes: ReadonlyMap<string, Change>,
+    events: readonly DocumentEvent[],
+    call: HookCall,
+  ): Promise<void> {
+    const committed: CommittedEvent[] = []
+    const told = new Set<string>()
+    for (const event of events) {
+      const change = changes.get(event.id)
+      if (!change?.touched) continue
+      told.add(event.id)
+      committed.push({ ...event, before: change.before, after: change.after })
+    }
+    // A write the operation did not report, because it failed after the
+    // write, is still a change someone may need to hear about.
+    for (const [id, change] of changes) {
+      if (!change.touched || told.has(id)) continue
+      const had = change.before.draft ?? change.before.published
+      const has = change.after.draft ?? change.after.published
+      const type: DocumentEventType = !had
+        ? 'document.created'
+        : has
+          ? 'document.updated'
+          : 'document.deleted'
+      committed.push({
+        type,
+        id,
+        documentType: change.type,
+        ...(has ? { rev: has._rev } : {}),
+        operation: call.operation,
+        actor: call.actor.id,
+        time: now(),
+        before: change.before,
+        after: change.after,
+      })
+    }
+    for (const event of committed)
+      for (const hook of targets) {
+        try {
+          await hook.committed!(event, call)
+        } catch (error) {
+          onHookError(error, call)
+        }
+      }
+  }
+
   async function call(name: string, rawInput: unknown, options: CallOptions = {}): Promise<unknown> {
     const actor = options.actor ?? ANONYMOUS_ACTOR
     const operation = operations.get(name)
@@ -307,6 +384,10 @@ export function createCore(config: CoreConfig): Core {
     const assetToken = typeof previewToken === 'string' ? previewToken : undefined
 
     const events: DocumentEvent[] = []
+    const committedHooks = hooksFor(name).filter((hook) => hook.committed)
+    // Both copies of every document this call writes, before and after, kept
+    // only when a `committed` hook will be told.
+    const changes = new Map<string, Change>()
     const ctx: OperationContext = {
       operation: name,
       actor,
@@ -326,14 +407,40 @@ export function createCore(config: CoreConfig): Core {
         ...(draftIds ? { draftIds } : {}),
         ...(assetToken ? { previewToken: assetToken } : {}),
       },
+      operations,
       resolveActors: async (ids) => (config.resolveActors ? config.resolveActors(ids) : []),
       access: bound,
       lookups,
       now,
       generateId: config.generateId ?? (() => defaultGenerateId()),
       async write(mutations, writeOptions) {
+        const ids = mutations.map((m) => (m.op === 'delete' ? m.id : m.doc._id))
+        if (committedHooks.length) {
+          const fresh = [...new Set(ids)].filter((id) => !changes.has(id))
+          if (fresh.length) {
+            const published = await store.get(fresh, { perspective: 'published' })
+            const drafts = capabilities.drafts ? await store.get(fresh, { perspective: 'draft' }) : []
+            fresh.forEach((id, at) => {
+              const before = { draft: drafts[at] ?? null, published: published[at] ?? null }
+              const type = (before.draft ?? before.published)?._type ?? ''
+              changes.set(id, { type, before, after: { ...before }, touched: false })
+            })
+          }
+        }
         const result = await store.write(mutations, { actor: actor.id, operation: name, ...writeOptions })
-        engine.invalidate(mutations.map((m) => (m.op === 'delete' ? m.id : m.doc._id)))
+        engine.invalidate(ids)
+        // With transactions a failure means nothing was applied.
+        if (committedHooks.length && (result.ok || !capabilities.transactions))
+          result.results.forEach((entry, at) => {
+            if (!entry.ok) return
+            const mutation = mutations[at]!
+            const change = changes.get(ids[at]!)!
+            const copy =
+              mutation.op === 'delete' ? null : { ...mutation.doc, _rev: entry.rev ?? mutation.doc._rev }
+            change.after[mutation.perspective] = copy
+            if (copy) change.type = copy._type
+            change.touched = true
+          })
         return result
       },
       emit(type, doc, rev) {
@@ -350,7 +457,13 @@ export function createCore(config: CoreConfig): Core {
       call: (other, otherInput) => call(other, otherInput, { actor }),
     }
 
-    const output = await operation.run(ctx, input)
+    let output: unknown
+    try {
+      output = await operation.run(ctx, input)
+    } finally {
+      if (committedHooks.length)
+        await deliverCommitted(committedHooks, changes, events, { operation: name, actor, input })
+    }
 
     for (const hook of hooksFor(name)) {
       if (!hook.after) continue
@@ -371,6 +484,7 @@ export function createCore(config: CoreConfig): Core {
     engine,
     call: call as Core['call'],
     previewActor: (token) => previewActor(preview, token, Date.parse(now())),
+    permissions: () => listPermissions(operations),
     operationsFor: (actor) =>
       operations
         .list()

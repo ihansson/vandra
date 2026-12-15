@@ -15,7 +15,7 @@ import { type Core, type CoreConfig, createCore } from '../operations/core.js'
 import type { HostMode, SystemInfo } from '../operations/define.js'
 import { PREVIEW_TOKEN_PREFIX } from '../operations/preview.js'
 import { type AnyConfig, type ConfigInput, defineConfig, isConfig } from './config.js'
-import type { PluginContext, RouteHandler, ServerPlugin } from './plugin.js'
+import { type PluginContext, ROUTE_WILDCARD, type RouteHandler, type ServerPlugin } from './plugin.js'
 
 /** The actor of a local server when no auth plugin recognises the request. */
 export const LOCAL_ACTOR: Actor = Object.freeze({
@@ -69,7 +69,9 @@ export interface Host {
   /**
    * Answer a plugin route, or `null` when the path is not one. `path` is the
    * request path relative to where the server is mounted, and defaults to the
-   * path of the request URL.
+   * path of the request URL. An exact route wins over a wildcard, and a
+   * longer wildcard over a shorter one. Surfaces pass every path under
+   * `/auth/` and `/plugins/` here.
    */
   route(request: Request, path?: string): Promise<Response | null>
   /** Names and avatars for actor ids. Ids nobody knows are left out. */
@@ -163,7 +165,7 @@ function checkPlugins(config: AnyConfig, mode: HostMode): void {
         )
     }
 
-    for (const path of Object.keys(plugin.auth?.routes ?? {})) {
+    for (const path of Object.keys(plugin.routes)) {
       const other = routes.get(path)
       if (other) invalid(`The plugins "${other}" and "${plugin.name}" both define the route "${path}".`)
       routes.set(path, plugin.name)
@@ -242,12 +244,32 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     ...(options.onHookError ? { onHookError: options.onHookError } : {}),
   })
 
-  const context: PluginContext = Object.freeze({ core, mode })
+  const context: PluginContext = Object.freeze({
+    core,
+    mode,
+    authenticate: (request: Request) => authenticate(request),
+  })
   const authPlugins = config.plugins.filter((plugin) => plugin.auth)
   const routes = new Map<string, { plugin: ServerPlugin; handler: RouteHandler }>()
-  for (const plugin of authPlugins)
-    for (const [path, handler] of Object.entries(plugin.auth!.routes ?? {}))
-      routes.set(path, { plugin, handler })
+  // Wildcard routes by the path they cover, longest first, so the most specific one wins.
+  const wildcards: Array<{ base: string; plugin: ServerPlugin; handler: RouteHandler }> = []
+  for (const plugin of config.plugins)
+    for (const [path, handler] of Object.entries(plugin.routes)) {
+      if (path.endsWith(ROUTE_WILDCARD)) wildcards.push({ base: path.slice(0, -1), plugin, handler })
+      else routes.set(path, { plugin, handler })
+    }
+  wildcards.sort((a, b) => b.base.length - a.base.length)
+
+  async function authenticate(request: Request): Promise<Actor> {
+    // A preview token is core's own credential, so no auth plugin is asked about it.
+    const token = previewTokenOf(request)
+    if (token !== undefined) return core.previewActor(token)
+    for (const plugin of authPlugins) {
+      const actor = await plugin.auth!.authenticate(request, context)
+      if (actor !== null && actor !== undefined) return checkActor(plugin.name, actor)
+    }
+    return mode === 'local' ? localActor : ANONYMOUS_ACTOR
+  }
   const onPluginError =
     options.onPluginError ??
     ((error: unknown, where: { plugin: string; phase: string }) =>
@@ -281,20 +303,18 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     mode,
     core,
     info,
-    async authenticate(request) {
-      // A preview token is core's own credential, so no auth plugin is asked about it.
-      const token = previewTokenOf(request)
-      if (token !== undefined) return core.previewActor(token)
-      for (const plugin of authPlugins) {
-        const actor = await plugin.auth!.authenticate(request, context)
-        if (actor !== null && actor !== undefined) return checkActor(plugin.name, actor)
-      }
-      return mode === 'local' ? localActor : ANONYMOUS_ACTOR
-    },
+    authenticate,
     async route(request, path = new URL(request.url).pathname) {
       const route = routes.get(path)
-      if (!route) return null
-      return route.handler(request, { ...context, path })
+      if (route) return route.handler(request, { ...context, path })
+      for (const wildcard of wildcards) {
+        // `/plugins/graphql/*` covers `/plugins/graphql`, `/plugins/graphql/` and everything below.
+        const own = wildcard.base.slice(0, -1)
+        if (path !== own && !path.startsWith(wildcard.base)) continue
+        const rest = path === own ? '' : path.slice(own.length)
+        return wildcard.handler(request, { ...context, path, rest: rest === '/' ? '' : rest })
+      }
+      return null
     },
     resolveActors,
     close: () => core.close(),

@@ -7,7 +7,9 @@ import { history, restore } from './documents/history.js'
 import { patch, patchMany, validate } from './documents/patch.js'
 import { discardDraft, publish, remove, unpublish } from './documents/publish.js'
 import { get, query } from './documents/read.js'
+import { translations } from './documents/translations.js'
 import { usedBy } from './documents/used-by.js'
+import { permissions } from './permissions.js'
 import { preview } from './preview.js'
 import { capabilities, info, schemaGet } from './system.js'
 
@@ -21,12 +23,14 @@ export const builtinOperations = [
   schemaGet,
   capabilities,
   info,
+  permissions,
   check,
   resolveActors,
   query,
   get,
   create,
   createTranslation,
+  translations,
   patch,
   patchMany,
   validate,

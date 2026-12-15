@@ -162,10 +162,12 @@ describe('tools', () => {
         'assets_get',
         'documents_get',
         'documents_query',
+        'documents_translations',
         'documents_usedBy',
         'schema_get',
         'system_capabilities',
         'system_info',
+        'system_permissions',
       ].sort(),
     )
     expect((await fail('documents_create', { type: 'page', document: {} })).code).toBe('forbidden')

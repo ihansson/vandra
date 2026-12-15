@@ -1,0 +1,668 @@
+{
+  "_createdAt": "2026-12-15T10:00:00.000Z",
+  "_id": "publishing-a-package",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T10:00:00.000Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "8cc3b3ecc52e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "93bf3b325907",
+          "_type": "span",
+          "marks": [],
+          "text": "The "
+        },
+        {
+          "_key": "26a82746e26c",
+          "_type": "span",
+          "marks": [
+            "400fc89b4246"
+          ],
+          "text": "community directory"
+        },
+        {
+          "_key": "e02bf7c066c1",
+          "_type": "span",
+          "marks": [],
+          "text": " lists stores, asset stores and plugins from npm. Listing is automatic, from what the package itself says, and is not an endorsement. This page is the checklist for getting a package listed, and for the conformance badge."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "400fc89b4246",
+          "_type": "link",
+          "href": "/directory/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "2da64436a42c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e92e8f124517",
+          "_type": "span",
+          "marks": [],
+          "text": "Name and keyword"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "e1781a3a5317",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Package",
+            "Name",
+            "Example"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Document store",
+            "`vandra-store-*`",
+            "`vandra-store-kv`"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Asset store",
+            "`vandra-assets-*`",
+            "`vandra-assets-r2`"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "Anything else",
+            "`vandra-plugin-*`",
+            "`vandra-plugin-reviews`, `vandra-plugin-auth-proxy`"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "b10493fefd2b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "403f561debc9",
+          "_type": "span",
+          "marks": [],
+          "text": "A scope is fine: "
+        },
+        {
+          "_key": "ef0c1ffdb525",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@acme/vandra-store-kv"
+        },
+        {
+          "_key": "a893e38da392",
+          "_type": "span",
+          "marks": [],
+          "text": " is listed as a store. Add "
+        },
+        {
+          "_key": "5cac5841ea04",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra"
+        },
+        {
+          "_key": "17acda1a90b1",
+          "_type": "span",
+          "marks": [],
+          "text": " to "
+        },
+        {
+          "_key": "7dd84ce44eb8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "keywords"
+        },
+        {
+          "_key": "25de0b91354d",
+          "_type": "span",
+          "marks": [],
+          "text": ", which is what the directory searches for."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "f4ba95d8f5e6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f24c54bb464b",
+          "_type": "span",
+          "marks": [],
+          "text": "Depend on Vandra as a peer"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "5963966623b4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "20d919ed71f8",
+          "_type": "span",
+          "marks": [],
+          "text": "Declare the range of core versions the package works with as a peer dependency, so a project never ends up with two copies of core:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5fc970f031c1",
+      "_type": "code",
+      "code": "{\n  \"name\": \"vandra-plugin-reviews\",\n  \"keywords\": [\"vandra\"],\n  \"type\": \"module\",\n  \"exports\": {\n    \".\": \"./dist/index.js\",\n    \"./studio\": \"./dist/studio.js\"\n  },\n  \"files\": [\"dist\"],\n  \"peerDependencies\": {\n    \"@vandra/core\": \"^1.0.0\",\n    \"@vandra/ui\": \"^1.0.0\",\n    \"react\": \"^19.0.0\"\n  },\n  \"peerDependenciesMeta\": {\n    \"@vandra/ui\": { \"optional\": true },\n    \"react\": { \"optional\": true }\n  }\n}",
+      "language": "json"
+    },
+    {
+      "_key": "da4e9a4512af",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ec4f6231eff7",
+          "_type": "span",
+          "marks": [],
+          "text": "The directory lists only packages that depend on "
+        },
+        {
+          "_key": "894e6b613369",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/core"
+        },
+        {
+          "_key": "b2353d6139d7",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "2f2e76145890",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra"
+        },
+        {
+          "_key": "a7af70ddd4cd",
+          "_type": "span",
+          "marks": [],
+          "text": ", as a dependency or a peer, so an unrelated package that happens to use the keyword is left out. Mark Studio-only peers optional, so a server that loads only the schema and server halves does not need React."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "17fa0eeb9b1f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "96993ed6e7ab",
+          "_type": "span",
+          "marks": [],
+          "text": "Until 1.0 the plugin API may still change between minor versions. Pin the peer range to the minor version you tested against."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bca4ba17c40f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6c53c1de3f01",
+          "_type": "span",
+          "marks": [],
+          "text": "The conformance badge"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "aad7edc37f60",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "68a41fb9b503",
+          "_type": "span",
+          "marks": [],
+          "text": "A store or asset store earns the badge by shipping a "
+        },
+        {
+          "_key": "144e0643658b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "conformance.json"
+        },
+        {
+          "_key": "7df17e4150ed",
+          "_type": "span",
+          "marks": [],
+          "text": " in its npm package that says every check of "
+        },
+        {
+          "_key": "a0fbbd066bb2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/connector-testkit"
+        },
+        {
+          "_key": "5a9e27c208c2",
+          "_type": "span",
+          "marks": [],
+          "text": " passed, for the exact version published. The directory reads the file from the published package. It does not run your store, which may need a database or an account to run."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8b061b65b8d2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "73a8bb5ad643",
+          "_type": "span",
+          "marks": [],
+          "text": "The badge is given when the file:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "0ca4efeb7453",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "dbdbe9e43d6e",
+          "_type": "span",
+          "marks": [],
+          "text": "is format 1, names this package, and is for the version listed,"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "29999596a7e9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "89a5ec0516bc",
+          "_type": "span",
+          "marks": [],
+          "text": "has a report for the kind of store the package's name says it is,"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "5fefe1b51189",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "661908afc219",
+          "_type": "span",
+          "marks": [],
+          "text": "shows every report passing,"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "67cf7e39604d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "27ea9479add0",
+          "_type": "span",
+          "marks": [],
+          "text": "and, for a document store, is on the store API version the directory knows."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "391328efc283",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cd7034471c7f",
+          "_type": "span",
+          "marks": [],
+          "text": "Anything else shows \"fails\", with the reason on hover. A store or asset store without the file shows \"not reported\". Plugins have no kit, so no badge."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5b173fd063c8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "dbac632ceb08",
+          "_type": "span",
+          "marks": [],
+          "text": "Writing conformance.json"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "2fe0bf003075",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "66fe471992c3",
+          "_type": "span",
+          "marks": [],
+          "text": "The runner-free half of the kit, "
+        },
+        {
+          "_key": "0d5ed6435f55",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/connector-testkit/checks"
+        },
+        {
+          "_key": "50afdb0b0a43",
+          "_type": "span",
+          "marks": [],
+          "text": ", runs the same checks as the test suite and returns a report. Copy this helper into the package's scripts:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "dc820ab684ad",
+      "_type": "code",
+      "code": "// scripts/conformance-file.ts\nimport { readFile, writeFile } from 'node:fs/promises'\nimport {\n  type ConformanceReport,\n  checkAssetStore,\n  checkStore,\n  type Factory,\n} from '@vandra/connector-testkit/checks'\nimport type { AssetStore, DocumentStore } from '@vandra/core'\n\n/** `conformance.json`, format 1: what the directory reads to give a package its badge. */\nexport interface ConformanceFile {\n  format: 1\n  package: string\n  version: string\n  /** The version of `@vandra/connector-testkit` that ran the checks. */\n  kit: string\n  generatedAt: string\n  reports: ConformanceEntry[]\n}\n\nexport interface ConformanceEntry {\n  kind: 'store' | 'assets'\n  /** The store's `name`. */\n  name: string\n  passed: boolean\n  /** The document store's `apiVersion`. */\n  apiVersion?: number\n  capabilities: Record<string, boolean>\n  counts: { pass: number; fail: number; skip: number }\n  failures: Array<{ id: string; title: string; error?: string }>\n}\n\nfunction entry(\n  kind: ConformanceEntry['kind'],\n  report: ConformanceReport,\n  store: DocumentStore | AssetStore,\n): ConformanceEntry {\n  const count = (status: string) => report.outcomes.filter((outcome) => outcome.status === status).length\n  return {\n    kind,\n    name: report.store,\n    passed: report.passed,\n    ...('apiVersion' in store ? { apiVersion: store.apiVersion } : {}),\n    capabilities: { ...store.capabilities },\n    counts: { pass: count('pass'), fail: count('fail'), skip: count('skip') },\n    failures: report.outcomes\n      .filter((outcome) => outcome.status === 'fail')\n      .map(({ id, title, error }) => ({ id, title, ...(error ? { error } : {}) })),\n  }\n}\n\nexport interface ConformanceInput {\n  /** The package's own `package.json`, for its name and version. */\n  pkg: { name: string; version: string }\n  /** The kit's version, as installed. */\n  kit: string\n  stores?: Array<Factory<DocumentStore>>\n  assets?: Array<Factory<AssetStore>>\n  now?: () => Date\n}\n\n/** Run the kit on every store and asset store the package exports, and say how it went. */\nexport async function conformanceFile(input: ConformanceInput): Promise<ConformanceFile> {\n  const reports: ConformanceEntry[] = []\n  for (const factory of input.stores ?? []) {\n    const probe = await factory()\n    await probe.close?.()\n    reports.push(entry('store', await checkStore(factory), probe))\n  }\n  for (const factory of input.assets ?? [])\n    reports.push(entry('assets', await checkAssetStore(factory), await factory()))\n  return {\n    format: 1,\n    package: input.pkg.name,\n    version: input.pkg.version,\n    kit: input.kit,\n    generatedAt: (input.now?.() ?? new Date()).toISOString(),\n    reports,\n  }\n}\n\n/** Write `conformance.json` beside `package.json`, reading both versions from disk. */\nexport async function writeConformance(input: Omit<ConformanceInput, 'pkg' | 'kit'>, dir = '.') {\n  const json = async (path: string) => JSON.parse(await readFile(path, 'utf8'))\n  const pkg = await json(`${dir}/package.json`)\n  const kit = (await json(`${dir}/node_modules/@vandra/connector-testkit/package.json`)).version\n  const file = await conformanceFile({ ...input, pkg, kit })\n  await writeFile(`${dir}/conformance.json`, `${JSON.stringify(file, null, 2)}\\n`)\n  return file\n}",
+      "language": "ts"
+    },
+    {
+      "_key": "4a9126396ac5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5c3bd0f50c0e",
+          "_type": "span",
+          "marks": [],
+          "text": "Then a script that runs it on the store before every publish. Node 24 runs TypeScript files directly:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5f1bde05f247",
+      "_type": "code",
+      "code": "// scripts/conformance.ts\nimport { kvStore, memoryKv } from '../src/kv-store.js'\nimport { writeConformance } from './conformance-file.js'\n\nconst file = await writeConformance({ stores: [() => kvStore({ kv: memoryKv() })] })\nif (!file.reports.every((report) => report.passed)) process.exit(1)",
+      "language": "ts"
+    },
+    {
+      "_key": "2104f8b842be",
+      "_type": "code",
+      "code": "{\n  \"files\": [\"dist\", \"conformance.json\"],\n  \"scripts\": { \"prepublishOnly\": \"npm run build && node scripts/conformance.ts\" }\n}",
+      "language": "json"
+    },
+    {
+      "_key": "649aa3eab986",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4101506139b3",
+          "_type": "span",
+          "marks": [],
+          "text": "Run it against the real service where you can, as in your CI, and include "
+        },
+        {
+          "_key": "a828c3098dc4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "conformance.json"
+        },
+        {
+          "_key": "7e9d0ed2322c",
+          "_type": "span",
+          "marks": [],
+          "text": " in "
+        },
+        {
+          "_key": "709965569ab1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "files"
+        },
+        {
+          "_key": "e0f5abd9b3b5",
+          "_type": "span",
+          "marks": [],
+          "text": ". The report is what you say about your own package. The directory checks that it fits the package, and anyone can run the kit to check the rest."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c9af646bc0f8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "073edab2f59b",
+          "_type": "span",
+          "marks": [],
+          "text": "The badge in your README"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "e704fe5f85e7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cdfd9697d5f7",
+          "_type": "span",
+          "marks": [],
+          "text": "Every listed store and asset store has its badge on this site at "
+        },
+        {
+          "_key": "d016884e122d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/directory/badge/<name>.svg"
+        },
+        {
+          "_key": "f31724000169",
+          "_type": "span",
+          "marks": [],
+          "text": ", where "
+        },
+        {
+          "_key": "57e9cd9ac048",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "<name>"
+        },
+        {
+          "_key": "db17fe216c8b",
+          "_type": "span",
+          "marks": [],
+          "text": " is the package name with the "
+        },
+        {
+          "_key": "6537325156b8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@"
+        },
+        {
+          "_key": "d2ecc4e3b788",
+          "_type": "span",
+          "marks": [],
+          "text": " dropped and the "
+        },
+        {
+          "_key": "86c43f1d868e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/"
+        },
+        {
+          "_key": "144d969ec0a2",
+          "_type": "span",
+          "marks": [],
+          "text": " written as "
+        },
+        {
+          "_key": "7f1d1d810dc9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--"
+        },
+        {
+          "_key": "bd014ceea847",
+          "_type": "span",
+          "marks": [],
+          "text": ", such as "
+        },
+        {
+          "_key": "36aeb5531839",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "acme--vandra-store-kv"
+        },
+        {
+          "_key": "32ed00962469",
+          "_type": "span",
+          "marks": [],
+          "text": ". Link it to the directory:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "912675207d3b",
+      "_type": "code",
+      "code": "[![vandra kit](https://<docs site>/directory/badge/vandra-store-kv.svg)](https://<docs site>/directory/)",
+      "language": "md"
+    },
+    {
+      "_key": "394801ff1428",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e226c311d704",
+          "_type": "span",
+          "marks": [],
+          "text": "The badge appears once the directory has picked up the package."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e4cac56c6fd3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ed3844591386",
+          "_type": "span",
+          "marks": [],
+          "text": "How the directory is updated"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1141f00ef672",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3d9cc9bdaaa5",
+          "_type": "span",
+          "marks": [],
+          "text": "The list is fetched from npm by a script in the docs and committed, so every change to it is reviewed and the site never depends on npm being up. It takes the latest version of each package and leaves out deprecated ones. A new release is picked up at the next refresh."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "publishing-a-package",
+  "summary": "Name it, tag it with the vandra keyword and depend on Vandra as a peer, and the community directory lists it. Stores that ship a passing conformance.json get the badge.",
+  "title": "Publish a package"
+}

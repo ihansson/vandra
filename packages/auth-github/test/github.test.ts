@@ -255,6 +255,31 @@ describe('sessions', () => {
     expect((await call('documents.create', { type: 'post', document: { title: 'x' } })).status).toBe(401)
   })
 
+  it('ends for one person when they are signed out, and for nobody else', async () => {
+    const { signIn, call, jar, host, advance } = setup({ allow: { users: ['ada', 'grace'] } })
+    await signIn(101)
+    const ada = [...jar].map(([k, v]) => `${k}=${v}`).join('; ')
+    const asAda = () => host.authenticate(new Request(`${ORIGIN}/`, { headers: { cookie: ada } }))
+    expect((await asAda()).id).toBe('github:101')
+
+    jar.clear()
+    await signIn(102)
+    expect((await call('authGithub.signOut', { id: 'github:999' })).status).toBe(404)
+    const done = await call('authGithub.signOut', { id: 'github:101' })
+    expect(done.status).toBe(200)
+    expect(await done.json()).toMatchObject({ id: 'github:101', signedOutAt: expect.any(String) })
+
+    // Ada's cookie is still signed and in date, and is no longer a session. Grace's is untouched.
+    expect((await asAda()).id).toBe('anonymous')
+    expect((await (await call('system.info', {})).json()).actor.id).toBe('github:102')
+
+    // Signing in again starts a session after the sign-out, which counts.
+    advance(3 * 24 * 60 * 60 * 1000 + Math.abs(Date.now() - Date.parse('2026-12-14T12:00:00.000Z')))
+    jar.clear()
+    await signIn(101)
+    expect((await (await call('system.info', {})).json()).actor.id).toBe('github:101')
+  })
+
   it('is not accepted once the allow rules change', async () => {
     const before = setup()
     await before.signIn(101)

@@ -76,6 +76,8 @@ export function oidcSchema<P extends string = typeof DEFAULT_PROVIDER>(options: 
       name: f.string(),
       email: f.string(),
       picture: f.string(),
+      // Sessions that began at or before this time are refused: the plugin's `signOut` operation sets it.
+      signedOutAt: f.datetime(),
     },
   })
   return defineSchemaPlugin({ name: names.plugin, prefix: names.prefix, types: [accountType] })

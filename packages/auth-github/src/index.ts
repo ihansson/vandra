@@ -24,11 +24,14 @@ import {
   type Actor,
   type ActorProfile,
   type Core,
+  defineOperation,
   definePlugin,
   type PatchStep,
   type PluginContext,
   pluginActor,
   type ServerPlugin,
+  type StoredDocument,
+  s,
   sessionCookie,
   VandraError,
 } from '@vandra/core'
@@ -44,6 +47,10 @@ export const RETURN_PARAM = 'return'
 /** Added to the page the browser comes back to when signing in failed. */
 export const ERROR_PARAM = 'vandra-login-error'
 export const ACTOR_PREFIX = 'github:'
+/** Ending one person's sessions. Held by people, never by a token. */
+export const MANAGE_ACCOUNTS = 'authGithub.manage'
+/** How long an answer to "was this person signed out?" is kept, so it is not read on every request. */
+const SIGNED_OUT_CACHE_MS = 60_000
 
 /** Why signing in failed, as `vandra-login-error` reports it. */
 export type LoginError = 'denied' | 'expired' | 'not_allowed' | 'failed'
@@ -428,6 +435,63 @@ export function githubAuth(options: GithubAuthOptions): ServerPlugin {
     if (core.capabilities.drafts) await core.call('documents.publish', { documents: [{ id }] }, { actor })
   }
 
+  /** When each person was last signed out, as far as this process has read, and when it read it. */
+  const signedOutCache = new Map<number, { read: number; at: number | undefined }>()
+
+  /** The time `authGithub.signOut` last ended this person's sessions, if it ever did. */
+  async function signedOutAt(core: Core, userId: number): Promise<number | undefined> {
+    const cached = signedOutCache.get(userId)
+    if (cached && now() - cached.read < SIGNED_OUT_CACHE_MS) return cached.at
+    const [account] = await core.store.get([`github-${userId}`], { perspective: 'published' })
+    const stamp =
+      account?._type === ACCOUNT_TYPE && typeof account.signedOutAt === 'string'
+        ? Date.parse(account.signedOutAt)
+        : Number.NaN
+    const at = Number.isNaN(stamp) ? undefined : stamp
+    if (signedOutCache.size > 10_000) signedOutCache.clear()
+    signedOutCache.set(userId, { read: now(), at })
+    return at
+  }
+
+  const signOut = defineOperation({
+    name: 'authGithub.signOut',
+    description:
+      'End every session of one person who signed in with GitHub, by their actor id, such as "github:1234". They are signed out at once on this server and within a minute on others, and can sign in again only if "allow" still lets them. Use it when someone leaves.',
+    input: s.object({ id: s.string().pattern(/^github:[1-9][0-9]{0,15}$/) }),
+    output: s.object({ id: s.string(), signedOutAt: s.string() }),
+    permission: MANAGE_ACCOUNTS,
+    mutates: true,
+    destructive: true,
+    idempotent: true,
+    async run(ctx, input) {
+      if (
+        ctx.actor.kind !== 'person' ||
+        ctx.actor.claims.token !== undefined ||
+        ctx.actor.claims.scope !== undefined
+      )
+        throw new VandraError(
+          'forbidden',
+          'Only a person who is signed in can sign someone out. A token cannot.',
+        )
+      const userId = Number(input.id.slice(ACTOR_PREFIX.length))
+      const [doc] = await ctx.store.get([`github-${userId}`], { perspective: 'published' })
+      if (!doc || doc._type !== ACCOUNT_TYPE)
+        throw new VandraError('not_found', `Nobody with the id "${input.id}" has signed in here.`, {
+          details: { id: input.id },
+        })
+      const stamp = ctx.now()
+      const next: StoredDocument = { ...doc, signedOutAt: stamp, _updatedAt: stamp, _updatedBy: ctx.actor.id }
+      const result = await ctx.write(
+        [{ op: 'replace', doc: next, perspective: 'published', ifRev: doc._rev }],
+        { actor: ctx.actor.id, operation: ctx.operation },
+      )
+      if (!result.ok)
+        throw new VandraError('conflict', 'The account changed while it was being signed out. Try again.')
+      signedOutCache.delete(userId)
+      return { id: input.id, signedOutAt: stamp }
+    },
+  })
+
   async function start(request: Request, context: PluginContext): Promise<Response> {
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return new Response('Use GET.', { status: 405, headers: { allow: 'GET' } })
@@ -515,15 +579,19 @@ export function githubAuth(options: GithubAuthOptions): ServerPlugin {
     name: PLUGIN_NAME,
     prefix: PREFIX,
     schema: { import: SCHEMA_IMPORT },
+    operations: [signOut],
     auth: {
       login: { label: options.label ?? 'Sign in with GitHub', start: START_PATH },
       routes: { [START_PATH]: start, [CALLBACK_PATH]: callback, [LOGOUT_PATH]: logout },
-      async authenticate(request): Promise<Actor | null> {
+      async authenticate(request, context): Promise<Actor | null> {
         const session = await sessions.read(request)
         const data = session?.data
-        if (!data || !Number.isSafeInteger(data.u) || typeof data.l !== 'string') return null
+        if (!session || !data || !Number.isSafeInteger(data.u) || typeof data.l !== 'string') return null
         // A session from before `allow` changed is no session.
         if (typeof data.a !== 'string' || !sameString(data.a, await allowFingerprint())) return null
+        // Nor is one from before the person was signed out with `authGithub.signOut`.
+        const ended = await signedOutAt(context.core, data.u)
+        if (ended !== undefined && Date.parse(session.issuedAt) <= ended) return null
         return {
           id: `${ACTOR_PREFIX}${data.u}`,
           kind: 'person',

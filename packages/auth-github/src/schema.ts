@@ -25,6 +25,8 @@ const accountType = defineType({
     login: f.string().required(),
     name: f.string(),
     avatarUrl: f.string(),
+    // Sessions that began at or before this time are refused: `authGithub.signOut` sets it.
+    signedOutAt: f.datetime(),
   },
 })
 

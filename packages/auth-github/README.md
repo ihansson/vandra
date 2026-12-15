@@ -44,6 +44,12 @@ A failed sign-in comes back with `vandra-login-error=denied|expired|not_allowed|
 
 The actor is `github:<user id>`, kind `person`, with `claims.github.login`. Under the default access policy that person can do everything, which is why `allow` is required.
 
+## Signing one person out
+
+`authGithub.signOut` ends every session of one person, by actor id: `{ id: 'github:1234' }`. It writes the time to their account document, and a session that began at or before it is refused. The server that ran it refuses at once. Other instances keep an answer for up to a minute, so allow that long. The person can sign in again only while `allow` still lets them, so remove them there, or at the provider, first.
+
+It needs the `authGithub.manage` permission, which the default policy gives every signed-in person and never a token. Each request with a session costs one read of the account by id, at most once a minute per person.
+
 ## Choices made where the spec was silent
 
 These are open to change.

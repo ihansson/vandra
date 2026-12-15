@@ -436,6 +436,31 @@ describe('sessions', () => {
     expect((await call('documents.create', { type: 'post', document: { title: 'x' } })).status).toBe(401)
   })
 
+  it('ends for one person when they are signed out, and for nobody else', async () => {
+    const { signIn, call, whoami, jar, host, advance } = await setup()
+    await signIn('ada-1')
+    const ada = [...jar].map(([k, v]) => `${k}=${v}`).join('; ')
+    const asAda = () => host.authenticate(new Request(`${ORIGIN}/`, { headers: { cookie: ada } }))
+    expect((await asAda()).id).toBe('oidc:ada-1')
+
+    jar.clear()
+    await signIn('auth0|weird/sub id')
+    expect((await call('authOidc.signOut', { id: 'oidc:nobody' })).status).toBe(404)
+    const done = await call('authOidc.signOut', { id: 'oidc:ada-1' })
+    expect(done.status).toBe(200)
+    expect(await done.json()).toMatchObject({ id: 'oidc:ada-1', signedOutAt: expect.any(String) })
+
+    // Ada's cookie is still signed and in date, and is no longer a session. The other person's is untouched.
+    expect((await asAda()).id).toBe('anonymous')
+    expect((await whoami()).id).toBe('oidc:auth0|weird/sub id')
+
+    // Signing in again starts a session after the sign-out, which counts.
+    advance(3 * 24 * 60 * 60 * 1000 + Math.abs(Date.now() - Date.parse('2026-12-15T12:00:00.000Z')))
+    jar.clear()
+    await signIn('ada-1')
+    expect((await whoami()).id).toBe('oidc:ada-1')
+  })
+
   it('is not accepted once the rules, the issuer or the client change', async () => {
     const before = await setup()
     await before.signIn('ada-1')

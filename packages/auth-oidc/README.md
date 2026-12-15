@@ -81,6 +81,12 @@ The routes are then `/auth/google/…` and `/auth/okta/…`, and the actors `goo
 - **Auth0**: the issuer ends with a slash, `https://<tenant>.auth0.com/`. Write it exactly that way.
 - **Keycloak**: issuer `https://<host>/realms/<realm>`. Roles are in `realm_access.roles`.
 
+## Signing one person out
+
+`authOidc.signOut` ends every session of one person, by actor id: `{ id: 'oidc:<sub>' }`. It writes the time to their account document, and a session that began at or before it is refused. The server that ran it refuses at once. Other instances keep an answer for up to a minute, so allow that long. The person can sign in again only while `allow` still lets them, so remove them there, or at the provider, first.
+
+It needs the `authOidc.manage` permission, which the default policy gives every signed-in person and never a token. With a named provider the operation and permission take its prefix, such as `authOidcOkta.signOut`. Each request with a session costs one read of the account by id, at most once a minute per person.
+
 ## Choices made where the spec was silent
 
 These are open to change.

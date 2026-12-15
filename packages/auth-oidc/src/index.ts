@@ -28,12 +28,15 @@ import {
   type Actor,
   type ActorProfile,
   type Core,
+  defineOperation,
   definePlugin,
   type PatchStep,
   type PluginContext,
   pluginActor,
   ROLES_CLAIM,
   type ServerPlugin,
+  type StoredDocument,
+  s,
   sessionCookie,
   VandraError,
 } from '@vandra/core'
@@ -196,6 +199,8 @@ interface Person {
 }
 
 const TIMEOUT = 10_000
+/** How long an answer to "was this person signed out?" is kept, so it is not read on every request. */
+const SIGNED_OUT_CACHE_MS = 60_000
 const MAX_BODY = 1_000_000
 const DISCOVERY_TTL = 60 * 60 * 1000
 const JWKS_TTL = 10 * 60 * 1000
@@ -793,6 +798,69 @@ export function oidcAuth(options: OidcAuthOptions): ServerPlugin {
     if (core.capabilities.drafts) await core.call('documents.publish', { documents: [{ id }] }, { actor })
   }
 
+  /** When each person was last signed out, as far as this process has read, and when it read it. */
+  const signedOutCache = new Map<string, { read: number; at: number | undefined }>()
+
+  /** The time the `signOut` operation last ended this person's sessions, if it ever did. */
+  async function signedOutAt(core: Core, sub: string): Promise<number | undefined> {
+    const cached = signedOutCache.get(sub)
+    if (cached && now() - cached.read < SIGNED_OUT_CACHE_MS) return cached.at
+    const [account] = await core.store.get([await accountId(sub)], { perspective: 'published' })
+    const stamp =
+      account?._type === names.accountType && account.sub === sub && typeof account.signedOutAt === 'string'
+        ? Date.parse(account.signedOutAt)
+        : Number.NaN
+    const at = Number.isNaN(stamp) ? undefined : stamp
+    if (signedOutCache.size > 10_000) signedOutCache.clear()
+    signedOutCache.set(sub, { read: now(), at })
+    return at
+  }
+
+  const signOut = defineOperation({
+    name: `${names.prefix}.signOut`,
+    description: `End every session of one person who signed in through this provider, by their actor id, such as "${ACTOR_PREFIX}<sub>". They are signed out at once on this server and within a minute on others, and can sign in again only if "allow" still lets them. Use it when someone leaves.`,
+    input: s.object({
+      id: s
+        .string()
+        .min(ACTOR_PREFIX.length + 1)
+        .max(ACTOR_PREFIX.length + 255),
+    }),
+    output: s.object({ id: s.string(), signedOutAt: s.string() }),
+    permission: `${names.prefix}.manage`,
+    mutates: true,
+    destructive: true,
+    idempotent: true,
+    async run(ctx, input) {
+      if (
+        ctx.actor.kind !== 'person' ||
+        ctx.actor.claims.token !== undefined ||
+        ctx.actor.claims.scope !== undefined
+      )
+        throw new VandraError(
+          'forbidden',
+          'Only a person who is signed in can sign someone out. A token cannot.',
+        )
+      const missing = () =>
+        new VandraError('not_found', `Nobody with the id "${input.id}" has signed in here.`, {
+          details: { id: input.id },
+        })
+      if (!input.id.startsWith(ACTOR_PREFIX)) throw missing()
+      const sub = input.id.slice(ACTOR_PREFIX.length)
+      const [doc] = await ctx.store.get([await accountId(sub)], { perspective: 'published' })
+      if (!doc || doc._type !== names.accountType || doc.sub !== sub) throw missing()
+      const stamp = ctx.now()
+      const next: StoredDocument = { ...doc, signedOutAt: stamp, _updatedAt: stamp, _updatedBy: ctx.actor.id }
+      const result = await ctx.write(
+        [{ op: 'replace', doc: next, perspective: 'published', ifRev: doc._rev }],
+        { actor: ctx.actor.id, operation: ctx.operation },
+      )
+      if (!result.ok)
+        throw new VandraError('conflict', 'The account changed while it was being signed out. Try again.')
+      signedOutCache.delete(sub)
+      return { id: input.id, signedOutAt: stamp }
+    },
+  })
+
   // --- Routes ---------------------------------------------------------------
 
   async function start(request: Request, context: PluginContext): Promise<Response> {
@@ -919,17 +987,21 @@ export function oidcAuth(options: OidcAuthOptions): ServerPlugin {
     name: names.plugin,
     prefix: names.prefix,
     schema: { import: names.schemaImport },
+    operations: [signOut],
     auth: {
       login: { label: options.label ?? 'Sign in', start: START_PATH },
       routes: { [START_PATH]: start, [CALLBACK_PATH]: callback, [LOGOUT_PATH]: logout },
-      async authenticate(request): Promise<Actor | null> {
+      async authenticate(request, context): Promise<Actor | null> {
         const session = await sessions.read(request)
         const data = session?.data
         // Another provider's session, sharing the cookie, is not ours to read.
-        if (!isObject(data) || data.p !== names.provider) return null
+        if (!session || !isObject(data) || data.p !== names.provider) return null
         if (typeof data.s !== 'string' || !data.s || data.s.length > 255) return null
         // A session from before the rules changed is no session.
         if (typeof data.a !== 'string' || !sameString(data.a, await rulesFingerprint())) return null
+        // Nor is one from before the person was signed out with the `signOut` operation.
+        const ended = await signedOutAt(context.core, data.s)
+        if (ended !== undefined && Date.parse(session.issuedAt) <= ended) return null
         const roleList = Array.isArray(data.r) ? data.r.filter((role) => typeof role === 'string') : []
         return {
           id: `${ACTOR_PREFIX}${data.s}`,

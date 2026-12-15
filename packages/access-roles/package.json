@@ -1,0 +1,34 @@
+{
+  "name": "@vandra/access-roles",
+  "version": "0.0.0",
+  "description": "Named roles for Vandra, with per-type and per-operation rules",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "vandra"
+  ],
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vandra/auth-token": "workspace:*",
+    "@vandra/core": "workspace:*",
+    "@vandra/store-memory": "workspace:*"
+  }
+}

@@ -1,6 +1,6 @@
 /**
  * The schema half of `@vandra/webhooks`: the document type that holds
- * deliveries, for the store outbox. Only needed with `outbox: storeOutbox(store)`:
+ * deliveries, for the store outbox. Only needed with `outbox: storeOutbox()`:
  *
  * ```ts
  * import { webhooksSchema } from '@vandra/webhooks/schema'

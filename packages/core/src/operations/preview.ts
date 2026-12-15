@@ -101,6 +101,16 @@ export function previewOf(actor: Actor): string | undefined {
     : undefined
 }
 
+/**
+ * Whether the actor stands for a preview link. A preview actor reads its one
+ * draft and otherwise what an anonymous request may. `claims.preview` is the
+ * document id and `claims.issuer`, when set, the id of whoever made the link.
+ * It does not carry the issuer's rights.
+ */
+export function isPreviewActor(actor: Actor): boolean {
+  return previewOf(actor) !== undefined
+}
+
 /** Everything a preview actor may call. All of it reads. */
 export const PREVIEW_OPERATIONS: ReadonlySet<string> = new Set([
   'documents.query',

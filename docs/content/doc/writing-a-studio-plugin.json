@@ -474,7 +474,7 @@
       "_type": "block",
       "children": [
         {
-          "_key": "2b8e70605b90",
+          "_key": "8f90ce8a5e3b",
           "_type": "span",
           "marks": [
             "code"
@@ -482,13 +482,13 @@
           "text": "api"
         },
         {
-          "_key": "63d155a56b7f",
+          "_key": "259118589d1d",
           "_type": "span",
           "marks": [],
-          "text": " has the operations the Studio itself uses, against the same server, with the signed-in person's permissions. "
+          "text": " has every built-in operation, typed, against the same server, with the signed-in person's permissions. "
         },
         {
-          "_key": "2a4be91502c6",
+          "_key": "59092c219803",
           "_type": "span",
           "marks": [
             "code"
@@ -496,10 +496,24 @@
           "text": "api['documents.query']"
         },
         {
-          "_key": "d73364f9e223",
+          "_key": "89e0f824e1a8",
           "_type": "span",
           "marks": [],
-          "text": " takes the JSON query form, as in the tool above. A plugin cannot do more than the person using it may do."
+          "text": " takes the JSON query form, as in the tool above. A plugin's own operations go through "
+        },
+        {
+          "_key": "0e7affcc42cd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "api.call('seo.report', input)"
+        },
+        {
+          "_key": "5c1b6c0b27bc",
+          "_type": "span",
+          "marks": [],
+          "text": ". A plugin cannot do more than the person using it may do."
         }
       ],
       "markDefs": [],

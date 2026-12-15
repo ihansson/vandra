@@ -11,10 +11,11 @@ import { ASSET_PREVIEW_PARAM } from '../asset-urls.js'
 import { type Actor, type ActorProfile, SYSTEM_ACTOR } from '../document.js'
 import { VandraError } from '../errors.js'
 import { type AccessPolicy, ANONYMOUS_ACTOR, defaultAccess, isAnonymous } from '../operations/access.js'
-import { type Core, type CoreConfig, createCore } from '../operations/core.js'
+import { type Core, type CoreConfig, createCore, type WaitUntil } from '../operations/core.js'
 import type { HostMode, SystemInfo } from '../operations/define.js'
 import { PREVIEW_TOKEN_PREFIX } from '../operations/preview.js'
 import { type AnyConfig, type ConfigInput, defineConfig, isConfig } from './config.js'
+import { checkCookieOrigin } from './origin.js'
 import { type PluginContext, ROUTE_WILDCARD, type RouteHandler, type ServerPlugin } from './plugin.js'
 
 /** The actor of a local server when no auth plugin recognises the request. */
@@ -52,6 +53,12 @@ export interface HostOptions {
   onHookError?: CoreConfig['onHookError']
 }
 
+/** What a surface passes along with a request to a plugin route. */
+export interface RouteOptions {
+  /** The platform's `waitUntil` for this request, given to the route as `context.waitUntil`. */
+  waitUntil?: WaitUntil
+}
+
 export interface Host {
   readonly config: AnyConfig
   readonly mode: HostMode
@@ -71,9 +78,11 @@ export interface Host {
    * request path relative to where the server is mounted, and defaults to the
    * path of the request URL. An exact route wins over a wildcard, and a
    * longer wildcard over a shorter one. Surfaces pass every path under
-   * `/auth/` and `/plugins/` here.
+   * `/auth/` and `/plugins/` here. A request that changes something on a
+   * cookie must come from the server's own origin or one in `origins`, as
+   * for operations, or this rejects with `forbidden` before the route runs.
    */
-  route(request: Request, path?: string): Promise<Response | null>
+  route(request: Request, path?: string, options?: RouteOptions): Promise<Response | null>
   /** Names and avatars for actor ids. Ids nobody knows are left out. */
   resolveActors(ids: readonly string[]): Promise<ActorProfile[]>
   close(): Promise<void>
@@ -249,6 +258,19 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     mode,
     authenticate: (request: Request) => authenticate(request),
   })
+  for (const plugin of config.plugins) {
+    if (!plugin.setup) continue
+    const result: unknown = plugin.setup(Object.freeze({ core, mode, plugins: config.plugins }))
+    if (
+      result !== null &&
+      typeof result === 'object' &&
+      typeof (result as Promise<unknown>).then === 'function'
+    )
+      invalid(
+        `The plugin "${plugin.name}" returned a promise from setup. Startup does not wait, so setup must be synchronous.`,
+      )
+  }
+
   const authPlugins = config.plugins.filter((plugin) => plugin.auth)
   const routes = new Map<string, { plugin: ServerPlugin; handler: RouteHandler }>()
   // Wildcard routes by the path they cover, longest first, so the most specific one wins.
@@ -304,15 +326,20 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     core,
     info,
     authenticate,
-    async route(request, path = new URL(request.url).pathname) {
+    async route(request, path = new URL(request.url).pathname, routeOptions = {}) {
+      const extra = routeOptions.waitUntil ? { waitUntil: routeOptions.waitUntil } : {}
       const route = routes.get(path)
-      if (route) return route.handler(request, { ...context, path })
+      if (route) {
+        checkCookieOrigin(request, config.origins)
+        return route.handler(request, { ...context, ...extra, path })
+      }
       for (const wildcard of wildcards) {
         // `/plugins/graphql/*` covers `/plugins/graphql`, `/plugins/graphql/` and everything below.
         const own = wildcard.base.slice(0, -1)
         if (path !== own && !path.startsWith(wildcard.base)) continue
         const rest = path === own ? '' : path.slice(own.length)
-        return wildcard.handler(request, { ...context, path, rest: rest === '/' ? '' : rest })
+        checkCookieOrigin(request, config.origins)
+        return wildcard.handler(request, { ...context, ...extra, path, rest: rest === '/' ? '' : rest })
       }
       return null
     },

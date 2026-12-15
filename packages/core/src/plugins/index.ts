@@ -6,7 +6,8 @@ export {
   isConfig,
   type PluginEntry,
 } from './config.js'
-export { createHost, type Host, type HostOptions, LOCAL_ACTOR } from './host.js'
+export { createHost, type Host, type HostOptions, LOCAL_ACTOR, type RouteOptions } from './host.js'
+export { checkCookieOrigin, requestOrigin } from './origin.js'
 export {
   AUTH_ROUTE_ROOT,
   type AuthProvider,
@@ -16,6 +17,7 @@ export {
   PLUGIN_ROUTE_ROOT,
   type PluginContext,
   type PluginDef,
+  type PluginSetupContext,
   pluginActor,
   pluginRouteRoots,
   ROUTE_WILDCARD,

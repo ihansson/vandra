@@ -14,9 +14,11 @@ import {
   actorRoles,
   builtinOperations,
   CORE_PREFIXES,
+  type Core,
   defaultAccess,
   definePlugin,
   isAnonymous,
+  isPreviewActor,
   OPERATION_NAME_PATTERN,
   type Perspective,
   READ_DOCUMENTS,
@@ -267,7 +269,17 @@ function normaliseRule(where: string, rule: unknown, owner: string): Rule {
 }
 
 /** Resolve every role once, at startup, so that a request only looks things up. */
-function compileRoles(defs: Readonly<Record<string, RoleDef>>, owner: string): Map<string, Role> {
+/** A grant naming a plugin's permission, kept to check once the plugins are in place. */
+interface PluginGrant {
+  where: string
+  grant: string
+}
+
+function compileRoles(
+  defs: Readonly<Record<string, RoleDef>>,
+  owner: string,
+  pluginGrants: PluginGrant[],
+): Map<string, Role> {
   const compiled = new Map<string, Role>()
   const building = new Set<string>()
 
@@ -294,6 +306,18 @@ function compileRoles(defs: Readonly<Record<string, RoleDef>>, owner: string): M
     })
     const can = grants(`${where} "can"`, def.can)
     const cannot = grants(`${where} "cannot"`, def.cannot)
+    if (!builtin)
+      for (const [list, key] of [
+        [can, 'can'],
+        [cannot, 'cannot'],
+      ] as const)
+        for (const grant of list)
+          if (
+            grant !== '*' &&
+            !grant.endsWith('.*') &&
+            !CORE_PREFIXES.includes(grant.slice(0, grant.indexOf('.')))
+          )
+            pluginGrants.push({ where: `${where} "${key}"`, grant })
     const types = new Map<string, Rule>()
     if (def.types !== undefined) {
       if (typeof def.types !== 'object' || def.types === null || Array.isArray(def.types))
@@ -368,7 +392,7 @@ function writeRule(role: Role, actor: Actor, operation: string, doc: WriteTarget
 
 /** Reserved actor ids only core makes (`checkActor` refuses them from auth plugins). */
 const isSystem = (actor: Actor) => actor.id === 'system' || actor.id.startsWith('system:')
-const isPreview = (actor: Actor) => actor.id.startsWith('preview:')
+const isPreview = (actor: Actor) => isPreviewActor(actor)
 const isLocal = (actor: Actor) => actor.id === 'local' || actor.id.startsWith('local:')
 /** Any actor with a `claims.scope`, which core's default policy reads as a token scope. */
 const hasScope = (actor: Actor) => typeof actor.claims.scope === 'string'
@@ -384,12 +408,19 @@ const isToken = (actor: Actor) => actor.kind === 'agent' && hasScope(actor)
 export function rolesPolicy(options: RolesOptions = {}): AccessPolicy & {
   /** The roles this actor carries, as the policy finds them. */
   rolesOf(actor: Actor): string[]
+  /**
+   * Check the grants that name a plugin's permission, such as
+   * `authToken.manage`, against what the registered operations use. The
+   * plugin runs this at startup, once every plugin's operations are in place.
+   */
+  checkGrants(core: Pick<Core, 'permissions' | 'operations'>): void
 } {
   if (typeof options !== 'object' || options === null) invalid('the options must be an object.')
   const owner = options.owner ?? 'owner'
   if (typeof owner !== 'string' || !FIELD_NAME.test(owner) || owner.startsWith('_'))
     invalid(`"owner" must be the name of a top-level field, not "${String(owner)}".`)
-  const roles = compileRoles(options.roles ?? {}, owner)
+  const pluginGrants: PluginGrant[] = []
+  const roles = compileRoles(options.roles ?? {}, owner, pluginGrants)
   const known = (where: string, list: readonly string[]) => {
     for (const name of list)
       if (typeof name !== 'string' || !roles.has(name))
@@ -440,9 +471,24 @@ export function rolesPolicy(options: RolesOptions = {}): AccessPolicy & {
     return filters.length === 1 ? filters[0]! : { $or: filters }
   }
 
+  function checkGrants(core: Pick<Core, 'permissions' | 'operations'>): void {
+    const known = new Set<string>()
+    for (const entry of core.permissions()) known.add(entry.permission)
+    for (const operation of core.operations.list()) known.add(operation.name)
+    for (const { where, grant } of pluginGrants) {
+      if (known.has(grant)) continue
+      const near = [...known].sort((x, y) => distance(grant, x) - distance(grant, y))[0]
+      invalid(
+        `${where} lists "${grant}", which no registered operation uses. Add the plugin that defines it to vandra.config, or fix the name.${near && distance(grant, near) <= 3 ? ` Did you mean "${near}"?` : ''}`,
+      )
+    }
+  }
+
   return {
     name: 'access-roles',
     rolesOf,
+    roles: rolesOf,
+    checkGrants,
     permits(actor, permission) {
       // Core's own writes, a plugin's own actor and preview links (which core
       // limits to reads of one document) are not people with roles.
@@ -485,6 +531,10 @@ export function rolesPolicy(options: RolesOptions = {}): AccessPolicy & {
  * ```
  */
 export function roles(options: RolesOptions = {}): ServerPlugin {
-  const { name, permits, read, write } = rolesPolicy(options)
-  return definePlugin({ name: 'access-roles', access: { name, permits, read, write } })
+  const { name, permits, read, write, rolesOf, checkGrants } = rolesPolicy(options)
+  return definePlugin({
+    name: 'access-roles',
+    access: { name, permits, read, write, roles: rolesOf },
+    setup: ({ core }) => checkGrants(core),
+  })
 }

@@ -377,6 +377,32 @@ describe('startup checks', () => {
     expect(() => roles({ roles: { x: { can: ['authToken.manage', 'seo.*'] } } })).not.toThrow()
   })
 
+  it('checks plugin permissions at startup, once the operations are registered', () => {
+    const start = (can: string[], withTokens = true) =>
+      createHost(
+        {
+          schema,
+          store: memoryStore(),
+          plugins: [...(withTokens ? [tokenAuth()] : []), roles({ roles: { x: { can } } })],
+        },
+        { mode: 'local' },
+      )
+    expect(() => start(['authToken.manage', 'seo.*'])).not.toThrow()
+    expect(throws(() => start(['authToken.manage'], false))).toMatch(
+      /"authToken.manage", which no registered operation uses/,
+    )
+    expect(throws(() => start(['authToken.manag']))).toMatch('Did you mean "authToken.manage"')
+  })
+
+  it('reports the roles it finds in system.permissions', async () => {
+    const host = createHost(
+      { schema, store: memoryStore(), plugins: [roles({ members: { 'test:nobody': 'editor' } })] },
+      { mode: 'local' },
+    )
+    const { actor } = await host.core.call('system.permissions', {}, { actor: person('test:nobody') })
+    expect(actor.roles).toEqual(['editor'])
+  })
+
   it('refuses unknown roles, cycles and unknown keys', () => {
     expect(throws(() => roles({ members: { a: 'boss' } }))).toMatch('"members" for "a" names the role "boss"')
     expect(throws(() => roles({ anonymous: 'boss' }))).toMatch('"anonymous" names the role "boss"')

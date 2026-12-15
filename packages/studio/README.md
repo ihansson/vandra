@@ -120,7 +120,7 @@ export default defineStudio({
 })
 ```
 
-- **A view is a tab under a document's title**, beside Edit, at `#/doc/<id>/view/<key>`. It gets the document as the editor sees it (the draft, else the published version), the published version, the type from the manifest, the operations (`api`) and `navigate`. `api` has the Studio's own operations and the ones in `PLUGIN_OPERATIONS` that only plugins call, such as `documents.translations` for `@vandra/i18n`. `types` limits it to some document types.
+- **A view is a tab under a document's title**, beside Edit, at `#/doc/<id>/view/<key>`. It gets the document as the editor sees it (the draft, else the published version), the published version, the type from the manifest, the operations (`api`) and `navigate`. `api` has every built-in operation, typed, such as `api['documents.translations']` for `@vandra/i18n`, and `api.call(name, input)` for a plugin's own operations. `types` limits it to some document types.
 - **A tool is a screen of its own** with a button on the rail, at `#/tool/<key>`. Everything after that in the address is the tool's: it gets it as `route` and changes it with `navigateTool`.
 - **Plugin components get what they need as props**, so a plugin package does not have to import `@vandra/studio`, and each is drawn inside an error boundary: one that throws shows its error in its own place and the rest of the Studio keeps working.
 - **The rail and the view tabs read `useStudioTools` and `useDocumentViews`**, as a replacement `Rail` or `DocumentViews` slot can.

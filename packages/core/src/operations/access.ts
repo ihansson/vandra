@@ -46,6 +46,12 @@ export interface WriteTarget {
 export interface AccessPolicy {
   name?: string
   /**
+   * The roles this policy gives the actor, as `system.permissions` reports
+   * them, such as roles a role plugin assigns by id. When no policy answers,
+   * the roles are read from the actor's claims (`actorRoles`).
+   */
+  roles?(actor: Actor): readonly string[]
+  /**
    * Whether the actor holds a permission, such as `documents.publish` or
    * `documents.readDrafts`. A policy without this leaves the question to the
    * other policies, and to the default policy when none of them answers.
@@ -136,6 +142,7 @@ function outsideTypes(actor: Actor, type: string): boolean {
 
 /** Policies combined by intersection: a request must pass all of them. */
 export interface CombinedAccess {
+  roles(actor: Actor): string[]
   permits(actor: Actor, permission: string): boolean
   read(actor: Actor, type: string, context: { perspective: Perspective }): boolean | WhereForm
   write(actor: Actor, operation: string, doc: WriteTarget): boolean
@@ -147,7 +154,14 @@ export function combineAccess(policies: readonly AccessPolicy[]): CombinedAccess
   // about them, the default policy does, so nothing is open by omission.
   const granting = list.filter((policy) => policy.permits)
   const permitters = granting.length ? granting : [defaultAccess()]
+  const naming = list.filter((policy) => policy.roles)
   return {
+    roles(actor) {
+      if (naming.length === 0) return actorRoles(actor)
+      const found = new Set<string>()
+      for (const policy of naming) for (const role of policy.roles!(actor)) found.add(role)
+      return [...found]
+    },
     permits: (actor, permission) =>
       permission === SYSTEM_INFO || permitters.every((policy) => policy.permits!(actor, permission)),
     read(actor, type, context) {
@@ -167,8 +181,27 @@ export function combineAccess(policies: readonly AccessPolicy[]): CombinedAccess
   }
 }
 
+/** The claim an auth plugin puts an actor's roles in: a list of role names. */
+export const ROLES_CLAIM = 'roles'
+
+/**
+ * The roles an actor carries: `claims.roles` when it is a list of strings,
+ * plus `claims.role` when it is one string. Role plugins read roles through
+ * this, so an auth plugin may use either form.
+ */
+export function actorRoles(actor: Actor): string[] {
+  const roles = new Set<string>()
+  const list = actor.claims[ROLES_CLAIM]
+  if (Array.isArray(list)) for (const role of list) if (typeof role === 'string' && role) roles.add(role)
+  const one = actor.claims.role
+  if (typeof one === 'string' && one) roles.add(one)
+  return [...roles]
+}
+
 /** A combined policy bound to one actor, as operations see it. */
 export interface ActorAccess {
+  /** The actor's roles, as `CombinedAccess.roles` finds them. */
+  roles(): string[]
   permits(permission: string): boolean
   /** Throws `unauthenticated` or `forbidden` when the permission is missing. */
   require(permission: string): void
@@ -188,6 +221,7 @@ export function denied(actor: Actor, message: string, details?: Record<string, u
 
 export function bindAccess(access: CombinedAccess, actor: Actor): ActorAccess {
   return {
+    roles: () => access.roles(actor),
     permits: (permission) => access.permits(actor, permission),
     require(permission) {
       if (!access.permits(actor, permission))

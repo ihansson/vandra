@@ -147,7 +147,8 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-pane-split { border-left: 1px solid var(--vs-border); }
 .vs-splitter { position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; cursor: col-resize; z-index: 2; touch-action: none; }
 .vs-pane-main > .vs-splitter { position: relative; right: auto; margin: 0 -4px; flex: none; }
-.vs-splitter:hover, .vs-splitter:focus-visible { background: linear-gradient(to right, transparent 3px, var(--vs-border-strong) 3px, var(--vs-border-strong) 5px, transparent 5px); outline: none; }
+.vs-splitter:hover { background: linear-gradient(to right, transparent 3px, var(--vs-border-strong) 3px, var(--vs-border-strong) 5px, transparent 5px); }
+.vs-splitter:focus-visible { background: linear-gradient(to right, transparent 2px, var(--vs-focus) 2px, var(--vs-focus) 6px, transparent 6px); outline: var(--vs-focus-width) solid var(--vs-focus); outline-offset: -1px; }
 .vs-scroll { position: relative; overflow: hidden; }
 .vs-scroll-viewport { height: 100%; overscroll-behavior: contain; }
 .vs-scrollbar { display: flex; width: 8px; padding: 2px; }

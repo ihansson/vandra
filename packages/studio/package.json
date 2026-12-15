@@ -42,6 +42,7 @@
     "e2e:bundle": "node e2e/bundle.e2e.mjs",
     "e2e:plugins": "node e2e/plugins.e2e.mjs",
     "e2e:hosted": "node e2e/hosted.e2e.mjs",
+    "e2e:a11y": "node e2e/a11y.e2e.mjs",
     "shots": "node scripts/design-shots.mjs"
   },
   "dependencies": {
@@ -63,6 +64,7 @@
     "@types/react-dom": "^19.3.0",
     "@vandra/server": "workspace:*",
     "@vandra/store-memory": "workspace:*",
+    "axe-core": "4.14.0",
     "playwright": "1.55.0"
   }
 }

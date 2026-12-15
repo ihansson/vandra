@@ -34,8 +34,18 @@ import {
   Menu,
   Select,
   Toolbar as ToolRow,
+  VisuallyHidden,
 } from '@vandra/ui'
-import { createElement, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  createElement,
+  type KeyboardEvent,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { expectFrom, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
 import { PendingContext } from '../ui/context.js'
 import { blankValue, type FieldInputProps, FieldSet, isMac } from '../ui/fields.js'
@@ -519,6 +529,26 @@ function Editor(props: FieldInputProps) {
   docRef.current = props.doc
   const pending = useContext(PendingContext)
   const holdKey = useRef({}).current
+  const hintId = useId()
+  // Tab moves on from the editor (WCAG 2.1.2): only in a list item does it indent, and Escape then Tab always moves on.
+  const leaving = useRef(false)
+  const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof HTMLElement) || !event.target.matches('[data-pt-editor]')) return
+    if (event.key === 'Escape') {
+      leaving.current = true
+      return
+    }
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) {
+      leaving.current = false
+      return
+    }
+    const anchor = window.getSelection()?.anchorNode
+    const at = anchor instanceof Element ? anchor : anchor?.parentElement
+    const inList = at?.closest('.vs-rich-li') && event.target.contains(at)
+    // Kept from the editor, so the browser does its default: focus moves to the next control.
+    if (!inList || leaving.current) event.stopPropagation()
+    leaving.current = false
+  }
   useEffect(() => () => pending.release(holdKey), [pending, holdKey])
   const nodes = useMemo(
     () => buildNodes(config, readOnly, setEditing, () => sendRef.current),
@@ -551,9 +581,19 @@ function Editor(props: FieldInputProps) {
         }}
       />
       <NodePlugin nodes={nodes} />
-      <div className="vs-rich">
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: only listens, to let Tab leave the editor */}
+      <div className="vs-rich" onKeyDownCapture={onKeyDownCapture}>
         {readOnly ? null : <Toolbar config={config} send={(event) => sendRef.current(event)} props={props} />}
-        <PortableTextEditable className="vs-rich-editable" aria-label={props.label ?? humanize(props.name)} />
+        <PortableTextEditable
+          className="vs-rich-editable"
+          aria-label={props.label ?? humanize(props.name)}
+          aria-describedby={readOnly ? undefined : hintId}
+        />
+        {readOnly ? null : (
+          <VisuallyHidden id={hintId}>
+            In a list, Tab and Shift+Tab change the indent. Press Escape, then Tab, to move on.
+          </VisuallyHidden>
+        )}
       </div>
       {broken ? (
         <p className="vs-field-note vs-text-danger" role="alert">

@@ -44,6 +44,7 @@ import { type RailItem, Slot, type StudioSlotProps } from '../slots.js'
 import { CommandContext, CommandRegistry } from './commands.js'
 import { useStudio } from './context.js'
 import { DocumentEditor } from './DocumentEditor.js'
+import { focusTargetIn, useFocusKeeper } from './focus.js'
 import { DocumentListItem, DocumentListPane, type Row } from './list.js'
 import { SignInAgain } from './login.js'
 import {
@@ -117,6 +118,8 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
   const tools = useStudioTools()
   const drafts = useDraftCount()
   const registry = useMemo(() => new CommandRegistry(), [])
+  const shellRef = useRef<HTMLDivElement>(null)
+  useFocusKeeper(useCallback(() => shellRef.current, []))
 
   // What the editor has open, so the list beside it is the open document's type.
   const [current, setCurrent] = useState<OpenedDocument>()
@@ -361,7 +364,15 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
       <PaletteContext.Provider value={showPalette}>
         <ShellContext.Provider value={shell}>
           <TooltipGroup>
-            <div className="vs-shell" data-narrow={narrow || undefined}>
+            <div className="vs-shell" data-narrow={narrow || undefined} ref={shellRef}>
+              {/* A button, not a link: the hash is the route, so this moves focus itself. */}
+              <button
+                type="button"
+                className="vs-skip-link"
+                onClick={() => focusTargetIn(shellRef.current?.querySelector('main') ?? null)?.focus()}
+              >
+                Skip to the main content
+              </button>
               <Slot name="Rail" Default={Rail} props={{ title, items: railItems }} />
               <div className="vs-region">
                 {expired ? <SignInAgain /> : null}

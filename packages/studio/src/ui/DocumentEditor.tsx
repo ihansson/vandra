@@ -131,6 +131,21 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit' }: Documen
     lastView.current = view
   }, [session, view])
 
+  // A new document starts at its first field, so the New button (or command) leads somewhere.
+  const startedNew = useRef(false)
+  useEffect(() => {
+    if (startedNew.current || !state.isNew || state.status !== 'ready') return
+    startedNew.current = true
+    if (document.activeElement?.closest('.vs-form')) return
+    window.requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          '.vs-document-region .vs-form :is(input:not([type="hidden"]), textarea, [contenteditable="true"], [role="combobox"])',
+        )
+        ?.focus(),
+    )
+  }, [state.isNew, state.status])
+
   const doc = state.doc
   // Tell the shell what is open, so the list beside it is this document's type.
   const { opened } = useShell()

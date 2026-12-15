@@ -96,4 +96,4 @@ A control inside `Field` gets its label, hint and errors wired up by id, with `a
 
 ## Licences
 
-Base UI and its dependencies (`@base-ui/utils`, Floating UI, `@babel/runtime`, `use-sync-external-store`) are MIT licensed. The Studio's prebuilt bundle lists them with their licence texts in its `THIRD-PARTY-NOTICES.md`.
+Base UI and its dependencies (`@base-ui/utils`, Floating UI, `@babel/runtime`, `reselect`, `use-sync-external-store`) are MIT licensed. The Studio's prebuilt bundle lists them with their licence texts in its `THIRD-PARTY-NOTICES.md`.

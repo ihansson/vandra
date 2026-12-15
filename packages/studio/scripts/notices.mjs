@@ -10,13 +10,18 @@ import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
 const target = join(root, 'THIRD-PARTY-NOTICES.md')
-const listed = JSON.parse(
-  execFileSync('pnpm', ['licenses', 'list', '--prod', '--json'], { cwd: root, encoding: 'utf8' }),
+// pnpm lists a package's own dependencies, not those of the workspace packages it uses, so the
+// workspace packages whose browser code is bundled are listed too.
+const bundled = [root, join(root, '../ui')]
+const listed = bundled.map((cwd) =>
+  JSON.parse(execFileSync('pnpm', ['licenses', 'list', '--prod', '--json'], { cwd, encoding: 'utf8' })),
 )
 
-const packages = Object.values(listed)
-  .flat()
+const seen = new Set()
+const packages = listed
+  .flatMap((list) => Object.values(list).flat())
   .filter((entry) => !entry.name.startsWith('@vandra/'))
+  .filter((entry) => !seen.has(entry.name) && seen.add(entry.name))
   .flatMap((entry) =>
     entry.versions.map((version, index) => ({ ...entry, version, path: entry.paths[index] })),
   )

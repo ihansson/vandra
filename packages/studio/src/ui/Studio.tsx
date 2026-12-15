@@ -1,12 +1,14 @@
 /** The Studio shell: loads the schema, draws the navigation and routes between screens. */
 import type { SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core'
+import { SchemeSwitch, ThemeProvider } from '@vandra/ui'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import { createApi } from '../api.js'
 import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, SignInWatch } from '../auth.js'
-import { collectInputs, type StudioConfig } from '../define.js'
+import { collectComponents, collectInputs, resolveTheme, type StudioConfig } from '../define.js'
 import { ASSET_TYPE, findType, typeLabel } from '../model.js'
+import { Slot, SlotProvider } from '../slots.js'
 import { Uploader } from '../upload.js'
 import { StudioContext, type StudioContextValue, useHashRoute, useLoad, useStudio } from './context.js'
 import { DocumentEditor } from './DocumentEditor.js'
@@ -43,6 +45,8 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   const [version, setVersion] = useState(0)
   const bump = useCallback(() => setVersion((n) => n + 1), [])
   const inputs = useMemo(() => collectInputs(config), [config])
+  const components = useMemo(() => collectComponents(config), [config])
+  const theme = useMemo(() => resolveTheme(config), [config])
   const actors = useMemo(() => new ActorNames(adapter), [adapter])
 
   const boot = useLoad<Boot>(async () => {
@@ -124,7 +128,7 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
       </main>
     )
   else if (boot.data.actor.anonymous && boot.data.logins.length > 0)
-    body = <LoginScreen title={title} logins={boot.data.logins} signIn={signIn} />
+    body = <Slot name="Login" Default={LoginScreen} props={{ title, logins: boot.data.logins, signIn }} />
   else if (isLoginWindow())
     body = (
       <main className="vs-main vs-login">
@@ -135,15 +139,14 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   else
     body = (
       <StudioContext.Provider value={value}>
-        <Shell title={title} route={route} />
+        <Slot name="Shell" Default={Shell} props={{ title, route }} />
       </StudioContext.Provider>
     )
 
   return (
-    <div className="vs-root">
-      <style>{STYLES}</style>
-      {body}
-    </div>
+    <ThemeProvider theme={theme} css={STYLES}>
+      <SlotProvider value={components}>{body}</SlotProvider>
+    </ThemeProvider>
   )
 }
 
@@ -177,6 +180,7 @@ function Shell({ title, route }: { title: string; route: string }) {
             </a>
           ) : null}
           <span className="vs-muted">{actor.name ?? actor.id}</span>
+          <SchemeSwitch />
         </span>
       </header>
       {expired ? <SignInAgain /> : null}

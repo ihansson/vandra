@@ -58,6 +58,27 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 
 **The editor library is used only in `src/richtext/`.** `schema.ts` maps a manifest field to the editor's schema, and `patches.ts` translates the editor's patches into Vandra steps. Both come from the M0 prototype in `prototypes/portable-text`. The versions are pinned exactly, as that prototype's findings recommend.
 
+**Looks come from `@vandra/ui`.** The Studio renders inside its `ThemeProvider`, which brings the tokens, the light, dark and system schemes, the compact and comfortable densities and the primitives. `src/ui/styles.ts` lays out the current screens on those tokens in the `vandra.screens` cascade layer. The pages in `app/` and `src/bundle/` put `schemeHead()` in their head, so a reload never flashes the wrong scheme. `DESIGN-REVIEW.md` is the M3 review of every screen; `pnpm --filter @vandra/studio shots` takes its screenshots again with the dev server running.
+
+**A project can theme the Studio and replace parts of it** through `defineStudio`:
+
+```tsx
+import { defineStudio, defineTheme } from '@vandra/studio'
+
+export default defineStudio({
+  theme: defineTheme({ radius: 'sm', brand: { name: 'Acme' } }),
+  components: {
+    Login: ({ Default, ...props }) => (
+      <div className="acme-login">
+        <Default {...props} />
+      </div>
+    ),
+  },
+})
+```
+
+`theme` takes `defineTheme`'s result or the same options as a plain object. Each entry of `components` replaces a named slot and gets the slot's props plus `Default`, the Studio's own component. The slots are `Shell`, `Rail`, `TypeList`, `DocumentList`, `DocumentListItem`, `DocumentHeader`, `DocumentViews`, `DocumentActions`, `Form`, `FieldWrapper`, `FieldLabel`, `BlockItem`, `Login` and `EmptyState`. `Shell` and `Login` are drawn through their slots today; the others follow as the M3 screens are rebuilt. `defineStudio` throws on a name that is not a slot. Core's Studio plugin contract has no `components` yet, so only the project sets them.
+
 ## Running it
 
 ```sh
@@ -67,18 +88,19 @@ pnpm --filter @vandra/studio e2e        # 31 browser checks, with the dev server
 pnpm --filter @vandra/studio e2e:bundle # the prebuilt Studio against @vandra/server in local mode, after pnpm build
 pnpm --filter @vandra/studio e2e:hosted # the prebuilt Studio on a hosted server: login, running out, preview, direct uploads, after pnpm build
 pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md after changing dependencies
+pnpm --filter @vandra/studio shots      # the design review screenshots, light and dark at three widths, with the dev server running
 ```
 
 `http://localhost:5175/?drafts=off` runs the demo on a store without drafts. The demo's asset store takes direct uploads, and its "site" for the preview pane is `app/preview.html`, which reads the draft with the token as a frontend would. The browser checks are not part of `pnpm check`.
 
 ## Third-party code
 
-`THIRD-PARTY-NOTICES.md` lists every package in the bundle with its licence text, and is copied into `dist/app`. `@vercel/stega` is MPL-2.0 and comes in through `@portabletext/html`. It must be used unmodified from npm: do not patch or vendor it.
+`THIRD-PARTY-NOTICES.md` lists every package in the bundle with its licence text, `@vandra/ui`'s dependencies included, and is copied into `dist/app`. `@vercel/stega` is MPL-2.0 and comes in through `@portabletext/html`. It must be used unmodified from npm: do not patch or vendor it.
 
 ## Not here yet
 
 - **Crop and hotspot** on asset fields. The stored shape allows them. There is no control for them.
-- **Custom inputs, views, tools and `vandra.studio.ts`** (M4). `defineStudio` exists and `inputs` keyed by field type name are honoured by the `Studio` component, but nothing loads a project's Studio file, and `createStudioServer` ignores `studioConfig` with a warning.
+- **Custom views, tools and `vandra.studio.ts`** (M4). `defineStudio` exists and `inputs`, `theme` and `components` are honoured by the `Studio` component, but nothing loads a project's Studio file, and `createStudioServer` ignores `studioConfig` with a warning.
 - **Field groups** from the `studio.groups` hint.
 - **Deleting a document that is still referenced** is refused with core's message. There is no "delete anyway".
 

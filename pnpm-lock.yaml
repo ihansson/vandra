@@ -717,6 +717,9 @@ importers:
       '@vandra/fields':
         specifier: workspace:*
         version: link:../fields
+      '@vandra/ui':
+        specifier: workspace:*
+        version: link:../ui
       react:
         specifier: ^19.3.1
         version: 19.3.1

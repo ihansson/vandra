@@ -11,6 +11,7 @@ export const BASE_CSS = /* css */ `
   color: var(--vs-text); background: var(--vs-bg);
   font-family: var(--vs-font); font-size: var(--vs-text-md); line-height: var(--vs-line-height);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  accent-color: var(--vs-accent);
 }
 .vs-root *, .vs-root *::before, .vs-root *::after { box-sizing: border-box; }
 .vs-root :where(h1, h2, h3, h4, p, ul, ol, figure, blockquote) { margin: 0; }

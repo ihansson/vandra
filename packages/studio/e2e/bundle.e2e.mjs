@@ -97,7 +97,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector('[data-testid="save-state"]')?.textContent === 'Saved',
   )
-  await page.getByRole('link', { name: 'History' }).click()
+  await page.getByRole('tab', { name: 'History' }).click()
   await page.waitForSelector('[data-testid="history"] .vs-timeline-entry')
   await page.locator('.vs-timeline-entry', { hasText: 'Published' }).click()
   await page.getByRole('button', { name: 'Restore this version' }).click()

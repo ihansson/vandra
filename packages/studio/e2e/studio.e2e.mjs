@@ -20,14 +20,14 @@ async function open(route, query = '') {
   page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()))
   page.on('dialog', (dialog) => dialog.accept())
   await page.goto(`${BASE}/${query}#${route}`)
-  await page.waitForSelector('.vs-main h1')
+  await page.waitForSelector('.vs-shell')
 }
 const go = async (route) => {
   await page.evaluate((r) => {
     window.location.hash = r
   }, route)
   await page.waitForTimeout(150)
-  await page.waitForSelector('.vs-main h1')
+  await page.waitForSelector('.vs-shell')
 }
 const call = (name, input) =>
   page.evaluate(
@@ -51,6 +51,17 @@ const richSaved = async () => {
 }
 const status = () => page.textContent('[data-testid="status"]')
 const field = (name) => page.locator(`.vs-form > [data-field="${name}"]`)
+const rows = '.vs-documents .vs-rows a'
+/** Choose an option of a labelled select (a Base UI listbox, not a native select). */
+async function choose(label, option) {
+  await page.getByLabel(label, { exact: true }).click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+}
+/** Run one of the open document's actions from its More menu. */
+async function more(action) {
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: action }).click()
+}
 
 async function check(name, run) {
   try {
@@ -79,28 +90,79 @@ const expect = (actual, expected, what) => {
 await open('/type/post')
 
 await check('the list shows, searches and counts', async () => {
-  await page.waitForSelector('.vs-table tbody tr')
-  expect(await page.locator('.vs-table tbody tr').count(), 2, 'rows')
+  await page.waitForSelector(rows)
+  expect(await page.locator(rows).count(), 2, 'rows')
   await page.getByLabel('Search').fill('second')
-  await page.waitForFunction(() => document.querySelectorAll('.vs-table tbody tr').length === 1)
+  await page.waitForFunction((r) => document.querySelectorAll(r).length === 1, rows)
   expect(await page.textContent('[data-testid="count"]'), '1 document', 'count')
   await page.getByLabel('Search').fill('')
-  await page.getByLabel('Status').selectOption('done')
-  await page.waitForFunction(() => document.querySelectorAll('.vs-table tbody tr').length === 1)
-  expect(await page.locator('.vs-table tbody a').textContent(), 'Hello, world', 'filtered row')
+  await page.getByRole('button', { name: /Filter and sort/ }).click()
+  await choose('Status', 'Done')
+  await page.keyboard.press('Escape')
+  await page.waitForFunction((r) => document.querySelectorAll(r).length === 1, rows)
+  expect(await page.locator(`${rows} .vs-row-title`).textContent(), 'Hello, world', 'filtered row')
+  if (!(await page.getByRole('button', { name: 'Filter and sort, 1 filters on' }).count()))
+    throw new Error('the filter button does not say a filter is on')
 })
 
-await check('the list pages and sorts', async () => {
+await check('the list sorts and shows more', async () => {
   await go('/type/person')
-  await page.waitForSelector('.vs-table tbody tr')
+  await page.waitForSelector(rows)
   expect(await page.textContent('[data-testid="count"]'), '32 documents', 'count')
-  await page.getByLabel('Sort by').selectOption('name')
-  await page.getByRole('button', { name: /Descending/ }).click()
+  await page.getByRole('button', { name: /Filter and sort/ }).click()
+  await choose('Sort by', 'Name')
+  await choose('Order', 'Ascending')
+  await page.keyboard.press('Escape')
   await page.waitForFunction(
-    () => document.querySelector('.vs-table tbody a')?.textContent === 'Ada Lovelace',
+    (r) => document.querySelector(`${r} .vs-row-title`)?.textContent === 'Ada Lovelace',
+    rows,
   )
-  await page.getByRole('button', { name: 'Next' }).click()
-  await page.waitForFunction(() => document.querySelectorAll('.vs-table tbody tr').length === 7)
+  expect(await page.locator(rows).count(), 32, 'every row fits on the first page')
+})
+
+await check('a reference opens in place, and the back control returns to where it came from', async () => {
+  await go('/doc/hello-world')
+  await page.waitForSelector('.vs-form')
+  const author = await field('author').locator('.vs-link').textContent()
+  await field('author').locator('.vs-link').click()
+  await page.waitForFunction(() => window.location.hash !== '#/doc/hello-world')
+  await page.getByRole('button', { name: 'Back to Hello, world' }).waitFor()
+  expect(await page.textContent('.vs-doc-title h1'), author, 'the referenced document')
+  await page.getByRole('button', { name: 'Back to Hello, world' }).click()
+  await page.waitForFunction(() => window.location.hash === '#/doc/hello-world')
+  await page.waitForSelector('.vs-form')
+  expect(await page.locator('.vs-doc-back').count(), 0, 'no back control at the start')
+  // The list beside it follows the open document's type.
+  expect(await page.locator('.vs-documents .vs-pane-title').textContent(), 'Post', 'list type')
+})
+
+await check('the command palette finds documents and runs commands', async () => {
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox').fill('grace')
+  await page
+    .getByRole('option', { name: /Grace Hopper/ })
+    .first()
+    .waitFor()
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => window.location.hash === '#/doc/grace')
+  await page.waitForSelector('.vs-form')
+  // Opened before, so it is a recent document now; and the open one's actions are commands.
+  await page.keyboard.press('ControlOrMeta+k')
+  await page
+    .getByRole('option', { name: /Hello, world/ })
+    .first()
+    .waitFor()
+  await page.getByRole('combobox').fill('show history')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => window.location.hash === '#/doc/grace/history')
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox').fill('colour scheme dark')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[data-vs-scheme="dark"]')
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox').fill('colour scheme system')
+  await page.keyboard.press('Enter')
+  await go('/doc/hello-world')
 })
 
 await check('typing saves a draft and leaves the published copy alone', async () => {
@@ -110,7 +172,7 @@ await check('typing saves a draft and leaves the published copy alone', async ()
   expect((await get('hello-world')).title, 'Hello again', 'draft title')
   expect((await get('hello-world', 'published')).title, 'Hello, world', 'published title')
   expect(await status(), 'Published, with unpublished changes', 'status')
-  expect(await page.textContent('[data-testid="draft-count"]'), '2 unpublished drafts', 'header')
+  expect(await page.getAttribute('[data-testid="draft-count"]', 'aria-label'), '2 unpublished drafts', 'rail')
 })
 
 await check('scalars, enums, booleans, dates and plain lists save', async () => {
@@ -247,8 +309,7 @@ await check('publish makes the draft live', async () => {
 await check('discarding a draft brings the published version back', async () => {
   await field('title').locator('input').fill('Scrap this')
   await saved()
-  await page.locator('.vs-menu summary').click()
-  await page.getByRole('button', { name: 'Discard draft' }).click()
+  await more('Discard draft')
   await page.waitForFunction(
     () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
   )
@@ -290,8 +351,7 @@ await check('blocks: a list inside a block', async () => {
 })
 
 await check('a translation starts from the source and is its own document', async () => {
-  await page.locator('.vs-menu summary').click()
-  await page.getByRole('button', { name: 'Translate to de' }).click()
+  await more('Translate to de')
   await page.waitForFunction(() => window.location.hash === '#/doc/home-de')
   await page.waitForSelector('.vs-form')
   const de = await get('home-de')
@@ -315,9 +375,13 @@ await check('a new document is created by the first change, and says what is mis
     'typed text survived the create',
   )
   expect(await status(), 'Draft', 'status')
-  await page.getByRole('button', { name: /to fix before publishing/ }).click()
+  await page.getByRole('tab', { name: /Problems/ }).click()
   const issues = await page.textContent('[data-testid="issues"]')
   if (!/Slug/.test(issues) || !/Author/.test(issues)) throw new Error(`issues: ${issues}`)
+  // A problem leads to its field.
+  await page.getByRole('button', { name: /Slug/ }).click()
+  await page.waitForSelector('.vs-form')
+  await page.waitForFunction(() => document.activeElement?.closest('[data-field="slug"]'))
   if ((await field('slug').locator('.vs-issues').count()) !== 1) throw new Error('no inline issue on slug')
 })
 
@@ -354,12 +418,10 @@ await check('rich text starts from an empty field', async () => {
 })
 
 await check('a document is unpublished and deleted', async () => {
-  await page.locator('.vs-menu summary').click()
-  await page.getByRole('button', { name: 'Unpublish' }).click()
+  await more('Unpublish')
   await page.waitForFunction(() => document.querySelector('[data-testid="status"]')?.textContent === 'Draft')
   expect(await get(createdId, 'published'), null, 'unpublished')
-  await page.locator('.vs-menu summary').click()
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await more('Delete')
   await page.waitForFunction(() => window.location.hash === '#/type/post')
   expect(await get(createdId), null, 'deleted')
 })
@@ -465,25 +527,25 @@ await check(
   async () => {
     // Earlier checks made Grace the post's author.
     await go('/doc/grace')
+    await page.getByRole('tab', { name: /^Used by\s*1$/ }).waitFor()
+    await page.getByRole('tab', { name: /Used by/ }).click()
+    await page.waitForFunction(() => window.location.hash === '#/doc/grace/used-by')
     await page.waitForSelector('[data-testid="used-by"] li')
-    expect(await page.textContent('[data-testid="used-by"] summary'), 'Used by (1)', 'summary')
     // An asset: earlier checks made asset-desk the post's cover, and Ada's photo is it too.
     const users = (await call('documents.usedBy', { id: 'asset-desk' })).items.map((item) => item._id)
     expect(users.sort(), ['ada', 'hello-world'], 'asset-desk is used by')
-    await go('/doc/asset-desk')
+    await go('/doc/asset-desk/used-by')
     await page.waitForSelector('[data-testid="used-by"] li')
     const used = await page.locator('[data-testid="used-by"] li a').allTextContents()
     expect(used.length, 2, `used by ${used.join(', ')}`)
     // Person has no `studio.title` hint, which is what documents.usedBy names a title by.
     await page.locator('[data-testid="used-by"] li a', { hasText: 'ada' }).click()
     await page.waitForFunction(() => window.location.hash === '#/doc/ada')
+    await page.getByRole('button', { name: 'Back to desk.svg' }).waitFor()
     // A document used by nothing says so.
-    await go('/doc/guest-07')
-    await page.waitForFunction(
-      () => document.querySelector('[data-testid="used-by"] summary')?.textContent === 'Used by (0)',
-    )
-    await page.locator('[data-testid="used-by"] summary').click()
-    await page.getByText('Nothing references this yet.').waitFor()
+    await go('/doc/guest-07/used-by')
+    await page.getByRole('tab', { name: /^Used by\s*0$/ }).waitFor()
+    await page.getByText('Nothing references this yet').waitFor()
   },
 )
 
@@ -552,7 +614,7 @@ await check('a conflict shows both versions side by side and keeps a choice per 
 
 await check('history names who changed what and compares two versions', async () => {
   await go('/doc/ada')
-  await page.getByRole('link', { name: 'History' }).click()
+  await page.getByRole('tab', { name: 'History' }).click()
   await page.waitForSelector('[data-testid="history"] .vs-timeline')
   await page.waitForFunction(() =>
     [...document.querySelectorAll('[data-testid="actor"]')].some(
@@ -578,6 +640,20 @@ await check('restoring an old version makes it the draft and leaves the live cop
   expect(await field('role').locator('input').inputValue(), 'Editor at large', 'the form')
   const history = await call('documents.history', { id: 'ada' })
   expect(history.entries[0].operation, 'documents.restore', 'recorded')
+})
+
+await check('on a narrow screen one region shows at a time, with a way back', async () => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await go('/')
+  await page.getByRole('link', { name: 'Post', exact: true }).click()
+  await page.waitForSelector(rows)
+  expect(await page.locator('.vs-types').count(), 0, 'no types pane beside the list')
+  await page.locator(rows).filter({ hasText: 'A second post' }).click()
+  await page.waitForSelector('.vs-form')
+  expect(await page.locator('.vs-documents').count(), 0, 'no list beside the document')
+  await page.locator('.vs-narrow-back a').click()
+  await page.waitForSelector(rows)
+  await page.setViewportSize({ width: 1200, height: 900 })
 })
 
 await open('/doc/grace', '?drafts=off')

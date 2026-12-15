@@ -2,36 +2,108 @@
  * The Studio's screen styles, shipped as a string so that using the package
  * needs no CSS loader. The tokens, base rules and primitives come from
  * `@vandra/ui` (its `ThemeProvider` renders them); these rules lay out the
- * M2 screens on those tokens, in the `vandra.screens` layer, so a project's
- * own unlayered CSS wins without `!important`. Stream D replaces the screens
- * and most of these rules with `@vandra/ui` primitives.
+ * shell and the screens on those tokens, in the `vandra.screens` layer, so a
+ * project's own unlayered CSS wins without `!important`. The rules for the
+ * form, history and media screens are reworked with those screens.
  */
 export const STYLES = /* css */ `
 @layer vandra.screens {
-.vs-root { min-height: 100vh; }
+.vs-root { height: 100vh; overflow: hidden; }
 .vs-root h1 { margin: 0 0 var(--vs-space-1); }
 .vs-root p { margin: 0 0 var(--vs-space-2); }
 
-.vs-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  padding: .6rem 1rem; background: var(--vs-surface); border-bottom: 1px solid var(--vs-border); }
-.vs-brand { font-weight: 700; text-decoration: none; color: var(--vs-text); }
-.vs-header-right { display: flex; gap: 1rem; align-items: center; }
-.vs-body { display: grid; grid-template-columns: 13rem minmax(0, 1fr); min-height: calc(100vh - 3rem); }
-.vs-nav { padding: 1rem .5rem; border-right: 1px solid var(--vs-border); }
-.vs-nav ul { list-style: none; margin: 0 0 1rem; padding: 0; }
-.vs-nav ul + ul { border-top: 1px solid var(--vs-border); padding-top: 1rem; }
-.vs-nav a { display: block; padding: .35rem .6rem; border-radius: 6px; text-decoration: none; color: var(--vs-text); }
-.vs-nav a:hover { background: var(--vs-hover); }
-.vs-nav a[aria-current="page"] { background: var(--vs-hover); font-weight: 600; }
-.vs-main { padding: 1.5rem; max-width: 60rem; width: 100%; }
-.vs-login { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; }
-@media (max-width: 720px) {
-  .vs-body { grid-template-columns: 1fr; }
-  .vs-nav { border-right: 0; border-bottom: 1px solid var(--vs-border); padding: .5rem; }
-  .vs-nav ul { display: flex; flex-wrap: wrap; margin: 0; }
-  .vs-nav ul + ul { border-top: 0; padding-top: 0; }
-  .vs-main { padding: 1rem; }
-}
+/* The shell: rail, then the region (content panes, or a tool's screen). */
+.vs-shell { display: flex; height: 100vh; min-height: 0; background: var(--vs-bg); }
+.vs-region { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.vs-region > .vs-pane-group, .vs-region > .vs-narrow, .vs-region > .vs-screen { flex: 1; min-height: 0; }
+.vs-rail { flex: none; width: var(--vs-rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--vs-space-1);
+  padding: var(--vs-space-2) 0; background: var(--vs-surface); border-right: 1px solid var(--vs-border); }
+.vs-rail-brand { display: inline-flex; align-items: center; justify-content: center; width: var(--vs-control-h); height: var(--vs-control-h);
+  margin-bottom: var(--vs-space-2); border-radius: var(--vs-radius-md); background: var(--vs-text); color: var(--vs-bg);
+  font-weight: 700; text-decoration: none; }
+.vs-rail-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--vs-space-1); }
+.vs-rail-item { position: relative; color: var(--vs-text-muted); }
+.vs-rail-item[aria-current="page"] { background: var(--vs-selected); color: var(--vs-text); }
+.vs-rail-count { position: absolute; top: -3px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: var(--vs-warn-bg); border: 1px solid var(--vs-warn-border); color: var(--vs-warn-text);
+  font-size: 10px; line-height: 14px; font-weight: 600; text-align: center; }
+.vs-rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: var(--vs-space-1); }
+.vs-rail-avatar { display: inline-flex; margin-top: var(--vs-space-1); }
+
+/* Panes. */
+.vs-rows { list-style: none; margin: 0; padding: 0; }
+.vs-rows > li { display: block; }
+.vs-pane-note { padding: var(--vs-space-2) var(--vs-pane-pad); }
+.vs-list-tools { display: flex; gap: var(--vs-space-1); align-items: center; padding: 0 var(--vs-space-2) var(--vs-space-2) var(--vs-pane-pad); }
+.vs-list-tools .vs-input { flex: 1; min-width: 0; }
+.vs-filter-form { display: flex; flex-direction: column; gap: var(--vs-space-3); min-width: 14rem; }
+.vs-list-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vs-space-2);
+  padding: var(--vs-space-2) var(--vs-pane-pad); border-top: 1px solid var(--vs-border); }
+.vs-documents .vs-pane-body { display: flex; flex-direction: column; }
+.vs-documents .vs-rows { flex: 1; }
+
+/* The document region. */
+.vs-main { min-width: 0; }
+.vs-document-region { flex: 1; min-height: 0; overflow: auto; background: var(--vs-bg); }
+.vs-region-note { padding: var(--vs-space-4) var(--vs-pane-pad); }
+.vs-document-region > .vs-empty-state { margin-top: 15vh; }
+.vs-editor { max-width: 52rem; margin: 0 auto; padding: 0 0 var(--vs-space-8); }
+.vs-doc-head { padding: var(--vs-space-4) var(--vs-pane-pad) var(--vs-space-2); }
+.vs-doc-back { margin: 0 0 var(--vs-space-2) calc(-1 * var(--vs-space-2)); }
+.vs-doc-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--vs-space-4); flex-wrap: wrap; }
+.vs-doc-title { min-width: 0; flex: 1 1 14rem; }
+.vs-doc-title h1 { font-size: var(--vs-text-xl); line-height: 1.25; overflow-wrap: anywhere; }
+.vs-doc-type { color: var(--vs-text-muted); font-size: var(--vs-text-sm); margin: 0 0 var(--vs-space-1); }
+.vs-doc-views { position: sticky; top: 0; z-index: 2; background: var(--vs-bg); }
+.vs-editor-body { padding: var(--vs-space-4) var(--vs-pane-pad); display: flex; flex-direction: column; gap: var(--vs-space-4); }
+.vs-editor-body > .vs-banner { margin: 0; }
+.vs-problems .vs-rows { border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); overflow: hidden; }
+.vs-screen { overflow: auto; padding: var(--vs-space-4) var(--vs-pane-pad); }
+.vs-screen > * { max-width: 60rem; }
+.vs-login { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; padding: var(--vs-space-6); }
+
+/* Under 640 px: one region at a time. */
+.vs-narrow { display: flex; flex-direction: column; min-height: 0; }
+.vs-narrow > .vs-pane, .vs-narrow > .vs-document-region { flex: 1; min-height: 0; }
+.vs-narrow-split { height: 70vh; flex: none; border-top: 1px solid var(--vs-border); }
+.vs-narrow-back { padding: var(--vs-space-1) var(--vs-space-2); border-bottom: 1px solid var(--vs-border); background: var(--vs-surface); }
+
+.vs-muted { color: var(--vs-text-muted); font-size: var(--vs-text-sm); }
+.vs-root .vs-text-danger { color: var(--vs-danger-text); }
+.vs-empty { color: var(--vs-text-muted); padding: 1rem 0; }
+.vs-row { display: inline-flex; gap: .4rem; align-items: center; }
+
+.vs-button { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .75rem; border-radius: 6px;
+  border: 1px solid var(--vs-border-strong); background: var(--vs-surface-raised); cursor: pointer; text-decoration: none;
+  color: var(--vs-text); white-space: nowrap; min-height: var(--vs-control-h); font-weight: 500; }
+.vs-button:hover:not(:disabled) { background: var(--vs-hover); }
+.vs-button:disabled { color: var(--vs-text-faint); background: var(--vs-surface); border-color: var(--vs-border); cursor: default; }
+.vs-button-primary:not(:disabled) { background: var(--vs-accent); border-color: var(--vs-accent); color: var(--vs-text-on-accent); }
+.vs-button-primary:hover:not(:disabled) { background: var(--vs-accent-hover); border-color: var(--vs-accent-hover); }
+.vs-button-quiet { border-color: transparent; background: transparent; }
+.vs-icon { border: 0; background: transparent; cursor: pointer; padding: .2rem .45rem; border-radius: 4px; }
+.vs-icon:hover:not(:disabled) { background: var(--vs-hover); }
+.vs-icon:disabled { opacity: .35; cursor: default; }
+.vs-link { border: 0; background: none; padding: 0; color: var(--vs-text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: start; }
+
+/* A badge with no tone is a draft; .vs-badge-warn has meant "problems" since M1, so it takes the danger tokens. */
+.vs-badge:not([class*="vs-badge-"]) { background: var(--vs-warn-bg); border-color: var(--vs-warn-border); color: var(--vs-warn-text); }
+.vs-badge.vs-badge-warn { background: var(--vs-danger-bg); border-color: var(--vs-danger-border); color: var(--vs-danger-text); }
+
+.vs-editor-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.vs-status-line { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin: .25rem 0 0; }
+.vs-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.vs-banner { margin: 0; }
+.vs-problems .vs-rows { border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); overflow: hidden; }
+.vs-screen { overflow: auto; padding: var(--vs-space-4) var(--vs-pane-pad); }
+.vs-screen > * { max-width: 60rem; }
+.vs-login { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; padding: var(--vs-space-6); }
+
+/* Under 640 px: one region at a time. */
+.vs-narrow { display: flex; flex-direction: column; min-height: 0; }
+.vs-narrow > .vs-pane, .vs-narrow > .vs-document-region { flex: 1; min-height: 0; }
+.vs-narrow-split { height: 70vh; flex: none; border-top: 1px solid var(--vs-border); }
+.vs-narrow-back { padding: var(--vs-space-1) var(--vs-space-2); border-bottom: 1px solid var(--vs-border); background: var(--vs-surface); }
 
 .vs-muted { color: var(--vs-text-muted); font-size: var(--vs-text-sm); }
 .vs-root .vs-text-danger { color: var(--vs-danger-text); }
@@ -176,23 +248,13 @@ export const STYLES = /* css */ `
 .vs-asset-summary .vs-thumb { width: 6rem; height: 6rem; }
 .vs-signin-again { margin: 0; border-radius: 0; border-width: 0 0 1px; }
 .vs-signin-again p { margin: 0 0 .5rem; }
-.vs-main:has(.vs-with-preview) { max-width: none; }
-.vs-with-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-.vs-preview { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: .5rem; height: calc(100vh - 6rem); }
-.vs-preview-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.vs-preview { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--vs-surface); }
+.vs-preview-head { display: flex; justify-content: space-between; align-items: center; gap: var(--vs-space-2);
+  height: calc(var(--vs-control-h) + var(--vs-space-2)); padding: 0 var(--vs-space-2) 0 var(--vs-pane-pad); border-bottom: 1px solid var(--vs-border); }
+.vs-preview-actions { display: inline-flex; gap: var(--vs-space-1); }
+.vs-preview > .vs-help { padding: var(--vs-space-3) var(--vs-pane-pad); }
 /* A site preview paints its own background; an empty frame takes the raised surface, not a white rectangle in dark mode. */
-.vs-preview-frame { flex: 1; width: 100%; border: 1px solid var(--vs-border); border-radius: var(--vs-radius-lg); background: var(--vs-surface-raised); }
-@media (max-width: 1100px) {
-  .vs-with-preview { grid-template-columns: 1fr; }
-  .vs-preview { position: static; height: 70vh; }
-}
-.vs-used-by { margin-top: 1.5rem; border-top: 1px solid var(--vs-border); padding-top: .75rem; }
-.vs-used-by summary { cursor: pointer; font-weight: 500; }
-.vs-used-by ul { margin: .5rem 0; padding-left: 1.2rem; }
-/* Plugin views and tools (stream E). Stream D's DocumentViews and Rail replace the view links. */
-.vs-view-links { display: flex; gap: .25rem; border-bottom: 1px solid var(--vs-border); margin: -.25rem 0 1rem; }
-.vs-view-links a { padding: .35rem .6rem; text-decoration: none; color: var(--vs-text-muted, var(--vs-text)); border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.vs-view-links a:hover { color: var(--vs-text); }
-.vs-view-links a[aria-current="page"] { color: var(--vs-text); border-bottom-color: currentColor; font-weight: 600; }
+.vs-preview-frame { flex: 1; width: 100%; border: 0; background: var(--vs-surface-raised); }
+.vs-used-by .vs-rows { border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); overflow: hidden; }
 }
 `

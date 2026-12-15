@@ -34,17 +34,21 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 
 ## What it does
 
-- **Document lists** per type: search, sort by any plain field, filter by enum and boolean fields, by language and by published only, 25 to a page with a count.
+- **A shell of three regions** (M3 design brief): a rail of tools on the left (Content, Media, plugin tools, unpublished drafts, then the command palette, the scheme and density switches and the signed-in person), then types, documents and the open document, left to right. The two side panes resize by dragging or with the arrow keys on their edge, collapse with Enter or a double click, and keep their sizes per browser. Under 640 px one region shows at a time, with a back control.
+- **One document at a time.** A reference opens in place, with a "Back to …" control, and the browser's back button returns the same way. The list beside a document is always that document's type.
+- **Document views** as tabs under the title: Edit, History, Used by (with a count), Problems (with a count, shown only when there are any, each problem a way to its field) and the views plugins add. Each is an address, `#/doc/<id>`, `#/doc/<id>/history`, `#/doc/<id>/used-by`, `#/doc/<id>/problems`, `#/doc/<id>/view/<key>`.
+- **A command palette** on Cmd or Ctrl + K: go to a type, a tool or any document by search, recently opened documents, the open document's actions and views, new documents, and the scheme and density settings.
+- **Document lists** per type: search, then a filter and sort popover (any plain field, enum and boolean fields, language, published only), state marks that tell a draft never published from a published document with changes, the `studio.subtitle` or `studio.columns` hint as the second line, 50 at a time with "Show more" and a count.
 - **A generated form** with an input for every core field kind, field descriptions as help text, and the issues that block publishing shown beside the field they belong to.
 - **List-based block editing** for arrays and unions: add, reorder, duplicate, remove and edit in place, at any depth.
 - **Rich text** on `@portabletext/editor`, configured by the styles, lists, decorators, annotations and custom blocks the field allows. Annotations and custom blocks are edited with the same generated form.
 - **References and assets** chosen from a searchable picker. An asset field keeps its own alternative text and extra fields per use.
 - **A media library** with upload. Width, height and a small preview are computed in the browser. Where the asset store signs uploads, the browser hashes the file, sends it straight to the asset store (`assets.requestUpload`, then `assets.completeUpload`) and the file never passes through the Vandra server. Otherwise it goes through `assets.upload`.
 - **A login screen** with a button for every login `system.info` lists. **A sign-in that runs out mid-edit loses nothing**: the next refused call shows a banner, the editor keeps its unsaved changes and stops sending them, the login opens in a window of its own, and once `system.info` names a person again everything kept is saved.
-- **A preview pane** beside the form, for types with a preview URL in the config: the project's own site in a frame, with the token from `documents.preview`, loaded again after every save. It stays open from one document to the next.
-- **A "used by" panel** under every document and asset, from `documents.usedBy`, which follows references anywhere inside a document, rich text and asset fields included.
+- **A preview** that splits the document region, for types with a preview URL in the config: the project's own site in a frame, with the token from `documents.preview`, loaded again after every save. It stays open from one document to the next.
+- **A "used by" view** for every document and asset, from `documents.usedBy`, which follows references anywhere inside a document, rich text and asset fields included.
 - **The inputs of `@vandra/fields`** (slug, colour, URL, SEO) are built into the prebuilt Studio.
-- **Draft and publish controls**: every change is saved to the draft as it is made, with publish, unpublish, discard and delete, a count of unpublished drafts in the header, and a screen that publishes everything that is ready. Linked documents that must go live together can be published together.
+- **Draft and publish controls**: every change is saved to the draft as it is made, with publish, unpublish, discard and delete, a count of unpublished drafts on the rail, and a screen that publishes everything that is ready. Linked documents that must go live together can be published together.
 - **Localisation as core has it**: one input per locale for a field localised per field, and a language per document, with "Translate to", for a type localised per document.
 - **Singletons** open straight into their one document.
 - **History** on stores that keep it: a timeline of every write with who made it, a side-by-side comparison of any two versions, field by field, and **restore**, which writes an old version as a new draft (or live, on a store without drafts). Actor names come from the `actors.resolve` operation.
@@ -79,7 +83,7 @@ export default defineStudio({
 })
 ```
 
-`theme` takes `defineTheme`'s result or the same options as a plain object. Each entry of `components` replaces a named slot and gets the slot's props plus `Default`, the Studio's own component. The slots are `Shell`, `Rail`, `TypeList`, `DocumentList`, `DocumentListItem`, `DocumentHeader`, `DocumentViews`, `DocumentActions`, `Form`, `FieldWrapper`, `FieldLabel`, `BlockItem`, `Login` and `EmptyState`. `Shell` and `Login` are drawn through their slots today; the others follow as the M3 screens are rebuilt. `defineStudio` throws on a name that is not a slot. Plugins can carry `components` too: the project's own win, then later plugins over earlier ones.
+`theme` takes `defineTheme`'s result or the same options as a plain object. Each entry of `components` replaces a named slot and gets the slot's props plus `Default`, the Studio's own component. The slots are `Shell`, `Rail`, `TypeList`, `DocumentList`, `DocumentListItem`, `DocumentHeader`, `DocumentViews`, `DocumentActions`, `Form`, `FieldWrapper`, `FieldLabel`, `BlockItem`, `Login` and `EmptyState`. All but `Form`, `FieldWrapper`, `FieldLabel` and `BlockItem` are drawn through their slots; those four follow with the editing screens. The props of each are `StudioSlotProps` in `src/slots.tsx`: `Rail` gets the rail's `items`, so an override can add, drop or reorder them and draw `Default`; `DocumentActions` gets the document's `actions` as data (`{ id, label, run, primary?, danger?, disabled? }`). `defineStudio` throws on a name that is not a slot. Plugins can carry `components` too: the project's own win, then later plugins over earlier ones.
 
 ## Studio plugins
 
@@ -114,9 +118,9 @@ export default defineStudio({
 ```
 
 - **A view is a tab under a document's title**, beside Edit, at `#/doc/<id>/view/<key>`. It gets the document as the editor sees it (the draft, else the published version), the published version, the type from the manifest, the operations (`api`) and `navigate`. `types` limits it to some document types.
-- **A tool is a screen of its own** with an entry in the navigation, at `#/tool/<key>`. Everything after that in the address is the tool's: it gets it as `route` and changes it with `navigateTool`.
+- **A tool is a screen of its own** with a button on the rail, at `#/tool/<key>`. Everything after that in the address is the tool's: it gets it as `route` and changes it with `navigateTool`.
 - **Plugin components get what they need as props**, so a plugin package does not have to import `@vandra/studio`, and each is drawn inside an error boundary: one that throws shows its error in its own place and the rest of the Studio keeps working.
-- **Stream D draws the views and tools in the new shell** (the `Rail` and `DocumentViews` slots). Until then the tools are listed under the types and the views are links under the document title; both read `useStudioTools` and `useDocumentViews`, as a replacement slot does.
+- **The rail and the view tabs read `useStudioTools` and `useDocumentViews`**, as a replacement `Rail` or `DocumentViews` slot can.
 
 ## Running it
 
@@ -139,7 +143,7 @@ pnpm --filter @vandra/studio shots      # the design review screenshots, light a
 ## Not here yet
 
 - **Crop and hotspot** on asset fields. The stored shape allows them. There is no control for them.
-- **Commands from plugins** for the command palette, which stream D brings.
+- **Commands from plugins** for the command palette. The Studio registers its own actions as commands (`useCommands` in `src/ui/commands.ts`); core's Studio plugin contract has no `commands` yet.
 - **Field groups** from the `studio.groups` hint.
 - **Deleting a document that is still referenced** is refused with core's message. There is no "delete anyway".
 
@@ -190,6 +194,11 @@ These are open to change.
 39. **Live reload is a server-sent event stream under the Studio's own path** (`/studio/__vandra/events`), only in watch mode. The route test allows that one listener in `serve.ts`.
 40. **View and tool keys must be lowercase words joined by hyphens**, since they go into addresses, and two plugins with the same key are refused when the config loads.
 41. **Vite and `@vitejs/plugin-react` are dependencies**, not optional, so a project that adds a `vandra.studio.ts` needs nothing more installed.
+42. **The back control counts a move as "from inside the document"** when it follows a click in the document region within a second. Moving to another document that way adds a step; going back removes one; moving any other way (the list, the palette, the rail) clears the trail. Views of one document keep it.
+43. **The list asks once more for the drafts on the page** in the published perspective (`_id in [...]`), so a row can say "published, with unpublished changes" and not just "draft". A query row does not say whether a published version exists.
+44. **Recently opened documents are kept per browser** (`vandra.studio.recent`, eight), with their titles as last seen, and are listed first in the palette before anything is typed.
+45. **A singleton type and the media library have no documents pane.** A singleton opens its one document beside the types; an asset opens with only the rail's Media marked.
+46. **Problems is a view, not a banner.** The old "N to fix before publishing" button is the Problems tab with its count; inline issues beside each field are unchanged.
 
 ## Known rough edges
 

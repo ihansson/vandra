@@ -10,10 +10,11 @@
  *     },
  *   })
  *
- * The Studio draws `Shell` and `Login` through their slots today. The other
- * names are reserved, so a project can rely on them, and each starts to be
- * drawn through its slot as the M3 screens land (stream D settles their props).
+ * Every slot but `Form`, `FieldWrapper`, `FieldLabel` and `BlockItem` is
+ * drawn through its slot. Those four are reserved, so a project can rely on
+ * the names, and their props are settled with the editing screens.
  */
+import type { TypeManifest } from '@vandra/core'
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react'
 import type { SignInWatch } from './auth.js'
 
@@ -42,24 +43,93 @@ export interface PendingSlotProps {
   [prop: string]: unknown
 }
 
+/** One entry on the rail: a tool such as Content or Media, or a plugin's tool. */
+export interface RailItem {
+  /** Stable name, such as `content`, `media`, `drafts` or a plugin tool's name. */
+  name: string
+  label: string
+  href: string
+  icon: ComponentType<{ size?: number }>
+  /** A number on the icon, such as how many drafts are unpublished. */
+  count?: number
+  current: boolean
+}
+
+/** One tab of the document views row. */
+export interface DocumentViewItem {
+  /** `edit`, `history`, `used-by`, `problems`, or `view/<name>` for a plugin's view. */
+  value: string
+  label: string
+  count?: number
+  hidden?: boolean
+}
+
+/** One action on the open document. */
+export interface DocumentAction {
+  /** Stable, such as `publish`, `unpublish`, `discard`, `delete`, `translate:de`. */
+  id: string
+  label: string
+  run(): void
+  disabled?: boolean
+  /** The document's main action, drawn as the primary button. At most one. */
+  primary?: boolean
+  danger?: boolean
+}
+
+/** What the document header says about the open document. */
+export interface DocumentHeaderState {
+  /** `new` before the first save; `live` on a store without drafts. */
+  status: 'new' | 'draft' | 'changed' | 'published' | 'live'
+  /** The words for `status`, such as "Published, with unpublished changes". */
+  statusText: string
+  /** Such as "Saved", "Saving…" or "Not saved". */
+  saveText: string
+  saveFailed: boolean
+}
+
+type Doc = Record<string, unknown> & { _id: string; _type: string }
+
 /** The props each slot's component receives, not counting `Default`. */
 export interface StudioSlotProps {
-  /** Everything after sign-in: header, navigation and the current screen. */
+  /** Everything after sign-in: rail, panes and the current screen. */
   Shell: { title: string; route: string }
   /** The sign-in screen when nobody is signed in and the server lists logins. */
   Login: { title: string; logins: Array<{ label: string; start: string }>; signIn: SignInWatch }
-  Rail: PendingSlotProps
-  TypeList: PendingSlotProps
-  DocumentList: PendingSlotProps
-  DocumentListItem: PendingSlotProps
-  DocumentHeader: PendingSlotProps
-  DocumentViews: PendingSlotProps
-  DocumentActions: PendingSlotProps
+  /** The column of tools on the left. An override can add, drop or reorder `items` and draw `Default`. */
+  Rail: { title: string; items: RailItem[] }
+  /** The first pane: the document types, in schema order. */
+  TypeList: { types: TypeManifest[]; current?: string }
+  /** The second pane: the documents of one type. `selected` is the open document's id. */
+  DocumentList: { type: TypeManifest; selected?: string }
+  /** One row of the document list. `state` is left out on a store without drafts. */
+  DocumentListItem: {
+    document: Doc
+    type: TypeManifest
+    state?: 'draft' | 'changed' | 'published'
+    selected: boolean
+    href: string
+  }
+  /** The top of the open document: back control, type, title, state and the actions. */
+  DocumentHeader: {
+    document: Doc
+    type: TypeManifest
+    title: string
+    state: DocumentHeaderState
+    /** Set when this document was opened from inside another one. */
+    back?: { label: string; onBack(): void }
+    /** The `DocumentActions` slot, already drawn. */
+    actions: ReactNode
+  }
+  /** The row of view tabs under the document title. */
+  DocumentViews: { views: DocumentViewItem[]; current: string; onChange(value: string): void }
+  /** The document's actions: the primary one as a button, the rest in a menu. */
+  DocumentActions: { document: Doc; type: TypeManifest; actions: DocumentAction[] }
+  /** What a region shows when it has nothing yet. */
+  EmptyState: { title: string; children?: ReactNode; action?: ReactNode }
   Form: PendingSlotProps
   FieldWrapper: PendingSlotProps
   FieldLabel: PendingSlotProps
   BlockItem: PendingSlotProps
-  EmptyState: PendingSlotProps
 }
 
 /** A replacement for one slot: the slot's props, and the Studio's own component as `Default`. */

@@ -1,22 +1,18 @@
 /** The Studio shell: loads the schema, draws the navigation and routes between screens. */
-import type { SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core'
-import { SchemeSwitch, ThemeProvider } from '@vandra/ui'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
+import { ThemeProvider } from '@vandra/ui'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import { createApi } from '../api.js'
 import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, SignInWatch } from '../auth.js'
 import { collectComponents, collectInputs, resolveTheme, type StudioConfig } from '../define.js'
-import { ASSET_TYPE, findType, typeLabel } from '../model.js'
-import { PluginProvider, useStudioTools } from '../plugins.js'
+import { PluginProvider } from '../plugins.js'
 import { Slot, SlotProvider } from '../slots.js'
 import { Uploader } from '../upload.js'
-import { StudioContext, type StudioContextValue, useHashRoute, useLoad, useStudio } from './context.js'
-import { DocumentEditor } from './DocumentEditor.js'
-import { HistoryScreen } from './history.js'
-import { LoginScreen, SignInAgain } from './login.js'
-import { DocumentViewScreen, ToolScreen } from './plugin-screens.js'
-import { DocumentList, DraftsScreen, MediaScreen, useDraftCount } from './screens.js'
+import { StudioContext, type StudioContextValue, useHashRoute, useLoad } from './context.js'
+import { LoginScreen } from './login.js'
+import { Shell } from './shell.js'
 import { STYLES } from './styles.js'
 
 export interface StudioProps {
@@ -157,142 +153,4 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
 /** The Studio was opened by another one to sign in again. */
 function isLoginWindow(): boolean {
   return typeof window !== 'undefined' && window.name === LOGIN_WINDOW && !!window.opener
-}
-
-function Shell({ title, route }: { title: string; route: string }) {
-  const { manifest, capabilities, signIn } = useStudio()
-  const { actor, expired } = useSyncExternalStore(signIn.subscribe, signIn.getState)
-  const drafts = useDraftCount()
-  const tools = useStudioTools()
-  const types = manifest.types.filter((type) => type.name !== ASSET_TYPE)
-  const hasAssets = manifest.types.some((type) => type.name === ASSET_TYPE)
-  const [, section, first] = route.split('/')
-  const draftCount = drafts.data ?? 0
-  const current = (name: string) => (section === 'type' || section === 'new') && first === name
-
-  return (
-    <>
-      <header className="vs-header">
-        <a href="#/" className="vs-brand">
-          {title}
-        </a>
-        <span className="vs-header-right">
-          {capabilities.drafts ? (
-            <a href="#/drafts" className="vs-drafts-link" data-testid="draft-count">
-              {draftCount === 0
-                ? 'Everything is published'
-                : `${draftCount} unpublished ${draftCount === 1 ? 'draft' : 'drafts'}`}
-            </a>
-          ) : null}
-          <span className="vs-muted">{actor.name ?? actor.id}</span>
-          <SchemeSwitch />
-        </span>
-      </header>
-      {expired ? <SignInAgain /> : null}
-      <div className="vs-body">
-        <nav className="vs-nav" aria-label="Content">
-          <ul>
-            {types.map((type) => (
-              <li key={type.name}>
-                <a href={`#/type/${type.name}`} aria-current={current(type.name) ? 'page' : undefined}>
-                  {typeLabel(type)}
-                </a>
-              </li>
-            ))}
-          </ul>
-          {hasAssets ? (
-            <ul>
-              <li>
-                <a href="#/media" aria-current={section === 'media' ? 'page' : undefined}>
-                  Media
-                </a>
-              </li>
-            </ul>
-          ) : null}
-          {tools.length > 0 ? (
-            <ul aria-label="Tools">
-              {tools.map((tool) => (
-                <li key={tool.key}>
-                  <a
-                    href={`#/tool/${tool.key}`}
-                    aria-current={section === 'tool' && first === tool.key ? 'page' : undefined}
-                  >
-                    {tool.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </nav>
-        <main className="vs-main">
-          <Screen route={route} types={types} />
-        </main>
-      </div>
-    </>
-  )
-}
-
-function Screen({ route, types }: { route: string; types: TypeManifest[] }) {
-  const { manifest, navigate } = useStudio()
-  const [, section, first, second, third] = route.split('/')
-  // A document created in this editor keeps its editor when the address changes to its id.
-  const created = useRef(new Map<string, string>())
-
-  if (section === 'type' && first) {
-    const type = findType(manifest, first)
-    if (!type) return <p className="vs-issues">The schema has no type named “{first}”.</p>
-    if (type.singleton && !type.localized) return <Singleton type={type} />
-    return <DocumentList key={type.name} type={type} />
-  }
-  if (section === 'new' && first) {
-    const key = `new:${first}:${third ?? ''}`
-    return (
-      <DocumentEditor
-        key={key}
-        create={{ type: first, ...(second && second !== '-' ? { locale: second } : {}) }}
-        onCreated={(id) => {
-          created.current.set(id, key)
-          window.history.replaceState(null, '', `#/doc/${id}`)
-          window.dispatchEvent(new HashChangeEvent('hashchange'))
-        }}
-      />
-    )
-  }
-  if (section === 'doc' && first && second === 'history') return <HistoryScreen key={first} id={first} />
-  if (section === 'doc' && first && second === 'view' && third)
-    return <DocumentViewScreen key={`${first}:${third}`} id={first} viewKey={third} />
-  if (section === 'tool' && first)
-    return <ToolScreen key={first} toolKey={first} rest={route.split('/').slice(3).join('/')} />
-  if (section === 'doc' && first)
-    return <DocumentEditor key={created.current.get(first) ?? `doc:${first}`} id={first} />
-  if (section === 'media') return <MediaScreen />
-  if (section === 'drafts') return <DraftsScreen />
-
-  const home = types[0]
-  if (home && (section === undefined || section === '')) {
-    queueMicrotask(() => navigate(`/type/${home.name}`))
-    return null
-  }
-  return (
-    <p className="vs-empty">
-      {types.length === 0 ? 'The schema has no document types yet.' : 'There is nothing at this address.'}
-    </p>
-  )
-}
-
-/** A type with exactly one document, whose id is the type name: open it, or start it. */
-function Singleton({ type }: { type: TypeManifest }) {
-  const { api } = useStudio()
-  // Looked up once. Saving creates the document, and the editor must not be swapped under the person typing.
-  const found = useLoad(
-    async () => (await api['documents.get']({ id: type.name, perspective: 'draft' })).document !== null,
-    [type.name],
-  )
-  if (found.loading) return <p className="vs-empty">Loading…</p>
-  if (found.error) return <p className="vs-issues">{found.error.message}</p>
-  return found.data ? (
-    <DocumentEditor key={`doc:${type.name}`} id={type.name} />
-  ) : (
-    <DocumentEditor key={`single:${type.name}`} create={{ type: type.name }} />
-  )
 }

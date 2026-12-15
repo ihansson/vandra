@@ -174,7 +174,8 @@ export function ConflictPanel({
 type Entry = HistoryRow
 
 /** Every write to one document, newest first, with a comparison between any two and restore. */
-export function HistoryScreen({ id }: { id: string }) {
+/** `embedded` when drawn as the History view under the document's own header. */
+export function HistoryScreen({ id, embedded = false }: { id: string; embedded?: boolean }) {
   const { api, manifest, capabilities, version, bump, navigate } = useStudio()
   const loaded = useLoad(async () => {
     const [history, working] = await Promise.all([
@@ -230,12 +231,16 @@ export function HistoryScreen({ id }: { id: string }) {
   return (
     <section className="vs-history" data-testid="history">
       <header className="vs-editor-head">
-        <div>
-          <p className="vs-muted">
-            <a href={`#/doc/${id}`}>← Back to the document</a>
-          </p>
-          <h1>History of {title}</h1>
-        </div>
+        {embedded ? (
+          <p className="vs-muted">Choose a version to see what changed, and restore it if you need to.</p>
+        ) : (
+          <div>
+            <p className="vs-muted">
+              <a href={`#/doc/${id}`}>← Back to the document</a>
+            </p>
+            <h1>History of {title}</h1>
+          </div>
+        )}
         <div className="vs-actions">
           <button
             type="button"

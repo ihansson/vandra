@@ -1,0 +1,804 @@
+{
+  "_createdAt": "2026-12-15T10:00:00.000Z",
+  "_id": "writing-a-field-type",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T10:00:00.000Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "c60fdb579371",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "171c2d9a1d1d",
+          "_type": "span",
+          "marks": [],
+          "text": "A field type packages a field you use again and again: a slug, a colour, a star rating, an SEO group. It is built from a core field, so nothing new reaches the store, the query engine or the document format. What it adds is a name, rules of its own, presentation hints, and optionally an input in the Studio that knows the name."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9384755b0ec7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "60150a6ab561",
+          "_type": "span",
+          "marks": [],
+          "text": "This guide builds "
+        },
+        {
+          "_key": "aedab4dcbc54",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra-plugin-reviews"
+        },
+        {
+          "_key": "429d90d53f58",
+          "_type": "span",
+          "marks": [],
+          "text": ", with a "
+        },
+        {
+          "_key": "fb57cef1db1f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "rating()"
+        },
+        {
+          "_key": "8b8cd41bf54d",
+          "_type": "span",
+          "marks": [],
+          "text": " field: one to five stars, stored as a number, with a row of stars to pick from in the Studio. "
+        },
+        {
+          "_key": "a53fbc687b0f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/fields"
+        },
+        {
+          "_key": "e0602426b7c0",
+          "_type": "span",
+          "marks": [],
+          "text": " is built the same way, and is the package to read next."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1b1dced0fce1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e8ae5abbf016",
+          "_type": "span",
+          "marks": [],
+          "text": "The schema half"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "d7bd197304ae",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f54e2afaddf1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "defineFieldType(name, field)"
+        },
+        {
+          "_key": "9fac92fb7baf",
+          "_type": "span",
+          "marks": [],
+          "text": " gives a field its type name. The name starts with the plugin's prefix and a dot, such as "
+        },
+        {
+          "_key": "590241fb3016",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "reviews.rating"
+        },
+        {
+          "_key": "2627c1f05158",
+          "_type": "span",
+          "marks": [],
+          "text": ", so two plugins cannot pick the same one. The inferred TypeScript type is the underlying field's, here "
+        },
+        {
+          "_key": "202b7f140d7e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "number"
+        },
+        {
+          "_key": "c13a5b85d968",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ce0d500188b9",
+      "_type": "code",
+      "code": "// src/rating.ts\nimport { defineFieldType, type Field, type FieldOptions, f, type StandardSchemaV1 } from '@vandra/core'\n\n/** The name the manifest shows and the Studio picks the input by. It starts with the plugin's prefix. */\nexport const RATING = 'reviews.rating'\n\nexport interface RatingOptions extends FieldOptions {\n  /** The most stars. Default 5. */\n  max?: number\n}\n\n/** A whole number. `min` and `max` are core rules, so only this check is custom. */\nconst wholeNumber: StandardSchemaV1<number> = {\n  '~standard': {\n    version: 1,\n    vendor: 'vandra-plugin-reviews',\n    validate(value) {\n      if (value === undefined || value === null) return { value: value as unknown as number }\n      return Number.isInteger(value)\n        ? { value: value as number }\n        : { issues: [{ message: 'Use whole stars.' }] }\n    },\n  },\n}\n\n/** A rating from 1 to `max` stars, stored as a number. */\nexport function rating(options: RatingOptions = {}): Field<'number', number> {\n  const { max = 5, studio, ...rest } = options\n  return defineFieldType(\n    RATING,\n    f\n      .number({\n        description: `From 1 to ${max} stars.`,\n        ...rest,\n        // Hints are plain data in the manifest, for the input to read.\n        studio: { ...studio, stars: max },\n      })\n      .min(1)\n      .max(max)\n      .validate(wholeNumber),\n  )\n}",
+      "language": "ts"
+    },
+    {
+      "_key": "414d6496227a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6eff4300b0a8",
+          "_type": "span",
+          "marks": [],
+          "text": "What a field type can carry:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d99b0409c630",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c788b51fa837",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Core rules"
+        },
+        {
+          "_key": "07eb98cf4af8",
+          "_type": "span",
+          "marks": [],
+          "text": ", such as "
+        },
+        {
+          "_key": "8938188b4fb9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".min()"
+        },
+        {
+          "_key": "04fca4855c74",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "7cf2cddd853d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".max()"
+        },
+        {
+          "_key": "a5002c8bdd52",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "f08e7f9b6fc0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".required()"
+        },
+        {
+          "_key": "6ead5a0ff4fd",
+          "_type": "span",
+          "marks": [],
+          "text": ". They are in the manifest, so agents and the Studio know them without running your code."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "b210626ca7bd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6468ba37c6e4",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Custom rules"
+        },
+        {
+          "_key": "bbfc3a69fede",
+          "_type": "span",
+          "marks": [],
+          "text": " with "
+        },
+        {
+          "_key": "bef527741083",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".validate()"
+        },
+        {
+          "_key": "5cc97e099d34",
+          "_type": "span",
+          "marks": [],
+          "text": ", from any Standard Schema library or written by hand as here. Rules run on the server before every publish. A rule should let an empty value through and leave \"required\" to "
+        },
+        {
+          "_key": "43916bc4f31e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".required()"
+        },
+        {
+          "_key": "e97163184560",
+          "_type": "span",
+          "marks": [],
+          "text": ", so the field can be optional."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "ba5638132f73",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fedcbe0e7c83",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Studio hints"
+        },
+        {
+          "_key": "7763099486c2",
+          "_type": "span",
+          "marks": [],
+          "text": " in "
+        },
+        {
+          "_key": "98dc5ad39b94",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "studio"
+        },
+        {
+          "_key": "7c6f32f807f8",
+          "_type": "span",
+          "marks": [],
+          "text": ": plain data for the input to read, here the number of stars."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "a3f28c289c5f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6a90f1a8de10",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "A description"
+        },
+        {
+          "_key": "1706f7c9285a",
+          "_type": "span",
+          "marks": [],
+          "text": ", which the Studio shows as help text and agents read as documentation."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "71ca78a175e1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1b7db80a1ded",
+          "_type": "span",
+          "marks": [],
+          "text": "A project uses it like any other field:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9e4bc68ae8fc",
+      "_type": "code",
+      "code": "import { defineSchema, defineType, f } from 'vandra'\nimport { rating } from 'vandra-plugin-reviews'\n\nexport const schema = defineSchema({\n  types: [defineType({ name: 'review', fields: { title: f.string().required(), score: rating().required() } })],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "c2e3490e9757",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "290b99689ebc",
+          "_type": "span",
+          "marks": [],
+          "text": "Keep this entry point free of React and server code, so a frontend can import the schema without loading either."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "517ad3f28960",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7c932eacd212",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio half"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "9ac5b67bfe58",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9619ade73be0",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio picks an input for a field by its type name in the manifest. It never imports your schema. A field type without its own input gets the input of the core field it is built from, a number box here, so the Studio half is optional."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8f89ed7e9936",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "55775a2d658d",
+          "_type": "span",
+          "marks": [],
+          "text": "An input gets the field's manifest, its path in the document, the current value and the whole document, and reports changes as patch steps through "
+        },
+        {
+          "_key": "22c243dde034",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "onChange"
+        },
+        {
+          "_key": "07ddd425dabd",
+          "_type": "span",
+          "marks": [],
+          "text": ". A step carries "
+        },
+        {
+          "_key": "9898c67926ef",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "expect"
+        },
+        {
+          "_key": "4b6e3cb354dd",
+          "_type": "span",
+          "marks": [],
+          "text": ", the value the editor saw, so that two people editing different fields of one document never overwrite each other. Build inputs from "
+        },
+        {
+          "_key": "f364b120a9be",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/ui"
+        },
+        {
+          "_key": "5dfad3084399",
+          "_type": "span",
+          "marks": [],
+          "text": ", which is what the Studio itself is made of, so they follow the theme, the dark scheme and the density setting, and get labels, help and errors wired for screen readers."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e9b834e9f886",
+      "_type": "code",
+      "code": "// src/rating-input.tsx\nimport { defineStudioPlugin, getAtPath, type PatchStep, type Path } from '@vandra/core'\nimport type { FieldInputProps } from '@vandra/studio'\nimport { Button, Field, RadioGroup } from '@vandra/ui'\nimport type { ComponentType } from 'react'\nimport { RATING } from './rating.js'\n\n/** The key the Studio files validation issues under. */\nconst keyOf = (path: Path) =>\n  path.map((part) => (typeof part === 'object' ? `[${part._key}]` : String(part))).join('/')\n\n/**\n * The step that writes `value`, or removes the field. `expect` is the value\n * the editor saw, so the change merges with other people's edits.\n */\nexport function ratingStep(doc: unknown, path: Path, value: number | undefined): PatchStep[] {\n  const current = getAtPath(doc, path)\n  const expect = current === undefined ? null : current\n  if (value === undefined) return current === undefined ? [] : [{ unset: { path, expect } }]\n  return value === current ? [] : [{ set: { path, value, expect } }]\n}\n\nexport function RatingInput({\n  name,\n  field,\n  path,\n  value,\n  doc,\n  onChange,\n  issues,\n  readOnly,\n  label,\n}: FieldInputProps) {\n  const stars = typeof field.studio?.stars === 'number' ? field.studio.stars : 5\n  const current = typeof value === 'number' ? String(value) : null\n  const options = Array.from({ length: stars }, (_, i) => ({\n    value: String(i + 1),\n    label: '★'.repeat(i + 1),\n  }))\n  return (\n    <Field\n      label={label ?? name}\n      help={field.description}\n      required={field.required === true}\n      disabled={readOnly}\n      error={(issues.get(keyOf(path)) ?? []).map((issue) => issue.message)}\n      actions={\n        current !== null && !readOnly ? (\n          <Button size=\"sm\" variant=\"quiet\" onClick={() => onChange(ratingStep(doc, path, undefined))}>\n            Clear\n          </Button>\n        ) : null\n      }\n    >\n      <RadioGroup\n        value={current}\n        options={options}\n        onChange={(next) => onChange(ratingStep(doc, path, Number(next)))}\n      />\n    </Field>\n  )\n}\n\n/** The Studio half of the plugin. Its `name` is the same as the other halves'. */\nexport function reviewsStudio() {\n  return defineStudioPlugin<ComponentType<any>>({\n    name: 'reviews',\n    inputs: { [RATING]: RatingInput },\n  })\n}",
+      "language": "tsx"
+    },
+    {
+      "_key": "e4346d5f94db",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "234bf0a0b081",
+          "_type": "span",
+          "marks": [],
+          "text": "Only "
+        },
+        {
+          "_key": "234afae5f627",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "import type"
+        },
+        {
+          "_key": "2f3c7135d268",
+          "_type": "span",
+          "marks": [],
+          "text": " comes from "
+        },
+        {
+          "_key": "0f3cc436d3d2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/studio"
+        },
+        {
+          "_key": "d6e389cc11a2",
+          "_type": "span",
+          "marks": [],
+          "text": ", so the package does not depend on the Studio at run time. Add "
+        },
+        {
+          "_key": "640750b1f7f9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/studio"
+        },
+        {
+          "_key": "2efc1450220b",
+          "_type": "span",
+          "marks": [],
+          "text": " as a dev dependency for the types, and "
+        },
+        {
+          "_key": "889e730f057a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "react"
+        },
+        {
+          "_key": "cc9e01c6572d",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "8595e6a7f6aa",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/ui"
+        },
+        {
+          "_key": "a69c23e79602",
+          "_type": "span",
+          "marks": [],
+          "text": " as peer dependencies."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "107387859007",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "89a1a5ffae96",
+          "_type": "span",
+          "marks": [],
+          "text": "A project turns the input on in its "
+        },
+        {
+          "_key": "ae194be015c3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.studio.ts"
+        },
+        {
+          "_key": "5570514d1260",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4bbd3b34b773",
+      "_type": "code",
+      "code": "import { defineStudio } from '@vandra/studio'\nimport { reviewsStudio } from 'vandra-plugin-reviews/studio'\n\nexport default defineStudio({ plugins: [reviewsStudio()] })",
+      "language": "ts"
+    },
+    {
+      "_key": "a465bf368014",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7158d714b6f7",
+          "_type": "span",
+          "marks": [],
+          "text": "The halves of a plugin"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3284441ecef0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "61c7b2df27e4",
+          "_type": "span",
+          "marks": [],
+          "text": "A plugin can have up to three halves, each with its own entry point, matched by "
+        },
+        {
+          "_key": "402012427238",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "name"
+        },
+        {
+          "_key": "98f69d4d4e34",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "afce7590c69a",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Half",
+            "Made with",
+            "Listed in",
+            "Holds"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Schema",
+            "`defineFieldType`, `defineSchemaPlugin`",
+            "`schema.ts`",
+            "Field types, and document types of the plugin's own"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Server",
+            "`definePlugin`",
+            "`vandra.config.ts`",
+            "Logins, routes, access rules, hooks, operations"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "Studio",
+            "`defineStudioPlugin`",
+            "`vandra.studio.ts`",
+            "Inputs, document views, tools, replaced Studio parts"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "d533c7add132",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f6e70474f778",
+          "_type": "span",
+          "marks": [],
+          "text": "A field type alone needs only the schema half and, if it wants one, the Studio half. Export each from its own entry point in "
+        },
+        {
+          "_key": "d4542f03406f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "package.json"
+        },
+        {
+          "_key": "6020d88b352c",
+          "_type": "span",
+          "marks": [],
+          "text": ", such as "
+        },
+        {
+          "_key": "e6a9094c2689",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "."
+        },
+        {
+          "_key": "211bcda65b44",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "7b7f324012ad",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "./studio"
+        },
+        {
+          "_key": "a1bb69f33ce6",
+          "_type": "span",
+          "marks": [],
+          "text": ", so each side loads only what it needs."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7c79e3741e4d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "945f957d2470",
+          "_type": "span",
+          "marks": [],
+          "text": "Test it"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1c39381a8993",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3d0e169a116d",
+          "_type": "span",
+          "marks": [],
+          "text": "The rules are tested through core, as the server runs them. The steps the input writes are plain functions:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8a8d3795841e",
+      "_type": "code",
+      "code": "// src/rating.test.ts\nimport { createHost, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'\nimport { memoryStore } from '@vandra/store-memory'\nimport { describe, expect, it } from 'vitest'\nimport { RATING, rating } from './rating.js'\nimport { ratingStep, reviewsStudio } from './rating-input.js'\n\nconst schema = defineSchema({\n  types: [defineType({ name: 'review', fields: { title: f.string(), score: rating().required() } })],\n})\nconst host = createHost({ schema, store: memoryStore() }, { mode: 'local' })\nconst call = (name: string, input: unknown) => host.core.call(name, input, { actor: LOCAL_ACTOR })\n\nlet next = 0\nasync function publish(score: unknown) {\n  const id = `review-${next++}`\n  await call('documents.create', { type: 'review', id, document: { title: 'Soup', score } })\n  return call('documents.publish', { documents: [{ id }] })\n}\n\ndescribe('rating', () => {\n  it('shows its type name and hint in the manifest, on a plain number field', () => {\n    expect(schema.toJSON().types[0]!.fields.score).toMatchObject({\n      kind: 'number',\n      typeName: RATING,\n      required: true,\n      min: 1,\n      max: 5,\n      studio: { stars: 5 },\n    })\n  })\n\n  it('publishes a whole number of stars and refuses anything else', async () => {\n    await expect(publish(4)).resolves.toBeDefined()\n    const problem = (score: number) =>\n      publish(score).then(\n        () => undefined,\n        (error) => error.details.issues.map((issue: { message: string }) => issue.message),\n      )\n    expect(await problem(6)).toHaveLength(1)\n    expect(await problem(2.5)).toEqual(['Use whole stars.'])\n  })\n\n  it('writes and clears through patch steps that carry what the editor saw', () => {\n    const doc = { score: 3 }\n    expect(ratingStep(doc, ['score'], 5)).toEqual([{ set: { path: ['score'], value: 5, expect: 3 } }])\n    expect(ratingStep(doc, ['score'], undefined)).toEqual([{ unset: { path: ['score'], expect: 3 } }])\n    expect(ratingStep({}, ['score'], undefined)).toEqual([])\n  })\n\n  it('registers its input under the type name', () => {\n    expect(Object.keys(reviewsStudio().inputs)).toEqual([RATING])\n  })\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "a99a07a3d0bd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "58721d79273b",
+          "_type": "span",
+          "marks": [],
+          "text": "For the input itself, render it in the Studio of a small project: "
+        },
+        {
+          "_key": "5c90d2bc50cb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "97e3de096f0e",
+          "_type": "span",
+          "marks": [],
+          "text": " builds "
+        },
+        {
+          "_key": "efc3795b1656",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.studio.ts"
+        },
+        {
+          "_key": "2c8950efd260",
+          "_type": "span",
+          "marks": [],
+          "text": " with Vite and reloads the page when you save."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "writing-a-field-type",
+  "summary": "A field type is a core field with a name, its own rules and its own input in the Studio. Stores, queries and agents treat it as the field it is built from.",
+  "title": "Write a field type"
+}

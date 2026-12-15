@@ -1,0 +1,845 @@
+{
+  "_createdAt": "2026-12-15T10:00:00.000Z",
+  "_id": "writing-an-auth-plugin",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T10:00:00.000Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "29d46c39ff18",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "42740571e751",
+          "_type": "span",
+          "marks": [],
+          "text": "Core ships no login. Every request on a hosted server goes through the auth plugins in the config, and the first one that recognises the request says who is asking. The answer is an actor: an id, a kind, a name and claims. Access rules read the claims, and history stores the id."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4e46931a3643",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b3055ad8b2d4",
+          "_type": "span",
+          "marks": [],
+          "text": "This guide builds "
+        },
+        {
+          "_key": "ed1632c29484",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra-plugin-auth-proxy"
+        },
+        {
+          "_key": "997e716e1187",
+          "_type": "span",
+          "marks": [],
+          "text": ", which signs people in through an authenticating proxy such as oauth2-proxy or Cloudflare Access. The proxy does the hard part and puts the person's email in a header. The plugin checks that the request really came through the proxy, and that the person is allowed in."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ee835a8e494f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9aa2b22c0809",
+          "_type": "span",
+          "marks": [],
+          "text": "Three answers"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "e820cd6e08ec",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7356f248a464",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "authenticate(request)"
+        },
+        {
+          "_key": "6b4354652b42",
+          "_type": "span",
+          "marks": [],
+          "text": " has three possible answers, and the difference matters:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c323fea2e1c3",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Return",
+            "Means",
+            "What happens next"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "An actor",
+            "This is who is asking",
+            "The request runs as that actor"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`null`",
+            "Not my kind of credential",
+            "The next auth plugin is asked. After the last one the request is anonymous"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "Throw `unauthenticated`",
+            "A credential is present and wrong",
+            "The request is refused. No other plugin is asked"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "143f073aa83c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3aab491f61f1",
+          "_type": "span",
+          "marks": [],
+          "text": "Refusing outright is what stops a wrong token from quietly falling back to anonymous, or being tried as another provider's credential. Return "
+        },
+        {
+          "_key": "9276c14cd9f2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "null"
+        },
+        {
+          "_key": "86b83ae2f684",
+          "_type": "span",
+          "marks": [],
+          "text": " only when the request carries nothing that is yours."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "288071af8669",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a86d798c6691",
+          "_type": "span",
+          "marks": [],
+          "text": "Actors"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "11728fa8d677",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Field",
+            "What to put in it"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "`id`",
+            "Stable for as long as the person exists, and namespaced by your plugin, such as `github:1234` or `proxy:ada@example.com`. It is written into every document's history"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`kind`",
+            "`person`, `agent` for tokens and automation, or `system`"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "`name`",
+            "What the Studio shows"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "`claims`",
+            "Whatever access rules read. `@vandra/access-roles` reads `claims.roles`; the default policy reads `claims.scope` and `claims.types`"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "09c009c95490",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8055c1c9bd04",
+          "_type": "span",
+          "marks": [],
+          "text": "Core refuses the ids it keeps for itself ("
+        },
+        {
+          "_key": "3607cc4da759",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "anonymous"
+        },
+        {
+          "_key": "7e963822afac",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "484482d1e3ae",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "system"
+        },
+        {
+          "_key": "d40e23a143de",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "0f608765e964",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "local"
+        },
+        {
+          "_key": "33b343b45b90",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "dcac3160f737",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "preview:"
+        },
+        {
+          "_key": "864e1310a068",
+          "_type": "span",
+          "marks": [],
+          "text": " ids, and anything starting with "
+        },
+        {
+          "_key": "927e9d89dc3a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "system:"
+        },
+        {
+          "_key": "297d56d2df54",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "87c42abc801d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "local:"
+        },
+        {
+          "_key": "acc7b0ed4964",
+          "_type": "span",
+          "marks": [],
+          "text": "), so no provider can hand out an actor that core trusts."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "98693e6aace6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d54294c86cdc",
+          "_type": "span",
+          "marks": [],
+          "text": "Prefer an id that never changes. An email address is fine for a company directory where addresses stay put. A provider's numeric user id is better where people can change their address."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1eb70574a2e6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c8bc574350f2",
+          "_type": "span",
+          "marks": [],
+          "text": "The plugin"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ffc597dd1d60",
+      "_type": "code",
+      "code": "// src/proxy-auth.ts\nimport { type Actor, definePlugin, type ServerPlugin, VandraError } from '@vandra/core'\n\nexport interface Person {\n  name: string\n  /** Read by an access plugin such as `@vandra/access-roles`. */\n  roles?: string[]\n}\n\nexport interface ProxyAuthOptions {\n  /**\n   * The secret the proxy adds to every request it forwards, so a request\n   * that reached the server without passing the proxy is refused.\n   */\n  secret: string\n  /** Who may sign in, by the email address the proxy reports. */\n  people: Record<string, Person>\n  /** The header that holds the signed-in person's email. */\n  userHeader?: string\n  /** The header that holds the secret. */\n  secretHeader?: string\n}\n\n/** Compare without stopping at the first difference, so timing says nothing about the secret. */\nfunction same(a: string, b: string): boolean {\n  const left = new TextEncoder().encode(a)\n  const right = new TextEncoder().encode(b)\n  let diff = left.length ^ right.length\n  for (let i = 0; i < left.length; i++) diff |= left[i]! ^ (right[i % right.length] ?? 0)\n  return diff === 0\n}\n\n/**\n * Sign in through an authenticating proxy, such as oauth2-proxy or\n * Cloudflare Access, that puts the person's email in a header.\n */\nexport function proxyAuth(options: ProxyAuthOptions): ServerPlugin {\n  const userHeader = options.userHeader ?? 'x-forwarded-email'\n  const secretHeader = options.secretHeader ?? 'x-proxy-secret'\n  if (options.secret.length < 32) throw new TypeError('proxyAuth: the secret needs at least 32 characters.')\n  const people = new Map(Object.entries(options.people).map(([email, p]) => [email.toLowerCase(), p]))\n\n  // Ids are namespaced by the plugin, and stored in every document's history.\n  const actorOf = (email: string, person: Person): Actor => ({\n    id: `proxy:${email}`,\n    kind: 'person',\n    name: person.name,\n    claims: { email, roles: person.roles ?? [] },\n  })\n\n  return definePlugin({\n    name: 'auth-proxy',\n    auth: {\n      // The proxy signs people in before they reach this route, so it only sends them on.\n      login: { label: 'Sign in with company SSO', start: '/auth/proxy' },\n      routes: {\n        '/auth/proxy': () => new Response(null, { status: 303, headers: { location: '/studio/' } }),\n      },\n\n      authenticate(request) {\n        const email = request.headers.get(userHeader)?.trim().toLowerCase()\n        // No header: not ours. Let the next auth plugin try.\n        if (!email) return null\n        // A header that is present but cannot be trusted stops the chain.\n        if (!same(request.headers.get(secretHeader) ?? '', options.secret))\n          throw new VandraError('unauthenticated', 'This request did not come through the sign-in proxy.')\n        const person = people.get(email)\n        if (!person) throw new VandraError('unauthenticated', `${email} may not sign in to this Studio.`)\n        return actorOf(email, person)\n      },\n\n      // Names for the ids in history, including people who have not signed in lately.\n      resolveActors(ids) {\n        return ids.flatMap((id) => {\n          const email = id.startsWith('proxy:') ? id.slice('proxy:'.length) : undefined\n          const person = email ? people.get(email) : undefined\n          return person ? [{ id, name: person.name }] : []\n        })\n      },\n    },\n  })\n}",
+      "language": "ts"
+    },
+    {
+      "_key": "1cb091889d5b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8a7868daa6b2",
+          "_type": "span",
+          "marks": [],
+          "text": "Add it to the config. On a hosted server at least one auth plugin is required, and the server refuses to start without one."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "47ae813d0305",
+      "_type": "code",
+      "code": "import { defineConfig } from 'vandra'\nimport { proxyAuth } from 'vandra-plugin-auth-proxy'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    proxyAuth({\n      secret: process.env.PROXY_SECRET!,\n      people: { 'ada@example.com': { name: 'Ada Lovelace', roles: ['editor'] } },\n    }),\n  ],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "d1ea9daa6af0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "971633770873",
+          "_type": "span",
+          "marks": [],
+          "text": "A sign-in button"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "13e80680f92f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "be41d9c87998",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "auth.login"
+        },
+        {
+          "_key": "7e6cefa61952",
+          "_type": "span",
+          "marks": [],
+          "text": " puts a button on the Studio's sign-in screen. "
+        },
+        {
+          "_key": "6e8601891b46",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "start"
+        },
+        {
+          "_key": "1759efa22731",
+          "_type": "span",
+          "marks": [],
+          "text": " is the path the button opens, and it must be one of the plugin's own "
+        },
+        {
+          "_key": "123c4ec51d86",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "auth.routes"
+        },
+        {
+          "_key": "4ad09de30458",
+          "_type": "span",
+          "marks": [],
+          "text": ". Login routes live under "
+        },
+        {
+          "_key": "dcf48b3a04c0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/auth/"
+        },
+        {
+          "_key": "0bdf99d7a799",
+          "_type": "span",
+          "marks": [],
+          "text": ", so they can never shadow the API, MCP or the Studio, and each route answers every HTTP method at exactly its path."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c35739c68e7c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bb0626082b07",
+          "_type": "span",
+          "marks": [],
+          "text": "The proxy above has already signed the person in by the time the route runs, so its route only sends them on to the Studio. A login that does the work itself, such as OAuth, has two routes: one that redirects to the provider, and a callback that checks the answer and starts a session. Read "
+        },
+        {
+          "_key": "a6435dcce3c5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/auth-github"
+        },
+        {
+          "_key": "cc2944394e16",
+          "_type": "span",
+          "marks": [],
+          "text": " for a complete one."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e2449975a6dd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "95a34178ba39",
+          "_type": "span",
+          "marks": [],
+          "text": "Sessions"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "242438c502c5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b138a88d4fed",
+          "_type": "span",
+          "marks": [],
+          "text": "A plugin whose login happens in the browser needs a cookie to remember the person. "
+        },
+        {
+          "_key": "e658525263fa",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "sessionCookie"
+        },
+        {
+          "_key": "11c1f4b442af",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "a2a8ce64d864",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/core"
+        },
+        {
+          "_key": "0e30c2ff4d3a",
+          "_type": "span",
+          "marks": [],
+          "text": " is the one to use:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "73f69f6f07b1",
+      "_type": "code",
+      "code": "import { sessionCookie } from '@vandra/core'\n\nconst session = sessionCookie<{ id: string }>({ secret: process.env.SESSION_SECRET! })\n\n// In the callback route, after checking the provider's answer:\nreturn new Response(null, {\n  status: 303,\n  headers: { location: '/studio/', 'set-cookie': await session.issue({ id: user.id }) },\n})\n\n// In authenticate:\nconst current = await session.read(request)\nif (!current) return null",
+      "language": "ts"
+    },
+    {
+      "_key": "9ac33d739756",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9e51f083de48",
+          "_type": "span",
+          "marks": [],
+          "text": "The cookie is signed, "
+        },
+        {
+          "_key": "e9a73101e1c8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "HttpOnly"
+        },
+        {
+          "_key": "877de3d6412c",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "9ee14b836148",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Secure"
+        },
+        {
+          "_key": "33f9b3c98268",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "2c190a975b8a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "SameSite=Lax"
+        },
+        {
+          "_key": "778e0158b356",
+          "_type": "span",
+          "marks": [],
+          "text": ", and named "
+        },
+        {
+          "_key": "3d215cf6600b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "__Host-vandra_session"
+        },
+        {
+          "_key": "8d042daf2e30",
+          "_type": "span",
+          "marks": [],
+          "text": ", so other hosts and scripts cannot read or use it. It holds the session itself, so nothing is stored on the server. It is not encrypted, so keep ids in it and no secrets. "
+        },
+        {
+          "_key": "e9ab0bc038f7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "read"
+        },
+        {
+          "_key": "2be44e028c24",
+          "_type": "span",
+          "marks": [],
+          "text": " returns "
+        },
+        {
+          "_key": "1ac69232fc46",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "null"
+        },
+        {
+          "_key": "bc86f36e491f",
+          "_type": "span",
+          "marks": [],
+          "text": " for a missing, altered or expired cookie and never throws, which makes a session that ran out an ordinary anonymous request. The Studio then keeps the unsaved changes and asks the person to sign in again."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "acb1358321f4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f07547f4f88c",
+          "_type": "span",
+          "marks": [],
+          "text": "A route that changes data on a cookie session must check the request's "
+        },
+        {
+          "_key": "c6f21c18126b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Origin"
+        },
+        {
+          "_key": "b6b93f2b68f1",
+          "_type": "span",
+          "marks": [],
+          "text": " itself. The server does that for operations, but not for plugin routes."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "55b57b5213be",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d5eec20ba8f6",
+          "_type": "span",
+          "marks": [],
+          "text": "Names in history"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a1f5838385c6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "dd1dad0171e2",
+          "_type": "span",
+          "marks": [],
+          "text": "History stores actor ids. "
+        },
+        {
+          "_key": "ebd990895a50",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "resolveActors(ids)"
+        },
+        {
+          "_key": "7d5965c05f3f",
+          "_type": "span",
+          "marks": [],
+          "text": " turns them into names and avatars, for people who are not signed in right now. Return a profile for each id you know and leave out the rest. A plugin that throws here is skipped, since a provider being down must not break the history view."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "91b114b7d59b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "59d07969ef06",
+          "_type": "span",
+          "marks": [],
+          "text": "Plugins that need documents"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ede4a3cade5f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "de2baf263c34",
+          "_type": "span",
+          "marks": [],
+          "text": "A plugin that keeps accounts or tokens as documents, as "
+        },
+        {
+          "_key": "24e4b46d9175",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/auth-token"
+        },
+        {
+          "_key": "d5a222e5790b",
+          "_type": "span",
+          "marks": [],
+          "text": " does, has a schema half made with "
+        },
+        {
+          "_key": "bb6c7ff81723",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "defineSchemaPlugin"
+        },
+        {
+          "_key": "2b5632f93fa6",
+          "_type": "span",
+          "marks": [],
+          "text": ", and its server half says so with "
+        },
+        {
+          "_key": "c8a0cb7cee0a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schema: { import }"
+        },
+        {
+          "_key": "04afd2c235ee",
+          "_type": "span",
+          "marks": [],
+          "text": ". Its own writes run as "
+        },
+        {
+          "_key": "0bfa92abd6c1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "pluginActor(name)"
+        },
+        {
+          "_key": "e0ff01db9db6",
+          "_type": "span",
+          "marks": [],
+          "text": ". See "
+        },
+        {
+          "_key": "483e32fcefd2",
+          "_type": "span",
+          "marks": [
+            "70ee1e78f47d"
+          ],
+          "text": "Write a field type"
+        },
+        {
+          "_key": "2b93857490d3",
+          "_type": "span",
+          "marks": [],
+          "text": " for how the halves of a plugin fit together."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "70ee1e78f47d",
+          "_type": "link",
+          "href": "/docs/writing-a-field-type/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "1e6749264899",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e1815a1d19da",
+          "_type": "span",
+          "marks": [],
+          "text": "Test it"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "6bb79bdcff03",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bd0448a81f7b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "createHost"
+        },
+        {
+          "_key": "29c9cb60c0f8",
+          "_type": "span",
+          "marks": [],
+          "text": " is what the server itself runs on, so a test needs no HTTP server:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "f7a23dd92d71",
+      "_type": "code",
+      "code": "// src/proxy-auth.test.ts\nimport { createHost, defineSchema, defineType, f } from '@vandra/core'\nimport { memoryStore } from '@vandra/store-memory'\nimport { describe, expect, it } from 'vitest'\nimport { proxyAuth } from './proxy-auth.js'\n\nconst secret = 'a-secret-of-at-least-thirty-two-characters'\nconst schema = defineSchema({ types: [defineType({ name: 'post', fields: { title: f.string() } })] })\n\nfunction setup() {\n  const plugin = proxyAuth({ secret, people: { 'ada@example.com': { name: 'Ada', roles: ['editor'] } } })\n  return createHost({ schema, store: memoryStore(), plugins: [plugin] }, { mode: 'hosted' })\n}\n\nconst request = (headers: Record<string, string>) =>\n  new Request('https://cms.example.com/v1/op/documents.query', { headers })\n\ndescribe('proxyAuth', () => {\n  it('turns the proxy headers into an actor with roles', async () => {\n    const actor = await setup().authenticate(\n      request({ 'x-forwarded-email': 'Ada@example.com', 'x-proxy-secret': secret }),\n    )\n    expect(actor).toEqual({\n      id: 'proxy:ada@example.com',\n      kind: 'person',\n      name: 'Ada',\n      claims: { email: 'ada@example.com', roles: ['editor'] },\n    })\n  })\n\n  it('passes a request without the header on, which a hosted server treats as anonymous', async () => {\n    expect((await setup().authenticate(request({}))).id).toBe('anonymous')\n  })\n\n  it('refuses a wrong secret and a person not on the list', async () => {\n    const host = setup()\n    await expect(\n      host.authenticate(request({ 'x-forwarded-email': 'ada@example.com', 'x-proxy-secret': 'wrong' })),\n    ).rejects.toMatchObject({ code: 'unauthenticated' })\n    await expect(\n      host.authenticate(request({ 'x-forwarded-email': 'eve@example.com', 'x-proxy-secret': secret })),\n    ).rejects.toMatchObject({ code: 'unauthenticated' })\n  })\n\n  it('offers a login button whose route sends the person to the Studio', async () => {\n    const host = setup()\n    expect(host.info.logins).toEqual([\n      { plugin: 'auth-proxy', label: 'Sign in with company SSO', start: '/auth/proxy' },\n    ])\n    const response = await host.route(new Request('https://cms.example.com/auth/proxy'))\n    expect(response?.status).toBe(303)\n    expect(response?.headers.get('location')).toBe('/studio/')\n  })\n\n  it('names people in history', async () => {\n    expect(await setup().resolveActors(['proxy:ada@example.com', 'proxy:eve@example.com'])).toEqual([\n      { id: 'proxy:ada@example.com', name: 'Ada' },\n    ])\n  })\n})",
+      "language": "ts"
+    }
+  ],
+  "slug": "writing-an-auth-plugin",
+  "summary": "An auth plugin turns a request into an actor. Add a sign-in button with routes under /auth/, and names for history with resolveActors.",
+  "title": "Write an auth plugin"
+}

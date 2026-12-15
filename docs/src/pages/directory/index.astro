@@ -1,0 +1,83 @@
+---
+import data from '../../data/directory.json'
+import Docs from '../../layouts/Docs.astro'
+import { badgeSlug, type DirectoryData, type Kind } from '../../lib/directory'
+
+const { generatedAt, entries } = data as DirectoryData
+const sections: Array<{ kind: Kind; title: string; text: string }> = [
+  { kind: 'store', title: 'Document stores', text: 'Where documents are kept.' },
+  { kind: 'assets', title: 'Asset stores', text: 'Where uploaded files are kept.' },
+  { kind: 'plugin', title: 'Plugins', text: 'Logins, access rules, field types, Studio tools and more.' },
+]
+const badgeText = {
+  passes: 'Passes the conformance kit',
+  fails: 'Does not pass the conformance kit',
+  unreported: 'No conformance report',
+  none: '',
+}
+const day = (iso: string) => new Date(iso).toISOString().slice(0, 10)
+---
+
+<Docs title="Community directory" description="Vandra stores, asset stores and plugins published on npm." current="directory">
+  <h1>Community directory</h1>
+  <p class="summary">Stores, asset stores and plugins published on npm.</p>
+  <p>
+    Every package on npm with the <code>vandra</code> keyword, a name such as <code>vandra-store-*</code>, <code>vandra-assets-*</code> or <code>vandra-plugin-*</code>, and a dependency on Vandra is listed here.
+    Listing is automatic and is not an endorsement.
+    A store or asset store gets the badge when its <code>conformance.json</code> says it passed the conformance kit, for the version listed.
+    See <a href="/docs/publishing-a-package/">Publish a package</a> to be listed.
+  </p>
+  <p class="meta">
+    {generatedAt ? `Fetched from npm on ${day(generatedAt)}.` : 'Not fetched from npm yet.'}
+  </p>
+  {sections.map((section) => {
+    const listed = entries.filter((entry) => entry.kind === section.kind)
+    return (
+      <section>
+        <h2>{section.title}</h2>
+        <p>{section.text}</p>
+        {listed.length === 0 ? (
+          <p class="meta">Nothing listed yet.</p>
+        ) : (
+          <ul class="entries">
+            {listed.map((entry) => (
+              <li>
+                <a href={`https://www.npmjs.com/package/${entry.name}`}><strong>{entry.name}</strong></a>
+                <span class="meta"> {entry.version}{entry.firstParty ? ', first party' : ''}</span>
+                {entry.badge.status !== 'none' && (
+                  <img
+                    src={`/directory/badge/${badgeSlug(entry.name)}.svg`}
+                    alt={badgeText[entry.badge.status]}
+                    title={entry.badge.status === 'fails' ? entry.badge.reason : badgeText[entry.badge.status]}
+                    height="20"
+                  />
+                )}
+                {entry.description && <p>{entry.description}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  })}
+</Docs>
+
+<style>
+  .meta {
+    opacity: 0.7;
+  }
+  .entries {
+    list-style: none;
+    padding: 0;
+  }
+  .entries li {
+    margin-bottom: 1rem;
+  }
+  .entries img {
+    vertical-align: middle;
+    margin-left: 0.5rem;
+  }
+  .entries p {
+    margin: 0.2rem 0 0;
+  }
+</style>

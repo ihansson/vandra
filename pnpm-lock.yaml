@@ -231,12 +231,33 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@vandra/connector-testkit':
+        specifier: workspace:*
+        version: link:../packages/connector-testkit
+      '@vandra/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@vandra/store-memory':
+        specifier: workspace:*
+        version: link:../packages/store-memory
       '@vandra/studio':
         specifier: workspace:*
         version: link:../packages/studio
+      '@vandra/ui':
+        specifier: workspace:*
+        version: link:../packages/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
   e2e:
     devDependencies:

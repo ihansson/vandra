@@ -1,0 +1,1240 @@
+{
+  "_createdAt": "2026-12-15T10:00:00.000Z",
+  "_id": "writing-a-store",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T10:00:00.000Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "c3f7608e881c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3c31d8930fda",
+          "_type": "span",
+          "marks": [],
+          "text": "A store is where documents live: files, a database, a key-value service. It deals only in whole documents. Patches, validation, access rules, conflict checks and queries are core's work, and core asks the store for documents by id, by type, and to write a list of changes. A store never needs to understand the schema."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "cd9236208e46",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4454b74752a5",
+          "_type": "span",
+          "marks": [],
+          "text": "This guide builds "
+        },
+        {
+          "_key": "70ed64acb3b8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra-store-kv"
+        },
+        {
+          "_key": "0d10fc6d205c",
+          "_type": "span",
+          "marks": [],
+          "text": ", a store on any key-value service, such as Redis, Workers KV or Deno KV. The whole store is about a hundred lines, and it passes the conformance kit."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bbd63b0ea394",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a8c912119651",
+          "_type": "span",
+          "marks": [],
+          "text": "The interface"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "6e7585ef4f70",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "551506f4c284",
+          "_type": "span",
+          "marks": [],
+          "text": "A store is an object with a "
+        },
+        {
+          "_key": "fd7774adb630",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "name"
+        },
+        {
+          "_key": "73fbce3d02b7",
+          "_type": "span",
+          "marks": [],
+          "text": ", an "
+        },
+        {
+          "_key": "b32bf919566b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "apiVersion"
+        },
+        {
+          "_key": "81caed9587c7",
+          "_type": "span",
+          "marks": [],
+          "text": " and a "
+        },
+        {
+          "_key": "0d966019facd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "capabilities"
+        },
+        {
+          "_key": "2f27c2487da7",
+          "_type": "span",
+          "marks": [],
+          "text": " record, and three required methods:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4f3329cd366d",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Method",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "`get(ids, { perspective })`",
+            "The documents with these ids, in the same order, `null` for each one missing"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`list(type, { perspective })`",
+            "Every document of a type, or of every type when `type` is `null`, as an async iterable"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "`write(mutations)`",
+            "Apply `create`, `replace` and `delete` mutations in order, and say how each one went"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "54e070abe502",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8d39accbd842",
+          "_type": "span",
+          "marks": [],
+          "text": "Everything else is optional and declared in "
+        },
+        {
+          "_key": "59e4a263f30d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "capabilities"
+        },
+        {
+          "_key": "ca520dccd679",
+          "_type": "span",
+          "marks": [],
+          "text": ". A store that declares a capability must have its method, and a store that does not declare it must not. Core makes up for what it can: without "
+        },
+        {
+          "_key": "07492866cd73",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "query"
+        },
+        {
+          "_key": "2594d9bc15fd",
+          "_type": "span",
+          "marks": [],
+          "text": " it answers queries with its own engine."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3ce0950800c1",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Capability",
+            "Method",
+            "Without it"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "`query`",
+            "`query(q)`",
+            "Core lists the documents and filters, sorts and pages them itself"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`transactions`",
+            "",
+            "A failed write may leave the mutations before it applied"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "`drafts`",
+            "",
+            "Every write is live. The Studio shows no draft and publish controls"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "`history`",
+            "`history(id)`",
+            "No history view or restore"
+          ]
+        },
+        {
+          "_key": "r5",
+          "cells": [
+            "`search`",
+            "`search(term, options)`",
+            "No full text search"
+          ]
+        },
+        {
+          "_key": "r6",
+          "cells": [
+            "`watch`",
+            "`watch(onChange)`",
+            "The Studio does not hear about changes made elsewhere until it reloads"
+          ]
+        },
+        {
+          "_key": "r7",
+          "cells": [
+            "`version`",
+            "`version()`",
+            "Clients cannot ask cheaply whether anything changed"
+          ]
+        },
+        {
+          "_key": "r8",
+          "cells": [
+            "`concurrentWriters`",
+            "",
+            "The store is for one server process at a time"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "a050f7a90df1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d0645f2df0db",
+          "_type": "span",
+          "marks": [],
+          "text": "Start with the three required methods and "
+        },
+        {
+          "_key": "9744429c1606",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "drafts"
+        },
+        {
+          "_key": "527e693f37df",
+          "_type": "span",
+          "marks": [],
+          "text": ". Add the others when the service you are wrapping does them well."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "baf0920cf8e0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "13084ac3ae59",
+          "_type": "span",
+          "marks": [],
+          "text": "Perspectives"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3deb06d62e8c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ea7aec355abd",
+          "_type": "span",
+          "marks": [],
+          "text": "A document can have two copies, a "
+        },
+        {
+          "_key": "6816867315d7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "published"
+        },
+        {
+          "_key": "51763903a3ac",
+          "_type": "span",
+          "marks": [],
+          "text": " one and a "
+        },
+        {
+          "_key": "b3ce9f79d38e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "draft"
+        },
+        {
+          "_key": "6a763f5ef558",
+          "_type": "span",
+          "marks": [],
+          "text": " one, and every read and write names the copy it means. Reads are exact: "
+        },
+        {
+          "_key": "8f20a5674af8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "get"
+        },
+        {
+          "_key": "b4a8dc4907b0",
+          "_type": "span",
+          "marks": [],
+          "text": " with "
+        },
+        {
+          "_key": "58bf028d7adf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "perspective: 'draft'"
+        },
+        {
+          "_key": "704c656ee1af",
+          "_type": "span",
+          "marks": [],
+          "text": " returns only draft copies, never the published copy as a fallback. Core puts the two together where the Studio needs them. A store without drafts only ever sees "
+        },
+        {
+          "_key": "bf7d04ae38be",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "published"
+        },
+        {
+          "_key": "22883f3eb49b",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8f45b729934e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9dfb3fbe4a1d",
+          "_type": "span",
+          "marks": [],
+          "text": "The simplest layout is one key per copy, "
+        },
+        {
+          "_key": "b5dc2454fe86",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "<perspective>/<id>"
+        },
+        {
+          "_key": "5437b2d6abc8",
+          "_type": "span",
+          "marks": [],
+          "text": ", which is what the KV store does."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "911cf8ffe2e5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fcd43edf1562",
+          "_type": "span",
+          "marks": [],
+          "text": "Writes"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "4de6a5891315",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9b90a58d1fe3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "write"
+        },
+        {
+          "_key": "d711693cb790",
+          "_type": "span",
+          "marks": [],
+          "text": " gets a list of mutations and returns one result per mutation, in order, stopping at the first that fails:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "59be2b8f5867",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d6e29b9a5949",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "create"
+        },
+        {
+          "_key": "9f11bd6004d0",
+          "_type": "span",
+          "marks": [],
+          "text": " fails with "
+        },
+        {
+          "_key": "253bcbfccae3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "already_exists"
+        },
+        {
+          "_key": "c276fcc7e3bd",
+          "_type": "span",
+          "marks": [],
+          "text": " when the copy is there."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "0dd0a0204b6f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "950d9e987f1a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "replace"
+        },
+        {
+          "_key": "a262ad585a72",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "bd9358bd6144",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "delete"
+        },
+        {
+          "_key": "04558370a9c4",
+          "_type": "span",
+          "marks": [],
+          "text": " fail with "
+        },
+        {
+          "_key": "fbb505df3457",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "not_found"
+        },
+        {
+          "_key": "981dc80b99a4",
+          "_type": "span",
+          "marks": [],
+          "text": " when it is not."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "ef82f8227cb3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1c676f7c421b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "replace"
+        },
+        {
+          "_key": "a14300302678",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "a68adaa4ff1d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "delete"
+        },
+        {
+          "_key": "3582709273d0",
+          "_type": "span",
+          "marks": [],
+          "text": " carry "
+        },
+        {
+          "_key": "e4af36e0148f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "ifRev"
+        },
+        {
+          "_key": "55624c672ba6",
+          "_type": "span",
+          "marks": [],
+          "text": " when core wants the change only if nobody else changed the document first. A mismatch fails with "
+        },
+        {
+          "_key": "075db594d929",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "conflict"
+        },
+        {
+          "_key": "7116a3095b65",
+          "_type": "span",
+          "marks": [],
+          "text": ", and the result carries the revision that is there now as "
+        },
+        {
+          "_key": "67fa70750fab",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "currentRev"
+        },
+        {
+          "_key": "afdd675ccbb5",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "1c8fc1c88652",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "741b82d4f157",
+          "_type": "span",
+          "marks": [],
+          "text": "The store assigns "
+        },
+        {
+          "_key": "05ed1a765d07",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_rev"
+        },
+        {
+          "_key": "efbf320ccd4f",
+          "_type": "span",
+          "marks": [],
+          "text": " on every "
+        },
+        {
+          "_key": "6d81374b4e92",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "create"
+        },
+        {
+          "_key": "310eb0414dc3",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "c06bdf8c5462",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "replace"
+        },
+        {
+          "_key": "0cb7fcb9c052",
+          "_type": "span",
+          "marks": [],
+          "text": ", ignores any "
+        },
+        {
+          "_key": "e16f07df7872",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_rev"
+        },
+        {
+          "_key": "8e8c564e7ed0",
+          "_type": "span",
+          "marks": [],
+          "text": " it is given, and returns the new one in the result. Revisions only need to be different each time. Core and the Studio compare them and never parse them."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "de9ce5120e24",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9b6a3c632198",
+          "_type": "span",
+          "marks": [],
+          "text": "With "
+        },
+        {
+          "_key": "a17a56256f43",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "transactions"
+        },
+        {
+          "_key": "a27bc38d3548",
+          "_type": "span",
+          "marks": [],
+          "text": ", a failure means nothing was applied, the earlier mutations included. Without, the mutations before the failure stay applied, and the result says so. A service that cannot do atomic writes across keys declares "
+        },
+        {
+          "_key": "77d4e156f514",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "transactions: false"
+        },
+        {
+          "_key": "5057f2e8ee90",
+          "_type": "span",
+          "marks": [],
+          "text": " and is still a correct store."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1ec8391078b3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ad0719077117",
+          "_type": "span",
+          "marks": [],
+          "text": "The store"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a8b91bb7ad97",
+      "_type": "code",
+      "code": "// src/kv-store.ts\nimport {\n  type DocumentStore,\n  type Mutation,\n  type MutationResult,\n  type Perspective,\n  type ReadOptions,\n  STORE_API_VERSION,\n  type StoredDocument,\n  type WriteResult,\n} from '@vandra/core'\n\n/** Any key-value service: Redis, Workers KV, Deno KV, a Map. */\nexport interface KeyValue {\n  get(key: string): Promise<string | undefined>\n  set(key: string, value: string): Promise<void>\n  delete(key: string): Promise<void>\n  /** Every key that starts with `prefix`, in any order. */\n  keys(prefix: string): AsyncIterable<string>\n}\n\nexport interface KvStoreOptions {\n  kv: KeyValue\n  /** Put before every key, so several projects can share one service. */\n  prefix?: string\n}\n\n/**\n * A document store on a key-value service. Each copy of a document is one\n * key, `<prefix><perspective>/<id>`, holding the document as JSON.\n */\nexport function kvStore({ kv, prefix = 'vandra/' }: KvStoreOptions): DocumentStore {\n  const key = (perspective: Perspective, id: string) => `${prefix}${perspective}/${id}`\n  const read = async (perspective: Perspective, id: string) => {\n    const text = await kv.get(key(perspective, id))\n    return text === undefined ? null : (JSON.parse(text) as StoredDocument)\n  }\n\n  async function apply(mutation: Mutation): Promise<MutationResult> {\n    const { perspective } = mutation\n    const id = mutation.op === 'delete' ? mutation.id : mutation.doc._id\n    const current = await read(perspective, id)\n    const fail = (code: 'already_exists' | 'not_found' | 'conflict', message: string): MutationResult => ({\n      ok: false,\n      id,\n      perspective,\n      code,\n      message,\n      ...(code === 'conflict' && current ? { currentRev: current._rev } : {}),\n    })\n\n    if (mutation.op === 'create') {\n      if (current) return fail('already_exists', `A ${perspective} copy of \"${id}\" already exists.`)\n    } else {\n      if (!current) return fail('not_found', `There is no ${perspective} copy of \"${id}\".`)\n      if (mutation.ifRev !== undefined && mutation.ifRev !== current._rev)\n        return fail('conflict', `\"${id}\" has changed since revision ${mutation.ifRev}.`)\n    }\n\n    if (mutation.op === 'delete') {\n      await kv.delete(key(perspective, id))\n      return { ok: true, id, perspective }\n    }\n    // The store assigns the revision and ignores any `_rev` it is given.\n    const rev = crypto.randomUUID()\n    await kv.set(key(perspective, id), JSON.stringify({ ...mutation.doc, _rev: rev }))\n    return { ok: true, id, perspective, rev }\n  }\n\n  return {\n    name: 'kv',\n    apiVersion: STORE_API_VERSION,\n    capabilities: {\n      query: false,\n      transactions: false,\n      drafts: true,\n      history: false,\n      search: false,\n      watch: false,\n      version: false,\n      concurrentWriters: false,\n    },\n\n    async get(ids: string[], opts?: ReadOptions) {\n      const perspective = opts?.perspective ?? 'published'\n      return Promise.all(ids.map((id) => read(perspective, id)))\n    },\n\n    async *list(type: string | null, opts?: ReadOptions) {\n      const start = `${prefix}${opts?.perspective ?? 'published'}/`\n      const keys: string[] = []\n      for await (const found of kv.keys(start)) keys.push(found)\n      for (const found of keys.sort()) {\n        const text = await kv.get(found)\n        if (text === undefined) continue // deleted while we were listing\n        const doc = JSON.parse(text) as StoredDocument\n        if (type === null || doc._type === type) yield doc\n      }\n    },\n\n    async write(mutations: Mutation[]): Promise<WriteResult> {\n      // No transactions: apply in order and stop at the first failure.\n      const results: MutationResult[] = []\n      for (const mutation of mutations) {\n        const result = await apply(mutation)\n        results.push(result)\n        if (!result.ok) return { ok: false, results }\n      }\n      return { ok: true, results }\n    },\n  }\n}\n\n/** A `KeyValue` on a `Map`, for tests and for trying the store out. */\nexport function memoryKv(map = new Map<string, string>()): KeyValue {\n  return {\n    async get(key) {\n      return map.get(key)\n    },\n    async set(key, value) {\n      map.set(key, value)\n    },\n    async delete(key) {\n      map.delete(key)\n    },\n    async *keys(prefix) {\n      for (const key of [...map.keys()]) if (key.startsWith(prefix)) yield key\n    },\n  }\n}",
+      "language": "ts"
+    },
+    {
+      "_key": "faec086bb242",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9ad5c1e7f137",
+          "_type": "span",
+          "marks": [],
+          "text": "A few things in it are worth copying into any store:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bfc5bddaf159",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3284f164ff1d",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Every method returns fresh objects."
+        },
+        {
+          "_key": "159d78c1e27c",
+          "_type": "span",
+          "marks": [],
+          "text": " "
+        },
+        {
+          "_key": "a64012ea3dab",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "JSON.parse"
+        },
+        {
+          "_key": "a52fb4b6fead",
+          "_type": "span",
+          "marks": [],
+          "text": " does it here. Core changes the documents it gets, and must never change the stored ones by accident."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "557e7765839b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8a7a8271b883",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "`list` sorts by key"
+        },
+        {
+          "_key": "f7c8574f41b5",
+          "_type": "span",
+          "marks": [],
+          "text": ", so the order is the same on every call. The kit does not require an order, but a stable one makes the Studio's lists stable."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "404963b44ef3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c7e227b7c8f7",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "A failure is a result, not an exception."
+        },
+        {
+          "_key": "7d70a7515fe1",
+          "_type": "span",
+          "marks": [],
+          "text": " Throw only for something unexpected, such as the service being down. Core reports it as an internal error."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "0dec37551e69",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6a709a5a4fbe",
+          "_type": "span",
+          "marks": [],
+          "text": "Use it in "
+        },
+        {
+          "_key": "40050b891891",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.config.ts"
+        },
+        {
+          "_key": "dda0061437db",
+          "_type": "span",
+          "marks": [],
+          "text": " like any other store:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bc86f75743a2",
+      "_type": "code",
+      "code": "import { defineConfig } from 'vandra'\nimport { kvStore } from 'vandra-store-kv'\nimport { redisKv } from './redis-kv'\nimport { schema } from './schema'\n\nexport default defineConfig({ schema, store: kvStore({ kv: redisKv(process.env.REDIS_URL) }) })",
+      "language": "ts"
+    },
+    {
+      "_key": "22424bd050e6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "40583bc789eb",
+          "_type": "span",
+          "marks": [],
+          "text": "Test it with the conformance kit"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "795d8e95e74b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9d1494e87776",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/connector-testkit"
+        },
+        {
+          "_key": "56b171db8fd0",
+          "_type": "span",
+          "marks": [],
+          "text": " is the test suite every store runs against itself, first-party ones included. Add it and Vitest as dev dependencies, then:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b1110a8dcaa2",
+      "_type": "code",
+      "code": "// src/kv-store.test.ts\nimport { runStoreConformance } from '@vandra/connector-testkit'\nimport { kvStore, memoryKv } from './kv-store.js'\n\n// A new, empty store for every check.\nrunStoreConformance(() => kvStore({ kv: memoryKv() }))",
+      "language": "ts"
+    },
+    {
+      "_key": "3673dc4f7920",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2a0ffaae2269",
+          "_type": "span",
+          "marks": [],
+          "text": "The factory is called once for every check and must return a new, empty store. For a database, use a fresh schema or table prefix each time and drop it in "
+        },
+        {
+          "_key": "ef0178c48298",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "close"
+        },
+        {
+          "_key": "0e5526e8da72",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "0fd267ede7d4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7ad623fbd609",
+          "_type": "span",
+          "marks": [],
+          "text": "The kit checks the interface, reads, writes, revisions, conflicts, drafts, and each declared capability. It also checks that the capabilities you did not declare are really absent, so an optional method left in by mistake fails. After the run it prints the capability table, ready to paste into your README."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d978036c1018",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9e754aa7365f",
+          "_type": "span",
+          "marks": [],
+          "text": "What the kit cannot check is "
+        },
+        {
+          "_key": "8abd0c882792",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "concurrentWriters"
+        },
+        {
+          "_key": "a9839f4f6846",
+          "_type": "span",
+          "marks": [],
+          "text": ", since it runs in one process. Declare it only when two servers writing at once is safe, and say how in your README."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7fedfecd1d98",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "edf7b7aa3884",
+          "_type": "span",
+          "marks": [],
+          "text": "Pushing queries down"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "c87d008d1822",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a8bac4efa100",
+          "_type": "span",
+          "marks": [],
+          "text": "A store on a database can answer queries itself instead of handing core every document. Declare "
+        },
+        {
+          "_key": "54a1b0ef0dec",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "query"
+        },
+        {
+          "_key": "9d1736dc2498",
+          "_type": "span",
+          "marks": [],
+          "text": ", and implement "
+        },
+        {
+          "_key": "378d7a0a6e39",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "query(q)"
+        },
+        {
+          "_key": "fe39933b8adf",
+          "_type": "span",
+          "marks": [],
+          "text": " for the JSON query form (see the README of "
+        },
+        {
+          "_key": "7765aeeb7354",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/core"
+        },
+        {
+          "_key": "16c286b3af18",
+          "_type": "span",
+          "marks": [],
+          "text": "). Return "
+        },
+        {
+          "_key": "99575dd3a9de",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Unsupported"
+        },
+        {
+          "_key": "d335dde85c57",
+          "_type": "span",
+          "marks": [],
+          "text": " for any query you cannot translate, and core answers that one with its own engine. A query you do answer must be right: the kit runs filters, sorts, paging and both perspectives with known answers, and an answer that is not "
+        },
+        {
+          "_key": "c4fb1b6f427c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Unsupported"
+        },
+        {
+          "_key": "de7f763bf9fb",
+          "_type": "span",
+          "marks": [],
+          "text": " must match. Only the plainest query, "
+        },
+        {
+          "_key": "a8637ae2b66d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ from: type }"
+        },
+        {
+          "_key": "455910a2c1f3",
+          "_type": "span",
+          "marks": [],
+          "text": ", must always be answered."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "67a5f15ae4a3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6678f2f1bcbb",
+          "_type": "span",
+          "marks": [],
+          "text": "A store that translates filters needs to know what a field is, so core calls "
+        },
+        {
+          "_key": "75079f08ed70",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "bind({ schema })"
+        },
+        {
+          "_key": "5d9e0916ea1a",
+          "_type": "span",
+          "marks": [],
+          "text": " once before the first query. "
+        },
+        {
+          "_key": "179cb11854d9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "store-sqlite"
+        },
+        {
+          "_key": "7835a757f8c1",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "5c947735be18",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "store-postgres"
+        },
+        {
+          "_key": "a007523caa9f",
+          "_type": "span",
+          "marks": [],
+          "text": " are the stores to read for this."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3189fe20a02a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3fc03c7f3b37",
+          "_type": "span",
+          "marks": [],
+          "text": "Next"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "67b9abcd48bb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "673afcb60bf9",
+          "_type": "span",
+          "marks": [
+            "687cd3dd436c"
+          ],
+          "text": "Publish a package"
+        },
+        {
+          "_key": "7edc572d80e7",
+          "_type": "span",
+          "marks": [],
+          "text": " covers naming the package, the "
+        },
+        {
+          "_key": "732cd006c4ee",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "conformance.json"
+        },
+        {
+          "_key": "af73f2fa20fe",
+          "_type": "span",
+          "marks": [],
+          "text": " that earns the directory badge, and getting listed."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "687cd3dd436c",
+          "_type": "link",
+          "href": "/docs/publishing-a-package/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "writing-a-store",
+  "summary": "A document store keeps whole documents for core. Implement a few methods, declare what else it can do, and prove it with the conformance kit.",
+  "title": "Write a store"
+}

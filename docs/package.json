@@ -10,8 +10,9 @@
     "studio": "vandra dev",
     "check": "vandra check",
     "publish": "vandra publish",
-    "typecheck": "astro sync && tsc --noEmit",
-    "test": "vandra check"
+    "typecheck": "astro sync && tsc --noEmit && tsc -p examples",
+    "test": "vandra check && vitest run",
+    "directory": "node scripts/directory.ts"
   },
   "dependencies": {
     "@portabletext/to-html": "^6.0.0",
@@ -23,7 +24,14 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@vandra/connector-testkit": "workspace:*",
+    "@vandra/core": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
     "@vandra/studio": "workspace:*",
-    "typescript": "^5.9.3"
+    "@vandra/ui": "workspace:*",
+    "react": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

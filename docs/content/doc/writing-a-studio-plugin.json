@@ -1,0 +1,1022 @@
+{
+  "_createdAt": "2026-12-15T10:00:00.000Z",
+  "_id": "writing-a-studio-plugin",
+  "_type": "doc",
+  "_updatedAt": "2026-12-15T10:00:00.000Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "6dad7762e86d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7a873a916cce",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio is generated from the schema, and a project changes it in "
+        },
+        {
+          "_key": "c4851ac1eb35",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.studio.ts"
+        },
+        {
+          "_key": "2df7056c6861",
+          "_type": "span",
+          "marks": [],
+          "text": ". A Studio plugin is a bundle of those changes that a package can share. It can add:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4917de85b839",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Key",
+            "What it adds",
+            "Where it shows"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "`inputs`",
+            "An input for a field type",
+            "In the form, for fields of that type. See [Write a field type](/docs/writing-a-field-type/)"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "`views`",
+            "A document view",
+            "A tab under each document's title, beside Edit and History"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "`tools`",
+            "A screen of its own",
+            "A button on the rail, beside Content and Media"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "`components`",
+            "A replacement for a named part of the Studio",
+            "Where that part was"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "c31ad6fabcf5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b2e9ba1b9d64",
+          "_type": "span",
+          "marks": [],
+          "text": "This guide builds "
+        },
+        {
+          "_key": "d3c502d851f8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra-plugin-editorial"
+        },
+        {
+          "_key": "a81dda97518d",
+          "_type": "span",
+          "marks": [],
+          "text": ", with an Outline view that lists a document's headings and a Stale drafts tool that lists drafts nobody has changed for a month."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8bdab6e0dc0f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "68e12da3d880",
+          "_type": "span",
+          "marks": [],
+          "text": "How a project loads it"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "189af68ec372",
+      "_type": "code",
+      "code": "// vandra.studio.ts\nimport { defineStudio } from '@vandra/studio'\nimport { editorialStudio } from 'vandra-plugin-editorial/studio'\n\nexport default defineStudio({ plugins: [editorialStudio()] })",
+      "language": "ts"
+    },
+    {
+      "_key": "a640457de70c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "14f14c959936",
+          "_type": "span",
+          "marks": [],
+          "text": "When a project has a "
+        },
+        {
+          "_key": "6eec59f78d8a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.studio.ts"
+        },
+        {
+          "_key": "8c4cd153e23f",
+          "_type": "span",
+          "marks": [],
+          "text": " (or "
+        },
+        {
+          "_key": "d90bb75a4e32",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".tsx"
+        },
+        {
+          "_key": "c1641db16f45",
+          "_type": "span",
+          "marks": [],
+          "text": "), "
+        },
+        {
+          "_key": "44f818677538",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "c2e184a0657f",
+          "_type": "span",
+          "marks": [],
+          "text": " builds its Studio with Vite at start and again on every change, and an open Studio reloads itself when the new build is ready. A build error shows in a bar across the page, and the last good build keeps running. "
+        },
+        {
+          "_key": "b4f6b35b2a6a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra start"
+        },
+        {
+          "_key": "df01a84123a3",
+          "_type": "span",
+          "marks": [],
+          "text": " builds it once before listening, and "
+        },
+        {
+          "_key": "aa9716c4ff47",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra build"
+        },
+        {
+          "_key": "3f6b58908e97",
+          "_type": "span",
+          "marks": [],
+          "text": " writes it to a folder for static hosting."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d07937bde852",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "49abb9511bab",
+          "_type": "span",
+          "marks": [],
+          "text": "The plugin"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a63e6312d2ef",
+      "_type": "code",
+      "code": "// src/editorial.tsx\nimport { defineStudioPlugin, type Query, type SchemaManifest, type TypeManifest } from '@vandra/core'\nimport type { DocumentViewProps, ToolProps } from '@vandra/studio'\nimport { Banner, EmptyState, ListRow, Stack } from '@vandra/ui'\nimport { type ComponentType, useEffect, useState } from 'react'\n\n// ---------------------------------------------------------------------------\n// A view: the headings of every rich text field, as a tab on each document.\n// ---------------------------------------------------------------------------\n\ninterface Heading {\n  key: string\n  level: number\n  text: string\n}\n\ntype Block = { _key?: string; _type?: string; style?: string; children?: Array<{ text?: string }> }\n\n/** The h1 to h4 blocks of a document's rich text fields, in field order. */\nexport function outline(schemaType: TypeManifest, document: Record<string, unknown> | null): Heading[] {\n  const headings: Heading[] = []\n  for (const [name, field] of Object.entries(schemaType.fields)) {\n    const value = document?.[name]\n    if (field.kind !== 'richText' || !Array.isArray(value)) continue\n    for (const block of value as Block[]) {\n      const level = /^h([1-4])$/.exec(block.style ?? '')?.[1]\n      if (block._type !== 'block' || !level) continue\n      const text = (block.children ?? []).map((child) => child.text ?? '').join('')\n      headings.push({ key: `${name}:${block._key}`, level: Number(level), text })\n    }\n  }\n  return headings\n}\n\nfunction Outline({ schemaType, document }: DocumentViewProps) {\n  const headings = outline(schemaType, document)\n  if (headings.length === 0) return <EmptyState title=\"No headings yet\" />\n  return (\n    <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>\n      {headings.map((heading) => (\n        <li key={heading.key} style={{ paddingInlineStart: `${(heading.level - 1) * 1.25}rem` }}>\n          {heading.text || <em>Empty heading</em>}\n        </li>\n      ))}\n    </ol>\n  )\n}\n\n// ---------------------------------------------------------------------------\n// A tool: drafts nobody has touched for a while, on a screen of its own.\n// ---------------------------------------------------------------------------\n\n/** The query for drafts last changed before `days` ago, oldest first. */\nexport function staleDraftsQuery(manifest: SchemaManifest, days: number, now = Date.now()): Query {\n  const before = new Date(now - days * 24 * 60 * 60 * 1000).toISOString()\n  // The project's own types: not core's `vandra.*` types, and not those of plugins.\n  const types = manifest.types.filter((type) => !type.plugin && !type.name.startsWith('vandra.'))\n  const pick = (type: TypeManifest) => ({\n    _id: true as const,\n    _type: true as const,\n    _updatedAt: true as const,\n    ...(type.fields.title ? { title: true as const } : {}),\n  })\n  return {\n    from: types.map((type) => type.name),\n    perspective: 'draft',\n    where: { _status: 'draft', _updatedAt: { lt: before } },\n    // A selection across several types is keyed by type name.\n    select:\n      types.length === 1 ? pick(types[0]!) : Object.fromEntries(types.map((type) => [type.name, pick(type)])),\n    orderBy: [{ field: '_updatedAt', direction: 'asc' }],\n    limit: 50,\n  }\n}\n\ninterface Row {\n  _id: string\n  _type: string\n  _updatedAt: string\n  title?: string\n}\n\nfunction StaleDrafts({ manifest, api, navigate }: ToolProps) {\n  const [rows, setRows] = useState<Row[] | null>(null)\n  const [error, setError] = useState<string | null>(null)\n  useEffect(() => {\n    api['documents.query'](staleDraftsQuery(manifest, 30))\n      .then((result) => setRows(result.items as Row[]))\n      .catch((reason: Error) => setError(reason.message))\n  }, [api, manifest])\n\n  if (error)\n    return (\n      <Banner tone=\"danger\" title=\"Could not load the drafts\">\n        {error}\n      </Banner>\n    )\n  if (!rows) return <p aria-busy=\"true\">Loading…</p>\n  if (rows.length === 0) return <EmptyState title=\"No drafts older than 30 days\" />\n  return (\n    <Stack gap={0}>\n      {rows.map((row) => (\n        <ListRow\n          key={row._id}\n          title={row.title ?? row._id}\n          meta={`${row._type}, last changed ${new Date(row._updatedAt).toLocaleDateString()}`}\n          onSelect={() => navigate(`/doc/${row._id}`)}\n        />\n      ))}\n    </Stack>\n  )\n}\n\n/** The Studio plugin: one view and one tool. */\nexport function editorialStudio() {\n  return defineStudioPlugin<ComponentType<any>>({\n    name: 'editorial',\n    views: { outline: { title: 'Outline', component: Outline } },\n    tools: { 'stale-drafts': { title: 'Stale drafts', component: StaleDrafts } },\n  })\n}",
+      "language": "tsx"
+    },
+    {
+      "_key": "d2c6e7b72378",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fdd3c457ba6d",
+          "_type": "span",
+          "marks": [],
+          "text": "Views"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "4bf520c576d2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2e23c064b063",
+          "_type": "span",
+          "marks": [],
+          "text": "A view gets the open document as the editor sees it (the draft, else the published version), the published version, its type from the manifest, the store's capabilities, the operations as "
+        },
+        {
+          "_key": "52846444ee3c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "api"
+        },
+        {
+          "_key": "f8f45d24be70",
+          "_type": "span",
+          "marks": [],
+          "text": ", and "
+        },
+        {
+          "_key": "e757ba932dd8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "navigate"
+        },
+        {
+          "_key": "526aa6d28da0",
+          "_type": "span",
+          "marks": [],
+          "text": ". Give "
+        },
+        {
+          "_key": "0682cc4f234b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "types"
+        },
+        {
+          "_key": "bfc242f698dd",
+          "_type": "span",
+          "marks": [],
+          "text": " to show the tab only on documents of those types. Its address is "
+        },
+        {
+          "_key": "3133bd83d72d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "#/doc/<id>/view/<key>"
+        },
+        {
+          "_key": "25dcb988a975",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "76f19ca222aa",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "334ac44fb539",
+          "_type": "span",
+          "marks": [],
+          "text": "Tools"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "753dba9806db",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6af6aacffdfa",
+          "_type": "span",
+          "marks": [],
+          "text": "A tool gets the manifest, the capabilities, "
+        },
+        {
+          "_key": "f9f9589d74ed",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "api"
+        },
+        {
+          "_key": "df117e0f46e7",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "2254aee07a2d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "navigate"
+        },
+        {
+          "_key": "9683af57879d",
+          "_type": "span",
+          "marks": [],
+          "text": ". Everything in the address after "
+        },
+        {
+          "_key": "11fd0f08a502",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "#/tool/<key>/"
+        },
+        {
+          "_key": "a568f415eee5",
+          "_type": "span",
+          "marks": [],
+          "text": " belongs to the tool: it reads it as "
+        },
+        {
+          "_key": "2684a787b88a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "route"
+        },
+        {
+          "_key": "408c61236f3b",
+          "_type": "span",
+          "marks": [],
+          "text": " and changes it with "
+        },
+        {
+          "_key": "a48298c53648",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "navigateTool"
+        },
+        {
+          "_key": "420c57eb01ac",
+          "_type": "span",
+          "marks": [],
+          "text": ", so a tool can have screens of its own that the back button understands."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "fa58c9f793f3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b7e9185ea0a7",
+          "_type": "span",
+          "marks": [],
+          "text": "Keys and titles"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "33d19ba7e02a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b7accc6abfa6",
+          "_type": "span",
+          "marks": [],
+          "text": "View and tool keys are lowercase words joined by hyphens, since they go into addresses. The title defaults to the key written as words, "
+        },
+        {
+          "_key": "28972853d0c6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "stale-drafts"
+        },
+        {
+          "_key": "b093b0ca3820",
+          "_type": "span",
+          "marks": [],
+          "text": " becoming \"Stale drafts\". Two plugins with the same key are refused when the Studio loads."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1af60d2d2c39",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c3df8acb58a6",
+          "_type": "span",
+          "marks": [],
+          "text": "Calling the server"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "ab17048e20ea",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2b8e70605b90",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "api"
+        },
+        {
+          "_key": "63d155a56b7f",
+          "_type": "span",
+          "marks": [],
+          "text": " has the operations the Studio itself uses, against the same server, with the signed-in person's permissions. "
+        },
+        {
+          "_key": "2a4be91502c6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "api['documents.query']"
+        },
+        {
+          "_key": "d73364f9e223",
+          "_type": "span",
+          "marks": [],
+          "text": " takes the JSON query form, as in the tool above. A plugin cannot do more than the person using it may do."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "220b32403a31",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "863a0cc847cf",
+          "_type": "span",
+          "marks": [],
+          "text": "Replacing parts of the Studio"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f9dea6655b30",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "30dc36c92313",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "components"
+        },
+        {
+          "_key": "6b4e75ce5a39",
+          "_type": "span",
+          "marks": [],
+          "text": " replaces a named part of the Studio, a slot. The replacement gets the slot's props, and the Studio's own component as "
+        },
+        {
+          "_key": "30919df28c79",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Default"
+        },
+        {
+          "_key": "bb06d6dbe7e2",
+          "_type": "span",
+          "marks": [],
+          "text": ", so it can wrap the original instead of rewriting it:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "87e112d386eb",
+      "_type": "code",
+      "code": "// src/no-delete.tsx\nimport { defineStudioPlugin, type StudioPlugin } from '@vandra/core'\nimport type { SlotOverride } from '@vandra/studio'\nimport type { ComponentType } from 'react'\n\n/** The document actions without Delete. The Studio's own component still draws them. */\nconst DocumentActions: SlotOverride<'DocumentActions'> = ({ Default, ...props }) => (\n  <Default {...props} actions={props.actions.filter((action) => action.id !== 'delete')} />\n)\n\nexport const noDelete: StudioPlugin<ComponentType<any>> = defineStudioPlugin<ComponentType<any>>({\n  name: 'no-delete',\n  components: { DocumentActions },\n})",
+      "language": "tsx"
+    },
+    {
+      "_key": "735c8dc5c6a5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f7aad4d44bad",
+          "_type": "span",
+          "marks": [],
+          "text": "The slots with settled props are "
+        },
+        {
+          "_key": "7db9e06538e7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Shell"
+        },
+        {
+          "_key": "453bf73954db",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "e4bb6bbd51b2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Rail"
+        },
+        {
+          "_key": "a700813b8c05",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "72436b626608",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "TypeList"
+        },
+        {
+          "_key": "f5dfc05545a4",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "9dfa4efd08d7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentList"
+        },
+        {
+          "_key": "cd27dddc6295",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "e43d253dc81a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentListItem"
+        },
+        {
+          "_key": "68f9b5f91de1",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "c38ce428e804",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentHeader"
+        },
+        {
+          "_key": "8fc22cfa2720",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "a3120a7ab204",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentViews"
+        },
+        {
+          "_key": "79ebafb1dbee",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "1d8cd15a998f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentActions"
+        },
+        {
+          "_key": "ab12f12e6cdf",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "a4ad7ad110ec",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "EmptyState"
+        },
+        {
+          "_key": "e559f2c1a0ea",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "d6d9d0eab1cf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Login"
+        },
+        {
+          "_key": "79ca79652b1a",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "1b4a9cb6a985",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Form"
+        },
+        {
+          "_key": "a461d070b366",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "b37489ed78c9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "FieldWrapper"
+        },
+        {
+          "_key": "b2fc6d121bcd",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "5663dd27e2bc",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "FieldLabel"
+        },
+        {
+          "_key": "ac4641778731",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "dddb63182400",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "BlockItem"
+        },
+        {
+          "_key": "ef69f0ebdb9a",
+          "_type": "span",
+          "marks": [],
+          "text": " exist but their props may still change. A project's own replacement wins over a plugin's, and a later plugin's over an earlier one's. Hiding a button is not an access rule: the delete above is still allowed on the server for anyone with the permission."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b16615ab8625",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2d193ff480ed",
+          "_type": "span",
+          "marks": [],
+          "text": "Looking like the Studio"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f318ae5fe370",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a0ef0b7a0406",
+          "_type": "span",
+          "marks": [],
+          "text": "Build plugin screens from "
+        },
+        {
+          "_key": "6546a1a90805",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/ui"
+        },
+        {
+          "_key": "38c662a84c30",
+          "_type": "span",
+          "marks": [],
+          "text": ", the design system the Studio is made of. Its components follow the project's theme, light and dark, and compact and comfortable density, and they come with keyboard handling and labels for screen readers. "
+        },
+        {
+          "_key": "cd8dffd1be46",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Banner"
+        },
+        {
+          "_key": "1e70dec9b9e3",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "390c1edf89bd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "EmptyState"
+        },
+        {
+          "_key": "38cd944b2585",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "ea58a83a84a5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "ListRow"
+        },
+        {
+          "_key": "611954290357",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "7d10b9829bc7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Stack"
+        },
+        {
+          "_key": "775ec32a984e",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "464dfbe9856f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Field"
+        },
+        {
+          "_key": "ecbda353555e",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "e53d03d481dd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Button"
+        },
+        {
+          "_key": "344d0049c80d",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "7c809af3fbb8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Dialog"
+        },
+        {
+          "_key": "246018b80b27",
+          "_type": "span",
+          "marks": [],
+          "text": " cover most plugin screens. Use the "
+        },
+        {
+          "_key": "c1e8dff81149",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-*"
+        },
+        {
+          "_key": "900f4716ff4a",
+          "_type": "span",
+          "marks": [],
+          "text": " custom properties for anything you draw yourself, so it changes with the scheme."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "f8cf7dc7e7b5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fdaf295233e6",
+          "_type": "span",
+          "marks": [],
+          "text": "Robustness"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "8163ebdcfbc2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "670e3f6a73df",
+          "_type": "span",
+          "marks": [],
+          "text": "Every plugin component is drawn inside an error boundary. One that throws shows its error in its own place, and the rest of the Studio keeps working. Components get what they need as props, so a plugin package needs "
+        },
+        {
+          "_key": "b0ef64544a45",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/studio"
+        },
+        {
+          "_key": "f91730e700f4",
+          "_type": "span",
+          "marks": [],
+          "text": " only for its types: add it as a dev dependency and use "
+        },
+        {
+          "_key": "a98707e1bfa9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "import type"
+        },
+        {
+          "_key": "811ace421e77",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e0acf2bafdf7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c4312f8b3cd3",
+          "_type": "span",
+          "marks": [],
+          "text": "Test it"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f9df8fa096aa",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0a7426bc8ab0",
+          "_type": "span",
+          "marks": [],
+          "text": "Keep the logic in plain functions and test them on core directly. The query above runs against a real core instance with an in-memory store:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1bc5c87a81b0",
+      "_type": "code",
+      "code": "// src/editorial.test.ts\nimport { createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'\nimport { memoryStore } from '@vandra/store-memory'\nimport { describe, expect, it } from 'vitest'\nimport { editorialStudio, outline, staleDraftsQuery } from './editorial.js'\n\nconst schema = defineSchema({\n  types: [\n    defineType({ name: 'post', fields: { title: f.string(), body: f.richText() } }),\n    defineType({ name: 'note', fields: { text: f.string() } }),\n  ],\n})\nconst manifest = schema.toJSON()\nconst post = manifest.types[0]!\n\nconst heading = (key: string, style: string, text: string) => ({\n  _key: key,\n  _type: 'block',\n  style,\n  markDefs: [],\n  children: [{ _key: `${key}s`, _type: 'span', text, marks: [] }],\n})\n\ndescribe('editorial Studio plugin', () => {\n  it('names its view and tool, with titles for the tab and the rail', () => {\n    const plugin = editorialStudio()\n    expect(plugin.views.outline?.title).toBe('Outline')\n    expect(plugin.tools['stale-drafts']?.title).toBe('Stale drafts')\n  })\n\n  it('lists the headings of rich text fields, with their levels', () => {\n    const body = [\n      heading('a', 'h2', 'Ingredients'),\n      heading('b', 'normal', 'Flour'),\n      heading('c', 'h3', 'Dry'),\n    ]\n    expect(outline(post, { title: 'Bread', body })).toEqual([\n      { key: 'body:a', level: 2, text: 'Ingredients' },\n      { key: 'body:c', level: 3, text: 'Dry' },\n    ])\n  })\n\n  it('asks core for drafts that have not changed for a month', async () => {\n    let now = Date.parse('2026-11-01T00:00:00Z')\n    const core = createCore({ schema, store: memoryStore(), now: () => new Date(now) })\n    const call = (name: string, input: unknown) => core.call(name, input, { actor: LOCAL_ACTOR })\n    await call('documents.create', { type: 'post', id: 'old', document: { title: 'Old' } })\n    await call('documents.create', { type: 'note', id: 'note', document: { text: 'Old too' } })\n    now = Date.parse('2026-12-14T00:00:00Z')\n    await call('documents.create', { type: 'post', id: 'new', document: { title: 'New' } })\n\n    const query = staleDraftsQuery(manifest, 30, Date.parse('2026-12-15T00:00:00Z'))\n    const result = (await call('documents.query', query)) as { items: Array<{ _id: string }> }\n    expect(result.items.map((row) => row._id).sort()).toEqual(['note', 'old'])\n  })\n})",
+      "language": "ts"
+    }
+  ],
+  "slug": "writing-a-studio-plugin",
+  "summary": "Add tabs to every document, screens of your own on the rail, and replacements for named parts of the Studio, from vandra.studio.ts.",
+  "title": "Write a Studio plugin"
+}

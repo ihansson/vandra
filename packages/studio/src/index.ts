@@ -22,7 +22,15 @@ export {
   type SignInState,
   SignInWatch,
 } from './auth.js'
-export { defineStudio, type StudioConfig, type StudioInput, type StudioPlugin } from './define.js'
+export {
+  defineStudio,
+  defineTheme,
+  type StudioConfig,
+  type StudioInput,
+  type StudioPlugin,
+  type Theme,
+  type ThemeInput,
+} from './define.js'
 export { actorLabel, type Difference, diffDocuments, operationLabel } from './history.js'
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js'
 export { mountStudio } from './mount.js'
@@ -33,6 +41,14 @@ export {
   type SessionOptions,
   type SessionState,
 } from './session.js'
+export {
+  type PendingSlotProps,
+  SLOT_NAMES,
+  type SlotName,
+  type SlotOverride,
+  type StudioComponents,
+  type StudioSlotProps,
+} from './slots.js'
 export type { FieldInputProps } from './ui/fields.js'
 export { Studio, type StudioProps } from './ui/Studio.js'
 export { hashFile, Uploader, type UploadFile, type UploadResult } from './upload.js'

@@ -59,3 +59,17 @@ export function describeError(error: unknown): string {
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`
 }
+
+/**
+ * A path for a message: `links[a1f3].label`, with a position as `[2]`.
+ * Paths come from JSON too, so any segment is read defensively.
+ */
+export function describePath(path: readonly unknown[]): string {
+  let out = ''
+  for (const segment of path) {
+    if (typeof segment === 'number') out += `[${segment}]`
+    else if (segment && typeof segment === 'object' && '_key' in segment) out += `[${String(segment._key)}]`
+    else out += out ? `.${String(segment)}` : String(segment)
+  }
+  return out
+}

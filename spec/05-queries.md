@@ -63,7 +63,7 @@ const page = await vandra
 
 ### Unions
 
-Inside a union field, selection keys are union tags. Each tag takes its own selection, and `'*': true` covers every tag not listed. Tags that are neither listed nor covered by a wildcard are left out of the result. `_key` and `_type` are always returned, so the result is a discriminated union:
+Inside a union field, selection keys are union tags. Each tag takes its own selection, and `'*': true` covers every tag not listed. Tags that are neither listed nor covered by a wildcard are left out of the result. `_key` and `_type` are always returned, so the result is a discriminated union. A selection may still name them (`_key: true`), which changes nothing:
 
 ```ts
 // blocks: Array<

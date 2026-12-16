@@ -268,7 +268,15 @@ export type SelectHint<S extends AnySchema, N> =
         [K in SystemKey]?: true
       } & { [alias: string]: unknown } // room for `referencedBy` under any name
 
-type FieldsSelectHint<S extends AnySchema, F> = { '*'?: true } & { [K in keyof F]?: FieldSelectHint<S, F[K]> }
+/**
+ * `_key` and `_type` of a list item or union member. They are always
+ * returned, so selecting them is allowed and changes nothing.
+ */
+type ItemSystemKey = '_key' | '_type'
+
+type FieldsSelectHint<S extends AnySchema, F> = { '*'?: true } & { [K in keyof F]?: FieldSelectHint<S, F[K]> } & {
+  [K in ItemSystemKey]?: true
+}
 
 type UnionSelectHint<S extends AnySchema, M> = { '*'?: true } & {
   [Tag in keyof M]?: true | FieldsSelectHint<S, MemberFields<M[Tag]>>
@@ -330,7 +338,15 @@ type CheckReferencedBy<S extends AnySchema, N, T, F, O, Self> =
 
 type CheckFields<S extends AnySchema, F, V> = V extends true
   ? true
-  : { [K in keyof V]: K extends '*' ? true : K extends keyof F ? CheckField<S, F[K], V[K]> : never }
+  : {
+      [K in keyof V]: K extends '*'
+        ? true
+        : K extends keyof F
+          ? CheckField<S, F[K], V[K]>
+          : K extends ItemSystemKey
+            ? true
+            : never
+    }
 
 type CheckUnion<S extends AnySchema, M, V> = {
   [K in keyof V]: K extends '*' ? true : K extends keyof M ? CheckFields<S, MemberFields<M[K]>, V[K]> : never

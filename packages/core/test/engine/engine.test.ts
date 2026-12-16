@@ -395,6 +395,18 @@ describe('selection', () => {
     ])
   })
 
+  it('accepts `_key` and `_type` in a member selection, which are returned anyway', async () => {
+    const page = await one({
+      from: 'page',
+      where: { _id: 'about' },
+      select: { blocks: { hero: { _key: true, _type: true, heading: true } } },
+    })
+    expect(page.blocks).toEqual([{ _key: 'k1', _type: 'hero', heading: 'About us' }])
+    await expect(
+      one({ from: 'page', where: { _id: 'about' }, select: { blocks: { hero: { _key: { x: true } } } } }),
+    ).rejects.toMatchObject({ code: 'invalid_query' })
+  })
+
   it('selects a reference to several types by type name', async () => {
     const select: Query['select'] = { owner: { person: { name: true }, organisation: { legalName: true } } }
     expect(await items({ from: 'post', where: { owner: { _id: { exists: true } } }, select })).toEqual([

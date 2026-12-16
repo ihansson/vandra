@@ -742,6 +742,258 @@
       "language": "ts"
     },
     {
+      "_key": "c0f74cfe31b1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8a01b92ac9f6",
+          "_type": "span",
+          "marks": [],
+          "text": "Images"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "803bf8ad6c15",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c641c4283d16",
+          "_type": "span",
+          "marks": [],
+          "text": "An asset field comes back with its "
+        },
+        {
+          "_key": "5b6e71b95e22",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "url"
+        },
+        {
+          "_key": "b60285764531",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "529530dab04c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "width"
+        },
+        {
+          "_key": "ca2f329800fb",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "4c5138580be9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "height"
+        },
+        {
+          "_key": "273731b72bec",
+          "_type": "span",
+          "marks": [],
+          "text": ", and the "
+        },
+        {
+          "_key": "ef56cbf1c695",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "crop"
+        },
+        {
+          "_key": "736cd5b3660c",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "18a99a81e2a6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "hotspot"
+        },
+        {
+          "_key": "7d118a571761",
+          "_type": "span",
+          "marks": [],
+          "text": " (focus point) the editor set in the Studio for that use. "
+        },
+        {
+          "_key": "04d15dff2686",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/client/image"
+        },
+        {
+          "_key": "124d5d31e5e4",
+          "_type": "span",
+          "marks": [],
+          "text": " turns those and the size you want into the part of the image to keep, in pixels, and the size to show it at, then into what your image service needs."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "f98697f960e3",
+      "_type": "code",
+      "code": "import { imageFrame, imgixUrl, cssFrame } from '@vandra/client/image'\n\nconst frame = imageFrame(page.image, { width: 1200, height: 675 }) // fit: 'cover' by default\nimgixUrl(frame, { format: 'webp' }) // ?rect=…&w=1200&h=675&fit=crop&fm=webp",
+      "language": "ts"
+    },
+    {
+      "_key": "fb9c69682e99",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b7daafef4f4a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "cover"
+        },
+        {
+          "_key": "a50ef3a15052",
+          "_type": "span",
+          "marks": [],
+          "text": " fills the box and keeps the focus point in view, as the Studio's previews show it. "
+        },
+        {
+          "_key": "cffcb598d9f2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "contain"
+        },
+        {
+          "_key": "ca160fe42a14",
+          "_type": "span",
+          "marks": [],
+          "text": " keeps the whole crop inside the box. The adapters are "
+        },
+        {
+          "_key": "799d8ce0287b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "imgixUrl"
+        },
+        {
+          "_key": "ddd9b69e267f",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "64098e9c325e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "cloudflareImageUrl"
+        },
+        {
+          "_key": "4ad82a52b97f",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "7aeb7cc5503d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "nextImage"
+        },
+        {
+          "_key": "b2935134154a",
+          "_type": "span",
+          "marks": [],
+          "text": " (props and a loader for Next.js's "
+        },
+        {
+          "_key": "2ec35a2477be",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "<Image>"
+        },
+        {
+          "_key": "97b3227fcc25",
+          "_type": "span",
+          "marks": [],
+          "text": ", with any of the address builders), "
+        },
+        {
+          "_key": "bbf71eb87afb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "srcSet"
+        },
+        {
+          "_key": "f5f96a7868e2",
+          "_type": "span",
+          "marks": [],
+          "text": ", and "
+        },
+        {
+          "_key": "c4a28edb9f8c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "cssFrame"
+        },
+        {
+          "_key": "1f2c031a211c",
+          "_type": "span",
+          "marks": [],
+          "text": ", which needs no image service: it sizes and moves the original file inside a box with CSS. The starters use "
+        },
+        {
+          "_key": "393e008911af",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "cssFrame"
+        },
+        {
+          "_key": "d8cfbf68c2f0",
+          "_type": "span",
+          "marks": [],
+          "text": ", since a static site has no service; the browser then downloads the whole file. Nothing of this reaches a site that does not import it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
       "_key": "0ec47137a040",
       "_type": "block",
       "children": [

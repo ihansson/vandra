@@ -32,8 +32,26 @@ await preview.documents.patch({ type: 'post', id }, (p) => p.set('title', 'New')
 | Typed writes | `DocumentsApi`, `PatchBuilder`, `TypedPatchStep`, `DocOf` | `src/types.ts`, `src/patch-builder.ts`                  |
 | HTTP         | `httpTransport`, `GET_QUERY_LIMIT`                        | `src/http.ts`                                           |
 | In-process   | `coreTransport`, and `configTransport` loaded on demand   | `src/transport.ts`, `src/in-process.ts`, `src/local.ts` |
+| Images       | `@vandra/client/image`: `imageFrame` and the adapters     | `src/image.ts`                                          |
 
 The query builder itself is core's (`createQueryApi`). The client supplies the executor and the defaults.
+
+## Images
+
+`@vandra/client/image` shows an asset field with the crop and focus point the editor set for that use. `imageFrame(asset, { width, height, fit })` works out the part of the source to keep (`rect`, in pixels) and the size to scale it to; an adapter writes that in a service's own form.
+
+```ts
+import { cloudflareImageUrl, cssFrame, imageFrame, imgixUrl, nextImage, srcSet } from '@vandra/client/image'
+
+const frame = imageFrame(post.cover, { width: 1200, height: 675 })
+imgixUrl(frame, { format: 'webp' })              // ?rect=…&w=1200&h=675&fit=crop&fm=webp
+cloudflareImageUrl(frame, { quality: 80 })       // /cdn-cgi/image/trim.left=…,width=1200,…/<src>
+srcSet(frame, [600, 1200, 2400], imgixUrl)       // every width keeps the same part
+<Image {...nextImage(frame, imgixUrl)} alt={post.cover.alt ?? ''} />
+const { box, image } = cssFrame(frame)           // no service: CSS cuts the original
+```
+
+`vandraImageUrl` writes the address of the transform route that the `@vandra/images` plugin will serve (`/plugins/images/<asset id>`); the plugin is not released yet.
 
 ## Ways to make a client
 
@@ -89,6 +107,16 @@ These are the settled decisions that matter inside this package. What Vandra pro
 21. **`stega: true` is a default, like `perspective`**: it sets `stega` on every query the client builds, singletons included (spec section 09). It does not change result types. `stegaClean` and `stegaSources` are re-exported from core for code that compares a marked string or reads where it came from.
 22. **`.aggregate()` needs nothing from the client.** It is core's typed builder, so a client made any way groups the same, and over HTTP it travels as an ordinary query, cacheable as `GET` in the published perspective.
 
+23. **Images are a separate entry, `@vandra/client/image`, that imports nothing**, so a site that does not import it carries none of it, and it runs in a browser, a build or an edge function alike.
+24. **The frame is one rectangle and one output size.** `imageFrame` cuts the box's shape out of the crop itself, so every adapter only says "cut this, scale to that", which every service can do, and the result is the same on all of them. The focus point is still given, as fractions of the rectangle, for code that frames again (CSS `object-position`, a service's gravity).
+25. **The reading of crop and focus point is the Studio's previews' reading**: the crop is cut first, then for `cover` the box's shape is centred on the focus point and pushed back inside the crop where it would leave it. A site shows what the editor saw.
+26. **Rectangles are whole pixels, inside the image, at least one pixel each way.** A crop that leaves nothing on an axis, or values out of range, are read as no crop on that axis and clamped, rather than failing the page.
+27. **Without the source's `width` and `height` nothing is cut.** The frame then has no `rect`, and the adapters fall back to the service's own cover with the focus point as its gravity (imgix's `fp-x`, Cloudflare's `gravity`, CSS `object-position`).
+28. **`contain` may come out smaller than the box on one side**; `cover` is exactly the box. Neither refuses to enlarge: that is the service's choice.
+29. **The Vandra route's address carries a plain transform: asset id, rectangle, width, height, format, quality.** No `fit`, since the rectangle already has the output's shape. Unsigned, these are query parameters, for a route limited to a list of sizes. Signed, the address carries one token `t`: core's signer over the same object (`vandraImageTransform`) for the purpose `vandra.images` (`IMAGE_SIGNING_PURPOSE`), so the route reads the transform back from the token and a token works for one asset and one size only. Signing is asynchronous and needs the secret, so it happens on the server; the helper takes the finished token.
+30. **The address builders are plain functions of a frame and `{ quality, format }`** (`ImageAddress`), so `srcSet` and `nextImage` work with any of them, and a site can write its own for another service.
+31. **An address builder given no asset id for the Vandra route throws a `TypeError`**, not a `VandraError`, since the entry imports nothing from core.
+
 ## Not here yet
 
-`ETag` and `If-None-Match`, a helper that hashes and sends a file through the two-step upload (`assets.requestUpload` and `assets.completeUpload` are there as plain calls), and a per-request actor for one in-process client.
+`ETag` and `If-None-Match`, a helper that hashes and sends a file through the two-step upload (`assets.requestUpload` and `assets.completeUpload` are there as plain calls), and a per-request actor for one in-process client. For images: an Astro image service (Astro's `<Image>` has no way to pass a crop rectangle, so it needs a service of its own; until then use an address builder with a plain `<img>` or `cssFrame`), and the `@vandra/images` route itself.

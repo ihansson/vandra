@@ -112,6 +112,10 @@ An asset field stores a reference plus the details of this particular use of the
 
 The same photograph can be a decorative banner in one place and a portrait with a caption in another, so alternative text and framing belong to the use, not only to the file. `alt`, `crop` and `hotspot` are reserved names with fixed shapes. A schema can add its own per-use fields with `f.asset({ fields: { caption: f.string() } })`. When a use has no `alt`, queries fall back to the asset document's `alt`.
 
+`crop` is the share to cut from each side, each from 0 to 1. `hotspot` is the point to keep in view, as fractions of the whole image. A site reads them this way, as the Studio's previews do: cut the crop first, then, to fill a box of another shape, take the box's shape from the crop centred on the focus point, moved back inside the crop where it would leave it. `@vandra/client/image` does this sum (`imageFrame`), giving the rectangle of the source to keep in whole pixels and the size to scale it to, and writes it as an address for imgix, Cloudflare Images, Next.js's loader or the Vandra transform route, or as CSS for a site with no image service. Without the asset's `width` and `height` nothing can be cut, and the focus point is passed on as the service's gravity.
+
+The Vandra transform route's address is `/plugins/images/<asset id>`, with the transform in plain parameters (`rect=x,y,w,h`, `w`, `h`, `fm`, `q`) or as one token `t` signed on the server with core's signer for the purpose `vandra.images`, which carries the same fields as JSON. The route, the `@vandra/images` plugin, is not built yet.
+
 ### Rich text
 
 Rich text is stored as [Portable Text](https://github.com/portabletext/portabletext), an open JSON format for rich text, instead of a format invented for Vandra.

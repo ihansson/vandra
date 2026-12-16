@@ -35,6 +35,11 @@
       "@vandra/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./image": {
+      "@vandra/source": "./src/image.ts",
+      "types": "./dist/image.d.ts",
+      "default": "./dist/image.js"
     }
   },
   "files": [

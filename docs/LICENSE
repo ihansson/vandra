@@ -1,0 +1,13 @@
+The documentation in this folder (the text and pictures under docs/content
+and docs/public, and the guides they make up) is licensed under the Creative
+Commons Attribution 4.0 International licence (CC BY 4.0).
+
+  https://creativecommons.org/licenses/by/4.0/
+
+You may share and adapt it for any purpose, including commercially, as long
+as you give credit to "the Vandra contributors", link to the licence and say
+whether you changed anything.
+
+The code of the documentation site itself (docs/src and its configuration),
+and the code samples inside the documentation, are under the MIT licence in
+the LICENSE file at the root of this repository.

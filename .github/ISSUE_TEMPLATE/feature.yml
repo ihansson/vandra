@@ -1,0 +1,22 @@
+name: Feature request
+description: Something Vandra should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The problem, before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+  - type: checkboxes
+    id: plugin
+    attributes:
+      label: Could it be a plugin?
+      description: A feature that can be a plugin is one. A change to a core interface starts as an RFC in rfcs/.
+      options:
+        - label: I have thought about whether this could be a plugin

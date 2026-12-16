@@ -39,7 +39,7 @@ packages/
   store-memory/      @vandra/store-memory: the reference document store
   store-sqlite/      @vandra/store-sqlite: one SQLite file, with queries, history and search in the database
   store-postgres/    @vandra/store-postgres: Postgres, the same, for several server instances
-  store-sql/         the implementation the two SQL stores share (internal)
+  store-sql/         @vandra/store-sql: the implementation the two SQL stores share, published for them and not for direct use
   assets-fs/         @vandra/assets-fs: uploads in a local folder, staged until published
   assets-s3/         @vandra/assets-s3: uploads in an S3-compatible bucket, direct and signed
   auth-token/        @vandra/auth-token: API and agent tokens, hashed, with action and type scopes
@@ -110,10 +110,19 @@ node packages/create-vandra/bin/create-vandra.js ../try-vandra --starter astro -
 
 Use `--starter next` or `--starter none` for the other starters. With `--starter next`, `--link` also sets `turbopack.root` so Turbopack can read the linked packages.
 
+## Releases
+
+Nothing is published yet. When it is, a release goes like this:
+
+- A pull request that changes what a package does for its users adds a changeset (`pnpm changeset`), which says in a sentence what changed. All packages share one version until 1.0, so one changeset covers them.
+- A maintainer runs the "Release" workflow by hand (`.github/workflows/release.yml`). It runs the whole check, applies the changesets and publishes to npm from CI with provenance. It needs the `NPM_TOKEN` secret, which is not set until the name checks in the roadmap have passed.
+
 ## Pull requests
 
 - Keep a pull request to one change, and say what it changes and how you checked it.
-- `pnpm check` must pass. CI (`.github/workflows/ci.yml`) runs it, the end-to-end suite and the Postgres store against a real Postgres server, and a linked project built from each starter.
+- `pnpm check` must pass. CI (`.github/workflows/ci.yml`) runs it, the tests again on Node 22.13 (the oldest Node the packages support), the Studio's browser and accessibility suites, the end-to-end suite and the Postgres store against a real Postgres server, and a linked project built from each starter.
+- Sign your commits off (`git commit -s`). Contributions are accepted under the [Developer Certificate of Origin](https://developercertificate.org/), with no contributor licence agreement.
+- Report a security problem privately, as [SECURITY.md](SECURITY.md) says, and not in a pull request or an issue.
 - Studio changes should keep the accessibility suite (`e2e:a11y`) passing.
 
 ## License

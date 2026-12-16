@@ -3,6 +3,33 @@
   "version": "0.0.0",
   "description": "Start a Vandra project: npm create vandra",
   "license": "MIT",
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/create-vandra#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/create-vandra"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
+  "keywords": [
+    "vandra",
+    "cms",
+    "headless-cms",
+    "create",
+    "starter",
+    "scaffold",
+    "nextjs",
+    "astro"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "type": "module",
   "sideEffects": false,
   "bin": {
@@ -18,11 +45,9 @@
   "files": [
     "bin",
     "dist",
-    "templates"
+    "templates",
+    "LICENSE"
   ],
-  "engines": {
-    "node": ">=22.13.0"
-  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",

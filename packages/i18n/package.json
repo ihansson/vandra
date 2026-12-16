@@ -3,11 +3,28 @@
   "version": "0.0.0",
   "description": "The Vandra Studio translation workflow: status per locale, side-by-side source and target, and a missing translations screen",
   "license": "MIT",
-  "type": "module",
-  "sideEffects": false,
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/i18n#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/i18n"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
   "keywords": [
     "vandra"
   ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@vandra/source": "./src/index.ts",
@@ -21,7 +38,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

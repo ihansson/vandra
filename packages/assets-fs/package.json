@@ -3,11 +3,28 @@
   "version": "0.0.0",
   "description": "Asset store for Vandra that keeps files in a local folder, such as public/media",
   "license": "MIT",
-  "type": "module",
-  "sideEffects": false,
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/assets-fs#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/assets-fs"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
   "keywords": [
     "vandra"
   ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@vandra/source": "./src/index.ts",
@@ -16,11 +33,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
-  "engines": {
-    "node": ">=22.13.0"
-  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",

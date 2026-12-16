@@ -3,12 +3,29 @@
   "version": "0.0.0",
   "description": "An optional, read-only GraphQL surface for Vandra, generated from the schema and answered by the query engine",
   "license": "MIT",
-  "type": "module",
-  "sideEffects": false,
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/graphql#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/graphql"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
   "keywords": [
     "vandra",
     "graphql"
   ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@vandra/source": "./src/index.ts",
@@ -17,7 +34,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

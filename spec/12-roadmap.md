@@ -46,7 +46,7 @@ Then what 1.0 was already going to be:
 - An external security review of the server, the auth plugins and the token model. It should name the hand-written S3 request signing in `@vandra/assets-s3`.
 - An external accessibility audit of the Studio.
 - Complete reference documentation generated from the operation registry.
-- The governance document and the security policy ([section 11](11-packages-and-repository.md)).
+- A second look at the governance document and the security policy, which are written ([section 11](11-packages-and-repository.md)), with private vulnerability reporting switched on for the repository.
 - Release preparation: check and claim the package names, a home for the repository, domains and the trademark, then the npm publish and the first announced release. Earlier milestones were built and tested from the repository and not announced.
 
 Exit criteria:

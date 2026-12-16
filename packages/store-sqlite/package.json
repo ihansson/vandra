@@ -3,6 +3,30 @@
   "version": "0.0.0",
   "description": "SQLite document store for Vandra: queries, drafts, history and search in one file",
   "license": "MIT",
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/store-sqlite#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/store-sqlite"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
+  "keywords": [
+    "vandra",
+    "cms",
+    "headless-cms",
+    "store",
+    "sqlite"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -13,7 +37,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

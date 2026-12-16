@@ -1,9 +1,33 @@
 {
   "name": "@vandra/store-sql",
   "version": "0.0.0",
-  "private": true,
   "description": "The shared implementation behind the Vandra SQLite and Postgres stores. Not for direct use",
   "license": "MIT",
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/store-sql#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/store-sql"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
+  "keywords": [
+    "vandra",
+    "cms",
+    "headless-cms",
+    "store",
+    "sql",
+    "internal"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -14,7 +38,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

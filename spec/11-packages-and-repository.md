@@ -22,7 +22,7 @@ Vandra is developed in one public monorepo, `github.com/ihansson/vandra`, as a s
 | `@vandra/graphql` | Optional GraphQL surface generated from the manifest | Server runtimes |
 | `@vandra/connector-testkit` | Conformance tests for stores and asset stores | Test runners |
 
-One internal package is not published: `@vandra/store-sql`, the shared implementation behind the SQLite and Postgres stores. `@vandra/store-github` and `@vandra/assets-github` are designed and not built ([section 06](06-connectors.md)).
+One package is published only because two others depend on it: `@vandra/store-sql`, the shared implementation behind the SQLite and Postgres stores. It is not for direct use and promises nothing about its exports. `@vandra/store-github` and `@vandra/assets-github` are designed and not built ([section 06](06-connectors.md)).
 
 Dependency rules:
 
@@ -106,4 +106,4 @@ vandra/
 - **Scope discipline:** A proposed core feature is first asked "can this be a plugin?" If yes, it is a plugin.
 - **Directory:** The website lists community connectors and plugins found by npm keyword. Listing is automatic and is not an endorsement. The list is built from a file committed to the repository, so a docs build never needs the network and a change to the list is a reviewed commit. A connector ships a `conformance.json` with the kit's outcome for the version published, and when it says every check passed the directory shows a badge that reads "kit <version>: self-reported". The directory checks that the report fits the package and does not run the kit, since most stores need a database or an account to run. A verified badge can follow for stores the project runs itself.
 - **Trademarks:** The name and logo are held by the project so that forks cannot pass themselves off as Vandra. The code remains free to fork.
-- **Security:** A private reporting address and a published disclosure policy from the first public release. The governance document and the security policy are written as part of 1.0.
+- **Security:** Reports go privately through GitHub's vulnerability reporting, and `SECURITY.md` is the disclosure policy. `GOVERNANCE.md` says who decides and how. Both are written, and both are reviewed again as part of 1.0.

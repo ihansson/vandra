@@ -3,11 +3,28 @@
   "version": "0.0.0",
   "description": "Named roles for Vandra, with per-type and per-operation rules",
   "license": "MIT",
-  "type": "module",
-  "sideEffects": false,
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/access-roles#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/access-roles"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
   "keywords": [
     "vandra"
   ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@vandra/source": "./src/index.ts",
@@ -16,7 +33,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

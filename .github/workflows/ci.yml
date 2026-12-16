@@ -30,11 +30,52 @@ jobs:
       # pnpm check without its last step: lint, then typecheck, test and build.
       - run: pnpm lint
       - run: pnpm turbo run typecheck test build
+      # Each package's exports against its api.md, so an API change is a deliberate one.
+      - run: pnpm api
       # The type benchmark's budgets are for a developer's machine. CI runners are
       # slower, so here it only reports its timings and never fails the run.
       - name: Type benchmark (timings only)
         run: pnpm bench:types
         continue-on-error: true
+
+  # The oldest Node the packages say they run on (engines in every package.json).
+  # The repository's own tooling wants Node 24, so this job builds and tests only.
+  oldest-node:
+    name: Tests on Node 22.13
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@22.13.0
+          cache: true
+          require-lockfile: true
+      - run: node --version && pnpm --version
+      - run: pnpm turbo run build test --filter='./packages/*'
+
+  # The Studio in a real browser: every editing task, and WCAG 2.2 AA with axe
+  # on every screen and every task by keyboard. The README's accessibility
+  # claim rests on this suite.
+  studio:
+    name: Studio in a browser, with the accessibility suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24
+          cache: true
+          require-lockfile: true
+      - name: Build what the Studio's demo runs on
+        run: pnpm turbo run build --filter=@vandra/studio...
+      - name: Install the browser
+        run: pnpm --filter @vandra/studio exec playwright install --with-deps chromium
+      - name: Editing, history and conflicts
+        run: timeout --kill-after=10s 900s pnpm --filter @vandra/studio e2e
+      - name: Accessibility
+        run: timeout --kill-after=10s 900s pnpm --filter @vandra/studio e2e:a11y
 
   # The end-to-end suite (e2e/) and the Postgres store's own tests against a
   # real Postgres server. Locally and in the check job both run on PGlite and

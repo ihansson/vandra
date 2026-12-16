@@ -1,6 +1,6 @@
 # @vandra/store-sql
 
-The implementation `@vandra/store-sqlite` and `@vandra/store-postgres` share (spec section 06). It is private and not published for direct use: install one of those two.
+The implementation `@vandra/store-sqlite` and `@vandra/store-postgres` share (spec section 06). It is published only because those two depend on it, and it is not for direct use: install one of them. Its exports can change in any release, without the notice the other packages give.
 
 A store is `createSqlStore({ name, driver, concurrentWriters, ... })`. The driver is the only thing the two packages write themselves: four methods (`all`, `run`, `transaction`, `close`) and a dialect name. Everything else is here.
 

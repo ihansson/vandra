@@ -3,6 +3,32 @@
   "version": "0.0.0",
   "description": "Vandra Studio: the editing UI, generated from the schema manifest",
   "license": "MIT",
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/studio#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/studio"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
+  "keywords": [
+    "vandra",
+    "cms",
+    "headless-cms",
+    "studio",
+    "editor",
+    "admin",
+    "react"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -30,7 +56,8 @@
   },
   "files": [
     "dist",
-    "THIRD-PARTY-NOTICES.md"
+    "THIRD-PARTY-NOTICES.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && vite build -c vite.bundle.config.ts",

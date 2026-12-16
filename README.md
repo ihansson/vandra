@@ -185,6 +185,8 @@ Also in this repository:
 
 - [`spec/`](spec/README.md): the specification. What Vandra is, how it is put together, what it promises, and the roadmap to 1.0
 - [CONTRIBUTING.md](CONTRIBUTING.md): how the repository is laid out, how to work on it, and every automated suite
+- [SECURITY.md](SECURITY.md): how to report a vulnerability, privately
+- [GOVERNANCE.md](GOVERNANCE.md) and the [code of conduct](CODE_OF_CONDUCT.md): how decisions are made and what is expected of everyone
 - [`rfcs/`](rfcs): proposals for changes to core interfaces
 - `packages/*/api.md`: the frozen plugin API of each package
 
@@ -200,4 +202,4 @@ Contributions are welcome, from bug reports to new connectors. Read [CONTRIBUTIN
 
 ## License
 
-Vandra is [MIT licensed](LICENSE).
+Vandra is [MIT licensed](LICENSE). The documentation is under [CC BY 4.0](docs/LICENSE).

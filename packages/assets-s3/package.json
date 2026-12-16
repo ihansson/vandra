@@ -3,13 +3,30 @@
   "version": "0.0.0",
   "description": "Asset store for Vandra that keeps files in an S3-compatible bucket, such as Amazon S3 or Cloudflare R2",
   "license": "MIT",
-  "type": "module",
-  "sideEffects": false,
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/assets-s3#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/assets-s3"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
   "keywords": [
     "vandra",
     "s3",
     "r2"
   ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@vandra/source": "./src/index.ts",
@@ -18,11 +35,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
-  "engines": {
-    "node": ">=22.13.0"
-  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",

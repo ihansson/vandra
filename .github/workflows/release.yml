@@ -1,0 +1,51 @@
+name: Release
+
+# Run by hand, by a maintainer. Nothing here runs on a push.
+# It publishes to npm, which cannot be undone, so it does the whole check first
+# and needs the NPM_TOKEN secret, which is not set until the name checks in
+# spec/12-roadmap.md have passed.
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Version and pack everything, and publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  id-token: write # npm provenance
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Version and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24
+          cache: true
+          require-lockfile: true
+      - run: pnpm lint
+      - run: pnpm turbo run typecheck test build
+      - run: pnpm api
+      - name: Apply the changesets
+        run: pnpm changeset version
+      - name: Pack every package, to see what would be published
+        run: pnpm -r --filter='./packages/*' exec pnpm pack --pack-destination "$RUNNER_TEMP/packed"
+      - name: Publish
+        if: ${{ !inputs.dry-run }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo "NPM_TOKEN is not set."; exit 1; }
+          pnpm changeset publish
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "release: version packages" && git push --follow-tags
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

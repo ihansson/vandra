@@ -72,6 +72,8 @@ export interface ToolEntry {
   plugin: string
   component: ComponentType<ToolProps>
   icon?: ComponentType<Record<string, never>>
+  /** The permission the tool needs. Without it the tool is not offered. */
+  permission?: string
 }
 
 export interface PluginRegistry {
@@ -114,6 +116,7 @@ export function collectPlugins(config: StudioConfig | undefined): PluginRegistry
         plugin: plugin.name,
         component: tool.component,
         ...(tool.icon ? { icon: tool.icon } : {}),
+        ...(tool.permission ? { permission: tool.permission } : {}),
       })
     }
   }
@@ -124,12 +127,22 @@ const PluginContext = createContext<PluginRegistry>({ views: [], tools: [] })
 
 export function PluginProvider({
   config,
+  permissions,
   children,
 }: {
   config: StudioConfig | undefined
+  /** The permissions the person holds, from `system.permissions`. A tool needing another is left out. */
+  permissions?: ReadonlySet<string>
   children?: ReactNode
 }) {
-  const registry = useMemo(() => collectPlugins(config), [config])
+  const all = useMemo(() => collectPlugins(config), [config])
+  const registry = useMemo(
+    () =>
+      permissions
+        ? { ...all, tools: all.tools.filter((tool) => !tool.permission || permissions.has(tool.permission)) }
+        : all,
+    [all, permissions],
+  )
   return <PluginContext.Provider value={registry}>{children}</PluginContext.Provider>
 }
 

@@ -24,7 +24,7 @@ All three need the permission `authToken.manage`, and only a person can run them
 
 From a terminal, `vandra token create --name "Build server" --scope read`, `vandra token list` and `vandra token revoke <id>` call them as the local actor against the configured store. `create` prints the token alone on stdout, once.
 
-In the Studio, the plugin's third half adds an "API tokens" screen to the rail: the tokens there are, a form that makes one and shows it once, and a button that revokes one after asking.
+In the Studio, the plugin's third half adds an "API tokens" screen to the rail: the tokens there are, a form that makes one and shows it once, and a button that revokes one after asking. The screen needs `authToken.manage`, so the Studio shows it only to people who hold that permission.
 
 ```ts
 // vandra.studio.ts
@@ -64,3 +64,4 @@ These are the settled decisions that matter inside this package. What Vandra pro
 13. **No "last used" time is recorded**, since it would mean a write on every request.
 14. **Nobody hands out more than they hold.** A `read` token needs the creator to hold `documents.read`, `draft` also the draft permissions, and `write` also `documents.publish` and `documents.delete`. A typed token needs the creator to read those types. So a role plugin's limits carry over to the tokens a person makes.
 15. **The token screen's words are a catalogue** (`AUTH_TOKEN_ENGLISH`, keys `auth-token.*`), given to the Studio as the plugin's `strings`. `describeState` and `problemOf` take the Studio's `t` and default to English. The scope names (`read`, `draft`, `write`) are shown as they are, since they are the values the API takes.
+16. **The token tool names `authToken.manage` as its permission**, so the Studio leaves it off the rail for everyone else instead of drawing a refusal over an empty form.

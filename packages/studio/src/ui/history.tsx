@@ -290,7 +290,7 @@ export function dayLabel(time: string, now = new Date(), strings: Strings = engl
  * move between versions and choose them as they go.
  */
 export function HistoryView({ id }: { id: string }) {
-  const { api, capabilities, version, bump, navigate } = useStudio()
+  const { api, capabilities, version, bump, navigate, permissions } = useStudio()
   const toast = useToast()
   const strings = useStrings()
   const t = translator(strings)
@@ -326,7 +326,9 @@ export function HistoryView({ id }: { id: string }) {
         : entries.find((entry) => entry.rev === against)
   const workingRev = loaded.data?.working?._rev
   const isCurrent = chosen?.rev === workingRev
-  const canRestore = Boolean(chosen?.document) && !isCurrent && !busy
+  // Restoring is not offered to someone who may not restore (spec section 14).
+  const mayRestore = permissions.has('documents.restore')
+  const canRestore = mayRestore && Boolean(chosen?.document) && !isCurrent && !busy
   const describe = (entry: HistoryRow) =>
     t('history.entry', { operation: operation(entry.operation), time: when(entry.time) })
 
@@ -496,15 +498,17 @@ export function HistoryView({ id }: { id: string }) {
                   {t('history.byAt', { name: label(chosen.actor), time: when(chosen.time) })}
                 </span>
               </div>
-              <Button
-                variant="primary"
-                icon={icons.History}
-                disabled={!canRestore}
-                title={isCurrent ? t('history.isCurrent') : undefined}
-                onClick={() => setConfirming(true)}
-              >
-                {t('history.restore')}
-              </Button>
+              {mayRestore ? (
+                <Button
+                  variant="primary"
+                  icon={icons.History}
+                  disabled={!canRestore}
+                  title={isCurrent ? t('history.isCurrent') : undefined}
+                  onClick={() => setConfirming(true)}
+                >
+                  {t('history.restore')}
+                </Button>
+              ) : null}
             </header>
             <div className="vs-history-tools">
               <span className="vs-muted">{t('history.against')}</span>

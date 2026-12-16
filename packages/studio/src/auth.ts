@@ -78,6 +78,7 @@ export class SignInWatch {
     if (this.adapter.watch) watched.watch = this.adapter.watch.bind(this.adapter)
     if (this.adapter.transfer) watched.transfer = this.adapter.transfer.bind(this.adapter)
     if (this.adapter.loginUrl) watched.loginUrl = this.adapter.loginUrl.bind(this.adapter)
+    if (this.adapter.logout) watched.logout = this.adapter.logout.bind(this.adapter)
     return watched
   }
 
@@ -126,5 +127,20 @@ export class SignInWatch {
     // A hint for the plugin. A plugin that has no use for it ignores it.
     if (!url.searchParams.has('return')) url.searchParams.set('return', back)
     return url.href
+  }
+
+  /**
+   * End the session: a POST to each logout route `system.info` lists, since
+   * the Studio cannot tell which login the session came from. Resolves true
+   * when one of them answered. The caller then starts the Studio again,
+   * which shows the login screen.
+   */
+  async signOut(logouts: readonly string[]): Promise<boolean> {
+    const { adapter } = this
+    if (!adapter.logout) return false
+    let ended = false
+    // One at a time; a route that is not reachable leaves the others to end the session.
+    for (const path of logouts) if (await adapter.logout(path)) ended = true
+    return ended
   }
 }

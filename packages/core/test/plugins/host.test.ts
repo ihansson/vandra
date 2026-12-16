@@ -106,6 +106,18 @@ describe('definePlugin', () => {
         }),
       ),
     ).toContain('not one of its routes')
+    expect(
+      message(() =>
+        definePlugin({
+          name: 'a',
+          auth: {
+            authenticate,
+            login: { label: 'Sign in', start: '/auth/a/start', logout: '/auth/a/out' },
+            routes: { '/auth/a/start': handler },
+          },
+        }),
+      ),
+    ).toContain('not one of its plain routes')
   })
 })
 

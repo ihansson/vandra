@@ -253,6 +253,9 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-menu-icon { display: inline-flex; width: 16px; flex: none; color: var(--vs-text-muted); }
 .vs-menu-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vs-menu-label, .vs-palette-group { padding: var(--vs-space-2) var(--vs-space-2) var(--vs-space-1); color: var(--vs-text-muted); font-size: var(--vs-text-xs); font-weight: 600; }
+.vs-menu-header { display: flex; flex-direction: column; gap: 2px; padding: var(--vs-space-2) var(--vs-space-2) var(--vs-space-1); min-width: 0; }
+.vs-menu-header-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-menu-header-note { color: var(--vs-text-muted); font-size: var(--vs-text-sm); }
 .vs-menu-separator { height: 1px; margin: var(--vs-space-1) 0; background: var(--vs-border); }
 .vs-tooltip {
   display: inline-flex; align-items: center; gap: var(--vs-space-2); padding: 3px var(--vs-space-2);

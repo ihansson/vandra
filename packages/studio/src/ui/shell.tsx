@@ -15,21 +15,23 @@ import {
   ButtonLink,
   type Command,
   CommandPalette,
-  DensitySwitch,
   IconButton,
   icons,
   ListRow,
+  Menu,
+  type MenuEntry,
   Pane,
   PaneGroup,
-  SchemeSwitch,
   Tooltip,
   TooltipGroup,
   useCommandShortcut,
   useDensity,
   useScheme,
   useStrings,
+  useToast,
 } from '@vandra/ui'
 import {
+  type ComponentType,
   createContext,
   type ReactNode,
   useCallback,
@@ -75,18 +77,22 @@ export { DocumentListItem, useShell }
 const noop = () => {}
 
 const NARROW = '(max-width: 639px)'
+/** Under this width the preview takes the documents pane's place, so the form keeps its width. */
+const SHORT_OF_ROOM = '(max-width: 1199px)'
 
-function useNarrow(): boolean {
+function useMedia(query: string): boolean {
   return useSyncExternalStore(
     (listener) => {
-      const query = window.matchMedia(NARROW)
-      query.addEventListener('change', listener)
-      return () => query.removeEventListener('change', listener)
+      const list = window.matchMedia(query)
+      list.addEventListener('change', listener)
+      return () => list.removeEventListener('change', listener)
     },
-    () => window.matchMedia(NARROW).matches,
+    () => window.matchMedia(query).matches,
     () => false,
   )
 }
+
+const useNarrow = () => useMedia(NARROW)
 
 /** The trail of documents opened from inside others, kept in step with the address. */
 function useTrail(route: string, titles: Map<string, string>) {
@@ -260,6 +266,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
       id: `go:tool:${entry.key}`,
       label: entry.title,
       group: t('palette.group.goTo'),
+      icon: ((entry.icon as RailItem['icon'] | undefined) ?? letterGlyph(entry.title)) as Command['icon'],
       run: () => navigate(`/tool/${encodeURIComponent(entry.key)}`),
     })),
   ]
@@ -356,7 +363,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
       name: entry.key,
       label: entry.title,
       href: `#/tool/${encodeURIComponent(entry.key)}`,
-      icon: (entry.icon as RailItem['icon'] | undefined) ?? icons.Command,
+      icon: (entry.icon as RailItem['icon'] | undefined) ?? letterGlyph(entry.title),
       current: tool === `tool:${entry.key}`,
     })),
     ...(capabilities.drafts
@@ -448,9 +455,6 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
 export const PaletteContext = createContext<() => void>(noop)
 
 export function Rail({ title, items }: StudioSlotProps['Rail']) {
-  const { signIn } = useStudio()
-  const { actor } = useSyncExternalStore(signIn.subscribe, signIn.getState)
-  const name = actor.name ?? actor.id
   const openPalette = useContext(PaletteContext)
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
   const t = useT()
@@ -489,21 +493,116 @@ export function Rail({ title, items }: StudioSlotProps['Rail']) {
       </ul>
       <div className="vs-rail-foot">
         <IconButton
-          icon={icons.Command}
+          icon={icons.Search}
           label={t('ui.palette')}
           shortcut={mac ? '⌘K' : `${t('keys.ctrl')} K`}
           onClick={() => openPalette()}
         />
-        <SchemeSwitch />
-        <DensitySwitch />
-        <Tooltip content={t('shell.signedInAs', { name })} side="right">
-          <span className="vs-rail-avatar" tabIndex={-1}>
-            <Avatar name={name} />
-          </span>
-        </Tooltip>
+        <AccountMenu />
       </div>
     </nav>
   )
+}
+
+/**
+ * The avatar at the foot of the rail opens the account menu: who is signed
+ * in and as what, the colour scheme and density, and Sign out when a login
+ * says how to end its session.
+ */
+export function AccountMenu() {
+  const { signIn, roles, logins } = useStudio()
+  const { actor } = useSyncExternalStore(signIn.subscribe, signIn.getState)
+  const { scheme, setScheme, locked } = useScheme()
+  const { density, setDensity } = useDensity()
+  const toast = useToast()
+  const t = useT()
+  const name = actor.name ?? actor.id
+  const logouts = logins.flatMap((login) => (login.logout ? [login.logout] : []))
+  const signOut = async () => {
+    if (await signIn.signOut(logouts)) window.location.reload()
+    else toast({ title: t('shell.signOut.failed'), tone: 'danger' })
+  }
+  const pick = <V extends string>(
+    value: V,
+    current: V,
+    label: string,
+    set: (value: V) => void,
+  ): MenuEntry => ({
+    label,
+    ...(value === current ? { icon: icons.Check } : {}),
+    onSelect: () => set(value),
+  })
+  const note =
+    roles.length > 0
+      ? t('shell.account.roles', { roles: roles.map(humanize).join(', '), count: roles.length })
+      : logins.length === 0
+        ? t('shell.account.local')
+        : undefined
+  const entries: MenuEntry[] = [
+    { kind: 'header', label: name, ...(note ? { description: note } : {}) },
+    { kind: 'separator' },
+    ...(locked
+      ? []
+      : [
+          {
+            kind: 'group' as const,
+            label: t('shell.account.scheme'),
+            items: [
+              pick('system', scheme, t('shell.account.scheme.system'), setScheme),
+              pick('light', scheme, t('shell.account.scheme.light'), setScheme),
+              pick('dark', scheme, t('shell.account.scheme.dark'), setScheme),
+            ],
+          },
+        ]),
+    {
+      kind: 'group',
+      label: t('shell.account.density'),
+      items: [
+        pick('compact', density, t('shell.account.density.compact'), setDensity),
+        pick('comfortable', density, t('shell.account.density.comfortable'), setDensity),
+      ],
+    },
+    ...(logouts.length > 0
+      ? [{ kind: 'separator' as const }, { label: t('shell.signOut'), onSelect: () => void signOut() }]
+      : []),
+  ]
+  return (
+    <Menu
+      side="right"
+      align="end"
+      trigger={
+        <button
+          type="button"
+          className="vs-btn vs-btn-quiet vs-icon-btn vs-rail-avatar"
+          data-testid="account"
+        >
+          <span aria-hidden="true">
+            <Avatar name={name} />
+          </span>
+          <span className="vs-visually-hidden">{t('shell.account', { name })}</span>
+        </button>
+      }
+      items={entries}
+    />
+  )
+}
+
+/** A rail glyph for a tool with no icon of its own: the first letter of its title in a square. */
+const letterGlyphs = new Map<string, ComponentType>()
+function letterGlyph(title: string): ComponentType {
+  const letter = title.trim().charAt(0).toUpperCase() || '?'
+  let glyph = letterGlyphs.get(letter)
+  if (!glyph) {
+    // biome-ignore lint/correctness/noComponentHookFactories: made once per letter and kept, so it is never redefined while drawn
+    const Letter = () => (
+      <span className="vs-rail-letter" aria-hidden="true">
+        {letter}
+      </span>
+    )
+    glyph = Letter
+    letterGlyphs.set(letter, glyph)
+  }
+  return glyph
 }
 
 export function TypeList({ types, current }: StudioSlotProps['TypeList']) {
@@ -590,6 +689,7 @@ function Content({
 }) {
   const { manifest, navigate } = useStudio()
   const { narrow } = useShell()
+  const shortOfRoom = useMedia(SHORT_OF_ROOM)
   const t = useT()
   // A document created in this editor keeps its editor when the address changes to its id.
   const created = useRef(new Map<string, string>())
@@ -659,14 +759,17 @@ function Content({
   const typesPane = (
     <Slot name="TypeList" Default={TypeList} props={{ types, ...(typeName ? { current: typeName } : {}) }} />
   )
-  const listPane = listed ? (
-    <Slot
-      key={listed.name}
-      name="DocumentList"
-      Default={DocumentListPane}
-      props={{ type: listed, ...(route.kind === 'doc' ? { selected: route.id } : {}) }}
-    />
-  ) : null
+  const splitShown = route.kind === 'doc' || route.kind === 'new' || route.kind === 'type' ? split : undefined
+  // The preview and the documents list do not both fit beside a form under about 1200 px: the preview wins.
+  const listPane =
+    listed && !(splitShown && shortOfRoom) ? (
+      <Slot
+        key={listed.name}
+        name="DocumentList"
+        Default={DocumentListPane}
+        props={{ type: listed, ...(route.kind === 'doc' ? { selected: route.id } : {}) }}
+      />
+    ) : null
   const document = (
     // Only listens, to tell a reference link from other moves. Links answer Enter with a click, heard here too.
     <main className="vs-main vs-document-region" onClickCapture={onDocumentClick}>
@@ -727,7 +830,7 @@ function Content({
             ]
           : []),
       ]}
-      split={route.kind === 'doc' || route.kind === 'new' || route.kind === 'type' ? split : undefined}
+      split={splitShown}
     >
       {document}
     </PaneGroup>

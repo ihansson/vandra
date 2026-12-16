@@ -13,6 +13,11 @@ export function createHttpAdapter(options: HttpAdapterOptions): StudioAdapter {
   const send = options.fetch ?? globalThis.fetch.bind(globalThis)
   // Login routes are relative to where the server is mounted, like the API's own.
   const base = options.url.endsWith('/') ? options.url : `${options.url}/`
+  const resolve = (path: string) =>
+    /^https?:\/\//i.test(path)
+      ? path
+      : new URL(path.replace(/^\/+/, ''), new URL(base, globalThis.location?.href ?? 'http://localhost/'))
+          .href
   return {
     async call(operation, input) {
       try {
@@ -50,12 +55,15 @@ export function createHttpAdapter(options: HttpAdapterOptions): StudioAdapter {
         })
       await response.body?.cancel().catch(() => {})
     },
-    loginUrl(start) {
-      if (/^https?:\/\//i.test(start)) return start
-      return new URL(
-        start.replace(/^\/+/, ''),
-        new URL(base, globalThis.location?.href ?? 'http://localhost/'),
-      ).href
+    async logout(path) {
+      try {
+        const response = await send(resolve(path), { method: 'POST', credentials: 'include' })
+        await response.body?.cancel().catch(() => {})
+        return response.ok
+      } catch {
+        return false
+      }
     },
+    loginUrl: resolve,
   }
 }

@@ -14,6 +14,7 @@ export const STUDIO_OPERATIONS = [
   'schema.get',
   'system.capabilities',
   'system.info',
+  'system.permissions',
   'documents.query',
   'documents.get',
   'documents.create',
@@ -32,7 +33,6 @@ export const STUDIO_OPERATIONS = [
   'assets.completeUpload',
   'assets.get',
   'actors.resolve',
-  'system.permissions',
 ] as const
 
 export type StudioOperation = (typeof STUDIO_OPERATIONS)[number]

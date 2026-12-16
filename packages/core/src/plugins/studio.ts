@@ -26,6 +26,12 @@ export interface StudioToolDef<Component = unknown> {
   component: Component
   /** An icon component for the rail. The Studio draws the title's first letter when there is none. */
   icon?: Component
+  /**
+   * The permission the tool's screen needs, such as `authToken.manage`. The
+   * Studio leaves the tool off the rail and out of the palette for anyone who
+   * does not hold it. Every operation the screen calls still checks.
+   */
+  permission?: string
 }
 
 export interface StudioView<Component = unknown> {
@@ -38,6 +44,7 @@ export interface StudioTool<Component = unknown> {
   readonly title: string
   readonly component: Component
   readonly icon?: Component
+  readonly permission?: string
 }
 
 /**
@@ -157,10 +164,13 @@ export function defineStudioPlugin<Component = unknown>(
     const tool = entry<StudioToolDef<Component>>(def.name, 'tool', key, value)
     if (tool.icon !== undefined && !isComponent(tool.icon))
       fail(def.name, `the tool "${key}" has an icon that is not a component.`)
+    if (tool.permission !== undefined && (typeof tool.permission !== 'string' || !tool.permission.trim()))
+      fail(def.name, `the tool "${key}" names its permission as a string, such as "authToken.manage".`)
     tools[key] = Object.freeze({
       title: tool.title,
       component: tool.component,
       ...(tool.icon ? { icon: tool.icon } : {}),
+      ...(tool.permission ? { permission: tool.permission } : {}),
     })
   }
   for (const [slot, component] of Object.entries(def.components ?? {}))

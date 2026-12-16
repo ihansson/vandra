@@ -69,6 +69,8 @@ export interface LoginMethod {
   label: string
   /** The path that starts the login, relative to where the server is mounted. */
   start: string
+  /** The path that ends the session when sent a POST, when the plugin has one. Relative, like `start`. */
+  logout?: string
 }
 
 /**

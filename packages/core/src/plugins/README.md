@@ -66,7 +66,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 ### Auth
 
 8. **Login routes must be under `/auth/`** (other routes: decision 27), and match the path exactly, for every HTTP method. They can then never shadow the API, MCP or the Studio. Only `auth` has routes. Paths are relative to where the server is mounted, and the server passes the remaining path to `host.route`.
-9. **A login's `start` must be one of the plugin's own routes.**
+9. **A login's `start` must be one of the plugin's own routes**, and so must its `logout` when it names one (a plain path, not a wildcard). `system.info` passes `logout` on, and the Studio's Sign out sends it a POST.
 10. **`authenticate` returns `null` to pass and throws `unauthenticated` to refuse.** A refusal stops the chain, so a wrong token is never retried as another provider's credential and never falls back to anonymous.
 11. **The host's mode is an option of `createHost`, not part of the config**, because one config file commonly runs local on a laptop and hosted in production. It defaults to `hosted`, the strict one. A third mode, `in-process`, was added after the decision review (1.5) for `createClient({ config })`: it needs no auth plugin, every request is anonymous, and `@vandra/server` and `@vandra/mcp` refuse it, since nothing should serve requests from a host meant for code that passes its own actor.
 12. **In local mode a request no auth plugin recognises runs as the local actor**, also when auth plugins are configured. Its id is `local` or starts with `local:`. Core cannot read git config, so the CLI passes the name in `localActor`.

@@ -76,6 +76,8 @@ export type MenuEntry =
     }
   | { kind: 'separator' }
   | { kind: 'group'; label: string; items: MenuEntry[] }
+  /** Text at the top of a menu that is not an action, such as who is signed in. */
+  | { kind: 'header'; label: string; description?: string }
 
 export interface MenuProps {
   /** The button that opens the menu, usually a `Button` or `IconButton`. */
@@ -112,6 +114,15 @@ function renderEntries(entries: MenuEntry[]): ReactNode {
     if (entry.kind === 'separator')
       // biome-ignore lint/suspicious/noArrayIndexKey: separators have no identity, and entries are not reordered
       return <BaseMenu.Separator key={`s${index}`} className="vs-menu-separator" />
+    if (entry.kind === 'header')
+      return (
+        <BaseMenu.Group key={`h${entry.label}`}>
+          <BaseMenu.GroupLabel className="vs-menu-header">
+            <span className="vs-menu-header-title">{entry.label}</span>
+            {entry.description ? <span className="vs-menu-header-note">{entry.description}</span> : null}
+          </BaseMenu.GroupLabel>
+        </BaseMenu.Group>
+      )
     if (entry.kind === 'group')
       return (
         <BaseMenu.Group key={`g${entry.label}`}>

@@ -269,6 +269,19 @@ function LoadedDocument({
   )
   const usedBy = useUsedBy(state.isNew ? undefined : doc._id)
 
+  // What this person may do to this document (spec section 14): what they may not is not offered.
+  // The permissions they hold answer first; `system.permissions` then answers for this document.
+  const { permissions } = studio
+  const allowed = useLoad(
+    async () =>
+      state.isNew ? null : ((await api['system.permissions']({ id: doc._id })).document?.operations ?? null),
+    [doc._id, state.isNew, state.hasDraft, state.hasPublished],
+  )
+  const may = (operation: string) => {
+    const name = `documents.${operation}`
+    return permissions.has(name) && allowed.data?.[name] !== false
+  }
+
   const isAsset = type.name === ASSET_TYPE
   const fields: Record<string, FieldManifest> = { ...type.fields }
   if (isAsset) for (const name of ASSET_FIXED) delete fields[name]
@@ -330,14 +343,42 @@ function LoadedDocument({
     const value = session.revision
     return value !== undefined ? { ifRev: value } : {}
   }
-  const publish = () =>
-    act(
+  const publish = async () => {
+    // A new document is created first, which says what is left to fill in.
+    setBusy(true)
+    await session.flush()
+    setBusy(false)
+    const now = session.getState()
+    if (now.save === 'failed') return
+    // Known problems: go to the first one, rather than ask the server to refuse.
+    const blocking = blockingIssues(now.issues)
+    const first = blocking[0]
+    if (first) {
+      setFailure(undefined)
+      choose('edit')
+      focusField(first)
+      toast({ title: t('document.publish.blocked', { title, count: blocking.length }), tone: 'danger' })
+      return
+    }
+    await act(
       () => api['documents.publish']({ documents: [{ id: documentId(), ...rev() }] }),
       undefined,
       t('document.published'),
     )
+  }
+  // Unpublishing takes the document off the live site, so it asks first.
   const unpublish = () =>
-    act(() => api['documents.unpublish']({ id: documentId() }), undefined, t('document.unpublished'))
+    setConfirming({
+      title: t('document.unpublish.title'),
+      body: t('document.unpublish.body'),
+      label: t('document.unpublish'),
+      run: () =>
+        void act(
+          () => api['documents.unpublish']({ id: documentId() }),
+          undefined,
+          t('document.unpublished'),
+        ),
+    })
   const discard = () => {
     const gone = !state.hasPublished
     setConfirming({
@@ -390,6 +431,9 @@ function LoadedDocument({
   const failureIssues = Array.isArray(failure?.error.details?.issues)
     ? (failure.error.details.issues as Array<ValidationIssue & { id?: string }>)
     : []
+  // This document's own problems are in the form and the Problems view. Only other documents' are listed here.
+  const ownIssues = failureIssues.filter((issue) => !issue.id || issue.id === doc._id)
+  const otherIssues = failureIssues.filter((issue) => issue.id && issue.id !== doc._id)
 
   const title = isAsset ? String(doc.filename ?? t('document.asset')) : documentTitle(manifest, doc, t)
   const headerStatus: DocumentHeaderState['status'] = state.isNew
@@ -415,7 +459,7 @@ function LoadedDocument({
       disabled: busy || (state.save === 'saved' && !state.isNew),
       run: () => void session.flush(),
     })
-  else
+  else if (may('publish'))
     actions.push({
       id: 'publish',
       label: t('document.publish'),
@@ -424,23 +468,26 @@ function LoadedDocument({
       run: () => void publish(),
     })
   if (!state.isNew) {
-    if (capabilities.drafts && state.hasPublished)
+    // Translations first; what removes or takes down comes last, so none of it is the first choice anywhere.
+    if (may('createTranslation'))
+      for (const locale of otherLocales)
+        actions.push({
+          id: `translate:${locale}`,
+          label: t('document.translateTo', { locale }),
+          disabled: busy,
+          run: () => void translate(locale),
+        })
+    if (capabilities.drafts && state.hasDraft && may('discardDraft'))
+      actions.push({ id: 'discard', label: t('document.discard'), disabled: busy, run: discard })
+    if (capabilities.drafts && state.hasPublished && may('unpublish'))
       actions.push({
         id: 'unpublish',
         label: t('document.unpublish'),
+        danger: true,
         disabled: busy,
-        run: () => void unpublish(),
+        run: unpublish,
       })
-    if (capabilities.drafts && state.hasDraft)
-      actions.push({ id: 'discard', label: t('document.discard'), disabled: busy, run: discard })
-    for (const locale of otherLocales)
-      actions.push({
-        id: `translate:${locale}`,
-        label: t('document.translateTo', { locale }),
-        disabled: busy,
-        run: () => void translate(locale),
-      })
-    if (!(type.singleton && !type.localized))
+    if (!(type.singleton && !type.localized) && may('delete'))
       actions.push({ id: 'delete', label: t('document.delete'), danger: true, disabled: busy, run: remove })
   }
 
@@ -482,17 +529,19 @@ function LoadedDocument({
     preview !== undefined,
     previewing,
   ])
+  // The palette lists what takes the document down or away last, so Enter on an open palette never runs it.
+  const command = (action: DocumentAction) => ({
+    id: `action:${action.id}`,
+    label: action.label,
+    hint: title,
+    group: t('palette.group.document'),
+    ...(action.danger ? { icon: icons.Warning } : {}),
+    run: action.run,
+  })
+  const ready = actions.filter((action) => !action.disabled)
   useCommands(
     [
-      ...actions
-        .filter((action) => !action.disabled)
-        .map((action) => ({
-          id: `action:${action.id}`,
-          label: action.label,
-          hint: title,
-          group: t('palette.group.document'),
-          run: action.run,
-        })),
+      ...ready.filter((action) => !action.danger && action.id !== 'discard').map(command),
       ...views
         .filter((entry) => !entry.hidden && entry.value !== shown)
         .map((entry) => ({
@@ -513,6 +562,7 @@ function LoadedDocument({
             },
           ]
         : []),
+      ...ready.filter((action) => action.danger || action.id === 'discard').map(command),
     ],
     commandKey,
   )
@@ -575,9 +625,11 @@ function LoadedDocument({
                 variant="quiet"
                 icon={icons.Split}
                 aria-pressed={previewing}
+                aria-label={t('document.preview')}
+                className="vs-doc-preview"
                 onClick={() => togglePreview(!previewing)}
               >
-                {t('document.preview')}
+                <span className="vs-btn-text">{t('document.preview')}</span>
               </Button>
             ) : null}
             <Slot name="DocumentActions" Default={DocumentActions} props={{ document: doc, type, actions }} />
@@ -732,7 +784,7 @@ function LoadedDocument({
           </Banner>
         ) : null}
 
-        {failure ? (
+        {failure && !(shown === 'problems' && otherIssues.length === 0 && ownIssues.length > 0) ? (
           <Banner
             tone="danger"
             actions={
@@ -742,13 +794,30 @@ function LoadedDocument({
                     {failure.retry.label}
                   </Button>
                 ) : null}
+                {ownIssues[0] ? (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const first = ownIssues[0]
+                      setFailure(undefined)
+                      choose('edit')
+                      if (first) focusField(first)
+                    }}
+                  >
+                    {t('document.publish.showProblem', { count: ownIssues.length })}
+                  </Button>
+                ) : null}
                 <Button size="sm" variant="quiet" onClick={() => setFailure(undefined)}>
                   {t('ui.dismiss')}
                 </Button>
               </>
             }
           >
-            <p>{failure.error.message}</p>
+            <p>
+              {ownIssues.length > 0
+                ? t('document.publish.blocked', { title, count: ownIssues.length })
+                : failure.error.message}
+            </p>
             {failure.compare ? (
               <Compare
                 type={doc._type}
@@ -759,11 +828,11 @@ function LoadedDocument({
                 rightLabel={t('document.compare.draft')}
               />
             ) : null}
-            {failureIssues.length > 0 ? (
+            {otherIssues.length > 0 ? (
               <ul>
-                {failureIssues.map((issue) => (
+                {otherIssues.map((issue) => (
                   <li key={`${issue.id}:${issueLabel(issue, t)}`}>
-                    {issue.id && issue.id !== doc._id ? `${issue.id}: ` : ''}
+                    {`${issue.id}: `}
                     {issueLabel(issue, t)}
                   </li>
                 ))}
@@ -799,6 +868,11 @@ function LoadedDocument({
       />
     </article>
   )
+}
+
+/** The issues that stop publishing. A warning does not. */
+function blockingIssues(issues: readonly ValidationIssue[]): ValidationIssue[] {
+  return issues.filter((issue) => (issue as { level?: string }).level !== 'warning')
 }
 
 /** A question before an action that cannot be undone. */
@@ -1040,6 +1114,12 @@ const STATE_DOT: Partial<Record<DocumentHeaderState['status'], 'draft' | 'change
   live: 'published',
 }
 
+/**
+ * The document's header: one line, pinned while the form scrolls under it.
+ * Title, then the type, the state and the save state, then the actions. When
+ * the region narrows, the title shortens first, then the type and save
+ * state drop out; the actions always stay on the line.
+ */
 export function DocumentHeader({
   document: doc,
   type,
@@ -1051,47 +1131,38 @@ export function DocumentHeader({
   const dot = STATE_DOT[state.status]
   const strings = useStrings()
   const t = translator(strings)
+  const changed =
+    state.status !== 'new' && typeof doc._updatedAt === 'string' ? formatTime(doc._updatedAt, strings) : ''
   return (
     <header className="vs-doc-head">
       {back ? (
-        <Button
-          size="sm"
-          variant="quiet"
-          icon={icons.ArrowLeft}
-          className="vs-doc-back"
-          onClick={back.onBack}
-        >
-          {back.label}
-        </Button>
+        <IconButton icon={icons.ArrowLeft} label={back.label} className="vs-doc-back" onClick={back.onBack} />
       ) : null}
-      <div className="vs-doc-head-row">
-        <div className="vs-doc-title">
-          <p className="vs-doc-type">
+      <div className="vs-doc-title">
+        <h1 title={title}>{title}</h1>
+        <p className="vs-status-line">
+          <span className="vs-doc-type">
             {typeLabel(type)}
             {typeof doc._locale === 'string' ? ` · ${doc._locale}` : ''}
-          </p>
-          <h1>{title}</h1>
-          <p className="vs-status-line">
-            <span className="vs-status" data-testid="status">
-              {dot ? <span className={`vs-status-dot vs-status-${dot}`} aria-hidden="true" /> : null}
-              <span>{state.statusText}</span>
-            </span>
-            <span
-              className={state.saveFailed ? 'vs-text-danger' : 'vs-muted'}
-              data-testid="save-state"
-              aria-live="polite"
-            >
-              {state.saveText}
-            </span>
-            {typeof doc._updatedAt === 'string' ? (
-              <span className="vs-muted">
-                {t('document.lastChanged', { time: formatTime(doc._updatedAt, strings) })}
-              </span>
-            ) : null}
-          </p>
-        </div>
-        <div className="vs-actions">{actions}</div>
+          </span>
+          <span
+            className="vs-status"
+            data-testid="status-line"
+            title={changed ? t('document.lastChanged', { time: changed }) : undefined}
+          >
+            {dot ? <span className={`vs-status-dot vs-status-${dot}`} aria-hidden="true" /> : null}
+            <span data-testid="status">{state.statusText}</span>
+          </span>
+          <span
+            className={state.saveFailed ? 'vs-doc-save vs-text-danger' : 'vs-doc-save vs-muted'}
+            data-testid="save-state"
+            aria-live="polite"
+          >
+            {state.saveText}
+          </span>
+        </p>
       </div>
+      <div className="vs-actions">{actions}</div>
     </header>
   )
 }

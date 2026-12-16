@@ -581,7 +581,7 @@ export function githubAuth(options: GithubAuthOptions): ServerPlugin {
     schema: { import: SCHEMA_IMPORT },
     operations: [signOut],
     auth: {
-      login: { label: options.label ?? 'Sign in with GitHub', start: START_PATH },
+      login: { label: options.label ?? 'Sign in with GitHub', start: START_PATH, logout: LOGOUT_PATH },
       routes: { [START_PATH]: start, [CALLBACK_PATH]: callback, [LOGOUT_PATH]: logout },
       async authenticate(request, context): Promise<Actor | null> {
         const session = await sessions.read(request)

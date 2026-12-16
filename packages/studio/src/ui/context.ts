@@ -24,8 +24,13 @@ export interface StudioContextValue {
   /** Who is signed in, and whether that has run out. */
   signIn: SignInWatch
   /** The logins `system.info` offers. */
-  logins: Array<{ label: string; start: string }>
-  /** The caller's roles, for `$role` conditions in the schema. Empty when the schema tests none. */
+  logins: Array<{ label: string; start: string; logout?: string }>
+  /**
+   * The permissions the person holds, from `system.permissions`. The Studio
+   * hides what needs another (spec section 14); every operation still checks.
+   */
+  permissions: ReadonlySet<string>
+  /** The person's roles, as `system.permissions` reports them. Empty in local mode. */
   roles: readonly string[]
   uploader: Uploader
   /** What this server turned out not to have, so it is not asked again. */

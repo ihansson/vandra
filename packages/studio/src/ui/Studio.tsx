@@ -2,12 +2,11 @@
 
 import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
 import { createStrings, StringsProvider, ThemeProvider, ToastRegion } from '@vandra/ui'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import { createApi } from '../api.js'
 import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, SignInWatch } from '../auth.js'
-import { usesRoles } from '../conditions.js'
 import {
   collectComponents,
   collectInputs,
@@ -38,10 +37,20 @@ interface Boot {
   capabilities: StoreCapabilities
   assets: boolean
   actor: { id: string; name?: string; anonymous: boolean }
-  logins: Array<{ label: string; start: string }>
-  /** The caller's roles, read only when a schema condition tests `$role`. */
-  roles: string[]
+  logins: Array<{ label: string; start: string; logout?: string }>
+  /** What the person may do, and their roles, from `system.permissions`. */
+  access: Access
 }
+
+interface Access {
+  permissions: ReadonlySet<string>
+  roles: readonly string[]
+}
+
+const toAccess = (answer: { permissions: string[]; actor: { roles: string[] } }): Access => ({
+  permissions: new Set(answer.permissions),
+  roles: answer.actor.roles,
+})
 
 export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps) {
   const signIn = useMemo(() => new SignInWatch(given), [given])
@@ -72,25 +81,40 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
         assets: false,
         actor: info.actor,
         logins: info.logins,
-        roles: [],
+        access: { permissions: new Set<string>(), roles: [] },
       }
-    const [manifest, system] = await Promise.all([api['schema.get']({}), api['system.capabilities']({})])
-    // Roles only matter to a `$role` condition. Without the answer, the caller has none.
-    const roles = usesRoles(manifest)
-      ? await api['system.permissions']({}).then(
-          (answer) => answer.actor.roles,
-          () => [],
-        )
-      : []
+    const [manifest, system, held] = await Promise.all([
+      api['schema.get']({}),
+      api['system.capabilities']({}),
+      api['system.permissions']({}),
+    ])
     return {
       manifest,
       capabilities: system.capabilities,
       assets: system.assets,
       actor: info.actor,
       logins: info.logins,
-      roles,
+      access: toAccess(held),
     }
   }, [])
+
+  // Someone else signed in, in this window or another: what they may do is asked again.
+  const actorId = useSyncExternalStore(signIn.subscribe, () => signIn.getState().actor.id)
+  const [access, setAccess] = useState<Access>()
+  const bootActor = boot.data?.actor.id
+  useEffect(() => {
+    if (bootActor === undefined || actorId === bootActor || actorId === 'anonymous') return
+    let live = true
+    api['system.permissions']({}).then(
+      (held) => live && setAccess(toAccess(held)),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [api, actorId, bootActor])
+  const current = access ?? boot.data?.access
+  const held = current?.permissions
 
   // Signed in, in the window another Studio opened for it: tell that one, and close.
   const signedIn = boot.data !== undefined && !boot.data.actor.anonymous
@@ -125,7 +149,8 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
             self: boot.data.actor,
             signIn,
             logins: boot.data.logins,
-            roles: boot.data.roles,
+            permissions: held ?? new Set<string>(),
+            roles: current?.roles ?? [],
             uploader,
             missing,
             version,
@@ -133,7 +158,21 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
             navigate,
           }
         : null,
-    [adapter, api, boot.data, inputs, actors, signIn, uploader, missing, version, bump, navigate],
+    [
+      adapter,
+      api,
+      boot.data,
+      current,
+      held,
+      inputs,
+      actors,
+      signIn,
+      uploader,
+      missing,
+      version,
+      bump,
+      navigate,
+    ],
   )
 
   let body = null
@@ -150,7 +189,18 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
       </main>
     )
   else if (boot.data.actor.anonymous && boot.data.logins.length > 0)
-    body = <Slot name="Login" Default={LoginScreen} props={{ title, logins: boot.data.logins, signIn }} />
+    body = (
+      <Slot
+        name="Login"
+        Default={LoginScreen}
+        props={{
+          title,
+          logins: boot.data.logins,
+          signIn,
+          ...(theme?.brand?.logo ? { logo: theme.brand.logo } : {}),
+        }}
+      />
+    )
   else if (isLoginWindow())
     body = (
       <main className="vs-main vs-login">
@@ -161,7 +211,7 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   else
     body = (
       <StudioContext.Provider value={value}>
-        <PluginProvider config={config}>
+        <PluginProvider config={config} {...(held ? { permissions: held } : {})}>
           <Slot name="Shell" Default={Shell} props={{ title, route }} />
         </PluginProvider>
       </StudioContext.Provider>

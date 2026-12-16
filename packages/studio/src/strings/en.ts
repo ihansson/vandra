@@ -12,7 +12,18 @@ export const STUDIO_ENGLISH = {
   'shell.skipLink': 'Skip to the main content',
   'shell.tools': 'Tools',
   'shell.home': '{title}, home',
-  'shell.signedInAs': 'Signed in as {name}',
+  'shell.account': 'Account: {name}',
+  'shell.account.roles': { one: 'Role: {roles}', other: 'Roles: {roles}' },
+  'shell.account.local': 'Local mode, no sign-in',
+  'shell.account.scheme': 'Colour scheme',
+  'shell.account.scheme.system': 'Match the system',
+  'shell.account.scheme.light': 'Light',
+  'shell.account.scheme.dark': 'Dark',
+  'shell.account.density': 'Density',
+  'shell.account.density.compact': 'Compact',
+  'shell.account.density.comfortable': 'Comfortable',
+  'shell.signOut': 'Sign out',
+  'shell.signOut.failed': 'You could not be signed out. Try again.',
   'shell.content': 'Content',
   'shell.media': 'Media',
   'shell.drafts': 'Unpublished changes',
@@ -123,6 +134,7 @@ export const STUDIO_ENGLISH = {
 
   // Signing in
   'login.title': 'Sign in to {title}',
+  'login.intro': { one: 'Sign in to edit content.', other: 'Choose how to sign in.' },
   'login.expired': 'Your sign-in has run out.',
   'login.expired.kept':
     'Nothing you typed is lost: it is kept on this page and saved as soon as you sign in again. Keep this page open.',
@@ -176,6 +188,14 @@ export const STUDIO_ENGLISH = {
   'document.publishAnyway': 'Publish this version anyway',
   'document.unpublish': 'Unpublish',
   'document.unpublished': 'Unpublished. It is a draft again.',
+  'document.unpublish.title': 'Unpublish this document?',
+  'document.unpublish.body':
+    'It comes off the live site and becomes a draft again. You can publish it again later.',
+  'document.publish.blocked': {
+    one: '“{title}” cannot be published yet: 1 problem',
+    other: '“{title}” cannot be published yet: {count} problems',
+  },
+  'document.publish.showProblem': { one: 'Show the problem', other: 'Show the first problem' },
   'document.discard': 'Discard draft',
   'document.discard.title': 'Discard this draft?',
   'document.discard.neverPublished': 'This document was never published, so discarding the draft removes it.',

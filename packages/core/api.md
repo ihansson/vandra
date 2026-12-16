@@ -1024,6 +1024,7 @@ export interface LoginMethod {
     plugin: string;
     label: string;
     start: string;
+    logout?: string;
 }
 export type HostMode = 'local' | 'hosted' | 'in-process';
 export interface SystemInfo {
@@ -1566,6 +1567,7 @@ export interface AuthProvider {
     login?: {
         label: string;
         start: string;
+        logout?: string;
     };
     routes?: Record<string, RouteHandler>;
     authenticate(request: Request, context: PluginContext): Actor | null | Promise<Actor | null>;
@@ -1658,6 +1660,7 @@ export interface StudioToolDef<Component = unknown> {
     title?: string;
     component: Component;
     icon?: Component;
+    permission?: string;
 }
 export interface StudioView<Component = unknown> {
     readonly title: string;
@@ -1668,6 +1671,7 @@ export interface StudioTool<Component = unknown> {
     readonly title: string;
     readonly component: Component;
     readonly icon?: Component;
+    readonly permission?: string;
 }
 export type StudioMessage = string | {
     zero?: string;

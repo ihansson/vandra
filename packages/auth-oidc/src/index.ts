@@ -989,7 +989,7 @@ export function oidcAuth(options: OidcAuthOptions): ServerPlugin {
     schema: { import: names.schemaImport },
     operations: [signOut],
     auth: {
-      login: { label: options.label ?? 'Sign in', start: START_PATH },
+      login: { label: options.label ?? 'Sign in', start: START_PATH, logout: LOGOUT_PATH },
       routes: { [START_PATH]: start, [CALLBACK_PATH]: callback, [LOGOUT_PATH]: logout },
       async authenticate(request, context): Promise<Actor | null> {
         const session = await sessions.read(request)

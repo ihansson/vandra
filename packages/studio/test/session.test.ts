@@ -11,6 +11,7 @@ import {
   type StudioAdapter,
 } from '../src/index.js'
 import { setStep } from '../src/model.js'
+import { sameContent } from '../src/session.js'
 
 async function setup(options: { drafts?: boolean } = {}) {
   const { core } = await createDemo(options)
@@ -61,6 +62,29 @@ describe('a document session on a store with drafts', () => {
     expect(session.getState()).toMatchObject({ save: 'saved', hasDraft: true, hasPublished: true })
     expect((await stored('hello-world'))?.title).toBe('Hello again')
     expect((await stored('hello-world', 'published'))?.title).toBe('Hello, world')
+  })
+
+  it('drops a draft that has come back to the published copy, so it is not a change', async () => {
+    const { open, stored } = await setup()
+    const session = await open('hello-world')
+    session.change(setStep(doc(session), ['title'], 'Hello, world!'))
+    await session.flush()
+    expect(session.getState()).toMatchObject({ hasDraft: true })
+    session.change(setStep(doc(session), ['title'], 'Hello, world'))
+    await session.flush()
+    expect(session.getState()).toMatchObject({ save: 'saved', hasDraft: false, hasPublished: true })
+    expect((await stored('hello-world'))?._status).toBe('published')
+    // The next change starts a draft again, on top of the published copy.
+    session.change(setStep(doc(session), ['excerpt'], 'Changed'))
+    await session.flush()
+    expect(session.getState()).toMatchObject({ save: 'saved', hasDraft: true })
+    expect((await stored('hello-world'))?.excerpt).toBe('Changed')
+  })
+
+  it('treats an emptied field as one never filled', () => {
+    expect(sameContent({ _rev: 'a', title: 'T', excerpt: '' }, { _rev: 'b', title: 'T' })).toBe(true)
+    expect(sameContent({ title: 'T', tags: ['a'] }, { tags: ['a'], title: 'T' })).toBe(true)
+    expect(sameContent({ title: 'T' }, { title: 'U' })).toBe(false)
   })
 
   it('counts as unsaved while an input holds a change it has not reported yet', async () => {

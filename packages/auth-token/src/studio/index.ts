@@ -35,7 +35,7 @@ export {
 export function tokenStudio(): StudioPlugin<ComponentType<any>> {
   return defineStudioPlugin<ComponentType<any>>({
     name: 'auth-token',
-    tools: { tokens: { title: 'auth-token.title', component: TokensTool } },
+    tools: { tokens: { title: 'auth-token.title', component: TokensTool, permission: 'authToken.manage' } },
     strings: { en: AUTH_TOKEN_ENGLISH },
   })
 }

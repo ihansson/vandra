@@ -4,6 +4,7 @@
  * label and a start route for each, and the Studio draws a button (spec
  * section 08).
  */
+import { ButtonLink } from '@vandra/ui'
 import { useEffect, useRef, useState } from 'react'
 import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, type SignInWatch } from '../auth.js'
 import { useT } from '../strings/index.js'
@@ -14,29 +15,49 @@ type Login = { label: string; start: string }
 /** The Studio's own address without the route, which is where a login comes back to. */
 const studioHome = () => `${window.location.origin}${window.location.pathname}${window.location.search}`
 
+/**
+ * The first screen anyone sees on a hosted Studio: a card in the middle of
+ * the window with the brand, a heading and one button per login. The first
+ * login is the primary button.
+ */
 export function LoginScreen({
   title,
   logins,
   signIn,
+  logo,
 }: {
   title: string
   logins: Login[]
   signIn: SignInWatch
+  /** The theme's brand logo, an image address. The title's first letter stands in without one. */
+  logo?: string
 }) {
   const t = useT()
   // Nothing is open yet, so the login takes the whole window and comes back to the same route.
   return (
     <main className="vs-main vs-login" data-testid="login">
-      <h1>{t('login.title', { title })}</h1>
-      {logins.map((login) => (
-        <a
-          key={login.start}
-          className="vs-button vs-button-primary"
-          href={signIn.loginHref(login.start, window.location.href)}
-        >
-          {login.label}
-        </a>
-      ))}
+      <section className="vs-login-card" aria-labelledby="vs-login-title">
+        {logo ? (
+          <img className="vs-login-logo" src={logo} alt="" />
+        ) : (
+          <span className="vs-login-mark" aria-hidden="true">
+            {title.trim().charAt(0).toUpperCase() || 'V'}
+          </span>
+        )}
+        <h1 id="vs-login-title">{t('login.title', { title })}</h1>
+        <p className="vs-login-note">{t('login.intro', { count: logins.length })}</p>
+        <div className="vs-login-actions">
+          {logins.map((login, index) => (
+            <ButtonLink
+              key={login.start}
+              variant={index === 0 ? 'primary' : 'default'}
+              href={signIn.loginHref(login.start, window.location.href)}
+            >
+              {login.label}
+            </ButtonLink>
+          ))}
+        </div>
+      </section>
     </main>
   )
 }

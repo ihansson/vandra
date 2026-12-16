@@ -271,6 +271,8 @@ export function PreviewPane({
                 size="sm"
                 variant="quiet"
                 icon={icons.External}
+                className="vs-preview-open"
+                aria-label={t('preview.newTab')}
                 href={link.url}
                 target="_blank"
                 onClick={(event) => {
@@ -279,7 +281,7 @@ export function PreviewPane({
                   openTab()
                 }}
               >
-                {t('preview.newTab')}
+                <span className="vs-btn-text">{t('preview.newTab')}</span>
               </ButtonLink>
             </>
           ) : null}

@@ -115,7 +115,13 @@ export interface StudioSlotProps {
   /** Everything after sign-in: rail, panes and the current screen. */
   Shell: { title: string; route: string }
   /** The sign-in screen when nobody is signed in and the server lists logins. */
-  Login: { title: string; logins: Array<{ label: string; start: string }>; signIn: SignInWatch }
+  Login: {
+    title: string
+    logins: Array<{ label: string; start: string }>
+    signIn: SignInWatch
+    /** The theme's brand logo, when it has one. */
+    logo?: string
+  }
   /** The column of tools on the left. An override can add, drop or reorder `items` and draw `Default`. */
   Rail: { title: string; items: RailItem[] }
   /** The first pane: the document types, in schema order. */

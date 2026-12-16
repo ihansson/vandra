@@ -48,7 +48,11 @@ export const STYLES = /* css */ `
   background: var(--vs-warn-bg); border: 1px solid var(--vs-warn-border); color: var(--vs-warn-text);
   font-size: 10px; line-height: 14px; font-weight: 600; text-align: center; }
 .vs-rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: var(--vs-space-1); }
-.vs-rail-avatar { display: inline-flex; margin-top: var(--vs-space-1); }
+.vs-rail-avatar { margin-top: var(--vs-space-1); padding: 0; border-radius: 50%; }
+.vs-rail-avatar .vs-avatar { width: calc(var(--vs-control-h) - 4px); height: calc(var(--vs-control-h) - 4px); }
+/* A tool with no icon of its own: its first letter in a square. */
+.vs-rail-letter { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; box-sizing: border-box;
+  border: 1.5px solid currentColor; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1; }
 
 /* Panes. */
 .vs-rows { list-style: none; margin: 0; padding: 0; }
@@ -65,16 +69,32 @@ export const STYLES = /* css */ `
 /* The document region. */
 .vs-main { min-width: 0; }
 .vs-document-region { flex: 1; min-height: 0; overflow: auto; background: var(--vs-bg); container-type: inline-size; }
+/* Scrolling regions hold what is positioned inside them, such as visually hidden labels, so nothing
+   reaches past the shell and the page itself never scrolls. */
+.vs-document-region, .vs-screen { position: relative; }
 .vs-region-note { padding: var(--vs-space-4) var(--vs-pane-pad); }
 .vs-document-region > .vs-empty-state { margin-top: 15vh; }
 .vs-editor { max-width: 52rem; margin: 0 auto; padding: 0 0 var(--vs-space-8); }
-.vs-doc-head { padding: var(--vs-space-4) var(--vs-pane-pad) var(--vs-space-2); display: flex; flex-direction: column; gap: var(--vs-space-1); }
-.vs-doc-back { margin: 0 0 var(--vs-space-2) calc(-1 * var(--vs-space-2)); align-self: flex-start; }
-.vs-doc-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--vs-space-4); flex-wrap: wrap; }
-.vs-doc-title { min-width: 0; flex: 1 1 14rem; }
-.vs-doc-title h1 { font-size: var(--vs-text-xl); line-height: 1.25; overflow-wrap: anywhere; }
-.vs-doc-type { color: var(--vs-text-muted); font-size: var(--vs-text-sm); margin: 0 0 var(--vs-space-1); }
-.vs-doc-views { position: sticky; top: 0; z-index: 2; background: var(--vs-bg); }
+/* The header is one line, pinned: the title gives way first, the actions never wrap or leave it. */
+.vs-doc-head { position: sticky; top: 0; z-index: 3; height: calc(var(--vs-control-h) + 2 * var(--vs-space-3)); box-sizing: border-box;
+  padding: var(--vs-space-3) var(--vs-pane-pad); display: flex; align-items: center; gap: var(--vs-space-3);
+  background: var(--vs-bg); }
+.vs-doc-back { flex: none; margin-inline-start: calc(-1 * var(--vs-space-2)); }
+.vs-doc-title { min-width: 0; flex: 1 1 auto; display: flex; align-items: baseline; gap: var(--vs-space-3); }
+.vs-root .vs-doc-title h1 { margin: 0; min-width: 3rem; font-size: var(--vs-text-lg); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-doc-title .vs-status-line { flex: none; flex-wrap: nowrap; margin: 0; gap: var(--vs-space-2); white-space: nowrap; font-size: var(--vs-text-sm); }
+.vs-doc-type { color: var(--vs-text-muted); }
+.vs-doc-type::after { content: ''; display: inline-block; width: 1px; height: .8em; margin-inline-start: var(--vs-space-2); background: var(--vs-border); vertical-align: -.05em; }
+.vs-doc-head .vs-actions { flex: none; flex-wrap: nowrap; gap: var(--vs-space-1); }
+.vs-doc-views { position: sticky; top: calc(var(--vs-control-h) + 2 * var(--vs-space-3)); z-index: 2; background: var(--vs-bg); }
+/* As the document region narrows: the type and the save state go, then the Preview button keeps only its icon. */
+@container (max-width: 44rem) { .vs-doc-type, .vs-doc-save { display: none; } }
+@container (max-width: 34rem) {
+  .vs-doc-preview .vs-btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vs-doc-preview { padding-inline: 0; width: var(--vs-control-h); justify-content: center; }
+  .vs-doc-head { gap: var(--vs-space-2); }
+}
 .vs-doc-description { color: var(--vs-text-muted); font-size: var(--vs-text-sm); margin: 0; }
 .vs-editor-body { padding: var(--vs-space-4) var(--vs-pane-pad); display: flex; flex-direction: column; gap: var(--vs-space-4); }
 .vs-editor-body > .vs-banner { margin: 0; }
@@ -84,7 +104,20 @@ export const STYLES = /* css */ `
 .vs-screen > * { max-width: 60rem; }
 .vs-screen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--vs-space-4); flex-wrap: wrap; margin-bottom: var(--vs-space-3); }
 .vs-screen-head h1 { font-size: var(--vs-text-xl); }
-.vs-login { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; padding: var(--vs-space-6); }
+/* The login screen: one card in the middle of the window, in either scheme. */
+.vs-login { min-height: 100vh; box-sizing: border-box; display: grid; place-items: center; padding: var(--vs-space-6) var(--vs-space-4);
+  background: var(--vs-bg); }
+.vs-login-card { width: min(22rem, 100%); box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: var(--vs-space-3);
+  padding: var(--vs-space-6); background: var(--vs-surface); border: 1px solid var(--vs-border); border-radius: var(--vs-radius-lg);
+  box-shadow: var(--vs-shadow-1, none); text-align: center; }
+.vs-login-mark { align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;
+  border-radius: var(--vs-radius-md); background: var(--vs-text); color: var(--vs-bg); font-weight: 700; font-size: var(--vs-text-lg); }
+.vs-login-logo { align-self: center; max-width: 10rem; max-height: 2.5rem; object-fit: contain; }
+.vs-root .vs-login-card h1 { margin: var(--vs-space-2) 0 0; font-size: var(--vs-text-xl); line-height: 1.25; }
+.vs-root .vs-login-note { margin: 0 0 var(--vs-space-2); color: var(--vs-text-muted); font-size: var(--vs-text-sm); }
+.vs-login-actions { display: flex; flex-direction: column; gap: var(--vs-space-2); }
+.vs-login-actions .vs-btn { justify-content: center; width: 100%; box-sizing: border-box; }
+.vs-login > h1, .vs-login > p { text-align: center; }
 
 /* Under 640 px: one region at a time. */
 .vs-narrow { display: flex; flex-direction: column; min-height: 0; }
@@ -103,7 +136,7 @@ export const STYLES = /* css */ `
 .vs-form { display: flex; flex-direction: column; gap: var(--vs-space-5); }
 .vs-form-nav { display: flex; flex-wrap: wrap; gap: var(--vs-space-1); margin: calc(-1 * var(--vs-space-2)) 0 0 calc(-1 * var(--vs-space-2)); }
 .vs-form-nav .vs-badge { margin-inline-start: var(--vs-space-1); }
-.vs-form-section { display: flex; flex-direction: column; gap: var(--vs-space-3); scroll-margin-top: calc(var(--vs-control-h) + var(--vs-space-4)); }
+.vs-form-section { display: flex; flex-direction: column; gap: var(--vs-space-3); scroll-margin-top: calc(2 * var(--vs-control-h) + 2 * var(--vs-space-3) + var(--vs-control-h) + var(--vs-space-4)); }
 .vs-form-section + .vs-form-section { padding-top: var(--vs-space-5); border-top: 1px solid var(--vs-border); }
 .vs-form-section-head h2 { font-size: var(--vs-text-md); font-weight: 600; margin: 0; }
 .vs-form-section-head .vs-field-help { margin-top: var(--vs-space-1); }
@@ -193,7 +226,7 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 /* Rich text. */
 .vs-rich { border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-md); background: var(--vs-surface-sunken); }
 .vs-field-invalid .vs-rich { border-color: var(--vs-danger); }
-.vs-rich-toolbar { position: sticky; top: calc(var(--vs-control-h) + var(--vs-space-3)); z-index: 1; gap: 2px; padding: var(--vs-space-1);
+.vs-rich-toolbar { position: sticky; top: calc(2 * var(--vs-control-h) + 3 * var(--vs-space-3)); z-index: 1; gap: 2px; padding: var(--vs-space-1);
   border-bottom: 1px solid var(--vs-border); background: var(--vs-surface); border-radius: var(--vs-radius-md) var(--vs-radius-md) 0 0; }
 .vs-rt-gap { width: 1px; align-self: stretch; margin: 2px var(--vs-space-1); background: var(--vs-border); }
 .vs-rt-push { margin-inline-start: auto; background: transparent; }
@@ -231,10 +264,16 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 .vs-media-meta { color: var(--vs-text-muted); font-size: var(--vs-text-xs); padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The preview. */
-.vs-preview { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--vs-surface); }
+.vs-preview { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--vs-surface); container-type: inline-size; }
 .vs-preview-head { display: flex; justify-content: space-between; align-items: center; gap: var(--vs-space-2);
   height: calc(var(--vs-control-h) + var(--vs-space-2)); padding: 0 var(--vs-space-2) 0 var(--vs-pane-pad); border-bottom: 1px solid var(--vs-border); }
-.vs-preview-actions { display: inline-flex; gap: var(--vs-space-1); }
+.vs-preview-head > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-preview-actions { display: inline-flex; flex: none; align-items: center; gap: var(--vs-space-1); }
+/* A narrow pane keeps every control: "Open in a new tab" keeps only its icon. */
+@container (max-width: 30rem) {
+  .vs-preview-open .vs-btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vs-preview-open { padding-inline: 0; width: var(--vs-control-h); justify-content: center; }
+}
 .vs-preview-nav { display: flex; align-items: center; gap: var(--vs-space-1); padding: var(--vs-space-1) var(--vs-space-2); border-bottom: 1px solid var(--vs-border); }
 .vs-preview-address { flex: 1; min-width: 0; font-family: var(--vs-font-mono); font-size: var(--vs-text-xs); }
 .vs-preview-hint { margin: 0; padding: var(--vs-space-1) var(--vs-pane-pad); color: var(--vs-text-muted); font-size: var(--vs-text-xs); border-bottom: 1px solid var(--vs-border); }

@@ -33,6 +33,29 @@ describe('Studio plugins', () => {
     expect(tools).toEqual([{ key: 'stats', title: 'Stats', plugin: 'one', component: Tool }])
   })
 
+  it('leaves out a tool that needs a permission the person does not hold', () => {
+    const tools = defineStudioPlugin({
+      name: 'tools',
+      tools: { open: Tool, tokens: { component: Tool, permission: 'authToken.manage' } },
+    })
+    const config = defineStudio({ plugins: [tools] })
+    const keys = (permissions?: ReadonlySet<string>) => {
+      renderToString(
+        createElement(
+          PluginProvider,
+          { config, ...(permissions ? { permissions } : {}) },
+          createElement(Probe, { type: 'post' }),
+        ),
+      )
+      return seen.tools
+    }
+    expect(keys(new Set(['documents.read']))).toEqual(['open'])
+    expect(keys(new Set(['authToken.manage']))).toEqual(['open', 'tokens'])
+    expect(() =>
+      defineStudioPlugin({ name: 'bad', tools: { x: { component: Tool, permission: '' } } }),
+    ).toThrow(/permission/)
+  })
+
   it('refuses two plugins that add a view of the same name', () => {
     const one = defineStudioPlugin({ name: 'one', views: { score: View } })
     const two = defineStudioPlugin({ name: 'two', views: { score: View } })

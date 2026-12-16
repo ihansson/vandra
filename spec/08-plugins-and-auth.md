@@ -34,7 +34,7 @@ export const githubAuth = (opts: { clientId: string; clientSecret: string }) =>
   })
 ```
 
-A login that works by redirect needs no Studio code at all. The server lists its login methods through the `system.info` operation, and the Studio renders a button for each from the label and start URL.
+A login that works by redirect needs no Studio code at all. The server lists its login methods through the `system.info` operation, and the Studio renders a button for each from the label and start URL. A login may also name a `logout` route, among its own, that ends the session when sent a POST; the Studio's account menu then offers Sign out. Both first-party logins name one.
 
 ## Server extension points
 
@@ -186,7 +186,7 @@ export default defineStudio({
 
 The Studio matches custom inputs to fields by the field type name in the manifest, so it never imports `schema.ts` or `vandra.config.ts`. A field whose custom input is missing falls back to the input for the core type it is built from.
 
-- **A Studio plugin adds inputs, document views, tools and overrides of named slots.** Core defines the contract without React, and `@vandra/studio` fills in the component type. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's.
+- **A Studio plugin adds inputs, document views, tools and overrides of named slots.** Core defines the contract without React, and `@vandra/studio` fills in the component type. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's. A tool may name the permission its screen needs (`permission: 'authToken.manage'`); the Studio does not offer it to anyone who does not hold it.
 - **The project's components run on the Studio's copy of React**, by an alias in the build, so there is one React on the page. The generated entry file is written under `node_modules/.vandra/`, and the project's own inputs are matched before a plugin's.
 - **Vite and its React plugin are dependencies of `@vandra/studio`.** A project that adds `vandra.studio.ts` installs nothing more. The cost is that every project installs Vite, used or not.
 - **A Studio hint in the schema that names a field the type does not have is a schema error**, like any other ([section 04](04-schema-and-type-inference.md)).

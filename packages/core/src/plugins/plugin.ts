@@ -68,8 +68,12 @@ export interface PluginContext {
 export type RouteHandler = (request: Request, context: PluginContext) => Response | Promise<Response>
 
 export interface AuthProvider {
-  /** A login the Studio offers as a button. Leave out for header-only auth such as tokens. */
-  login?: { label: string; start: string }
+  /**
+   * A login the Studio offers as a button. Leave out for header-only auth such
+   * as tokens. `logout` is the route that ends the session when it is sent a
+   * POST; the Studio's account menu offers "Sign out" when a login names one.
+   */
+  login?: { label: string; start: string; logout?: string }
   /** Exact paths under `/auth/`, each handled for every HTTP method. */
   routes?: Record<string, RouteHandler>
   /**
@@ -224,6 +228,12 @@ export function definePlugin(def: PluginDef): ServerPlugin {
         invalid(name, `the login starts at "${auth.login.start}", which is not one of its routes.`)
       if (auth.login.start.endsWith(ROUTE_WILDCARD))
         invalid(name, `the login start "${auth.login.start}" must be a plain path, not a wildcard.`)
+      const { logout } = auth.login
+      if (logout !== undefined) {
+        checkRoutePath(name, 'the logout', logout, [AUTH_ROUTE_ROOT])
+        if (!Object.hasOwn(auth.routes ?? {}, logout) || logout.endsWith(ROUTE_WILDCARD))
+          invalid(name, `the logout is at "${logout}", which is not one of its plain routes.`)
+      }
     }
   }
   for (const [path, handler] of Object.entries(def.routes ?? {}))

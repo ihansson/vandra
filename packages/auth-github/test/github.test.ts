@@ -111,7 +111,12 @@ describe('signing in with GitHub', () => {
       anonymous: false,
     })
     expect(info.logins).toEqual([
-      { plugin: 'auth-github', label: 'Sign in with GitHub', start: '/auth/github/start' },
+      {
+        plugin: 'auth-github',
+        label: 'Sign in with GitHub',
+        start: '/auth/github/start',
+        logout: '/auth/github/logout',
+      },
     ])
 
     const made = await call('documents.create', { type: 'post', document: { title: 'Hello' } })

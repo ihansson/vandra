@@ -32,6 +32,7 @@ export interface StudioAdapter {
     watch?(listener: () => void): () => void;
     transfer?(request: UploadRequest, file: Blob): Promise<void>;
     loginUrl?(start: string): string;
+    logout?(path: string): Promise<boolean>;
 }
 export interface UploadRequest {
     url: string;
@@ -57,7 +58,7 @@ export declare function createCoreAdapter(core: Core, options?: CoreAdapterOptio
 ```ts
 import { type BuiltinInput, type BuiltinOutput, CORE_OPERATIONS } from '@vandra/core';
 import type { StudioAdapter } from './adapter.js';
-export declare const STUDIO_OPERATIONS: readonly ['schema.get', 'system.capabilities', 'system.info', 'documents.query', 'documents.get', 'documents.create', 'documents.createTranslation', 'documents.patch', 'documents.publish', 'documents.unpublish', 'documents.discardDraft', 'documents.delete', 'documents.history', 'documents.restore', 'documents.usedBy', 'documents.preview', 'assets.upload', 'assets.requestUpload', 'assets.completeUpload', 'assets.get', 'actors.resolve', 'system.permissions'];
+export declare const STUDIO_OPERATIONS: readonly ['schema.get', 'system.capabilities', 'system.info', 'system.permissions', 'documents.query', 'documents.get', 'documents.create', 'documents.createTranslation', 'documents.patch', 'documents.publish', 'documents.unpublish', 'documents.discardDraft', 'documents.delete', 'documents.history', 'documents.restore', 'documents.usedBy', 'documents.preview', 'assets.upload', 'assets.requestUpload', 'assets.completeUpload', 'assets.get', 'actors.resolve'];
 export type StudioOperation = (typeof STUDIO_OPERATIONS)[number];
 export type CoreOperation = (typeof CORE_OPERATIONS)[number];
 export type StudioApi = {
@@ -100,6 +101,7 @@ export declare class SignInWatch {
     expire(): void;
     check(): Promise<boolean>;
     loginHref(start: string, back: string): string;
+    signOut(logouts: readonly string[]): Promise<boolean>;
 }
 ```
 
@@ -311,14 +313,16 @@ export interface ToolEntry {
     plugin: string;
     component: ComponentType<ToolProps>;
     icon?: ComponentType<Record<string, never>>;
+    permission?: string;
 }
 export interface PluginRegistry {
     views: readonly DocumentViewEntry[];
     tools: readonly ToolEntry[];
 }
 export declare function collectPlugins(config: StudioConfig | undefined): PluginRegistry;
-export declare function PluginProvider({ config, children, }: {
+export declare function PluginProvider({ config, permissions, children, }: {
     config: StudioConfig | undefined;
+    permissions?: ReadonlySet<string>;
     children?: ReactNode;
 }): import("react").JSX.Element;
 export declare function useDocumentViews(type: string): readonly DocumentViewEntry[];
@@ -396,6 +400,7 @@ export declare class DocumentSession {
     private timer;
     private readonly holds;
     private readonly blank;
+    private published;
     constructor(options: SessionOptions);
     getState: () => SessionState;
     subscribe: (listener: () => void) => (() => void);
@@ -420,6 +425,7 @@ export declare class DocumentSession {
     refresh(): Promise<void>;
     dispose(): void;
 }
+export declare function sameContent(a: Record<string, unknown>, b: Record<string, unknown>): boolean;
 ```
 
 ## slots.d.ts
@@ -491,6 +497,7 @@ export interface StudioSlotProps {
             start: string;
         }>;
         signIn: SignInWatch;
+        logo?: string;
     };
     Rail: {
         title: string;
@@ -624,7 +631,21 @@ export declare const studioStrings: {
     readonly 'shell.skipLink': 'Skip to the main content';
     readonly 'shell.tools': 'Tools';
     readonly 'shell.home': '{title}, home';
-    readonly 'shell.signedInAs': 'Signed in as {name}';
+    readonly 'shell.account': 'Account: {name}';
+    readonly 'shell.account.roles': {
+        readonly one: 'Role: {roles}';
+        readonly other: 'Roles: {roles}';
+    };
+    readonly 'shell.account.local': 'Local mode, no sign-in';
+    readonly 'shell.account.scheme': 'Colour scheme';
+    readonly 'shell.account.scheme.system': 'Match the system';
+    readonly 'shell.account.scheme.light': 'Light';
+    readonly 'shell.account.scheme.dark': 'Dark';
+    readonly 'shell.account.density': 'Density';
+    readonly 'shell.account.density.compact': 'Compact';
+    readonly 'shell.account.density.comfortable': 'Comfortable';
+    readonly 'shell.signOut': 'Sign out';
+    readonly 'shell.signOut.failed': 'You could not be signed out. Try again.';
     readonly 'shell.content': 'Content';
     readonly 'shell.media': 'Media';
     readonly 'shell.drafts': 'Unpublished changes';
@@ -735,6 +756,10 @@ export declare const studioStrings: {
     readonly 'plugin.view.failed': 'The “{plugin}” plugin’s view “{title}” stopped with an error: {message}';
     readonly 'plugin.noTool': 'No Studio plugin adds a tool named “{key}”.';
     readonly 'login.title': 'Sign in to {title}';
+    readonly 'login.intro': {
+        readonly one: 'Sign in to edit content.';
+        readonly other: 'Choose how to sign in.';
+    };
     readonly 'login.expired': 'Your sign-in has run out.';
     readonly 'login.expired.kept': 'Nothing you typed is lost: it is kept on this page and saved as soon as you sign in again. Keep this page open.';
     readonly 'login.done': 'I have signed in';
@@ -783,6 +808,16 @@ export declare const studioStrings: {
     readonly 'document.publishAnyway': 'Publish this version anyway';
     readonly 'document.unpublish': 'Unpublish';
     readonly 'document.unpublished': 'Unpublished. It is a draft again.';
+    readonly 'document.unpublish.title': 'Unpublish this document?';
+    readonly 'document.unpublish.body': 'It comes off the live site and becomes a draft again. You can publish it again later.';
+    readonly 'document.publish.blocked': {
+        readonly one: '“{title}” cannot be published yet: 1 problem';
+        readonly other: '“{title}” cannot be published yet: {count} problems';
+    };
+    readonly 'document.publish.showProblem': {
+        readonly one: 'Show the problem';
+        readonly other: 'Show the first problem';
+    };
     readonly 'document.discard': 'Discard draft';
     readonly 'document.discard.title': 'Discard this draft?';
     readonly 'document.discard.neverPublished': 'This document was never published, so discarding the draft removes it.';

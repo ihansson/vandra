@@ -93,6 +93,8 @@ export class DocumentSession {
   private readonly holds = new Set<unknown>()
   /** What a new document is before any change. */
   private readonly blank: SessionDocument
+  /** The published copy, when there is one, to tell a draft that matches it from a change. */
+  private published: SessionDocument | undefined
 
   constructor(options: SessionOptions) {
     this.options = options
@@ -157,6 +159,7 @@ export class DocumentSession {
         ? (await this.api['documents.get']({ id: this.id, perspective: 'published' })).document
         : working
       this.rev = doc._rev
+      this.published = published ? (stripStatus(published) as SessionDocument) : undefined
       let issues: ValidationIssue[] = []
       let warnings: ValidationIssue[] = []
       if (_incomplete || this.options.warnings) {
@@ -317,12 +320,34 @@ export class DocumentSession {
       this.rev = saved._rev
       const { error: _cleared, ...rest } = this.state
       this.state = rest
+      // A draft that has come back to what is published is not a change (typing a letter and
+      // deleting it): the draft goes, so nothing says "unpublished changes" and nothing waits to publish.
+      let hasDraft = this.options.drafts
+      let base: SessionDocument = saved
+      const published = this.published
+      if (
+        hasDraft &&
+        published &&
+        this.pending.length === 0 &&
+        this.holds.size === 0 &&
+        sameContent(saved, published)
+      ) {
+        try {
+          await this.api['documents.discardDraft']({ id: saved._id, ifRev: saved._rev })
+          hasDraft = false
+          base = published
+          this.rev = published._rev
+          issues = []
+        } catch {
+          // Someone else wrote in between. The draft stays, and is a change after all.
+        }
+      }
       // Later changes are already in the local copy. They go on top of what the server returned.
-      const doc = this.pending.length > 0 ? applyPatchSteps(saved, this.pending) : saved
+      const doc = this.pending.length > 0 ? applyPatchSteps(base, this.pending) : base
       this.update({
         doc,
         isNew: false,
-        hasDraft: this.options.drafts,
+        hasDraft,
         hasPublished: this.options.drafts ? this.state.hasPublished : true,
         save: this.pending.length > 0 ? 'unsaved' : this.idle,
         issues,
@@ -421,4 +446,35 @@ export class DocumentSession {
     clearTimeout(this.timer)
     if (this.options.drafts && this.pending.length > 0) void this.flush()
   }
+}
+
+function stripStatus(document: StoredDocument): StoredDocument {
+  const { _status, _incomplete, ...rest } = document as StoredDocument & {
+    _status?: unknown
+    _incomplete?: unknown
+  }
+  return rest as StoredDocument
+}
+
+/**
+ * Whether two copies hold the same content, whatever their revisions and key
+ * order. A field left empty (an empty string or null) is the same as one
+ * never filled, since typing into a field and deleting it leaves it empty.
+ */
+export function sameContent(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  return canonical(userFields(a)) === canonical(userFields(b))
+}
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
+  if (value !== null && typeof value === 'object')
+    return `{${Object.keys(value)
+      .filter((key) => {
+        const field = (value as Record<string, unknown>)[key]
+        return field !== undefined && field !== null && field !== ''
+      })
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key])}`)
+      .join(',')}}`
+  return JSON.stringify(value)
 }

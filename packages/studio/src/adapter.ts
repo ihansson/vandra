@@ -29,6 +29,11 @@ export interface StudioAdapter {
    * server is mounted. Without it the route is used as it is.
    */
   loginUrl?(start: string): string
+  /**
+   * Send a POST to a login's logout route, relative like `loginUrl`. Resolves
+   * whether it answered with success. Without it the Studio offers no Sign out.
+   */
+  logout?(path: string): Promise<boolean>
 }
 
 /** Where and how to send a file for a direct upload, from `assets.requestUpload`. */

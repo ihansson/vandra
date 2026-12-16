@@ -10,7 +10,15 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { Readable } from 'node:stream'
-import { builtinOperations, definePlugin, defineSchema, defineType, f, sessionCookie } from '@vandra/core'
+import {
+  builtinOperations,
+  defaultAccess,
+  definePlugin,
+  defineSchema,
+  defineType,
+  f,
+  sessionCookie,
+} from '@vandra/core'
 import { slug } from '@vandra/fields'
 import { createHandler } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
@@ -39,8 +47,12 @@ let origin = ''
 const testAuth = definePlugin({
   name: 'auth-test',
   auth: {
-    login: { label: 'Sign in with Test', start: '/auth/test/start' },
+    login: { label: 'Sign in with Test', start: '/auth/test/start', logout: '/auth/test/logout' },
     routes: {
+      '/auth/test/logout': async (request) =>
+        request.method === 'POST'
+          ? new Response(null, { status: 204, headers: { 'Set-Cookie': session.clear() } })
+          : new Response('Use POST.', { status: 405 }),
       '/auth/test/start': async (request) => {
         const back = new URL(request.url).searchParams.get('return') ?? '/'
         const location = back.startsWith(`${origin}/`) ? back : '/'
@@ -53,6 +65,18 @@ const testAuth = definePlugin({
     async authenticate(request) {
       return (await session.read(request)) ? ADA : null
     },
+  },
+})
+
+// Ada is an editor who may not delete: the Studio must not offer it (spec section 14).
+const editorRole = definePlugin({
+  name: 'roles-test',
+  access: {
+    roles: (actor) => (actor.id === ADA.id ? ['editor'] : []),
+    // The default rules, except that Ada may not delete.
+    permits: (actor, permission) =>
+      defaultAccess().permits(actor, permission) &&
+      !(actor.id === ADA.id && permission === 'documents.delete'),
   },
 })
 
@@ -91,7 +115,7 @@ const handler = createHandler(
     schema,
     store,
     assets,
-    plugins: [testAuth],
+    plugins: [testAuth, editorRole],
     preview: {
       urls: { note: (doc) => (doc.slug ? `/site/notes/${doc.slug}` : null) },
       secret: 'a preview secret that is long enough to sign',
@@ -235,7 +259,7 @@ await check(
     )
     await link.click()
     await page.getByRole('button', { name: 'New note' }).waitFor()
-    await page.getByText('Ada Tester').waitFor()
+    await page.getByRole('button', { name: 'Account: Ada Tester' }).waitFor()
   },
 )
 
@@ -339,6 +363,31 @@ await check('every request the Studio sent is a registered operation', async () 
     'assets.completeUpload',
   ])
     if (!used.has(name)) throw new Error(`${name} was not used`)
+})
+
+await check('what the person may not do is not offered: no Delete in More or the palette', async () => {
+  await page.goto(`${origin}/#/doc/${id}`)
+  await page.waitForSelector('.vs-form')
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem').first().waitFor()
+  const items = await page.getByRole('menuitem').allTextContents()
+  expect(items.includes('Delete'), false, 'Delete in More')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('Delete')
+  await page.waitForTimeout(300)
+  expect(await page.getByRole('option', { name: /^Delete/ }).count(), 0, 'Delete in the palette')
+  await page.keyboard.press('Escape')
+})
+
+await check('the account menu names the person and their role, and signs out', async () => {
+  await page.getByTestId('account').click()
+  await page.getByText('Role: Editor').waitFor()
+  await axe(page, 'the account menu')
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await page.getByRole('heading', { name: 'Sign in to Vandra' }).waitFor()
+  const cookies = await context.cookies()
+  expect(cookies.length, 0, 'cookies after signing out')
 })
 
 await browser.close()

@@ -402,6 +402,30 @@ await check('publish makes the draft live', async () => {
   expect([live.title, live.author], ['Hello again', { _ref: 'grace' }], 'published copy')
 })
 
+await check('the palette never puts a destructive command first', async () => {
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('option').first().waitFor()
+  const first = await page.getByRole('option').first().textContent()
+  if (/Unpublish|Delete|Discard/.test(first ?? '')) throw new Error(`first command: ${first}`)
+  const all = await page.getByRole('option').allTextContents()
+  const at = (word) => all.findIndex((text) => text.startsWith(word))
+  if (at('Unpublish') < at('Show history')) throw new Error(`order: ${all.join(' / ')}`)
+  await page.keyboard.press('Escape')
+})
+
+await check('a draft typed back to the published copy is not a change', async () => {
+  await field('title').locator('input').fill('Hello again!')
+  await saved()
+  expect(await status(), 'Published, with unpublished changes', 'status after a change')
+  await field('title').locator('input').fill('Hello again')
+  await saved()
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
+  )
+  expect((await get('hello-world'))._status, 'published', 'no draft left')
+  expect(await page.getByRole('button', { name: 'Publish', exact: true }).isDisabled(), true, 'Publish')
+})
+
 await check('discarding a draft brings the published version back', async () => {
   await field('title').locator('input').fill('Scrap this')
   await saved()
@@ -496,11 +520,16 @@ await check('a new document is created by the first change, and says what is mis
     throw new Error('no inline issue on slug')
 })
 
-await check('publishing an incomplete document is refused, then works once complete', async () => {
+await check('Publish with problems goes to the first one, then works once complete', async () => {
+  await go(`/doc/${createdId}`)
+  await page.waitForSelector('.vs-form')
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
-  await page.waitForSelector('.vs-banner-danger')
+  await page
+    .locator('.vs-toast-title', { hasText: '“Made in the Studio” cannot be published yet: 2 problems' })
+    .waitFor()
+  await page.waitForFunction(() => document.activeElement?.closest('[data-field]'))
+  expect(await page.locator('.vs-banner-danger').count(), 0, 'no banner repeating the problems')
   expect(await get(createdId, 'published'), null, 'not published')
-  await page.locator('.vs-banner-danger').getByRole('button', { name: 'Dismiss' }).click()
   await field('slug').locator('input').fill('made-in-the-studio')
   await field('author').getByRole('button', { name: 'Choose' }).click()
   await page.getByRole('dialog').getByLabel('Search').fill('ada')
@@ -530,6 +559,7 @@ await check('rich text starts from an empty field', async () => {
 
 await check('a document is unpublished and deleted', async () => {
   await more('Unpublish')
+  await confirm('Unpublish')
   await page.waitForFunction(() => document.querySelector('[data-testid="status"]')?.textContent === 'Draft')
   expect(await get(createdId, 'published'), null, 'unpublished')
   await more('Delete')

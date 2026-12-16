@@ -153,7 +153,9 @@ describe('signing in with OpenID Connect', () => {
       anonymous: false,
     })
     const info = await (await call('system.info', {})).json()
-    expect(info.logins).toEqual([{ plugin: 'auth-oidc', label: 'Sign in', start: '/auth/oidc/start' }])
+    expect(info.logins).toEqual([
+      { plugin: 'auth-oidc', label: 'Sign in', start: '/auth/oidc/start', logout: '/auth/oidc/logout' },
+    ])
 
     const made = await call('documents.create', { type: 'post', document: { title: 'Hello' } })
     expect(made.status).toBe(200)

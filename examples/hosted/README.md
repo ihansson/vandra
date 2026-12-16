@@ -2,7 +2,7 @@
 
 One project that runs in three of Vandra's deployment modes with no change to its files. The environment decides where content lives. The end-to-end suite in [`e2e/`](../../e2e) runs this project in every mode.
 
-It has the M3 plugins on as well: GraphQL at `/plugins/graphql`, roles from `@vandra/access-roles`, OpenID Connect sign-in and a webhook when the environment configures them, a translated `news` type in English and German, and the Translations tab and screen in the Studio from `vandra.studio.ts`. `npm run migrate` runs the content migrations in `migrations/`, `npm run typegen` writes `vandra.types.d.ts`, and `npm run build` writes the Studio to `dist/studio` as static files.
+It has the M3 plugins on as well: GraphQL at `/plugins/graphql`, roles from `@vandra/access-roles`, OpenID Connect sign-in and a webhook when the environment configures them, a translated `news` type in English and German, the Translations tab and screen in the Studio from `vandra.studio.ts`, and releases from `@vandra/releases`, which group drafts that are previewed and published together. `npm run migrate` runs the content migrations in `migrations/`, `npm run typegen` writes `vandra.types.d.ts`, and `npm run build` writes the Studio to `dist/studio` as static files.
 
 | Mode                  | Command                                      | Content lives in   | Who can edit         |
 | --------------------- | -------------------------------------------- | ------------------ | -------------------- |
@@ -64,6 +64,7 @@ export { handler as GET, handler as HEAD, handler as POST, handler as PUT, handl
 | `MEDIA_DIR`               | Where uploads are kept on a server without a bucket. Default `./data/media`                                                                                                                                                           |
 | `S3_BUCKET`               | With `S3_REGION`, `S3_ENDPOINT` and `S3_PUBLIC_URL`, keeps uploads in a bucket instead                                                                                                                                                |
 | `VANDRA_ORIGINS`          | Comma-separated origins of other sites allowed to call the API from a browser                                                                                                                                                         |
+| `VANDRA_PREVIEW_SECRET`   | Signs preview links (at least 32 characters) and turns preview on: the Studio's Preview, and one link for a whole release                                                                                                             |
 | `PORT`, `HOST`            | Where the server listens. Defaults 4321 (mode C) or 3000 (mode D), on every interface                                                                                                                                                 |
 
 To make an admin token and its hash:

@@ -205,6 +205,7 @@ The Studio matches custom inputs to fields by the field type name in the manifes
 | `@vandra/i18n` | Studio translation workflow on top of core localisation |
 | `@vandra/schedule` | Publish or unpublish at a set time ([section 09](09-content-lifecycle.md)) |
 | `@vandra/comments` | Comments on a document or a field, with replies, resolving and mentions ([section 09](09-content-lifecycle.md)) |
+| `@vandra/releases` | A named group of drafts, previewed and published together, now or at a set time ([section 09](09-content-lifecycle.md)) |
 | `@vandra/graphql` | An optional, read-only GraphQL API generated from the schema |
 
 ## Plugin conventions
@@ -213,6 +214,7 @@ The Studio matches custom inputs to fields by the field type name in the manifes
 - A plugin declares the range of core versions it supports as a peer dependency.
 - The plugin API is frozen across all three entry points. Each package with a frozen API keeps an `api.md` report of its exports, and `pnpm check` fails when the code and the report differ ([section 11](11-packages-and-repository.md)). First-party plugins are built only on the public API. Since it was frozen it has grown only by additions that leave existing plugins working:
   - For `@vandra/comments`: field markers for Studio plugins (`markers`, the `marker` slot kind, `FieldMarkerProps`, `useFieldMarkers`, and `markers` handed to a `FieldWrapper` override), `version` for document views, and `ctx.changed(ids)` for an operation to tell the change feed about a document it did not write, with the `{ about: true }` detail that `core.changes` listeners receive for it.
+  - For `@vandra/releases`: `with` on `documents.preview`, for a preview link that shows a set of drafts, with `MAX_PREVIEW_WITH` and the preview actor's `claims.previewWith`.
 
 ## Webhooks
 

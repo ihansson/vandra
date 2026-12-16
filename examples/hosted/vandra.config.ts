@@ -6,6 +6,7 @@ import { oidcAuth } from '@vandra/auth-oidc'
 import { tokenAuth } from '@vandra/auth-token'
 import { graphql } from '@vandra/graphql'
 import { images } from '@vandra/images'
+import { releases } from '@vandra/releases'
 import { fsStore } from '@vandra/store-fs'
 import { postgresStore } from '@vandra/store-postgres'
 import { sqliteStore } from '@vandra/store-sqlite'
@@ -22,9 +23,13 @@ import { schema } from './schema.ts'
  *
  * The auth plugins only matter on a hosted server. Locally every request
  * runs as you. GraphQL is always on, at `/plugins/graphql`; roles decide what
- * a signed-in person may do; a webhook is sent on every change when
- * `WEBHOOK_URL` is set; resized images are served at `/plugins/images` when
- * `VANDRA_IMAGES_SECRET` is set.
+ * a signed-in person may do; releases group drafts that are published
+ * together; a webhook is sent on every change when `WEBHOOK_URL` is set;
+ * resized images are served at `/plugins/images` when `VANDRA_IMAGES_SECRET`
+ * is set.
+ *
+ * Preview links, which open the site's pages with drafts, are on when
+ * `VANDRA_PREVIEW_SECRET` is set: it signs them.
  */
 const env = process.env
 const database = env.DATABASE_URL?.trim()
@@ -47,6 +52,18 @@ function assets() {
   if (!database) return fsAssets({ dir: './public/media', baseUrl: '/media' })
   const dir = env.MEDIA_DIR ?? './data/media'
   return fsAssets({ dir, stagingDir: `${dir}-staging`, baseUrl: '/media' })
+}
+
+function preview() {
+  if (!env.VANDRA_PREVIEW_SECRET) return {}
+  return {
+    preview: {
+      urls: {
+        page: (doc: object) => ('slug' in doc && typeof doc.slug === 'string' ? `/${doc.slug}` : null),
+      },
+      secret: env.VANDRA_PREVIEW_SECRET,
+    },
+  }
 }
 
 /** A token kept in the environment, for a deployment that has nobody signed in yet. */
@@ -95,9 +112,11 @@ export default defineConfig({
     graphql(),
     // Resized images at /plugins/images, at addresses signed with this secret.
     ...(env.VANDRA_IMAGES_SECRET ? [images({ secret: env.VANDRA_IMAGES_SECRET })] : []),
+    releases(),
     ...(env.WEBHOOK_URL
       ? [webhooks({ endpoints: [{ name: 'site', url: env.WEBHOOK_URL, secret: env.WEBHOOK_SECRET ?? '' }] })]
       : []),
   ],
+  ...preview(),
   ...(env.VANDRA_ORIGINS ? { origins: env.VANDRA_ORIGINS.split(',') } : {}),
 })

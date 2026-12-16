@@ -7,7 +7,8 @@
  * A preview token shows what publishing that one document would show: the
  * document's draft, the unpublished assets it uses (publishing takes those
  * along), and everything else as the public sees it. It can read and nothing
- * else.
+ * else. A token made `with` other documents, such as the rest of a release,
+ * shows their drafts too: what publishing them all together would show.
  */
 import { type Actor, ASSET_TYPE, type StoredDocument } from '../document.js'
 import { VandraError } from '../errors.js'
@@ -28,6 +29,8 @@ export const PREVIEW_TOKEN_PREFIX = 'vpt_'
 export const PREVIEW_PARAM = 'vandra-preview'
 const PURPOSE = 'vandra.preview'
 const DEFAULT_MAX_AGE = 60 * 60
+/** The most other documents one preview link shows the drafts of, so the link stays a size a browser takes. */
+export const MAX_PREVIEW_WITH = 50
 
 export interface PreviewOptions {
   /**
@@ -102,10 +105,24 @@ export function previewOf(actor: Actor): string | undefined {
 }
 
 /**
- * Whether the actor stands for a preview link. A preview actor reads its one
- * draft and otherwise what an anonymous request may. `claims.preview` is the
- * document id and `claims.issuer`, when set, the id of whoever made the link.
- * It does not carry the issuer's rights.
+ * Every document a preview actor shows the draft of: the one it was issued
+ * for, then those it was issued `with`. Undefined for any other actor.
+ */
+export function previewIdsOf(actor: Actor): string[] | undefined {
+  const id = previewOf(actor)
+  if (id === undefined) return undefined
+  const others = Array.isArray(actor.claims.previewWith)
+    ? actor.claims.previewWith.filter((other): other is string => typeof other === 'string')
+    : []
+  return [...new Set([id, ...others])]
+}
+
+/**
+ * Whether the actor stands for a preview link. A preview actor reads its
+ * drafts and otherwise what an anonymous request may. `claims.preview` is the
+ * document id, `claims.previewWith`, when set, the other documents whose
+ * drafts it shows, and `claims.issuer`, when set, the id of whoever made the
+ * link. It does not carry the issuer's rights.
  */
 export function isPreviewActor(actor: Actor): boolean {
   return previewOf(actor) !== undefined
@@ -127,7 +144,7 @@ export async function previewActor(preview: Preview | undefined, token: string, 
   if (!preview?.signer) throw refuse('This server does not accept preview tokens.')
   const body = token.startsWith(PREVIEW_TOKEN_PREFIX)
     ? ((await preview.signer.verify(PURPOSE, token.slice(PREVIEW_TOKEN_PREFIX.length))) as
-        | { id?: unknown; e?: unknown; by?: unknown; t?: unknown }
+        | { id?: unknown; e?: unknown; by?: unknown; t?: unknown; w?: unknown }
         | undefined)
     : undefined
   if (typeof body !== 'object' || body === null || typeof body.id !== 'string' || typeof body.e !== 'number')
@@ -143,6 +160,8 @@ export async function previewActor(preview: Preview | undefined, token: string, 
       // Kept so that asset URLs through the server's route can carry it.
       token,
       ...(typeof body.by === 'string' ? { issuer: body.by } : {}),
+      // The other documents whose drafts the link was made to show.
+      ...(Array.isArray(body.w) ? { previewWith: body.w.filter((id) => typeof id === 'string') } : {}),
       // A token limited to some types hands that limit on.
       ...(Array.isArray(body.t) ? { types: body.t.filter((type) => typeof type === 'string') } : {}),
     },
@@ -150,30 +169,42 @@ export async function previewActor(preview: Preview | undefined, token: string, 
 }
 
 /**
- * The documents a preview of `id` shows as drafts: the document itself, and
- * the assets its draft uses that have never been published.
+ * The documents a preview of `ids` shows as drafts: the documents
+ * themselves, and the assets their drafts use that have never been published.
  */
 export async function previewDrafts(
   schema: AnySchema,
   store: DocumentStore,
-  id: string,
+  ids: readonly string[],
 ): Promise<ReadonlySet<string>> {
-  const ids = new Set([id])
-  const [draft] = await store.get([id], { perspective: 'draft' })
-  if (!draft) return ids
-  const refs = [...new Set(collectReferences(schema, draft).map((ref) => ref.id))]
-  if (refs.length === 0) return ids
+  const shown = new Set(ids)
+  const drafts = (await store.get([...shown], { perspective: 'draft' })).filter((doc) => doc !== null)
+  const refs = [
+    ...new Set(drafts.flatMap((draft) => collectReferences(schema, draft).map((ref) => ref.id))),
+  ].filter((ref) => !shown.has(ref))
+  if (refs.length === 0) return shown
   const published = await store.get(refs, { perspective: 'published' })
-  const drafts = await store.get(refs, { perspective: 'draft' })
-  for (const [at, ref] of refs.entries()) if (!published[at] && drafts[at]?._type === ASSET_TYPE) ids.add(ref)
-  return ids
+  const assets = await store.get(refs, { perspective: 'draft' })
+  for (const [at, ref] of refs.entries())
+    if (!published[at] && assets[at]?._type === ASSET_TYPE) shown.add(ref)
+  return shown
 }
 
 export const preview = defineOperation({
   name: 'documents.preview',
   description:
-    "Where a document is shown on the project's own site, for previewing its draft there. Returns the URL to open and, on a server that signs them, a short-lived token that lets the site read this one document's draft. The URL already carries the token.",
-  input: s.object({ id: idInput(), type: expectedTypeInput() }),
+    "Where a document is shown on the project's own site, for previewing its draft there. Returns the URL to open and, on a server that signs them, a short-lived token that lets the site read this one document's draft, or with `with` the drafts of other documents too, such as the rest of a release. The URL already carries the token.",
+  input: s.object({
+    id: idInput(),
+    type: expectedTypeInput(),
+    with: s
+      .array(idInput())
+      .max(MAX_PREVIEW_WITH)
+      .optional()
+      .describe(
+        `Other documents whose drafts the link shows too, at most ${MAX_PREVIEW_WITH}, so that a page is seen as publishing them all together would leave it. Each must be one you can read.`,
+      ),
+  }),
   output: s.object({
     url: s.string().describe('The page to open. A path is relative to the Studio.'),
     token: s.string().optional().describe('The preview token, also in the URL.'),
@@ -190,6 +221,16 @@ export const preview = defineOperation({
     if (!doc || !(await readableIds(ctx, [doc], workingPerspective(ctx))).has(doc._id))
       throw notFound(input.id)
     assertType(doc, input.type)
+    // The others are shown only to whoever could read them now: a link never shows more than its maker sees.
+    const others = [...new Set(input.with ?? [])].filter((other) => other !== doc._id)
+    if (others.length) {
+      const found = (await loadCopies(ctx, others)).flatMap((copies) =>
+        copies.current ? [copies.current] : [],
+      )
+      const readable = await readableIds(ctx, found, workingPerspective(ctx))
+      const missing = others.find((other) => !readable.has(other))
+      if (missing !== undefined) throw notFound(missing)
+    }
     const pattern = Object.hasOwn(settings.options.urls, doc._type)
       ? settings.options.urls[doc._type]
       : undefined
@@ -228,6 +269,7 @@ export const preview = defineOperation({
           e: expires,
           by: ctx.actor.id,
           ...(types ? { t: types } : {}),
+          ...(others.length ? { w: others } : {}),
         }))
       expiresAt = new Date(expires * 1000).toISOString()
       url.searchParams.set(settings.param, token)

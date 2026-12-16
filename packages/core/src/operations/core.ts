@@ -52,6 +52,7 @@ import {
   type PreviewOptions,
   previewActor,
   previewDrafts,
+  previewIdsOf,
   previewOf,
   resolvePreview,
 } from './preview.js'
@@ -459,13 +460,14 @@ export function createCore(config: CoreConfig): Core {
         permission: READ_DRAFTS,
       })
 
+    const previewIds = previewIdsOf(actor)
     const draftIds =
-      previewed !== undefined && capabilities.drafts
-        ? await previewDrafts(schema, store, previewed)
+      previewIds !== undefined && capabilities.drafts
+        ? await previewDrafts(schema, store, previewIds)
         : undefined
 
-    // A preview link reads the draft it was made for, with the new assets that
-    // draft uses, and beyond those exactly what an anonymous request reads.
+    // A preview link reads the drafts it was made for, with the new assets
+    // those drafts use, and beyond those exactly what an anonymous request reads.
     // The policies are asked about the anonymous actor, not about the link, so
     // no policy has to know what a preview link is to get this right.
     const scoped: ActorAccess =
@@ -481,7 +483,7 @@ export function createCore(config: CoreConfig): Core {
                 ? access.read(ANONYMOUS_ACTOR, type, { perspective: 'published' })
                 : false
               if (anyone === true) return true
-              const own: WhereForm = { _id: { in: [...(draftIds ?? [previewed])] } }
+              const own: WhereForm = { _id: { in: [...(draftIds ?? previewIds ?? [])] } }
               return anyone === false ? own : { $or: [own, anyone] }
             },
           }

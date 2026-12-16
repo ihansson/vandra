@@ -1,13 +1,14 @@
 import { githubSchema } from '@vandra/auth-github/schema'
 import { oidcSchema } from '@vandra/auth-oidc/schema'
 import { tokenSchema } from '@vandra/auth-token/schema'
+import { releasesSchema } from '@vandra/releases/schema'
 import { defineSchema, defineType, f, markdownBlocks } from 'vandra'
 
 /**
  * The content model, the same in every mode. The plugin schemas hold the
- * API tokens, GitHub accounts and OpenID Connect accounts of a hosted server;
- * they are hidden from the Studio, queries and MCP, and unused when the
- * project runs from local files.
+ * API tokens, GitHub accounts and OpenID Connect accounts of a hosted server,
+ * and the releases; they are hidden from the Studio, queries and MCP. The
+ * account types are unused when the project runs from local files.
  *
  * Pages and settings are in one language. News is translated, one document
  * per language, which the Translations tab in the Studio (`vandra.studio.ts`)
@@ -54,7 +55,7 @@ export const schema = defineSchema({
       },
     }),
   ],
-  plugins: [tokenSchema(), githubSchema(), oidcSchema()],
+  plugins: [tokenSchema(), githubSchema(), oidcSchema(), releasesSchema()],
 })
 
 export type Schema = typeof schema

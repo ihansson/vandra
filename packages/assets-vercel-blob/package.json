@@ -36,7 +36,8 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -44,12 +45,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vandra/core": "workspace:*",
     "@vercel/blob": "^2.9.0"
   },
   "devDependencies": {
     "@vandra/connector-testkit": "workspace:*",
-    "vitest": "^5.1.2",
-    "@vandra/store-memory": "workspace:*"
+    "@vandra/core": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@vandra/core": "workspace:^"
   }
 }

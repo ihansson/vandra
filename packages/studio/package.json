@@ -57,7 +57,8 @@
   "files": [
     "dist",
     "THIRD-PARTY-NOTICES.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && vite build -c vite.bundle.config.ts",
@@ -78,7 +79,6 @@
     "@portabletext/patches": "4.0.0",
     "@portabletext/schema": "3.1.2",
     "@vandra/client": "workspace:*",
-    "@vandra/core": "workspace:*",
     "@vandra/fields": "workspace:*",
     "@vandra/preview": "workspace:*",
     "@vandra/ui": "workspace:*",
@@ -91,9 +91,13 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vandra/core": "workspace:*",
     "@vandra/server": "workspace:*",
     "@vandra/store-memory": "workspace:*",
     "axe-core": "4.14.1",
     "playwright": "1.66.0"
+  },
+  "peerDependencies": {
+    "@vandra/core": "workspace:^"
   }
 }

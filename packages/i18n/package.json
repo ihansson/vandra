@@ -39,7 +39,8 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -48,16 +49,15 @@
     "dev": "vite",
     "e2e": "node e2e/i18n.e2e.mjs"
   },
-  "dependencies": {
-    "@vandra/core": "workspace:*"
-  },
   "peerDependencies": {
-    "@vandra/ui": "workspace:*",
+    "@vandra/core": "workspace:^",
+    "@vandra/ui": "workspace:^",
     "react": "^19.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vandra/core": "workspace:*",
     "@vandra/store-memory": "workspace:*",
     "@vandra/studio": "workspace:*",
     "@vandra/ui": "workspace:*",
@@ -66,5 +66,13 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.4.2"
+  },
+  "peerDependenciesMeta": {
+    "@vandra/ui": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
   }
 }

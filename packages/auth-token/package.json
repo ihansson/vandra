@@ -44,7 +44,8 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -52,8 +53,8 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:*",
-    "@vandra/ui": "workspace:*",
+    "@vandra/core": "workspace:^",
+    "@vandra/ui": "workspace:^",
     "react": "^19.0.0"
   },
   "devDependencies": {

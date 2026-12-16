@@ -51,6 +51,7 @@ export {
 } from './session.js'
 export {
   type BlockItemActions,
+  type BlockItemDrag,
   type DocumentAction,
   type DocumentHeaderState,
   type DocumentViewItem,

@@ -112,8 +112,22 @@ export interface BlockItemActions {
   moveUp?: () => void
   /** Left out on the last item. */
   moveDown?: () => void
+  /** Adds an item right before this one; for a list of several kinds, opens the "Add block" menu there first. */
+  addAbove(): void
+  /** Adds an item right after this one, the same way. */
+  addBelow(): void
   duplicate(): void
   remove(): void
+}
+
+/** Dragging one item of a block list. */
+export interface BlockItemDrag {
+  /** The grip to drag the item by, already wired. Pointer only: the keyboard has Alt + arrows. */
+  handle: ReactNode
+  /** Set on the item being dragged. */
+  dragging: boolean
+  /** Where the drop line shows on this item while another one is dragged. */
+  drop?: 'before' | 'after'
 }
 
 /** The props each slot's component receives, not counting `Default`. */
@@ -195,6 +209,10 @@ export interface StudioSlotProps {
     /** Left out for items that are always open, such as references. */
     onToggle?: () => void
     actions?: BlockItemActions
+    /** Left out while the form is read-only and on a list of one item. */
+    drag?: BlockItemDrag
+    /** The insert point drawn in the gap above the item, already wired. Left out while read-only. */
+    insert?: ReactNode
     /** The item's inputs, drawn only while it is open. */
     children?: ReactNode
   }

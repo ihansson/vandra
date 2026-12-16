@@ -29,10 +29,12 @@ import {
 import {
   createContext,
   type KeyboardEvent,
+  type ReactElement,
   type ReactNode,
   useContext,
   useEffect,
   useId,
+  useRef,
   useState,
 } from 'react'
 import { fieldState } from '../conditions.js'
@@ -44,6 +46,7 @@ import {
   issuesAt,
   issuesUnder,
   moveStep,
+  moveToStep,
   rekey,
   setStep,
   summarize,
@@ -51,6 +54,7 @@ import {
 import { RichTextInput } from '../richtext/RichTextInput.js'
 import { type BlockItemActions, Slot, type StudioSlotProps } from '../slots.js'
 import { useT } from '../strings/index.js'
+import { AddMenu, type AddOption, DragHandle, dropMark, useListDrag } from './blocks.js'
 import { useStudio } from './context.js'
 import { AssetInput, ReferenceInput } from './pickers.js'
 
@@ -630,17 +634,130 @@ function ScalarArrayInput(props: FieldInputProps) {
   )
 }
 
+/**
+ * A list of strings as tokens: type and press Enter to add one, and each
+ * token has its own remove button. Pasting several lines adds a token per
+ * line, and what is still typed when the field is left is added too, so
+ * nothing typed is lost. A token with a problem is marked and its problem
+ * listed under the field, by its text.
+ *
+ * Keyboard: Enter adds, Backspace in the empty field removes the last
+ * token, and each token's remove button is a Tab stop. Removing is said
+ * aloud.
+ */
+function TokenListInput(props: FieldInputProps) {
+  const { path, value, doc, onChange, issues, readOnly, name, field } = props
+  const items = (Array.isArray(value) ? value : []).map((item) =>
+    typeof item === 'string' ? item : String(item),
+  )
+  const t = useT()
+  const [draft, setDraft] = useState('')
+  const [said, setSaid] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const write = (next: string[]) => onChange(setStep(doc, path, next.length ? next : undefined))
+  const add = (text: string) => {
+    const words = text
+      .split(/\r?\n/)
+      .map((word) => word.trim())
+      .filter(Boolean)
+    setDraft('')
+    if (words.length) write([...items, ...words])
+  }
+  const remove = (index: number) => {
+    const gone = items[index]
+    write(items.filter((_, i) => i !== index))
+    setSaid(t('field.tokens.removed', { value: gone ?? '' }))
+    input.current?.focus()
+  }
+  const problems = items.flatMap((item, index) =>
+    issuesAt(issues, [...path, String(index)]).map((issue) => ({
+      ...issue,
+      message: t('field.tokens.problem', { value: item, message: issue.message }),
+    })),
+  )
+  const label = props.label ?? fieldLabel(name, field)
+  return (
+    <FieldShell props={props}>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a click on the box's empty space focuses its input, which has its own keyboard */}
+      <div
+        className={cx('vs-tokens', readOnly && 'vs-tokens-readonly')}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) input.current?.focus()
+        }}
+      >
+        {items.length ? (
+          <ul className="vs-token-list" aria-label={t('field.tokens.list', { label })}>
+            {items.map((item, index) => (
+              <li
+                // biome-ignore lint/suspicious/noArrayIndexKey: plain values have no identity but their position
+                key={index}
+                className={cx(
+                  'vs-token',
+                  issuesAt(issues, [...path, String(index)]).length > 0 && 'vs-token-invalid',
+                )}
+              >
+                <span className="vs-token-text">{item}</span>
+                {readOnly ? null : (
+                  <button
+                    type="button"
+                    className="vs-token-remove"
+                    aria-label={t('field.tokens.remove', { value: item })}
+                    onClick={() => remove(index)}
+                  >
+                    <icons.Close />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {readOnly ? null : (
+          <TextInput
+            ref={input}
+            type="text"
+            className="vs-token-input"
+            value={draft}
+            placeholder={items.length ? undefined : t('field.tokens.placeholder')}
+            enterKeyHint="enter"
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={() => add(draft)}
+            onPaste={(event) => {
+              const text = event.clipboardData.getData('text')
+              if (!/\n/.test(text)) return
+              event.preventDefault()
+              add(draft + text)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                add(draft)
+              } else if (event.key === 'Backspace' && draft === '' && items.length) {
+                event.preventDefault()
+                remove(items.length - 1)
+              }
+            }}
+          />
+        )}
+      </div>
+      <VisuallyHidden aria-live="polite">{said}</VisuallyHidden>
+      <IssueList issues={problems} />
+    </FieldShell>
+  )
+}
+
 /** Whether shortcuts are written with the Mac's symbols. */
 export const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 /**
- * The default `BlockItem`: a head that opens and closes the item, with its
- * kind, a summary, a count of problems and the item's actions, then its
- * fields while open.
+ * The default `BlockItem`: a head with the grip to drag it by, a toggle
+ * that opens and closes the item (its kind, a summary and a count of
+ * problems) and a menu of the item's actions, then its fields while open.
+ * The insert point sits in the gap above it.
  *
  * Keyboard: the head's toggle is a button (Enter or Space). With focus
  * anywhere in the head, Alt + Up and Alt + Down move the item; focus stays
- * on it.
+ * on it. The menu has Move up, Move down, Add above, Add below, Duplicate
+ * and Remove, so every drag and every insert point has a route without one.
  */
 export function BlockItem({
   item,
@@ -651,6 +768,8 @@ export function BlockItem({
   open,
   onToggle,
   actions,
+  drag,
+  insert,
   children,
 }: StudioSlotProps['BlockItem']) {
   const t = useT()
@@ -670,9 +789,15 @@ export function BlockItem({
       </Badge>
     ) : null
   return (
-    <li className={cx('vs-item', open && 'vs-item-open')} data-key={item._key}>
+    <li
+      className={cx('vs-item', open && 'vs-item-open', drag?.dragging && 'vs-item-dragging')}
+      data-key={item._key}
+      {...(drag?.drop ? { 'data-drop': drag.drop } : {})}
+    >
+      {insert}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the head only passes on Alt+arrow keys from the buttons in it */}
       <div className="vs-item-head" onKeyDown={onKeyDown}>
+        {drag ? drag.handle : null}
         {onToggle ? (
           <button type="button" className="vs-item-toggle" aria-expanded={open} onClick={onToggle}>
             {open ? <icons.ChevronDown /> : <icons.ChevronRight />}
@@ -688,59 +813,80 @@ export function BlockItem({
             {problemBadge}
           </span>
         )}
-        {actions ? <BlockActions actions={actions} alt={alt} /> : null}
+        {actions ? <BlockActions actions={actions} alt={alt} kind={kind} number={index + 1} /> : null}
       </div>
       {open && children ? <div className="vs-item-body">{children}</div> : null}
     </li>
   )
 }
 
-function BlockActions({ actions, alt }: { actions: BlockItemActions; alt: string }) {
+function BlockActions({
+  actions,
+  alt,
+  kind,
+  number,
+}: {
+  actions: BlockItemActions
+  alt: string
+  kind: string
+  number: number
+}) {
   const t = useT()
   return (
     <span className="vs-item-actions">
-      <IconButton
-        size="sm"
-        icon={icons.ArrowUp}
-        label={t('field.block.moveUp')}
-        shortcut={`${alt}↑`}
-        disabled={!actions.moveUp}
-        onClick={actions.moveUp}
+      <Menu
+        trigger={
+          <IconButton size="sm" icon={icons.More} label={t('field.block.actions', { kind, number })} />
+        }
+        items={[
+          {
+            label: t('field.block.moveUp'),
+            icon: icons.ArrowUp,
+            shortcut: `${alt}↑`,
+            disabled: !actions.moveUp,
+            onSelect: () => actions.moveUp?.(),
+          },
+          {
+            label: t('field.block.moveDown'),
+            icon: icons.ArrowDown,
+            shortcut: `${alt}↓`,
+            disabled: !actions.moveDown,
+            onSelect: () => actions.moveDown?.(),
+          },
+          { kind: 'separator' },
+          { label: t('field.block.addAbove'), icon: icons.Plus, onSelect: actions.addAbove },
+          { label: t('field.block.addBelow'), onSelect: actions.addBelow },
+          { label: t('field.block.duplicate'), icon: icons.Copy, onSelect: actions.duplicate },
+          { kind: 'separator' },
+          { label: t('common.remove'), icon: icons.Trash, danger: true, onSelect: actions.remove },
+        ]}
       />
-      <IconButton
-        size="sm"
-        icon={icons.ArrowDown}
-        label={t('field.block.moveDown')}
-        shortcut={`${alt}↓`}
-        disabled={!actions.moveDown}
-        onClick={actions.moveDown}
-      />
-      <IconButton
-        size="sm"
-        icon={icons.Copy}
-        label={t('field.block.duplicate')}
-        onClick={actions.duplicate}
-      />
-      <IconButton size="sm" icon={icons.Trash} label={t('common.remove')} onClick={actions.remove} />
     </span>
   )
 }
 
-/** Up to this many kinds of block get a button each; more go in an "Add" menu. */
-const ADD_BUTTONS = 3
-
 /**
- * The block editor: a list of keyed items that can be added, reordered,
- * duplicated and edited in place. Items are addressed by `_key`.
+ * The block editor: a list of keyed items that can be added anywhere,
+ * dragged, reordered, duplicated and edited in place. Items are addressed
+ * by `_key`.
  */
 function ArrayInput(props: FieldInputProps) {
   const { field, path, value, doc, onChange, issues, readOnly, epoch } = props
   const { manifest } = useStudio()
   const t = useT()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  // Which add menu is open: the one before the item at this index, or at the end (the item count).
+  const [adding, setAdding] = useState<number | null>(null)
+  const list = useRef<HTMLOListElement>(null)
+  const { drag, start } = useListDrag(list, (key, to) => onChange(moveToStep(doc, path, key, to)))
   const of = field.of
   if (!of) return null
-  if (SCALARS.has(of.kind)) return <ScalarArrayInput {...props} />
+  if (SCALARS.has(of.kind))
+    return of.kind === 'string' && of.studio?.multiline !== true ? (
+      <TokenListInput {...props} />
+    ) : (
+      <ScalarArrayInput {...props} />
+    )
 
   const items = (Array.isArray(value) ? value : []).filter(
     (item): item is Record_ & { _key: string } => isRecord(item) && typeof item._key === 'string',
@@ -753,38 +899,79 @@ function ArrayInput(props: FieldInputProps) {
       if (!next.delete(key)) next.add(key)
       return next
     })
-  const add = (tag?: string) => {
+  /** Adds an item of `tag` before the item at `at`, or at the end. */
+  const add = (tag: string | undefined, at = items.length) => {
     const blank =
       members && tag
         ? { _type: tag, ...blankValue(members[tag]?.fields) }
         : of.kind === 'object'
           ? blankValue(of.fields)
           : {}
-    const steps = insertStep(doc, path, blank)
+    const before = items[at]?._key
+    const steps = insertStep(doc, path, blank, undefined, before)
     const key = (steps[0] as { insert: { value: { _key: string } } }).insert.value._key
     onChange(steps)
     setOpen((previous) => new Set(previous).add(key))
   }
   const noun = of.kind === 'object' ? t('field.block.item') : humanize(of.kind)
-  const tags = members ? Object.keys(members) : []
+  const options: AddOption[] = members
+    ? Object.entries(members).map(([name, member]) => ({
+        name,
+        label: fieldLabel(name, member),
+        ...(member.description ? { hint: member.description } : {}),
+      }))
+    : []
+  // A list of one kind adds at once; a list of several asks which, in the menu.
+  const openAdd = (at: number) => {
+    if (!members) return add(undefined, at)
+    // After the item's own menu has closed and given focus back, or it would take it from the search.
+    requestAnimationFrame(() => setAdding(at))
+  }
+  const addMenu = (at: number, trigger: ReactElement) => (
+    <AddMenu
+      trigger={trigger}
+      options={options}
+      open={adding === at}
+      onOpenChange={(next) => setAdding(next ? at : null)}
+      onPick={(tag) => add(tag, at)}
+    />
+  )
+  const insertPoint = (at: number) => {
+    const point = (
+      <button
+        type="button"
+        className="vs-insert"
+        // A pointer shortcut: the keyboard adds above and below from the item's menu.
+        tabIndex={-1}
+        aria-label={t('field.block.addHere')}
+        {...(members ? {} : { onClick: () => add(undefined, at) })}
+      >
+        <icons.Plus />
+      </button>
+    )
+    return members ? addMenu(at, point) : point
+  }
 
   return (
     <FieldShell props={props} group>
       {items.length ? (
-        <ol className="vs-list">
+        <ol className={cx('vs-list', drag && 'vs-list-dragging')} ref={list}>
           {items.map((item, index) => {
             const key = item._key
             const itemPath: Path = [...path, { _key: key }]
             const tag = typeof item._type === 'string' ? item._type : undefined
+            const member = members && tag ? members[tag] : undefined
             const kind = members
               ? tag
-                ? humanize(tag)
+                ? member
+                  ? fieldLabel(tag, member)
+                  : humanize(tag)
                 : t('field.block.unknown')
               : of.kind === 'object'
                 ? t('field.block.item')
                 : humanize(of.kind)
             const isOpen = always || open.has(key)
-            const itemField: FieldManifest | undefined = members ? (tag ? members[tag] : undefined) : of
+            const itemField: FieldManifest | undefined = members ? member : of
             const actions: BlockItemActions | undefined = readOnly
               ? undefined
               : {
@@ -792,12 +979,15 @@ function ArrayInput(props: FieldInputProps) {
                   ...(index < items.length - 1
                     ? { moveDown: () => onChange(moveStep(doc, path, key, 1)) }
                     : {}),
+                  addAbove: () => openAdd(index),
+                  addBelow: () => openAdd(index + 1),
                   duplicate: () => {
                     const { _key: _dropped, ...copy } = rekey(item)
                     onChange(insertStep(doc, path, copy, key))
                   },
                   remove: () => onChange([{ remove: { path, key, expect: structuredClone(item) } }]),
                 }
+            const drop = dropMark(drag, index, items.length)
             return (
               <Slot
                 key={key}
@@ -814,6 +1004,21 @@ function ArrayInput(props: FieldInputProps) {
                   open: isOpen,
                   ...(always ? {} : { onToggle: () => toggle(key) }),
                   ...(actions ? { actions } : {}),
+                  ...(readOnly ? {} : { insert: insertPoint(index) }),
+                  ...(readOnly || items.length < 2
+                    ? {}
+                    : {
+                        drag: {
+                          handle: (
+                            <DragHandle
+                              active={drag?.key === key}
+                              onPointerDown={(event) => start(event, key, index)}
+                            />
+                          ),
+                          dragging: drag?.key === key,
+                          ...(drop ? { drop } : {}),
+                        },
+                      }),
                   children: isOpen ? (
                     !itemField ? (
                       <p className="vs-field-help">{t('field.block.noMember', { name: tag ?? '' })}</p>
@@ -842,31 +1047,20 @@ function ArrayInput(props: FieldInputProps) {
       ) : (
         <p className="vs-field-note">{t('field.list.empty')}</p>
       )}
-      {readOnly ? null : members && tags.length > ADD_BUTTONS ? (
+      {readOnly ? null : (
         <div className="vs-add">
-          <Menu
-            align="start"
-            trigger={
+          {members ? (
+            addMenu(
+              items.length,
               <Button size="sm" icon={icons.Plus} iconEnd={icons.ChevronDown}>
                 {t('field.block.addMenu')}
-              </Button>
-            }
-            items={tags.map((name) => ({ label: humanize(name), onSelect: () => add(name) }))}
-          />
-        </div>
-      ) : members ? (
-        <div className="vs-add">
-          {tags.map((name) => (
-            <Button size="sm" icon={icons.Plus} key={name} onClick={() => add(name)}>
-              {t('field.block.add', { kind: humanize(name), kindLower: humanize(name).toLowerCase() })}
+              </Button>,
+            )
+          ) : (
+            <Button size="sm" icon={icons.Plus} onClick={() => add(undefined)}>
+              {t('field.block.add', { kind: noun, kindLower: noun.toLowerCase() })}
             </Button>
-          ))}
-        </div>
-      ) : (
-        <div className="vs-add">
-          <Button size="sm" icon={icons.Plus} onClick={() => add()}>
-            {t('field.block.add', { kind: noun, kindLower: noun.toLowerCase() })}
-          </Button>
+          )}
         </div>
       )}
     </FieldShell>

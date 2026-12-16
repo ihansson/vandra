@@ -171,9 +171,51 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 .vs-scalar-item > .vs-field { flex: 1; }
 .vs-scalar-item .vs-field-label { font-weight: 400; font-size: var(--vs-text-sm); color: var(--vs-text-muted); }
 
+/* A list of strings as tokens, in one box that looks like an input. */
+.vs-tokens { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vs-space-1); min-height: var(--vs-control-h);
+  padding: 2px var(--vs-space-1); cursor: text;
+  border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-md); background: var(--vs-field); }
+.vs-tokens:hover { border-color: var(--vs-text-faint); }
+.vs-tokens:focus-within:has(.vs-token-input:focus-visible) { outline: var(--vs-focus-width) solid var(--vs-focus); outline-offset: -1px; }
+.vs-field-invalid .vs-tokens { border-color: var(--vs-danger); }
+.vs-tokens-readonly { cursor: default; }
+.vs-token-list { display: contents; list-style: none; }
+.vs-token { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-height: calc(var(--vs-control-h) - 8px);
+  padding: 0 2px 0 var(--vs-space-2); border-radius: var(--vs-radius-sm); background: var(--vs-surface-sunken);
+  border: 1px solid var(--vs-border); cursor: default; }
+.vs-tokens-readonly .vs-token { padding-inline-end: var(--vs-space-2); }
+.vs-token-invalid { border-color: var(--vs-danger); }
+.vs-token-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-token-remove { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none;
+  padding: 0; border: 0; border-radius: var(--vs-radius-sm); background: none; color: var(--vs-text-muted); cursor: pointer; }
+.vs-token-remove:hover { background: var(--vs-hover); color: var(--vs-text); }
+.vs-token-remove .vs-icon-svg { width: 12px; height: 12px; }
+.vs-tokens .vs-token-input { flex: 1 1 6rem; min-width: 6rem; width: auto; min-height: calc(var(--vs-control-h) - 6px);
+  padding: 0 var(--vs-space-1); border: 0; background: transparent; }
+.vs-tokens .vs-token-input:focus-visible { outline: none; }
+
 /* Block lists. */
 .vs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--vs-space-1); }
-.vs-item { border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); }
+.vs-item { position: relative; border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); }
+.vs-item-handle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 24px;
+  margin-inline-end: calc(-1 * var(--vs-space-1)); color: var(--vs-text-faint); cursor: grab; touch-action: none; border-radius: var(--vs-radius-sm); }
+.vs-item-handle:hover { color: var(--vs-text); background: var(--vs-hover); }
+.vs-list-dragging { user-select: none; }
+.vs-item-handle-active { cursor: grabbing; color: var(--vs-text); }
+.vs-item-dragging { opacity: .45; }
+/* Where a dragged item would land: a line in the gap, in the text colour, as every mark is. */
+.vs-item[data-drop]::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--vs-text); pointer-events: none; }
+.vs-item[data-drop="before"]::after { top: calc(-1 * var(--vs-space-1) / 2 - 2px); }
+.vs-item[data-drop="after"]::after { bottom: calc(-1 * var(--vs-space-1) / 2 - 2px); }
+/* The insert point in the gap above an item: a line and a plus that show on hover. */
+.vs-insert { position: absolute; z-index: 1; left: var(--vs-space-4); right: var(--vs-space-4); top: calc(-1 * var(--vs-space-1) / 2 - 8px); height: 16px;
+  display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--vs-text); cursor: pointer; opacity: 0;
+  transition: opacity var(--vs-duration); }
+.vs-insert::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: currentColor; }
+.vs-insert > .vs-icon-svg { position: relative; width: 16px; height: 16px; padding: 2px; border-radius: 50%; background: var(--vs-surface-raised); box-shadow: 0 0 0 1px currentColor; }
+.vs-insert:hover, .vs-insert:focus-visible, .vs-insert[data-popup-open] { opacity: 1; }
+.vs-list-dragging .vs-insert { display: none; }
+@media (hover: none) { .vs-insert { display: none; } }
 .vs-item-head { display: flex; align-items: center; justify-content: space-between; gap: var(--vs-space-2);
   min-height: var(--vs-row-h); padding: 0 var(--vs-space-1) 0 var(--vs-space-1); }
 .vs-item-title, .vs-item-toggle { display: flex; align-items: center; gap: var(--vs-space-2); min-width: 0; flex: 1; }
@@ -214,6 +256,30 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 .vs-pick-list .vs-list-row { width: 100%; }
 .vs-pick-list .vs-pick-active { background: var(--vs-hover); }
 .vs-pick-list .vs-thumb { width: 2rem; height: 2rem; }
+.vs-picker.vs-drop-over { outline-offset: 4px; border-radius: var(--vs-radius-md); }
+.vs-pick-grid { list-style: none; margin: 0; padding: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--vs-space-2); max-height: 55vh; overflow: auto; }
+.vs-pick-card { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: var(--vs-space-1); text-align: start; cursor: pointer;
+  font: inherit; color: inherit; background: var(--vs-surface); border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); }
+.vs-pick-card:focus-visible { outline-offset: 1px; }
+.vs-pick-card.vs-pick-active { background: var(--vs-hover); border-color: var(--vs-text-faint); }
+.vs-pick-card .vs-thumb { width: 100%; height: 6.5rem; margin-bottom: var(--vs-space-1); }
+.vs-pick-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+.vs-pick-card-meta { color: var(--vs-text-muted); font-size: var(--vs-text-xs); padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-pick-drop { display: flex; align-items: center; gap: var(--vs-space-1); }
+
+/* The "Add block" menu: a search field over the kinds. */
+.vs-add-menu { padding: 0; width: 18rem; }
+.vs-add-search { display: flex; align-items: center; gap: var(--vs-space-2); padding: 0 var(--vs-space-2); border-bottom: 1px solid var(--vs-border); color: var(--vs-text-muted); }
+.vs-add-input { flex: 1; min-width: 0; height: var(--vs-control-h); border: 0; background: transparent; color: var(--vs-text); font: inherit; }
+.vs-add-input:focus-visible { outline: none; }
+.vs-add-search:has(.vs-add-input:focus-visible) { box-shadow: inset 0 -2px 0 var(--vs-focus); }
+.vs-add-list { max-height: min(20rem, 50vh); overflow: auto; padding: var(--vs-space-1); }
+.vs-add-option { display: flex; flex-direction: column; justify-content: center; min-height: var(--vs-control-h); padding: 2px var(--vs-space-2);
+  border-radius: var(--vs-radius-sm); cursor: pointer; }
+.vs-add-option[aria-selected="true"] { background: var(--vs-selected); }
+.vs-add-option-hint { color: var(--vs-text-muted); font-size: var(--vs-text-sm); }
+.vs-add-empty { padding: var(--vs-space-3); color: var(--vs-text-muted); text-align: center; }
 
 /* Crop and focus point. */
 .vs-framing { display: flex; flex-direction: column; gap: var(--vs-space-4); }
@@ -223,9 +289,25 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
   background: var(--vs-surface-sunken); border-radius: var(--vs-radius-sm); overflow: hidden; line-height: 0; }
 .vs-framing-stage img { display: block; max-width: 100%; max-height: 50vh; }
 .vs-framing-crop { position: absolute; box-shadow: 0 0 0 100vmax var(--vs-backdrop); outline: 1px solid var(--vs-surface-raised); pointer-events: none; }
-.vs-framing-spot { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0; border-radius: 50%; cursor: grab;
-  border: 2px solid var(--vs-surface-raised); background: transparent; box-shadow: 0 0 0 1px var(--vs-text), inset 0 0 0 1px var(--vs-text); }
-.vs-framing-spot::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--vs-surface-raised); box-shadow: 0 0 0 1px var(--vs-text); }
+/* Handles on the crop's edges and corners: 24 px to grab, mostly inside the crop so the image's edge never clips
+   them, with a light mark and a dark edge to see on any image. */
+.vs-framing-handle { position: absolute; width: 24px; height: 24px; pointer-events: auto; touch-action: none; z-index: 1; }
+.vs-framing-handle::after { content: ''; position: absolute; background: var(--vs-surface-raised); box-shadow: 0 0 0 1px var(--vs-text); border-radius: 2px; }
+.vs-framing-handle-n, .vs-framing-handle-s { left: 50%; margin-left: -12px; cursor: ns-resize; }
+.vs-framing-handle-w, .vs-framing-handle-e { top: 50%; margin-top: -12px; cursor: ew-resize; }
+.vs-framing-handle-n, .vs-framing-handle-nw, .vs-framing-handle-ne { top: -3px; }
+.vs-framing-handle-s, .vs-framing-handle-sw, .vs-framing-handle-se { bottom: -3px; }
+.vs-framing-handle-w, .vs-framing-handle-nw, .vs-framing-handle-sw { left: -3px; }
+.vs-framing-handle-e, .vs-framing-handle-ne, .vs-framing-handle-se { right: -3px; }
+.vs-framing-handle-nw, .vs-framing-handle-se { cursor: nwse-resize; }
+.vs-framing-handle-ne, .vs-framing-handle-sw { cursor: nesw-resize; }
+.vs-framing-handle-n::after { left: 2px; right: 2px; top: 1px; height: 4px; }
+.vs-framing-handle-s::after { left: 2px; right: 2px; bottom: 1px; height: 4px; }
+.vs-framing-handle-w::after { top: 2px; bottom: 2px; left: 1px; width: 4px; }
+.vs-framing-handle-e::after { top: 2px; bottom: 2px; right: 1px; width: 4px; }
+.vs-framing-handle-nw::after, .vs-framing-handle-ne::after, .vs-framing-handle-sw::after, .vs-framing-handle-se::after { width: 10px; height: 10px; }
+.vs-framing-handle-nw::after { top: 1px; left: 1px; } .vs-framing-handle-ne::after { top: 1px; right: 1px; }
+.vs-framing-handle-sw::after { bottom: 1px; left: 1px; } .vs-framing-handle-se::after { bottom: 1px; right: 1px; }
 .vs-framing-sides { display: flex; flex-direction: column; gap: var(--vs-space-2); }
 .vs-framing-previews { display: flex; flex-wrap: wrap; gap: var(--vs-space-3); align-items: flex-end; }
 .vs-framing-previews > .vs-field-label { flex-basis: 100%; margin: 0; }

@@ -54,6 +54,15 @@ const richSaved = async () => {
 const status = () => page.textContent('[data-testid="status"]')
 const field = (name) => page.locator(`.vs-form-top > [data-field="${name}"]`)
 const rows = '.vs-documents .vs-rows a'
+/** Runs an action from the menu of one item of a block list. */
+async function itemAction(item, action) {
+  await item
+    .locator(':scope > .vs-item-head')
+    .getByRole('button', { name: /^Actions for/ })
+    .click()
+  // A menu item's name also holds its shortcut, such as "Move up ⌥↑".
+  await page.getByRole('menuitem', { name: new RegExp(`^${action}`) }).click()
+}
 /** Choose an option of a labelled select (a Base UI listbox, not a native select). */
 async function choose(label, option) {
   await page.getByLabel(label, { exact: true }).click()
@@ -192,8 +201,8 @@ await check('scalars, enums, booleans, dates and plain lists save', async () => 
   // The date and the time are two text inputs; the time is local and stored in UTC.
   await field('publishedAt').getByRole('textbox', { name: 'Published at', exact: true }).fill('2026-12-24')
   await field('publishedAt').getByRole('textbox', { name: 'Published at time' }).fill('10:30')
-  await field('tags').getByRole('button', { name: 'Add item' }).click()
-  await field('tags').locator('input').nth(1).fill('launch')
+  await field('tags').getByRole('textbox').fill('launch')
+  await field('tags').getByRole('textbox').press('Enter')
   await field('excerpt').locator('textarea').fill('')
   await saved()
   const doc = await get('hello-world')
@@ -216,16 +225,27 @@ await check('a reference is chosen from a searchable picker', async () => {
   expect(await field('author').locator('.vs-link').textContent(), 'Grace Hopper', 'shown title')
 })
 
-await check('an asset is chosen and its alternative text is kept per use', async () => {
-  await field('cover').getByRole('button', { name: 'Change' }).click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /desk\.svg/ })
-    .click()
-  await field('cover').getByLabel('Alternative text').fill('A tidy desk')
-  await saved()
-  expect((await get('hello-world')).cover, { _ref: 'asset-desk', alt: 'A tidy desk' }, 'cover')
-})
+/** Opens the asset picker from a filled asset field's Replace menu. */
+async function replaceFromLibrary(asset) {
+  await asset.getByRole('button', { name: 'Replace' }).click()
+  await page.getByRole('menuitem', { name: 'Choose from the library' }).click()
+  await page.getByRole('dialog', { name: 'Choose an asset' }).waitFor()
+}
+
+await check(
+  'an asset is chosen from a grid of pictures and its alternative text is kept per use',
+  async () => {
+    await replaceFromLibrary(field('cover'))
+    await page.getByRole('dialog').locator('.vs-pick-grid .vs-pick-card').first().waitFor()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /desk\.svg/ })
+      .click()
+    await field('cover').getByLabel('Alternative text').fill('A tidy desk')
+    await saved()
+    expect((await get('hello-world')).cover, { _ref: 'asset-desk', alt: 'A tidy desk' }, 'cover')
+  },
+)
 
 await check('the picker works from the keyboard: type, move, Enter', async () => {
   await field('author').getByRole('button', { name: 'Change' }).click()
@@ -264,6 +284,71 @@ await check('an image use gets its own crop and focus point', async () => {
   if (!/cropped/.test(await field('cover').textContent()))
     throw new Error('the field does not say it is cropped')
 })
+
+await check('the crop is dragged by its edges and corners on the image, and the numbers follow', async () => {
+  await field('cover').getByRole('button', { name: 'Crop' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Crop and focus point' })
+  await dialog.locator('.vs-framing-stage img').waitFor()
+  await dialog.getByRole('button', { name: 'Reset' }).click()
+  const stage = await dialog.locator('.vs-framing-stage').boundingBox()
+  const drag = async (handle, x, y) => {
+    const box = await dialog.locator(`.vs-framing-handle-${handle}`).boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(stage.x + stage.width * x, stage.y + stage.height * y, { steps: 4 })
+    await page.mouse.up()
+  }
+  await drag('w', 0.2, 0.5)
+  await drag('se', 0.9, 0.75)
+  const read = async (side) => Number(await dialog.getByLabel(`Cut from the ${side}`).inputValue())
+  const near = (value, want) => Math.abs(value - want) <= 1
+  const sides = {
+    left: await read('left'),
+    right: await read('right'),
+    bottom: await read('bottom'),
+    top: await read('top'),
+  }
+  if (!near(sides.left, 20) || !near(sides.right, 10) || !near(sides.bottom, 25) || sides.top !== 0)
+    throw new Error(`crop after dragging: ${JSON.stringify(sides)}`)
+  await dialog.getByRole('button', { name: 'Apply' }).click()
+  await saved()
+  const crop = (await get('hello-world')).cover.crop
+  if (!near(crop.left * 100, 20) || !near(crop.bottom * 100, 25))
+    throw new Error(`stored ${JSON.stringify(crop)}`)
+})
+
+await check(
+  'a list of strings is tokens: Enter adds, a pasted list splits, Backspace and the cross remove',
+  async () => {
+    const tags = field('tags')
+    const input = tags.getByRole('textbox')
+    await input.fill('one')
+    await input.press('Enter')
+    await input.fill('')
+    await page.evaluate(() => navigator.clipboard?.writeText?.('').catch(() => {}))
+    await input.evaluate((element) => {
+      const data = new DataTransfer()
+      data.setData('text', 'two\nthree')
+      element.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      )
+    })
+    await saved()
+    expect((await get('hello-world')).tags, ['news', 'launch', 'one', 'two', 'three'], 'added')
+    await input.press('Backspace')
+    await tags.getByRole('button', { name: 'Remove one' }).click()
+    await saved()
+    expect((await get('hello-world')).tags, ['news', 'launch', 'two'], 'removed')
+    // What is typed and left is kept.
+    await input.fill('typed')
+    await input.press('Tab')
+    await saved()
+    expect((await get('hello-world')).tags.at(-1), 'typed', 'kept on leaving')
+    await tags.getByRole('button', { name: 'Remove typed' }).click()
+    await tags.getByRole('button', { name: 'Remove two' }).click()
+    await saved()
+  },
+)
 
 await check('a type with groups shows them as sections, with links to each', async () => {
   const sections = await page.locator('.vs-form-section-head h2').allTextContents()
@@ -442,14 +527,16 @@ await check('discarding a draft brings the published version back', async () => 
 await check('blocks: add, fill in, move, duplicate and remove', async () => {
   await go('/doc/home')
   const blocks = field('blocks')
-  await blocks.getByRole('button', { name: 'Add quote' }).click()
+  await blocks.getByRole('button', { name: 'Add block' }).click()
+  await page.getByRole('combobox', { name: 'Search blocks' }).fill('quo')
+  await page.keyboard.press('Enter')
   await blocks.locator('.vs-item').last().getByLabel(/Text/).fill('Added here')
-  await blocks.locator('.vs-item').last().getByRole('button', { name: 'Move up' }).click()
+  await itemAction(blocks.locator('.vs-item').last(), 'Move up')
   await saved()
   const types = async () => (await get('home')).blocks.map((b) => `${b._type}:${b.heading ?? b.text}`)
   expect(await types(), ['hero:Welcome', 'quote:It works.', 'quote:Added here', 'features:Why'], 'after move')
-  await blocks.locator('.vs-item').nth(2).getByRole('button', { name: 'Duplicate' }).click()
-  await blocks.locator('.vs-item').first().getByRole('button', { name: 'Remove' }).click()
+  await itemAction(blocks.locator('.vs-item').nth(2), 'Duplicate')
+  await itemAction(blocks.locator('.vs-item').first(), 'Remove')
   await saved()
   expect(
     await types(),
@@ -473,9 +560,82 @@ await check('blocks: Alt and an arrow key move the focused block', async () => {
   expect(await types(), before, 'moved back')
 })
 
+await check('blocks: dragged by the handle to any place, and Escape puts it back', async () => {
+  const blocks = field('blocks')
+  const types = async () => (await get('home')).blocks.map((b) => `${b._type}:${b.heading ?? b.text}`)
+  const before = await types()
+  const items = blocks.locator(':scope .vs-list > .vs-item')
+  const dragTo = async (from, to, cancel = false) => {
+    const handle = await items.nth(from).locator('.vs-item-handle').boundingBox()
+    const target = await items.nth(to).boundingBox()
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(handle.x, target.y + target.height - 3, { steps: 6 })
+    if (cancel) await page.keyboard.press('Escape')
+    await page.mouse.up()
+  }
+  await dragTo(0, 2)
+  await saved()
+  expect(await types(), [...before.slice(1, 3), before[0], ...before.slice(3)], 'first dragged to third')
+  await dragTo(2, 0, true)
+  await page.waitForTimeout(300)
+  expect(await types(), [...before.slice(1, 3), before[0], ...before.slice(3)], 'Escape drops nothing')
+  await itemAction(items.nth(2), 'Move up')
+  await itemAction(items.nth(1), 'Move up')
+  await saved()
+  expect(await types(), before, 'moved back from the menu')
+})
+
+await check('blocks: added between others, by the insert point or from the keyboard', async () => {
+  const blocks = field('blocks')
+  const types = async () => (await get('home')).blocks.map((b) => b._type)
+  const before = await types()
+  const items = blocks.locator(':scope .vs-list > .vs-item')
+  // The pointer: the insert point above the second item opens the menu there.
+  await items.nth(1).hover()
+  const second = await items.nth(1).boundingBox()
+  await page.mouse.move(second.x + second.width / 2, second.y - 2)
+  await items.nth(1).locator(':scope > .vs-insert').click()
+  await page.getByRole('combobox', { name: 'Search blocks' }).fill('hero')
+  await page.getByRole('option', { name: 'Hero' }).click()
+  await saved()
+  expect(await types(), [before[0], 'hero', ...before.slice(1)], 'inserted second')
+  // The keyboard: the item's menu, Add below, then type and Enter in the menu.
+  await items
+    .nth(1)
+    .getByRole('button', { name: /^Actions for/ })
+    .focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('menuitem', { name: 'Add below' }).waitFor()
+  await page.getByRole('menuitem', { name: 'Add below' }).press('Enter')
+  const search = page.getByRole('combobox', { name: 'Search blocks' })
+  await search.waitFor()
+  await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'combobox')
+  await page.keyboard.type('feat')
+  await page.keyboard.press('Enter')
+  await saved()
+  expect(await types(), [before[0], 'hero', 'features', ...before.slice(1)], 'inserted third')
+  await itemAction(items.nth(2), 'Remove')
+  await itemAction(items.nth(1), 'Remove')
+  await saved()
+  expect(await types(), before, 'back as it was')
+})
+
+await check('blocks: the add menu searches, and says when nothing matches', async () => {
+  const blocks = field('blocks')
+  await blocks.getByRole('button', { name: 'Add block' }).click()
+  const search = page.getByRole('combobox', { name: 'Search blocks' })
+  await search.fill('zzz')
+  await page.getByText('No block matches “zzz”').waitFor()
+  await search.fill('')
+  expect(await page.getByRole('option').count(), 3, 'every kind')
+  await page.keyboard.press('Escape')
+  await page.getByRole('listbox', { name: 'Kinds of block' }).waitFor({ state: 'detached' })
+})
+
 await check('blocks: a list inside a block', async () => {
   const features = field('blocks').locator(':scope > .vs-field-set > .vs-list > .vs-item').last()
-  await features.getByRole('button', { name: /Features/ }).click()
+  await features.getByRole('button', { name: /^Features/ }).click()
   await features.getByRole('button', { name: 'Add item' }).click()
   await features.locator('.vs-item').last().getByLabel(/Title/).fill('Fast')
   await saved()
@@ -732,6 +892,31 @@ await check(
     await page.getByText('Nothing references this yet').waitFor()
   },
 )
+
+await check('a file dropped on the asset picker is uploaded and chosen', async () => {
+  await go('/doc/hello-world')
+  await page.waitForSelector('.vs-form')
+  const before = (await get('hello-world')).cover
+  await replaceFromLibrary(field('cover'))
+  const png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+  const picker = page.getByRole('dialog', { name: 'Choose an asset' })
+  await picker.locator('.vs-picker').evaluate((element, base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+    const data = new DataTransfer()
+    data.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }))
+    for (const type of ['dragover', 'drop'])
+      element.dispatchEvent(new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }))
+  }, png)
+  await picker.waitFor({ state: 'detached' })
+  await saved()
+  const cover = (await get('hello-world')).cover
+  const asset = await get(cover._ref)
+  // The same bytes as the file uploaded before, so the store hands back that asset.
+  expect([asset.mimeType, cover._ref === before._ref], ['image/png', false], 'the dropped file is the cover')
+  if (/cropped/.test(await field('cover').textContent())) throw new Error('the old crop was carried over')
+  await call('documents.patch', { id: 'hello-world', patch: [{ set: { path: ['cover'], value: before } }] })
+})
 
 await check('the preview pane shows the draft on the site, and follows each save', async () => {
   await go('/doc/hello-world')

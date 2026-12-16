@@ -288,7 +288,10 @@ for (const combo of COMBOS) {
     await axe('reference picker')
     await page.keyboard.press('Escape')
     await closed()
-    await field('cover').getByRole('button', { name: 'Change' }).click()
+    await field('cover').getByRole('button', { name: 'Replace' }).click()
+    // The open menu covers buttons of the field below it, which axe counts against their target size.
+    await page.getByRole('menuitem').first().waitFor()
+    await page.getByRole('menuitem', { name: 'Choose from the library' }).click()
     await page
       .getByRole('dialog')
       .getByRole('button', { name: /desk\.svg/ })
@@ -327,6 +330,18 @@ for (const combo of COMBOS) {
     await go('/doc/home')
     await page.waitForSelector('.vs-form')
     await axe('block list')
+    const blocks = page.locator('.vs-form-top > [data-field="blocks"]')
+    await blocks.getByRole('button', { name: 'Add block' }).click()
+    await page.getByRole('combobox', { name: 'Search blocks' }).waitFor()
+    await axe('add block menu')
+    await page.keyboard.press('Escape')
+    await blocks
+      .getByRole('button', { name: /^Actions for/ })
+      .first()
+      .click()
+    await page.getByRole('menuitem').first().waitFor()
+    await axe('block item menu')
+    await page.keyboard.press('Escape')
   })
 
   await check(`axe, ${tag}: media, drafts and history`, async () => {

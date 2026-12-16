@@ -224,7 +224,7 @@ export { createHttpAdapter, type HttpAdapterOptions } from './http.js';
 export { mountStudio } from './mount.js';
 export { type DocumentViewEntry, type DocumentViewProps, type PluginRegistry, type ToolEntry, type ToolProps, useDocumentViews, useStudioTools, } from './plugins.js';
 export { type ConflictChoice, DocumentSession, type SessionConflict, type SessionOptions, type SessionState, } from './session.js';
-export { type BlockItemActions, type DocumentAction, type DocumentHeaderState, type DocumentViewItem, type FormSection, type RailItem, SLOT_NAMES, type SlotName, type SlotOverride, type StudioComponents, type StudioSlotProps, } from './slots.js';
+export { type BlockItemActions, type BlockItemDrag, type DocumentAction, type DocumentHeaderState, type DocumentViewItem, type FormSection, type RailItem, SLOT_NAMES, type SlotName, type SlotOverride, type StudioComponents, type StudioSlotProps, } from './slots.js';
 export { type StudioCatalogue, type StudioStringKey, studioStrings, } from './strings/index.js';
 export type { FieldInputProps } from './ui/fields.js';
 export { Studio, type StudioProps } from './ui/Studio.js';
@@ -256,7 +256,8 @@ export declare function issuesUnder(index: IssueIndex, path: Path): number;
 export declare function setStep(doc: unknown, path: Path, value: unknown): PatchStep[];
 export declare function expectFrom<T extends Record<string, unknown>>(doc: T, steps: readonly PatchStep[]): PatchStep[];
 export declare function rekey<T>(value: T, top?: boolean): T;
-export declare function insertStep(doc: unknown, path: Path, value: Record<string, unknown>, after?: string): PatchStep[];
+export declare function insertStep(doc: unknown, path: Path, value: Record<string, unknown>, after?: string, before?: string): PatchStep[];
+export declare function moveToStep(doc: unknown, path: Path, key: string, index: number): PatchStep[];
 export declare function moveStep(doc: unknown, path: Path, key: string, direction: -1 | 1): PatchStep[];
 export declare function squashSteps(steps: readonly PatchStep[]): PatchStep[];
 export declare function prefixSteps(prefix: Path, steps: readonly PatchStep[]): PatchStep[];
@@ -485,8 +486,15 @@ export interface FormSection {
 export interface BlockItemActions {
     moveUp?: () => void;
     moveDown?: () => void;
+    addAbove(): void;
+    addBelow(): void;
     duplicate(): void;
     remove(): void;
+}
+export interface BlockItemDrag {
+    handle: ReactNode;
+    dragging: boolean;
+    drop?: 'before' | 'after';
 }
 export interface StudioSlotProps {
     Shell: {
@@ -582,6 +590,8 @@ export interface StudioSlotProps {
         open: boolean;
         onToggle?: () => void;
         actions?: BlockItemActions;
+        drag?: BlockItemDrag;
+        insert?: ReactNode;
         children?: ReactNode;
     };
 }
@@ -878,8 +888,14 @@ export declare const studioStrings: {
     readonly 'asset.alt.help': 'Describes the image here, for people who cannot see it. Leave empty to use the asset’s own text.';
     readonly 'asset.alt.helpWithOwn': 'Describes the image here, for people who cannot see it. Leave empty to use the asset’s own text: “{alt}”.';
     readonly 'asset.pick': 'Choose an asset';
+    readonly 'asset.pick.drop': 'Drop a file anywhere here to upload it and use it.';
+    readonly 'asset.replace': 'Replace';
+    readonly 'asset.chooseFromLibrary': 'Choose from the library';
+    readonly 'asset.uploadFile': 'Upload a file';
+    readonly 'asset.more': 'More for this file';
+    readonly 'asset.open': 'Open the asset';
     readonly 'framing.title': 'Crop and focus point';
-    readonly 'framing.description': 'The crop cuts the image for this use only. The focus point is what stays in view when a page fits the image to another shape.';
+    readonly 'framing.description': 'Drag the edges of the image to crop it for this use only. Click or drag on the image to set the focus point, which is what stays in view when a page fits the image to another shape.';
     readonly 'framing.focus': 'Focus point, {x} from the left and {y} from the top. Arrow keys move it.';
     readonly 'framing.cut.top': 'Cut from the top';
     readonly 'framing.cut.bottom': 'Cut from the bottom';
@@ -919,11 +935,24 @@ export declare const studioStrings: {
     readonly 'field.list.addItem': 'Add item';
     readonly 'field.list.removeItem': 'Remove item {number}';
     readonly 'field.list.empty': 'Nothing here yet.';
+    readonly 'field.tokens.list': '{label} so far';
+    readonly 'field.tokens.placeholder': 'Type and press Enter';
+    readonly 'field.tokens.remove': 'Remove {value}';
+    readonly 'field.tokens.removed': 'Removed {value}';
+    readonly 'field.tokens.problem': '“{value}”: {message}';
     readonly 'field.block.item': 'Item';
     readonly 'field.block.unknown': 'Unknown block';
     readonly 'field.block.noMember': 'The schema has no block named “{name}”.';
     readonly 'field.block.add': 'Add {kindLower}';
-    readonly 'field.block.addMenu': 'Add';
+    readonly 'field.block.addMenu': 'Add block';
+    readonly 'field.block.search': 'Search blocks';
+    readonly 'field.block.kinds': 'Kinds of block';
+    readonly 'field.block.noMatch': 'No block matches “{query}”';
+    readonly 'field.block.addHere': 'Add here';
+    readonly 'field.block.addAbove': 'Add above';
+    readonly 'field.block.addBelow': 'Add below';
+    readonly 'field.block.actions': 'Actions for {kind} {number}';
+    readonly 'field.block.drag': 'Drag to move';
     readonly 'field.block.moveUp': 'Move up';
     readonly 'field.block.moveDown': 'Move down';
     readonly 'field.block.duplicate': 'Duplicate';
@@ -1113,7 +1142,7 @@ export declare function FieldSet({ fields, path, value, doc, onChange, issues, r
 }): import("react").JSX.Element;
 export declare function pairHalves(half: readonly boolean[]): Array<'half' | 'full'>;
 export declare const isMac: () => boolean;
-export declare function BlockItem({ item, index, kind, summary, problems, open, onToggle, actions, children, }: StudioSlotProps['BlockItem']): import("react").JSX.Element;
+export declare function BlockItem({ item, index, kind, summary, problems, open, onToggle, actions, drag, insert, children, }: StudioSlotProps['BlockItem']): import("react").JSX.Element;
 export declare function FieldInput(props: FieldInputProps): import("react").JSX.Element;
 ```
 

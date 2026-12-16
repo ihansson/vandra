@@ -217,17 +217,47 @@ const keysOf = (items: readonly unknown[]) =>
     .filter((item): item is Keyed => !!item && typeof (item as Keyed)._key === 'string')
     .map((item) => item._key)
 
-/** Append an object to the array at `path`, or put it after the item with `after`. */
+/**
+ * Append an object to the array at `path`, or put it after the item with
+ * `after`, or before the item with `before`.
+ */
 export function insertStep(
   doc: unknown,
   path: Path,
   value: Record<string, unknown>,
   after?: string,
+  before?: string,
 ): PatchStep[] {
   const existing = getAtPath(doc, path)
   const taken = Array.isArray(existing) ? keysOf(existing) : []
   const item = { ...value, _key: typeof value._key === 'string' ? value._key : generateKey(taken) }
-  return [{ insert: { path, value: item, ...(after !== undefined ? { after } : {}) } }]
+  const at = after !== undefined ? { after } : before !== undefined ? { before } : {}
+  return [{ insert: { path, value: item, ...at } }]
+}
+
+/**
+ * Move the item with `key` so that it ends up at `index` among the items.
+ * Empty when it is there already. A drag drops an item anywhere this way.
+ */
+export function moveToStep(doc: unknown, path: Path, key: string, index: number): PatchStep[] {
+  const existing = getAtPath(doc, path)
+  if (!Array.isArray(existing)) return []
+  const keys = keysOf(existing)
+  const from = keys.indexOf(key)
+  if (from < 0) return []
+  const others = keys.filter((other) => other !== key)
+  const to = Math.min(Math.max(Math.round(index), 0), others.length)
+  if (to === from) return []
+  const next = others[to]
+  return [
+    {
+      move: {
+        path,
+        key,
+        ...(next !== undefined ? { before: next } : { after: others[others.length - 1] as string }),
+      },
+    },
+  ]
 }
 
 /** Move the item with `key` one place up or down. Empty when it is already at the edge. */

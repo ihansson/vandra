@@ -10,6 +10,7 @@ import {
   issuesUnder,
   issuesWithin,
   moveStep,
+  moveToStep,
   prefixSteps,
   rekey,
   setStep,
@@ -83,6 +84,21 @@ describe('steps', () => {
     ])
     expect(moveStep(doc, ['blocks'], 'a', -1)).toEqual([])
     expect(moveStep(doc, ['blocks'], 'b', 1)).toEqual([])
+  })
+
+  it('an item inserted before another lands in front of it', () => {
+    const steps = insertStep(doc, ['blocks'], { text: 'C' }, undefined, 'a')
+    expect(applyPatchSteps(doc, steps).blocks.map((b) => b.text)).toEqual(['C', 'A', 'B'])
+  })
+
+  it('a drag moves an item to any place, and to where it is is no step', () => {
+    const three = { blocks: [...doc.blocks, { _key: 'c', text: 'C' }] }
+    const order = (steps: PatchStep[]) => applyPatchSteps(three, steps).blocks.map((b) => b.text)
+    expect(order(moveToStep(three, ['blocks'], 'a', 2))).toEqual(['B', 'C', 'A'])
+    expect(order(moveToStep(three, ['blocks'], 'c', 0))).toEqual(['C', 'A', 'B'])
+    expect(order(moveToStep(three, ['blocks'], 'a', 1))).toEqual(['B', 'A', 'C'])
+    expect(moveToStep(three, ['blocks'], 'b', 1)).toEqual([])
+    expect(moveToStep(three, ['blocks'], 'z', 0)).toEqual([])
   })
 
   it('a duplicate gets fresh keys at every depth', () => {

@@ -11,6 +11,7 @@ import {
   IconButton,
   icons,
   ListRow,
+  Menu,
   NumberInput,
   StatusDot,
   type Strings,
@@ -147,6 +148,29 @@ export function useUpload(onDone: (ids: string[]) => void) {
   return { busy, problem, run, clear: () => setProblem(undefined) }
 }
 
+/** A hidden file input and a way to open it, for a button or a menu item. */
+export function useFileChooser(onFiles: (files: FileList | null) => void, multiple = false) {
+  const ref = useRef<HTMLInputElement>(null)
+  const t = useT()
+  return {
+    input: (
+      <input
+        ref={ref}
+        type="file"
+        multiple={multiple}
+        className="vs-visually-hidden"
+        tabIndex={-1}
+        aria-label={t('upload.files')}
+        onChange={(event) => {
+          onFiles(event.target.files)
+          event.target.value = ''
+        }}
+      />
+    ),
+    open: () => ref.current?.click(),
+  }
+}
+
 /** A button that opens the file chooser. */
 export function UploadButton({
   busy,
@@ -163,29 +187,18 @@ export function UploadButton({
   size?: 'sm' | 'md'
   label?: string
 }) {
-  const input = useRef<HTMLInputElement>(null)
+  const chooser = useFileChooser(onFiles, multiple)
   const t = useT()
   return (
     <>
-      <input
-        ref={input}
-        type="file"
-        multiple={multiple}
-        className="vs-visually-hidden"
-        tabIndex={-1}
-        aria-label={t('upload.files')}
-        onChange={(event) => {
-          onFiles(event.target.files)
-          event.target.value = ''
-        }}
-      />
+      {chooser.input}
       <Button
         {...(variant ? { variant } : {})}
         {...(size ? { size } : {})}
         icon={icons.Upload}
         busy={busy}
         disabled={busy}
-        onClick={() => input.current?.click()}
+        onClick={chooser.open}
       >
         {busy ? t('upload.busy') : (label ?? t('upload.label'))}
       </Button>
@@ -220,11 +233,14 @@ export function useDropFiles(onFiles: (files: FileList) => void, enabled = true)
 const rowState = (row: Row): 'draft' | 'published' => (row._status === 'draft' ? 'draft' : 'published')
 
 /**
- * Search the documents of some types and pick one.
+ * Search the documents of some types and pick one. Assets show as a grid
+ * of pictures, since choosing an image is a visual task, and files dropped
+ * anywhere in the dialog are uploaded and picked.
  *
  * Keyboard: focus starts in the search field. Down and Up move through the
- * results while focus stays there, Enter picks the marked one, Escape
- * closes. The results are also buttons in Tab order.
+ * results while focus stays there (in the grid, in reading order), Enter
+ * picks the marked one, Escape closes. The results are also buttons in Tab
+ * order.
  */
 export function DocumentPicker({
   title,
@@ -262,6 +278,7 @@ export function DocumentPicker({
     const id = ids[0]
     if (id) onPick({ _id: id, _type: ASSET_TYPE })
   })
+  const drop = useDropFiles((files) => void upload.run([...files].slice(0, 1)), forAssets && assets)
   const list = useRef<HTMLUListElement>(null)
   useEffect(() => {
     list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
@@ -279,9 +296,14 @@ export function DocumentPicker({
       }
     }
   }
+  const mark = (index: number) => ({
+    onMouseMove: () => index !== marked && setActive(index),
+    ...(index === marked ? { 'data-active': '' } : {}),
+  })
   return (
     <Dialog
       open
+      {...(forAssets ? { size: 'lg' as const } : {})}
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
@@ -292,13 +314,13 @@ export function DocumentPicker({
               <UploadButton
                 busy={upload.busy}
                 label={t('upload.new')}
-                onFiles={(files) => void upload.run(files)}
+                onFiles={(files) => void upload.run(files ? [...files].slice(0, 1) : [])}
               />
             ),
           }
         : {})}
     >
-      <div className="vs-picker">
+      <div className={cx('vs-picker', drop.over && 'vs-drop-over')} {...drop.handlers}>
         <Field label={t('common.search')}>
           <TextInput
             type="search"
@@ -316,36 +338,60 @@ export function DocumentPicker({
         </Field>
         {result.error ? <p className="vs-field-note vs-text-danger">{result.error.message}</p> : null}
         {upload.problem ? <p className="vs-field-note vs-text-danger">{upload.problem}</p> : null}
-        <ul className="vs-rows vs-pick-list" id={listId} ref={list} aria-busy={result.loading || undefined}>
-          {rows.map((row, index) => {
-            const type = findType(manifest, row._type)
-            const asset = row._type === ASSET_TYPE
-            return (
-              <li key={row._id}>
-                <ListRow
-                  onSelect={() => onPick(row)}
-                  onMouseMove={() => index !== marked && setActive(index)}
-                  className={index === marked ? 'vs-pick-active' : undefined}
-                  {...(index === marked ? { 'data-active': '' } : {})}
-                  leading={asset ? <AssetThumb asset={row} /> : <StatusDot state={rowState(row)} />}
-                  title={documentTitle(manifest, row, t)}
-                  meta={
-                    asset
-                      ? [
-                          formatSize(row.size, strings),
-                          row.width && row.height ? `${row.width} × ${row.height}` : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')
-                      : `${type ? typeLabel(type) : row._type}${row._status === 'draft' ? ` · ${t('usedBy.draft')}` : ''}`
-                  }
-                />
-              </li>
-            )
-          })}
-        </ul>
+        {forAssets ? (
+          <ul className="vs-pick-grid" id={listId} ref={list} aria-busy={result.loading || undefined}>
+            {rows.map((row, index) => {
+              const name = typeof row.filename === 'string' ? row.filename : row._id
+              return (
+                <li key={row._id}>
+                  <button
+                    type="button"
+                    className={cx('vs-pick-card', index === marked && 'vs-pick-active')}
+                    onClick={() => onPick(row)}
+                    {...mark(index)}
+                  >
+                    <AssetThumb asset={row} />
+                    <span className="vs-pick-card-name">{name}</span>
+                    <span className="vs-pick-card-meta">
+                      {[
+                        formatSize(row.size, strings),
+                        row.width && row.height ? `${row.width} × ${row.height}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <ul className="vs-rows vs-pick-list" id={listId} ref={list} aria-busy={result.loading || undefined}>
+            {rows.map((row, index) => {
+              const type = findType(manifest, row._type)
+              return (
+                <li key={row._id}>
+                  <ListRow
+                    onSelect={() => onPick(row)}
+                    className={index === marked ? 'vs-pick-active' : undefined}
+                    {...mark(index)}
+                    leading={<StatusDot state={rowState(row)} />}
+                    title={documentTitle(manifest, row, t)}
+                    meta={`${type ? typeLabel(type) : row._type}${row._status === 'draft' ? ` · ${t('usedBy.draft')}` : ''}`}
+                  />
+                </li>
+              )
+            })}
+          </ul>
+        )}
         {!result.loading && rows.length === 0 ? (
           <p className="vs-field-note">{search.trim() ? t('list.nothingMatches') : t('field.list.empty')}</p>
+        ) : null}
+        {forAssets && assets ? (
+          <p className="vs-field-note vs-pick-drop">
+            <icons.Upload />
+            {upload.busy ? t('upload.busy') : t('asset.pick.drop')}
+          </p>
         ) : null}
       </div>
     </Dialog>
@@ -460,6 +506,19 @@ export interface Hotspot {
 }
 
 const NO_CROP: Crop = { top: 0, bottom: 0, left: 0, right: 0 }
+/** At most this much is cut from two opposite sides together, so something is always left. */
+const MAX_CUT = 0.95
+/** The edges and corners of the crop that can be dragged, and the sides each one moves. */
+const CROP_HANDLES = [
+  ['n', ['top']],
+  ['s', ['bottom']],
+  ['w', ['left']],
+  ['e', ['right']],
+  ['nw', ['top', 'left']],
+  ['ne', ['top', 'right']],
+  ['sw', ['bottom', 'left']],
+  ['se', ['bottom', 'right']],
+] as const
 const CENTRE: Hotspot = { x: 0.5, y: 0.5 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high)
@@ -526,6 +585,9 @@ const PREVIEW_RATIOS = [
  * crop is what to cut from each side, as a share of the image; the focus
  * point is what to keep in view when a site fits the image to another shape.
  *
+ * The pointer drags the crop's edges and corners on the image, and clicks
+ * or drags anywhere else on it to place the focus point.
+ *
  * Keyboard: the crop sides are number fields; the focus point is a button
  * on the image that the arrow keys move by 1 % (with Shift, 10 %).
  */
@@ -574,14 +636,52 @@ function FramingDialog({
       y: round(clamp(spot.y + move[1], crop.top, 1 - crop.bottom)),
     }))
   }
-  const side = (name: keyof Crop, other: keyof Crop) => (percent: number | null) => {
-    const share = clamp((percent ?? 0) / 100, 0, 0.95 - crop[other])
-    const next = { ...crop, [name]: round(share) }
+  /** Sets the crop and keeps the focus point inside it. */
+  const recrop = (next: Crop) => {
     setCrop(next)
     setHotspot((spot) => ({
       x: round(clamp(spot.x, next.left, 1 - next.right)),
       y: round(clamp(spot.y, next.top, 1 - next.bottom)),
     }))
+  }
+  const side = (name: keyof Crop, other: keyof Crop) => (percent: number | null) => {
+    const share = clamp((percent ?? 0) / 100, 0, MAX_CUT - crop[other])
+    recrop({ ...crop, [name]: round(share) })
+  }
+  /**
+   * Drags one edge or corner of the crop. The pointer's place on the image
+   * becomes that side's cut, short of the opposite side by at least 5 %.
+   */
+  const dragEdge = (edges: readonly (keyof Crop)[]) => (event: PointerEvent<HTMLSpanElement>) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    event.preventDefault()
+    const handle = event.currentTarget
+    handle.setPointerCapture(event.pointerId)
+    let current = crop
+    const move = (moved: globalThis.PointerEvent) => {
+      const box = stage.current?.getBoundingClientRect()
+      if (!box) return
+      const x = clamp((moved.clientX - box.left) / box.width, 0, 1)
+      const y = clamp((moved.clientY - box.top) / box.height, 0, 1)
+      const next = { ...current }
+      for (const edge of edges) {
+        if (edge === 'top') next.top = round(clamp(y, 0, MAX_CUT - next.bottom))
+        if (edge === 'bottom') next.bottom = round(clamp(1 - y, 0, MAX_CUT - next.top))
+        if (edge === 'left') next.left = round(clamp(x, 0, MAX_CUT - next.right))
+        if (edge === 'right') next.right = round(clamp(1 - x, 0, MAX_CUT - next.left))
+      }
+      current = next
+      recrop(next)
+    }
+    const up = () => {
+      handle.removeEventListener('pointermove', move)
+      handle.removeEventListener('pointerup', up)
+      handle.removeEventListener('pointercancel', up)
+    }
+    handle.addEventListener('pointermove', move)
+    handle.addEventListener('pointerup', up)
+    handle.addEventListener('pointercancel', up)
   }
   const pct = (share: number) => `${Math.round(share * 100)}%`
   return (
@@ -646,7 +746,17 @@ function FramingDialog({
                 left: pct(crop.left),
                 right: pct(crop.right),
               }}
-            />
+            >
+              {/* Pointer only: the numbers beside the image are the keyboard's way to crop. */}
+              {CROP_HANDLES.map(([name, edges]) => (
+                <span
+                  key={name}
+                  className={`vs-framing-handle vs-framing-handle-${name}`}
+                  aria-hidden="true"
+                  onPointerDown={dragEdge(edges)}
+                />
+              ))}
+            </span>
             <button
               type="button"
               className="vs-framing-spot"
@@ -706,10 +816,15 @@ function FramingDialog({
   )
 }
 
-/** An asset field: which asset, and the details of this one use of it (spec section 03). */
+/**
+ * An asset field: which asset, and the details of this one use of it (spec
+ * section 03). Filled, it is the thumbnail and name, then Crop, a Replace
+ * menu (choose from the library, upload) and More (open the asset,
+ * remove). Empty, it is Choose and Upload. A file dropped on it replaces it.
+ */
 export function AssetInput(props: FieldInputProps & { bare?: boolean }) {
   const { field, path, value, doc, onChange, issues, readOnly, epoch, bare } = props
-  const { assets } = useStudio()
+  const { assets, navigate } = useStudio()
   const strings = useStrings()
   const t = translator(strings)
   const [picking, setPicking] = useState(false)
@@ -727,6 +842,7 @@ export function AssetInput(props: FieldInputProps & { bare?: boolean }) {
     if (ids[0]) choose(ids[0])
   })
   const drop = useDropFiles((files) => void upload.run([...files].slice(0, 1)), !readOnly && assets)
+  const chooser = useFileChooser((files) => void upload.run(files ? [...files].slice(0, 1) : []))
   const crop = readCrop(use.crop)
   const hotspot = readHotspot(use.hotspot)
   const framed = [
@@ -748,6 +864,7 @@ export function AssetInput(props: FieldInputProps & { bare?: boolean }) {
         className={cx('vs-ref', 'vs-asset', drop.over && 'vs-drop-over', !id && 'vs-ref-empty')}
         {...drop.handlers}
       >
+        {chooser.input}
         {id ? (
           <>
             <AssetThumb asset={asset.data} full className="vs-asset-thumb" />
@@ -756,46 +873,79 @@ export function AssetInput(props: FieldInputProps & { bare?: boolean }) {
                 {typeof asset.data?.filename === 'string' ? asset.data.filename : id}
               </span>
               <span className="vs-ref-meta">
-                {[
-                  formatSize(asset.data?.size, strings),
-                  width && height ? `${width} × ${height}` : '',
-                  framed,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {upload.busy
+                  ? t('upload.busy')
+                  : [
+                      formatSize(asset.data?.size, strings),
+                      width && height ? `${width} × ${height}` : '',
+                      framed,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
               </span>
             </span>
           </>
         ) : (
           <span className="vs-ref-main vs-ref-meta">
-            {assets && !readOnly ? t('asset.none.drop') : t('asset.none')}
+            {upload.busy ? t('upload.busy') : assets && !readOnly ? t('asset.none.drop') : t('asset.none')}
           </span>
         )}
-        {readOnly ? null : (
+        {readOnly ? null : id ? (
           <span className="vs-item-actions">
-            {id && image ? (
-              <Button size="sm" icon={icons.Edit} onClick={() => setFraming(true)}>
+            {image ? (
+              <Button size="sm" onClick={() => setFraming(true)}>
                 {t('asset.crop')}
               </Button>
             ) : null}
             {assets ? (
-              <UploadButton
-                size="sm"
-                variant="quiet"
-                busy={upload.busy}
-                onFiles={(files) => void upload.run(files ? [...files].slice(0, 1) : [])}
+              <Menu
+                trigger={
+                  <Button size="sm" iconEnd={icons.ChevronDown} disabled={upload.busy}>
+                    {t('asset.replace')}
+                  </Button>
+                }
+                items={[
+                  { label: t('asset.chooseFromLibrary'), onSelect: () => setPicking(true) },
+                  { label: t('asset.uploadFile'), onSelect: chooser.open },
+                ]}
               />
-            ) : null}
+            ) : (
+              <Button size="sm" onClick={() => setPicking(true)}>
+                {t('asset.replace')}
+              </Button>
+            )}
+            <Menu
+              trigger={<IconButton size="sm" icon={icons.More} label={t('asset.more')} />}
+              items={[
+                { label: t('asset.open'), onSelect: () => navigate(`/doc/${id}`) },
+                ...(bare
+                  ? []
+                  : [
+                      { kind: 'separator' as const },
+                      {
+                        label: t('common.remove'),
+                        danger: true,
+                        onSelect: () => onChange(setStep(doc, path, undefined)),
+                      },
+                    ]),
+              ]}
+            />
+          </span>
+        ) : (
+          <span className="vs-item-actions">
             <Button size="sm" onClick={() => setPicking(true)}>
-              {id ? t('reference.change') : t('reference.choose')}
+              {t('reference.choose')}
             </Button>
-            {id && !bare ? (
-              <IconButton
+            {assets ? (
+              <Button
                 size="sm"
-                icon={icons.Close}
-                label={t('common.clear')}
-                onClick={() => onChange(setStep(doc, path, undefined))}
-              />
+                icon={icons.Upload}
+                busy={upload.busy}
+                disabled={upload.busy}
+                onClick={chooser.open}
+              >
+                {t('upload.label')}
+              </Button>
             ) : null}
           </span>
         )}

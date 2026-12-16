@@ -127,7 +127,7 @@ const handler = createHandler(config, { basePath: '/cms', download: downloadUrl 
 export { handler as GET, handler as HEAD, handler as POST, handler as PUT, handler as OPTIONS }
 ```
 
-A git-backed hosted Studio (mode B) is designed but not scheduled for 1.0. The docs include deploy guides for Netlify, Vercel, Cloudflare and GitHub Pages.
+The docs include deploy guides for Netlify, Vercel, Cloudflare and GitHub Pages.
 
 ## Packages
 

@@ -1,5 +1,4 @@
-import { createCore, defineSchema, defineType, f, LOCAL_ACTOR, type StoredDocument } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { LOCAL_ACTOR, type StoredDocument } from '@vandra/core'
 import { describe, expect, it } from 'vitest'
 import { createDemo } from '../app/demo.js'
 import { timeline } from '../src/history.js'

@@ -33,7 +33,6 @@ Two details matter:
 | Store | Draft copies are kept | Notes |
 | --- | --- | --- |
 | `store-fs` | In `.vandra/drafts`, ignored by git | Local working copies. Publish writes into `content/`. Commit and push deploys. Can be moved into the repository to share drafts, or turned off |
-| `store-github` (designed, not built) | On one separate branch, `vandra-drafts` | Saving never touches the production branch. Publish is one commit to it |
 | SQL stores | As rows with `perspective = 'draft'` | |
 
 In the local mode the whole path is: edit (a draft is saved), publish (the file appears in `content/`), then commit and push (the site rebuilds). The Studio and the CLI show how many drafts are unpublished, and `vandra publish --all` publishes everything that passes validation.
@@ -87,7 +86,7 @@ Vandra uses optimistic concurrency. There are no locks, and no store needs to ke
 3. Otherwise the write fails with a `conflict` error that includes the current document and the paths that differ.
 4. A write with no `ifRev` makes no claim about the revision, but any `expect` it states is still honoured. A step that carries `expect` is applied only if the expectation holds, and the write fails with a `conflict` if it does not. A step without `expect` is last-writer-wins.
 
-Because the comparison is between the writer's expected values and the current document, core needs nothing but the current document. It works the same on a file store, a database or GitHub.
+Because the comparison is between the writer's expected values and the current document, core needs nothing but the current document. It works the same on a file store and a database.
 
 In practice two editors working on different fields or different blocks of one page never see a conflict, and two editors changing the same field get a clear choice in the Studio. An agent receives the same structured error and can re-read and retry. The Studio always sends `expect`. A caller that sends `ifRev` and omits `expect` gets strict behaviour: any intervening write is a conflict. A write with neither `ifRev` nor `expect` is last-writer-wins. An `expect` is never ignored because `ifRev` was left out: a writer that says what it expects to replace is guarded either way.
 

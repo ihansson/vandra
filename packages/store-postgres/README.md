@@ -63,6 +63,5 @@ These are the settled decisions that matter inside this package. What Vandra pro
 
 ## Not here yet
 
-- A run of the suite against a real Postgres in CI. It is one environment variable and a service container away.
 - `LISTEN`/`NOTIFY` for `watch`.
 - Everything listed under "Not here yet" in the shared implementation.

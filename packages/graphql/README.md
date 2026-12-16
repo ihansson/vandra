@@ -128,3 +128,4 @@ These are the settled decisions that matter inside this package. What Vandra pro
 6. **No mutations or subscriptions.** The spec makes the surface read-only. Writes go through the operations on HTTP, MCP or the client.
 7. **Rich text is returned as stored**, as `JSON`. References inside it are not resolved, since GraphQL cannot select into a JSON value. A query that needs them uses `/v1/query`.
 8. **Reverse lookups exist only for top-level reference fields** (and top-level lists of references), as in the JSON form's `$referencedBy`.
+9. **No aggregates in 1.0** (spec section 15). Counts and sums by group are in the JSON form's `aggregate`; GraphQL trails the JSON form and may gain them in a minor release.

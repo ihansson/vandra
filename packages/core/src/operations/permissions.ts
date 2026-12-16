@@ -6,7 +6,7 @@
  * The answers are hints for drawing a screen. Every operation still checks
  * its permission and the write rule when it runs.
  */
-import type { Actor, StoredDocument } from '../document.js'
+import type { StoredDocument } from '../document.js'
 import { isAnonymous, READ_DOCUMENTS, READ_DRAFTS, SYSTEM_INFO, type WriteTarget } from './access.js'
 
 export { actorRoles, ROLES_CLAIM } from './access.js'

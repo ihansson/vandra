@@ -24,9 +24,9 @@ The contracts everything else builds on. Core depends on nothing in the workspac
 | Roles         | `actorRoles`, `listPermissions`, `system.permissions`                            | `src/operations`         |
 | Rich text     | `richText: 'markdown'`, `diffBlocks`, `markdownBlocks`, `@vandra/core/markdown`  | `src/rich-text`          |
 
-## Not here yet
+## More in this package
 
-The signed session cookie helper. The typed builder only produces the JSON query form. `createCore(...).executor({ actor })` is the `QueryExecutor` that runs it in process with the actor's permissions.
+The typed builder only produces the JSON query form. `createCore(...).executor({ actor })` is the `QueryExecutor` that runs it in process with the actor's permissions.
 
 The plugin host, `defineConfig` and the three plugin entry points are described in [`src/plugins/README.md`](src/plugins/README.md), with the choices made there. A server, MCP or CLI surface starts from `createHost(config, { mode })`.
 

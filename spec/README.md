@@ -37,6 +37,7 @@ Four commitments define the product:
 | 12 | [Roadmap](12-roadmap.md) | What each milestone delivered, what 1.0 still needs, what comes later |
 | 13 | [Open questions and known risks](13-open-questions.md) | What still needs evidence, and the risks accepted |
 | 14 | [The Studio](14-studio.md) | Layout, design system, theming, Studio plugins, accessibility |
+| 15 | [Interface freeze](15-interface-freeze.md) | What 1.0 promises not to break, and what stays free to change |
 
 Section numbers are stable. Code comments and package READMEs cite them as "spec section 06", so a new section is added at the end and an old one is never renumbered.
 

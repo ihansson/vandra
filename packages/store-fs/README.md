@@ -66,7 +66,7 @@ The store passes `@vandra/connector-testkit` in four set-ups: the default, witho
 
 ## One server, one machine
 
-This store is for one machine. A write takes `.vandra/store.lock` for as long as it runs, so the processes of one local project (the Studio, an agent over MCP, a script) take turns. The lock is never taken from a process that is still running, however long its write takes. That does not make it safe on a network drive or behind several server instances. For those, use a database store or the GitHub store.
+This store is for one machine. A write takes `.vandra/store.lock` for as long as it runs, so the processes of one local project (the Studio, an agent over MCP, a script) take turns. The lock is never taken from a process that is still running, however long its write takes. That does not make it safe on a network drive or behind several server instances. For those, use a database store.
 
 ## The id collision check
 

@@ -163,7 +163,3 @@ The rules for what a migration may change, how it is checked and how it is recor
 ### `vandra migrate`, continued
 
 50. **Before any migration, `vandra migrate` brings the store's own files up to date** when the store has an `upgrade()`. The file store's moves `_updatedAt` and `_updatedBy` out of content files written by earlier versions (store-fs decision 21). It runs even with no migrations in `migrations/`, `--dry-run` lists the files it would rewrite, `--json` lists them under `upgraded`, and a second run finds nothing to do. `--status` does not run it.
-
-## Not here yet
-
-`token` from the spec's command table belongs to a later milestone.

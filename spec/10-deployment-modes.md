@@ -1,11 +1,10 @@
 # 10. Deployment modes
 
-There are four ways to run Vandra, and a project can move between them by changing its config. Three are built: A, C and D. Mode B is designed and waits for the GitHub store. The first one needs no accounts, no server and no money, and is the one `npm create vandra` sets up.
+There are three ways to run Vandra, and a project can move between them by changing its config. They are lettered A, C and D; there is no mode B. The first one needs no accounts, no server and no money, and is the one `npm create vandra` sets up.
 
 | Mode | Content lives in | Production server | Who edits | Best for |
 | --- | --- | --- | --- | --- |
 | A. Local files | The project's git repository | None | Developers, and agents in the repository | Solo developers and small sites |
-| B. Git-backed Studio | A GitHub repository, through its API | One small function for the Studio | Anyone with a login | Sites with non-technical editors and no database |
 | C. Server and database | SQLite or Postgres | A Vandra server | Anyone with a login | Larger teams, many editors, runtime content |
 | D. Embedded | Any store | The user's own app | Depends on the store | One deployment for site and CMS |
 
@@ -43,26 +42,6 @@ This mode is the product's main promise: a real CMS with types, a UI and AI acce
 
 What it does not do is stated in the docs page "Limits of local files": drafts, history and who last changed a document are local to one machine, and there is no shareable preview link. Two git branches that edit different fields of one document merge cleanly, since nothing in the file changes on every save ([section 06](06-connectors.md#the-file-store)).
 
-## Mode B: git-backed Studio
-
-Designed, not built, and not on the way to 1.0. Its connectors are under "Later" in [section 12](12-roadmap.md).
-
-The repository is the same one used in mode A. The difference is that editors use a hosted Studio instead of a checkout.
-
-- The Studio and a Vandra server run as a single function on any host. The server uses `@vandra/store-github` and `@vandra/assets-github`, so the repository is the only storage.
-- Editors log in through an auth plugin. With `@vandra/auth-github`, repository permissions decide who can edit.
-- **Saving a draft commits to the `vandra-drafts` branch.** The production branch is untouched, so drafts cause no production builds and add nothing to its history.
-- **Publishing is one commit to the production branch**, containing the documents and any newly used assets. That commit triggers the host's normal build.
-- Developers keep working locally in mode A against the same repository. Published content is shared through the production branch. Drafts are not shared between the two: a hosted draft lives on the drafts branch and a local draft lives on the developer's machine.
-
-What this mode needs and where it stops:
-
-- A GitHub account and a host for one function. Many hosts have a free tier that covers this, but that is the host's offer and not a promise Vandra can make.
-- A host that builds every branch must be told to skip `vandra-drafts`. The setup guide covers the common hosts.
-- The GitHub API is rate limited and every write is a commit, so this mode suits tens of edits per hour.
-- Queries run through core's own engine over a copy of the content tree that is refreshed when the branch head changes. On a serverless host a small key-value cache avoids refetching the tree on every cold start.
-- Media is committed to the repository with a per-file size limit. A site with video or a large library should configure a bucket.
-
 ## Mode C: server and database
 
 - `@vandra/server` runs on Node, Bun, Deno or a Workers-style runtime with `@vandra/store-sqlite` or `@vandra/store-postgres` and an asset store.
@@ -91,21 +70,21 @@ The site and its CMS deploy together, the Studio lives at `/cms`, and server-sid
 
 ## What works in each mode
 
-| Feature | A. Local files | B. Git-backed Studio | C. Server and database | D. Embedded |
-| --- | --- | --- | --- | --- |
-| Typed queries | Yes | Yes | Yes | Yes |
-| Studio | Local only | Hosted | Hosted | Hosted |
-| Drafts and publish | Yes, drafts stay local | Yes | Yes | By store |
-| History and restore | Local revision log, and git for what is committed | Through git | Yes | By store |
-| Safe concurrent editing | Yes | Yes | Yes | Yes |
-| Logins and roles | Not needed | Plugins | Plugins | Plugins |
-| HTTP API in production | No | Yes | Yes | Yes |
-| MCP | stdio | HTTP | HTTP | HTTP |
-| Query at request time | No | Possible, not advised | Yes | Yes |
-| Full text search | Basic | Basic | Yes | By store |
-| Multiple server instances | Not applicable | Yes | Postgres only | By store |
-| Scheduled publishing | Plugin, while `vandra dev` runs | Plugin, with a cron | Plugin | Plugin |
-| Accounts needed | None | GitHub and a host | A host | The app's own hosting |
+| Feature | A. Local files | C. Server and database | D. Embedded |
+| --- | --- | --- | --- |
+| Typed queries | Yes | Yes | Yes |
+| Studio | Local only | Hosted | Hosted |
+| Drafts and publish | Yes, drafts stay local | Yes | By store |
+| History and restore | Local revision log, and git for what is committed | Yes | By store |
+| Safe concurrent editing | Yes | Yes | Yes |
+| Logins and roles | Not needed | Plugins | Plugins |
+| HTTP API in production | No | Yes | Yes |
+| MCP | stdio | HTTP | HTTP |
+| Query at request time | No | Yes | Yes |
+| Full text search | Basic | Yes | By store |
+| Multiple server instances | Not applicable | Postgres only | By store |
+| Scheduled publishing | Plugin, while `vandra dev` runs | Plugin | Plugin |
+| Accounts needed | None | A host | The app's own hosting |
 
 "By store" means the answer is whatever the chosen connector declares.
 
@@ -113,8 +92,7 @@ The site and its CMS deploy together, the Studio lives at `/cms`, and server-sid
 
 | From | To | Steps |
 | --- | --- | --- |
-| A | B | Add `store-github`, `assets-github` and an auth plugin to the config for the hosted environment. Deploy the Studio. Published content and media do not move |
-| A or B | C | `vandra export`, change the store in config, `vandra import` |
+| A | C | `vandra export`, change the store in config, `vandra import` |
 | C | A | `vandra export` to a new folder, then `vandra import` into a config whose store is the file store on the repository's content folder. The archive's own layout (`content/`, `drafts/`, `assets/`, a manifest) does not drop straight into a content folder, and `vandra export --force` only ever replaces an earlier export |
 | C | D | Replace the standalone server with the mounted handler. No content moves |
 
@@ -122,7 +100,7 @@ A config can select its store by environment, so a project can run mode A on a d
 
 ## Environments
 
-Vandra has no built-in notion of datasets or environments. An environment is a deployment with its own store. Copying production content to staging is `vandra export` followed by `vandra import`, and in git-backed modes a branch is an environment.
+Vandra has no built-in notion of datasets or environments. An environment is a deployment with its own store. Copying production content to staging is `vandra export` followed by `vandra import`, and in mode A a branch is an environment.
 
 ## Security baseline for hosted modes
 

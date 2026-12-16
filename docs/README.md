@@ -1,6 +1,6 @@
 # The Vandra docs
 
-The documentation site, itself a Vandra project in local files (mode A, spec section 11). It covers modes A, C and D, and it renders the specification from `spec/` at `/spec/`. Mode B (the git-backed Studio) is designed and not built.
+The documentation site, itself a Vandra project in local files (mode A, spec section 11). It covers modes A, C and D, and it renders the specification from `spec/` at `/spec/`.
 
 ```sh
 pnpm --filter vandra-docs studio   # edit the docs in the Studio, on http://127.0.0.1:4321

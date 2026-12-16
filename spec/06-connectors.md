@@ -85,7 +85,6 @@ A process cannot detect its siblings, so Vandra does not claim to. Stores withou
 | `@vandra/store-fs` | JSON files on disk, one per document | Transactions, drafts, watch, version, history through a local revision log | Built |
 | `@vandra/store-sqlite` | SQLite, through Node's built-in `node:sqlite` | Query, transactions, drafts, history, search, version | Built. libSQL and Cloudflare D1 drivers are not written |
 | `@vandra/store-postgres` | Postgres | The same, plus concurrent writers | Built |
-| `@vandra/store-github` | A GitHub repository through its API | Transactions, drafts, history, version, concurrent writers | Designed, not built |
 
 ### The file store
 
@@ -115,19 +114,6 @@ my-site/
 - A team that wants to share drafts through git sets `drafts: { dir: './content/.drafts' }`, which commits them. A project that wants no draft step at all sets `drafts: false`, after which every save writes straight to `content/` and git branches play the role of drafts.
 - The Studio, `vandra dev` and `vandra check` all report how many drafts are waiting to be published, so nobody pushes and wonders why a page is missing.
 - Editing a file in `content/` by hand or with an agent is a direct edit of published content. `vandra check` validates it at the complete level.
-
-### The GitHub store
-
-This store is designed and not built. It is not on the way to 1.0 ([section 12](12-roadmap.md)). The design is kept here because the rest of the spec is shaped to allow it.
-
-`store-github` reads and writes the same `content/` layout in a repository, through the GitHub API, with no local disk.
-
-- **Writes use the Git Data API**: create blobs, create a tree, create a commit, then move the branch only if it has not moved since. One operation is one commit however many documents it touches, which gives real transactions and concurrent writers. If the branch moved, the store rebuilds the commit on the new head and retries.
-- **Drafts live on one separate branch**, `vandra-drafts` by default, which holds only draft documents and unpublished assets. Saving a draft commits there and never touches the production branch, so it does not trigger a production build or clutter the main history. Listing every draft is a single tree read. Publishing is one commit to the production branch.
-- **Reads are served from a copy of the content tree keyed by the head commit.** The store checks the branch head (one cheap call, at most once every few seconds) and refetches only when it has changed, using one recursive tree read plus the blobs that changed. An optional cache adapter (any key-value store) lets cold starts on serverless hosts reuse the copy.
-- The actor becomes the commit author and the operation name goes in the commit message.
-
-Two caveats are stated in the store's own documentation. The GitHub API is rate limited, so this store suits editorial teams, not high-volume writes. And hosts that build a preview for every branch need the drafts branch excluded. The setup guide gives the setting for the common hosts.
 
 ### SQL stores
 
@@ -184,9 +170,6 @@ An asset store with the `staging` capability keeps a file private from `put` unt
 | `@vandra/assets-fs` | A folder, typically `public/media`. New uploads wait in `.vandra/assets` until published (`staging`). Accepts a list of allowed kinds of file, which a project can extend, and SVG only with `allowSvg: true` | Built |
 | `@vandra/assets-s3` | Any S3-compatible bucket, including R2. Signed upload and read | Built. Tested against a simulated bucket, not yet a real one |
 | `@vandra/assets-vercel-blob` | A Vercel Blob store, public or private. Drafts in a second, private store or under a prefix. Direct uploads checked against their hash. Signed reads from a private store | Built. Tested against a stand-in for the Blob API, not yet a real store |
-| `@vandra/assets-github` | The repository, under `public/media`, committed with the document that uses it | Designed, not built |
-
-`assets-github`, when built, is what lets a project move from local files to a hosted Studio without adding a storage account. It shares a commit queue with `store-github`. An upload puts both the binary and its `vandra.asset` document on the drafts branch, in one commit. Both are copied to the production branch in the same commit that publishes the first document to use the asset. Nothing reaches the production branch at upload time, so an upload causes no build and the production branch never holds an asset document without its file. It enforces a per-file size limit (25 MB by default, and never above GitHub's own file limit) and warns as the repository grows. Sites with video or large media libraries should use a bucket.
 
 Image resizing is a plugin, because it depends on the runtime and on whether a CDN already does it.
 

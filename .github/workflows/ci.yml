@@ -91,7 +91,7 @@ jobs:
           cache: true
           require-lockfile: true
       - name: Build the packages a project links to
-        run: pnpm turbo run build --filter=create-vandra --filter=vandra --filter=@vandra/studio --filter=@vandra/client --filter=@vandra/store-fs --filter=@vandra/assets-fs
+        run: pnpm turbo run build --filter=create-vandra --filter=vandra --filter=@vandra/studio --filter=@vandra/client --filter=@vandra/preview --filter=@vandra/store-fs --filter=@vandra/assets-fs
       - name: Make a linked project
         run: node packages/create-vandra/bin/create-vandra.js "$RUNNER_TEMP/site" --starter "${{ matrix.starter }}" --link . --pm pnpm
       - name: Build it, and confirm the build exits

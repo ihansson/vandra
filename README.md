@@ -77,7 +77,7 @@ Four whole projects to copy, each with its own schema, sample content and screen
 | [Site configurator](https://github.com/ihansson/vandra-starter-configurator) | Next.js | A marketing site editors put together from sections, layouts and site-wide styles |
 | [News platform](https://github.com/ihansson/vandra-starter-news) | Next.js, SQLite | Reporter, editor and admin roles, embargoed stories, feeds and a JSON-LD API |
 | [Micro site](https://github.com/ihansson/vandra-starter-micro) | Astro | A few pages for a launch, an event or a campaign, on local files |
-| [Shop](https://github.com/ihansson/vandra-starter-shop) | Next.js, Stripe | A catalogue in the repository, Stripe Checkout, and orders in the Studio |
+| [Shop](https://github.com/ihansson/vandra-starter-shop) (beta) | Next.js, Stripe | A catalogue in the repository, Stripe Checkout, and orders in the Studio. In progress, not for production use |
 
 A schema looks like this:
 

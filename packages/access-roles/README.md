@@ -101,4 +101,4 @@ These are the settled decisions that matter inside this package. What Vandra pro
 8. `system.permissions` reports every role this plugin finds for the actor, those from `members` and `assign` as well as those from the claims.
 9. Roles from claims that the config does not define are ignored; roles named in the config that are not defined are an error.
 10. The local user is `admin` and core's own actors are not limited, so a local server and plugins that write their own documents keep working.
-11. A preview link does not carry its issuer's roles, so outside its own draft it reads what an anonymous request may read. `isPreviewActor(actor)` from core tells a preview link apart, and `claims.preview` and `claims.issuer` hold the document and the issuer's id.
+11. A preview link does not carry its issuer's roles, so outside its own draft it reads what an anonymous request may read. Core applies that read rule itself, and this plugin gives a link the two read permissions plus whatever the anonymous roles hold. `isPreviewActor(actor)` from core tells a preview link apart, and `claims.preview` and `claims.issuer` hold the document and the issuer's id.

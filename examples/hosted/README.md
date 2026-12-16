@@ -45,7 +45,7 @@ import { downloadUrl } from '@vandra/server/node'
 import config from '@/vandra.config'
 
 const handler = createHandler(config, { basePath: '/cms', download: downloadUrl })
-export { handler as GET, handler as POST, handler as PUT, handler as OPTIONS }
+export { handler as GET, handler as HEAD, handler as POST, handler as PUT, handler as OPTIONS }
 ```
 
 `src/node-http.ts` is the plain Node equivalent.

@@ -8,8 +8,9 @@
  * `expect` so concurrent writes can merge. This module translates the first
  * into the second.
  *
- * Taken from the M0 prototype in `prototypes/portable-text`, which also holds
- * the Markdown path. That one belongs on the server, not in the Studio bundle.
+ * First written for the M0 prototype editor, which is in the repository's
+ * history. The Markdown path it also held is in core, since it belongs on the
+ * server and not in the Studio bundle.
  */
 import { applyAll, type Patch as EditorPatch, type PathSegment as EditorSegment } from '@portabletext/patches'
 import type { PatchStep, Path } from '@vandra/core'

@@ -52,7 +52,7 @@ Points that keep the interface small:
 | `transactions` (multi-document atomic writes) | Core applies mutations in order and reports partial failure. Bulk operations warn |
 | `drafts` (separate draft and published copies) | Publish workflow is off. Every write is live and must pass complete validation |
 | `history` | History view and restore are hidden |
-| `search` | Core offers a basic text match over its index, or search is hidden above a size threshold |
+| `search` | Core offers a basic text match over its index. No size threshold hides it yet ([section 13](13-open-questions.md)) |
 | `watch` (change notifications) | Studio looks again when its window gets focus. The change feed and live preview hear only of writes made through the same server ([section 09](09-content-lifecycle.md)) |
 | `version` | `ETag` values are computed from results instead of short-circuiting |
 | `concurrentWriters` | The store must be run as a single writing process. See below |

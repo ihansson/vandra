@@ -251,7 +251,7 @@ The client also exposes the write operations (`vandra.documents.patch(...)` and 
 
 ## Caching and freshness
 
-- Responses carry a `Vandra-Cache-Tags` header listing `type:<name>` for every type the query read, including types reached through references, and `id:<id>` for every document returned. A purge hook invalidates both on publish. The type tag is what makes a list query refresh when a new document is published.
+- Responses carry a `Vandra-Cache-Tags` header listing `type:<name>` for every type the query read, including types reached through references, and `id:<id>` for every document returned. A `committed` hook or a webhook can purge a CDN by these tags on publish. Vandra ships no purge call of its own, because each CDN has a different one. The type tag is what makes a list query refresh when a new document is published.
 - Responses carry an `ETag`. Where the store exposes a cheap version token (a sequence number in SQL, the head commit in git), the tag is derived from the query and that token, and a matching `If-None-Match` is answered without running the query. Otherwise the tag is computed from the result.
 - The server sets `Cache-Control` from a config value.
 

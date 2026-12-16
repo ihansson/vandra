@@ -106,7 +106,7 @@
     {
       "_key": "d0df48f63fd6",
       "_type": "code",
-      "code": "// app/cms/[...vandra]/route.ts\nimport { createHandler } from '@vandra/server'\nimport { downloadUrl } from '@vandra/server/node'\nimport config from '@/vandra.config'\n\nconst handler = createHandler(config, { basePath: '/cms', download: downloadUrl })\nexport { handler as GET, handler as POST, handler as PUT, handler as OPTIONS }",
+      "code": "// app/cms/[...vandra]/route.ts\nimport { createHandler } from '@vandra/server'\nimport { downloadUrl } from '@vandra/server/node'\nimport config from '@/vandra.config'\n\nconst handler = createHandler(config, { basePath: '/cms', download: downloadUrl })\nexport { handler as GET, handler as HEAD, handler as POST, handler as PUT, handler as OPTIONS }",
       "language": "ts"
     },
     {

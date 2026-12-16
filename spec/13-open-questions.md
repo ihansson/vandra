@@ -32,6 +32,8 @@ These were open when the design was written. Each was settled by a benchmark, a 
 | **Type checking on TypeScript 5.9 has a fixed cost of about a second**, even for a 20-type schema, so the sub-second goal rests on editors working lazily | The benchmark is part of `pnpm check`, inference is lazy per type, TypeScript 7 is several times faster, and `vandra typegen` can serve as a cache | Measure completion time in an editor. Trim the types if the time grows |
 | **A session outlives a change at the provider.** Group or organisation membership is checked at sign-in only, and a session lasts 7 days | One person can be signed out through the login's `signOut` operation, and changing the rules or the secret signs everybody out ([section 08](08-plugins-and-auth.md)) | Raise it in the security review |
 | **The connector badge is the package's own word.** A `conformance.json` can be written by hand | The badge says "self-reported" and never "passes" | A verified badge for stores the project runs |
+| **A schedule outlives a change to the person who set it.** It keeps the claims they signed in with, and with the file store those claims are written into the content folder | Revoking an API token cancels its waiting schedules. The entry is the plugin's own type, read by nobody else | Look the person up again when the schedule runs, which needs a contract with the auth plugins that does not exist yet |
+| **A direct upload's hash is the client's word.** `assets.completeUpload` records the hash the browser announced, and relies on the bucket to enforce the signed checksum header | Amazon S3 enforces it. The package's own tests run against a stand-in | Run the suite against real S3, R2 and MinIO, and name in the README the services known to enforce it |
 | **Request signing for S3 is written by hand**, to keep the package free of the AWS SDK | Checked against AWS's worked examples | Name it in the security review, and run it against real S3 and R2 buckets |
 | **Local drafts and history live on one machine.** A lost laptop loses unpublished work | Drafts can be committed instead (`drafts: { dir: './content/.drafts' }`), and the docs say so | None |
 | **The file store's journal guards against a killed process, not a power cut** | Published copies are renamed into place first and drafts removed last, so a half-finished write leaves extra drafts, never missing content | None |
@@ -49,5 +51,8 @@ Small things that work as designed and are worth knowing.
 - A translation is marked stale when its source is published after it, even if no text changed ([section 09](09-content-lifecycle.md)).
 - Two people typing in the same span of rich text get a conflict, not a merge. Real-time co-editing is a non-goal.
 - Basic text search on a file store reads every file. No size threshold hides it yet.
+- Deleting an asset document leaves its file in the asset store. `vandra check` lists files nothing points at, and removing them is left to the owner.
+- A Studio built with `vandra build` and served by another host gets no security headers from Vandra. The command prints the ones to set.
+- The Studio page refuses to be framed by another site, and sends no content security policy beyond that yet: the page carries inline scripts, and plugins bring code of their own.
 - Webhooks are not coalesced across operations: two publishes a second apart are two requests.
 - The Studio bundle is one chunk of about 810 kB minified, most of it the rich text editor.

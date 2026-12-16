@@ -80,10 +80,11 @@ The server is a function from `Request` to `Response`, so it mounts inside an ex
 ```ts
 // app/cms/[...vandra]/route.ts in a Next.js project
 import { createHandler } from '@vandra/server'
+import { downloadUrl } from '@vandra/server/node'
 import config from '@/vandra.config'
 
-const handler = createHandler(config, { basePath: '/cms' })
-export { handler as GET, handler as POST, handler as PUT }
+const handler = createHandler(config, { basePath: '/cms', download: downloadUrl })
+export { handler as GET, handler as HEAD, handler as POST, handler as PUT, handler as OPTIONS }
 ```
 
 The site and its CMS deploy together, the Studio lives at `/cms`, and server-side code queries content in-process with no network hop. Adapters are thin: one file each for the common frameworks, maintained as examples more than packages.

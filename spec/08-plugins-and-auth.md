@@ -101,7 +101,7 @@ Sessions are the auth plugin's business. Core offers one helper for signed sessi
 
 `@vandra/auth-token` keeps tokens in the site's own store.
 
-- **A token is a document of the plugin's own type**, hidden from every other actor, so it needs no second database and no query, hook or webhook ever sees a hash.
+- **A token is a document of the plugin's own type**, hidden from every other actor, so it needs no second database, and no query ever returns a hash. A webhook leaves out every plugin's own types unless an endpoint names one. A `committed` hook is the server owner's own code and is handed every document a call wrote, token documents included, as it could read them from the store anyway.
 - **The format is `vat_<id>_<secret>`.** The id names the document, so a request costs one lookup by id. Only the SHA-256 hash of the token is kept, which is right for 256 random bits. Every refusal has one message, and a token is never read from the query string.
 - **Tokens cannot manage tokens, and nobody hands out more than they hold.** Only a person creates, lists or revokes them, and a token's scope and types cannot exceed its creator's.
 - **A token's `types` limit is part of the credential.** Core applies it to every read and write before asking any access policy, so an access plugin cannot widen a token.
@@ -140,6 +140,7 @@ With no `access` plugin, the default policy is:
 | Actor | Can do |
 | --- | --- |
 | Unauthenticated | Read published content |
+| A preview link | The above, plus the one draft it was made for |
 | Any authenticated person | Everything |
 | Token with scope `read` | Read published content of its types |
 | Token with scope `draft` | The above, plus read and write drafts |
@@ -152,7 +153,7 @@ That default suits a single owner or a small trusted team. `@vandra/access-roles
 - **An actor's roles are `claims.roles`, a list of names, plus `claims.role`, one name.** Auth plugins put them there and role plugins read them from there. A policy may also say which roles an actor has, for roles it assigns by id.
 - **With `@vandra/access-roles`, a signed-in actor with no role holds nothing**, not even what an anonymous request may do. Adding the plugin therefore turns "every signed-in person can do everything" into "nobody can until given a role". `signedIn: 'public'` gives everyone the anonymous floor.
 - **Roles add up per role, not per permission.** A write needs one role that both holds the permission and allows the type, so two roles never add up to more than either. Type rules only narrow what `can` grants.
-- **A preview link never carries its issuer's roles.** Outside its own draft it reads what an anonymous request may read, which on a private site with roles is what the `public` role sees.
+- **A preview link never carries its issuer's roles.** Outside its own draft it reads what an anonymous request may read, which on a private site with roles is what the `public` role sees and on a private site without them is nothing. Core answers the read rule for a preview link itself, by asking the policies about the anonymous actor, so no policy has to know what a preview link is. A link is likewise told what an anonymous caller is told: not the schema, and not the list of plugins.
 - **`system.permissions` answers "what may I do?"** for the caller, and for one document when given its id. `core.permissions()` lists every permission with the operations that need it, which a role plugin checks its grants against at startup. Both are hints for drawing the Studio: every operation still checks when it runs.
 
 ### Reading drafts
@@ -202,6 +203,8 @@ The Studio matches custom inputs to fields by the field type name in the manifes
 | `@vandra/access-roles` | Named roles and per-type rules |
 | `@vandra/webhooks` | Signed HTTP callbacks on document events |
 | `@vandra/i18n` | Studio translation workflow on top of core localisation |
+| `@vandra/schedule` | Publish or unpublish at a set time ([section 09](09-content-lifecycle.md)) |
+| `@vandra/graphql` | An optional, read-only GraphQL API generated from the schema |
 
 ## Plugin conventions
 

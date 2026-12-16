@@ -1,6 +1,6 @@
 /**
- * Screenshots of every Studio screen, for the design review
- * (`DESIGN-REVIEW.md`). Start the dev server first (`pnpm --filter
+ * Screenshots of every Studio screen, for a design review. Start the dev
+ * server first (`pnpm --filter
  * @vandra/studio dev`), then run `pnpm --filter @vandra/studio shots`.
  *
  * Each screen is taken in the light and dark scheme at three widths: 1440

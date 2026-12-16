@@ -28,7 +28,7 @@ Dependency rules:
 
 - `core` depends on nothing in the workspace. Surfaces, the client and connectors depend on `core`. Nothing depends on the Studio, and `@vandra/ui` depends on neither the Studio nor core, so a plugin's Studio half can use it alone.
 - A frontend that only reads content installs `@vandra/client` and nothing else at runtime. Live preview adds `@vandra/preview`, which a build does not load.
-- A plugin with several halves exposes them as separate entry points (`/schema`, the default server entry, `/studio`), and a lint rule in the plugin template fails the build if the schema or Studio entry imports the server entry.
+- A plugin with several halves exposes them as separate entry points (`/schema`, the default server entry, `/studio`). Nothing yet stops a schema or Studio entry from importing the server entry: a plugin starter with a lint rule for it is on the list for later ([section 12](12-roadmap.md)).
 
 The package names are checked before the first npm publish, as part of 1.0.
 
@@ -71,8 +71,8 @@ vandra/
   docs/              # the documentation site, itself a Vandra project in mode A
   e2e/               # the end-to-end suite: one project in every mode, and export and import between stores
   benchmarks/        # type-performance and file store benchmarks
-  prototypes/        # the Portable Text editor prototype the rich text input came from
   rfcs/              # design proposals for changes to core interfaces
+  scripts/           # the API report that `pnpm check` and CI compare with each package's api.md
 ```
 
 ## Tooling
@@ -99,7 +99,7 @@ vandra/
 
 ## Licence and governance
 
-- **Licence:** MIT for all code, to put no obstacle in front of adoption or commercial use. Documentation under CC BY 4.0.
+- **Licence:** MIT for all code, to put no obstacle in front of adoption or commercial use. Documentation under CC BY 4.0, as `docs/LICENSE` says.
 - **It stays open.** Vandra will not move to a source-available or otherwise restricted licence. This is backed by structure and not only by a promise: contributions are accepted under the Developer Certificate of Origin with no contributor licence agreement, so no single party holds the rights needed to relicense the code.
 - **Neutral interfaces.** The plugin and connector interfaces are the same for everyone. If anyone later offers paid hosting, support or plugins around Vandra, they build on the public interfaces and the open source core is not held back for them.
 - **Decisions:** Changes to core interfaces go through a short RFC in the repository. Everything else is ordinary pull request review.

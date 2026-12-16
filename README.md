@@ -33,7 +33,7 @@ Vandra is a free, open source headless CMS written in TypeScript. The editing UI
 Your content model is a TypeScript file. Query result types are inferred straight from it, with no code generation step, so a query that names a missing field fails to compile. Content is edited in the **Studio**, over the **HTTP API**, or by a **coding agent over MCP**, and every operation works the same way through all three.
 
 > [!NOTE]
-> **Vandra is pre-release.** Nothing is published to npm yet, so the quick start below runs from a clone of this repository. The plugin API is frozen as of milestone M3, and each package's `api.md` records it.
+> **Vandra is pre-release.** Nothing is published to npm yet, so the quick start below runs from a clone of this repository. The plugin API was frozen at milestone M3. Changes since then only add to it, and each package's `api.md` records every one.
 
 ## Features
 
@@ -124,7 +124,7 @@ import { downloadUrl } from '@vandra/server/node'
 import config from '@/vandra.config'
 
 const handler = createHandler(config, { basePath: '/cms', download: downloadUrl })
-export { handler as GET, handler as POST, handler as PUT, handler as OPTIONS }
+export { handler as GET, handler as HEAD, handler as POST, handler as PUT, handler as OPTIONS }
 ```
 
 A git-backed hosted Studio (mode B) is designed but not scheduled for 1.0. The docs include deploy guides for Netlify, Vercel, Cloudflare and GitHub Pages.
@@ -143,6 +143,7 @@ Every package lives in [`packages/`](packages) and has its own README.
 | [`@vandra/studio`](packages/studio)       | The editing UI                                                                 |
 | [`@vandra/ui`](packages/ui)               | The Studio's design system: tokens and accessible primitives                   |
 | [`@vandra/mcp`](packages/mcp)             | The MCP server for coding agents                                               |
+| [`@vandra/preview`](packages/preview)     | Live preview and click to edit for the site's own pages                        |
 
 **Stores and asset stores**
 
@@ -168,6 +169,7 @@ Every package lives in [`packages/`](packages) and has its own README.
 | [`@vandra/fields`](packages/fields)             | Slug, colour, URL and SEO fields, with their Studio inputs   |
 | [`@vandra/graphql`](packages/graphql)           | An optional, read-only GraphQL API generated from the schema |
 | [`@vandra/i18n`](packages/i18n)                 | Translations: status per locale and side-by-side editing     |
+| [`@vandra/schedule`](packages/schedule)         | Publish or unpublish at a set time                           |
 
 ## Documentation
 

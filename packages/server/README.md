@@ -12,7 +12,7 @@ const server = await serve(config, { port: 4321, localActor })
 
 // Embedded (mode D), e.g. app/cms/[...vandra]/route.ts in Next.js on Node:
 const handler = createHandler(config, { basePath: '/cms', download: downloadUrl })
-export { handler as GET, handler as POST, handler as PUT }
+export { handler as GET, handler as HEAD, handler as POST, handler as PUT, handler as OPTIONS }
 ```
 
 Both start from `createHost(config, options)` in `@vandra/core` and accept a `Host` instead of a config. Every route ends in `host.core.call`, so permissions, validation and hooks are the operations layer's, the same as for MCP and in-process calls.
@@ -124,6 +124,14 @@ These are the settled decisions that matter inside this package. What Vandra pro
 
 42. **`onError` gets server faults only**: thrown values that are not `VandraError`s, and `VandraError`s answered with a 5xx other than `unsupported`. A 501 `unsupported` is an expected answer, such as the Studio probing `documents.preview` on a server without preview settings, and is not logged.
 43. **The change feed is `GET /v1/events`** (spec section 09), a `text/event-stream` that starts with `ready` (`{ drafts }`) and then sends `change` with `{ ids }`. Changes come from `core.changes`, which hears of every write made through this core and, on a store with `watch`, of writes made elsewhere; they are gathered for 100 ms. Each batch is run through `documents.query` as the caller, in the draft perspective when the caller may read drafts, and only the ids that come back are sent, so roles, a preview token's one draft and hidden types all apply. A comment every 25 seconds keeps proxies from closing it. CORS for this route alone also allows the config's `preview.origin`, since it only reads ids. `serve` cancels the stream when the client goes away.
+
+### Added after the core review
+
+44. **A conditional read checks access before it answers 304.** The version shortcut skips the read, and the read is where access is checked, so the shortcut asks `core.operationsFor(actor)` first. `If-None-Match: *` is not a match: nobody holds "any version" of a query result.
+45. **An `Authorization` header exempts a request from the Origin rule only where it signs the caller in.** On a local server the header signs in nobody, so the Origin rule applies in full. Beside a cookie it is not the only credential, so the rule applies too.
+46. **Open change feeds are capped**: 30 for one actor and 1000 for a server, answered with 429 and `Retry-After`. Each stream runs a query for every batch of changes. Other rate limiting is still the host's.
+47. **Every JSON response carries `X-Content-Type-Options: nosniff`.**
+48. **6to4, Teredo and IPv4-translated addresses count as private** for upload by URL, since each wraps an IPv4 address the check would otherwise not see.
 
 ## Not here yet
 

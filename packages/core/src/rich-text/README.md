@@ -118,11 +118,11 @@ These are the settled decisions that matter inside this package. What Vandra pro
 26. **A plain cell must read back as the same string.** Code that itself holds a backtick is refused, because the cell's string could not tell where the code ends.
 27. **Rows of an edited plain table keep their keys by content**, then by position when the number of rows is unchanged. For the rich shape the converter matches rows and cells itself, and gives new keys where it cannot.
 28. **The converter also maps blocks named `html` and `callout`** when a schema declares them with its field names. Vandra does not ship or test those.
-29. **`f.richText()` allows a `link` annotation unless it names its own**. The default is `link` with a required string `href`, exported as `defaultAnnotations()`. Without it neither the Studio nor Markdown could make a link in a field declared as plain `f.richText()`, and an agent's Markdown with a link was refused. Naming any `annotations` replaces the default, so a schema that wants other fields on its links declares `link` itself, and `annotations: {}` allows none.
+29. **`f.richText()` allows a `link` annotation unless it names its own**. The default is `link` with a required string `href`, exported as `defaultAnnotations()`. Its `href` is checked by `linkHref()`: an address with a scheme must use `http`, `https`, `mailto` or `tel`, so content never carries `javascript:` or `data:` to the sites that render it. A schema that names its own annotations gets the same check with `f.string().validate(linkHref())`. Without it neither the Studio nor Markdown could make a link in a field declared as plain `f.richText()`, and an agent's Markdown with a link was refused. Naming any `annotations` replaces the default, so a schema that wants other fields on its links declares `link` itself, and `annotations: {}` allows none.
 
 ## What Vandra owns around the converter
 
-Carried over from the M0 prototype (`prototypes/portable-text/README.md`), checked against `@portabletext/markdown` 2.9.7.
+Carried over from the M0 prototype editor, which is in the repository's history, and checked against `@portabletext/markdown` 2.9.7.
 
 - **Whitespace at the edge of a decorated span.** A bold `"Plans "` is serialised as `**Plans **`, which CommonMark does not read as bold. It came back as literal asterisks and made the converter give up on keys for the whole field. `normalizeMarkWhitespace` moves the whitespace out of the decorator before serialising. It applies to every decorator, including strike-through. This should be reported upstream.
 - **Annotations.** The converter only knows links and drops every other annotation when serialising. The `annotation:` form above is ours.

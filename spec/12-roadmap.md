@@ -8,7 +8,7 @@ Vandra was built in an order chosen to retire the riskiest claims first: that ty
 | M1. Local alpha | `npm create vandra` gives a usable CMS on local files | Built |
 | M2. Database beta | Logins, SQL stores, the hosted API and remote MCP | Built |
 | M3. Ecosystem | Frozen plugin API, Studio plugins, the Studio's design pass, roles, translation workflow, migrations | Built. Three exit criteria need people outside the project |
-| 1.0 | Interface freeze, reference documentation, security review, name checks and the first announced release | Next |
+| 1.0 | Four editorial and developer features (image transforms, releases, comments, aggregate queries), interface freeze, reference documentation, security review, name checks and the first announced release | Next |
 
 ## What is built
 
@@ -18,9 +18,9 @@ Vandra was built in an order chosen to retire the riskiest claims first: that ty
 
 **M2. Database beta.** The hosted HTTP surface with OpenAPI, cache tags, `ETag`, CORS and the cookie request rules. `@vandra/auth-token` and `@vandra/auth-github`. `@vandra/store-sqlite` and `@vandra/store-postgres` on one shared implementation. `@vandra/assets-s3` with signed uploads. History, restore, actor names and the conflict screen in the Studio. MCP over streamable HTTP. `@vandra/fields` and the preview pane. `@vandra/connector-testkit`, passed by every first-party store. One example project that the end-to-end suite runs unchanged in modes A, C and D.
 
-**Since M3.** Live preview that updates the page in place, with the change feed `GET /v1/events`, and click to edit through source markers in query results, in `@vandra/preview` with a Next.js adapter. Both starters use it in preview.
-
 **M3. Ecosystem.** The plugin API reviewed and frozen across its three entry points. Studio plugins through `vandra.studio.ts`. `@vandra/access-roles`, `@vandra/auth-oidc`, `@vandra/webhooks`, `@vandra/i18n` and `@vandra/graphql`. `defineMigration` with `vandra migrate`, `vandra typegen` and `vandra token`. The Studio's design pass: `@vandra/ui`, the three-region shell, theming, and automated WCAG 2.2 AA checks ([section 14](14-studio.md)). The community directory and the self-reported conformance badge. Guides for writing a store, an auth plugin, a field type and a Studio plugin, and deploy guides for Netlify, Vercel, Cloudflare and GitHub Pages.
+
+**Since M3.** Live preview that updates the page in place, with the change feed `GET /v1/events`, and click to edit through source markers in query results, in `@vandra/preview` with a Next.js adapter. Both starters use it in preview. Scheduled publishing and unpublishing in `@vandra/schedule`, with its Studio dialog and screen ([section 09](09-content-lifecycle.md)). In the Studio: live updates from the change feed, who else is editing a document, plugin commands in the command palette, and plugins that add document actions and header badges ([section 14](14-studio.md)). An internal review of the spec against the code and of security, whose fixes are in: a preview link reads as an anonymous request outside its own draft, an asset's file fields are set only by an upload, link addresses are checked by scheme, and every write to a document has a dry run.
 
 ## Exit criteria still open
 
@@ -33,7 +33,14 @@ These were set for earlier milestones and code cannot meet them. They stay open 
 
 ## 1.0
 
-Scope:
+Scope, features first. These four were candidates for after 1.0 and were moved in, because they are what a team coming from a hosted CMS misses first. Each is built so that a site that does not use it pays nothing for it.
+
+- **Image transforms.** Two parts. A helper in `@vandra/client` that turns an asset, its crop and its focus point into the address of a sized image, for the host's own optimiser (Next.js, Astro, Cloudflare, imgix), so the crop an editor sets in the Studio reaches the site. And a transform route for a server that has no optimiser in front of it: width, height, fit, format and quality in the address, the crop and focus point applied, results cached, as a plugin so that core keeps no image library.
+- **Releases.** A named group of drafts that is previewed together and published together, now or at a set time. It builds on what exists: `documents.publish` already publishes several documents as one, a preview link already narrows what a reader sees as drafts, and `@vandra/schedule` already runs a publish later.
+- **Comments.** Comments on a document and on a field of it, with replies, resolving and mentions, as a plugin with its own document type, so they live in the site's store and need no service.
+- **Aggregate queries.** Counts by group, and the sum, least, greatest and mean of a number field, in the JSON query form and the typed builder, run by the database in the SQL stores and by core's engine elsewhere.
+
+Then what 1.0 was already going to be:
 
 - Freeze the store interface, the JSON query form, the HTTP routes and the document format.
 - An external security review of the server, the auth plugins and the token model. It should name the hand-written S3 request signing in `@vandra/assets-s3`.
@@ -45,6 +52,7 @@ Scope:
 Exit criteria:
 
 - No open issue labelled as a breaking change.
+- The four features are built, documented and covered by the end-to-end suite in every mode they apply to.
 - Review findings rated high are fixed.
 - The name checks have passed, or the project has been renamed before anything is published to npm. The cost accepted by leaving this late: a rename touches every import statement.
 - The packages are published and the release is announced.
@@ -62,7 +70,8 @@ Connectors and plugins to add:
 - A first-party image plugin for dimensions and previews of uploads not made in the Studio.
 - A verified conformance badge for stores the project runs itself, beside the self-reported one.
 - The on-disk cache of the file store's index, when a static build with many worker processes shows the need.
-- Commands from plugins in the Studio's command palette.
+- A plugin starter in `create-vandra`, with a lint rule that fails the build when a plugin's schema or Studio entry imports its server entry ([section 11](11-packages-and-repository.md)).
+- A content security policy for the Studio page, beyond the framing rule it sends today.
 
 Checks against real services:
 
@@ -75,6 +84,6 @@ Checks against real services:
 
 ## After 1.0
 
-Candidates, not commitments: releases that group many documents, real-time co-editing, visual in-page editing, a comment and review workflow, field-level permissions, saved queries by hash, GraphQL mutations, a Markdown file store (`@vandra/store-markdown`), more first-party stores (object buckets, key-value stores), and clients for other languages.
+Candidates, not commitments: real-time co-editing, editing text in the previewed page itself (click to edit, which opens the field in the Studio, is built), a review and approval workflow on top of comments, field-level permissions, an audit log of sign-ins and administrative actions, saved queries by hash, GraphQL mutations, a Markdown file store (`@vandra/store-markdown`), more first-party stores (object buckets, key-value stores), and clients for other languages.
 
 These were considered and left out of 1.0 on purpose, so nobody should read their absence as an oversight. Patches are keyed and path-based so that a later move to a CRDT for co-editing stays possible. Content files stay JSON because plain Markdown cannot hold the block keys that patches, conflict merging and history rely on. Agents read and write Markdown through `richText: 'markdown'` instead.

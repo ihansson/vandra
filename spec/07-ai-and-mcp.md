@@ -27,6 +27,7 @@ Tools are generated from operations, so plugin operations appear automatically. 
 | `documents_publish`, `documents_unpublish`, `documents_discardDraft` | Move between draft and published |
 | `documents_history`, `documents_restore` | When the store has history |
 | `assets_upload`, `assets_get` | Binary content |
+| `assets_requestUpload`, `assets_completeUpload` | A signed upload straight to the asset store, when the store signs them |
 | `system_check` | What `vandra check` reports: drift, dangling references, asset files, waiting drafts |
 | `actors_resolve` | Names for the actor ids in history |
 | `system_info`, `system_permissions` | Which logins exist and who the caller is, and what the caller may do |
@@ -42,7 +43,7 @@ The MCP server also publishes the schema manifest and a short usage guide as MCP
 ## Design rules for agent use
 
 1. **Errors are structured.** A validation failure returns the field path, the rule and the expected shape, so an agent can correct and retry without guessing.
-2. **Every write supports dry run.** `dryRun: true` returns the validated result and the diff without touching the store.
+2. **Every write to a document supports dry run.** `dryRun: true` makes every check the real call makes and returns the result without touching the store. That covers create, patch, restore, publish, unpublish, discarding a draft and delete, whose dry run says what still refers to the document. An upload has none: a file is either sent or not.
 3. **Patches, not whole documents.** Field-level patches keep agent edits small, reviewable and safe against concurrent human edits.
 4. **Agents are actors.** A hosted agent authenticates with a scoped token, and a local one is its own actor, `local:<name>:mcp`. The id is recorded on every write, so history shows who or what changed each field.
 5. **Agent writes can be confined to drafts.** A token scope of `draft` lets an agent prepare changes that a person publishes. This is the default scope for new tokens.

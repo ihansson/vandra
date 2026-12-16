@@ -55,6 +55,8 @@ packages/
   studio/            @vandra/studio: the editing UI
   ui/                @vandra/ui: the Studio's design system, tokens and accessible primitives
   i18n/              @vandra/i18n: the Studio translation workflow, status per locale and side-by-side editing
+  preview/           @vandra/preview: live preview and click to edit for the site's own pages
+  schedule/          @vandra/schedule: publish or unpublish at a set time
   vandra/            vandra: the package projects install, and the vandra command line
   create-vandra/     create-vandra: npm create vandra, with Next.js, Astro and content-only starters
   connector-testkit/ @vandra/connector-testkit: conformance tests for stores
@@ -68,7 +70,6 @@ e2e/                 the end-to-end suite: examples/hosted in every mode, the M3
 docs/                the documentation site, itself a Vandra project, with the guides and the community directory
 spec/                the specification: what Vandra promises, section by section
 rfcs/                proposals for changes to core interfaces
-prototypes/          the M0 Portable Text spike and its findings, which the Studio and core cite
 scripts/             the API report behind pnpm api
 ```
 

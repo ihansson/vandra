@@ -162,7 +162,9 @@ describe('vandra publish', () => {
     expect(run.text).toContain('Left as 1 draft:')
     const published = JSON.parse(await readFile(path.join(project.dir, 'content/post/hello.json'), 'utf8'))
     expect(published.title).toBe('Hello again')
-    expect(published._updatedBy).toBe('local:ada-lovelace')
+    expect(published._updatedBy).toBeUndefined()
+    const [stored] = await project.config().store.get(['hello'])
+    expect(stored?._updatedBy).toBe('local:ada-lovelace')
   })
 
   it('publishes named drafts, and fails with exit 1 when one cannot be published', async () => {

@@ -11,6 +11,8 @@
  * name is the id. `_rev` is never written. It is derived from the content of
  * the file, so an edit made outside Vandra changes it like any other write,
  * while reformatting the file or converting its line endings does not.
+ * `_updatedAt` and `_updatedBy` are not written either: they are kept in the
+ * state folder (`stamps.ts`), so parallel branches do not conflict on them.
  */
 import { hash } from 'node:crypto'
 import type { Dirent } from 'node:fs'
@@ -25,7 +27,23 @@ import {
   VandraError,
 } from '@vandra/core'
 
+import type { StampLookup } from './stamps.js'
+
 export const EXTENSION = '.json'
+
+/** System fields the store keeps beside the file rather than in it. */
+export const STAMP_FIELDS = ['_updatedAt', '_updatedBy'] as const
+
+/** What goes into a file: the document without `_rev`, `_updatedAt` and `_updatedBy`. */
+export function contentOf(doc: StoredDocument): Record<string, unknown> {
+  const { _rev: _derived, _updatedAt: _at, _updatedBy: _by, ...rest } = doc
+  return rest
+}
+
+/** Whether a file still carries the stamps, as files written before they moved out do. */
+export function hasStampsInFile(value: Record<string, unknown>): boolean {
+  return STAMP_FIELDS.some((field) => field in value)
+}
 
 /** The actor recorded on a document whose file does not name one, because it was written by hand. */
 export const FILE_ACTOR = 'file'
@@ -85,10 +103,14 @@ export function revOf(bytes: Uint8Array): string {
   return revOfValue(value)
 }
 
-/** The bytes of a document file: pretty-printed JSON with sorted keys and no `_rev`. */
+/** The bytes of a document file: pretty-printed JSON with sorted keys, without `_rev` and the stamps. */
 export function serialize(doc: StoredDocument): Buffer {
-  const { _rev: _derived, ...rest } = doc
-  return Buffer.from(`${stableStringify(rest, 2)}\n`)
+  return Buffer.from(`${stableStringify(contentOf(doc), 2)}\n`)
+}
+
+/** The revision a document gets when it is written: the revision of the file `serialize` makes. */
+export function revOfDocument(doc: StoredDocument): string {
+  return revOfValue(contentOf(doc))
 }
 
 function isMissing(error: unknown): boolean {
@@ -122,16 +144,20 @@ export async function typeFolders(root: string): Promise<string[]> {
 }
 
 /**
- * Turn the bytes of a file into a document. System fields a hand-written file
- * leaves out are filled in: the id and type from the path, the times from the
- * file, and `file` as the actor. A file that disagrees with its own path is an
- * error, because a reference could then mean either document.
+ * Turn the bytes of a file into a document. The id and type come from the
+ * path when the file leaves them out. `_updatedAt` and `_updatedBy` come from
+ * the store's record of the last write when it was made for this revision;
+ * failing that from the file itself, as files written before they moved out
+ * hold them; failing that the file's time and `file` as the actor. A file that
+ * disagrees with its own path is an error, because a reference could then
+ * mean either document.
  */
 export async function parseDocument(
   bytes: Buffer,
   file: string,
   type: string,
   id: string,
+  stamps?: StampLookup,
 ): Promise<StoredDocument> {
   let value: unknown
   try {
@@ -161,6 +187,11 @@ export async function parseDocument(
         { details: { file, problem: 'invalid_document' } },
       )
   }
+  const stamp = stamps?.(id, rev)
+  if (stamp) {
+    doc._updatedAt = stamp.at
+    doc._updatedBy = stamp.by
+  }
   if (
     typeof doc._createdAt !== 'string' ||
     typeof doc._updatedAt !== 'string' ||
@@ -181,10 +212,15 @@ export async function parseDocument(
 }
 
 /** Read one document, or `null` when its file is gone. */
-export async function readDocument(root: string, type: string, id: string): Promise<StoredDocument | null> {
+export async function readDocument(
+  root: string,
+  type: string,
+  id: string,
+  stamps?: StampLookup,
+): Promise<StoredDocument | null> {
   const file = fileOf(root, type, id)
   const bytes = await readBytes(file)
-  return bytes ? parseDocument(bytes, file, type, id) : null
+  return bytes ? parseDocument(bytes, file, type, id, stamps) : null
 }
 
 export interface Scan {

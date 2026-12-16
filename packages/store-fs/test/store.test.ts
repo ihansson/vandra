@@ -81,7 +81,7 @@ describe('the folder layout', () => {
     expect(store.draftsDir).toBe(path.join(root, '.vandra', 'drafts'))
   })
 
-  it('writes pretty-printed JSON with sorted keys, a final newline and no revision', async () => {
+  it('writes pretty-printed JSON with sorted keys, a final newline, no revision and no stamps', async () => {
     const root = await project()
     const store = open(root)
     await store.write([
@@ -102,8 +102,6 @@ describe('the folder layout', () => {
           _createdAt: TIME,
           _id: 'a',
           _type: 'post',
-          _updatedAt: TIME,
-          _updatedBy: 'test:1',
           author: { _ref: 'ada' },
           body: [{ _key: 'k1', _type: 'block' }],
           title: 'T',
@@ -447,5 +445,128 @@ describe('writing from more than one place', () => {
     expect(result.ok).toBe(false)
     expect(await readdir(path.join(root, 'content', 'post'))).toEqual(['a.json'])
     expect((await store.get(['a']))[0]?.n).toBe(1)
+  })
+})
+
+describe('who last changed a document, kept beside the file', () => {
+  it('reads back the stamps it was given, from another store on the same folders too', async () => {
+    const root = await project()
+    const store = open(root)
+    await store.write([
+      {
+        op: 'create',
+        doc: doc('a', 'post', { _updatedAt: '2026-12-02T10:00:00.000Z', _updatedBy: 'local:ada' }),
+        perspective: 'published',
+      },
+    ])
+    const text = await readFile(path.join(root, 'content', 'post', 'a.json'), 'utf8')
+    expect(text).not.toContain('_updatedAt')
+    expect(text).not.toContain('local:ada')
+    for (const reader of [store, open(root, { watch: false })]) {
+      const [read] = await reader.get(['a'])
+      expect(read?._updatedAt).toBe('2026-12-02T10:00:00.000Z')
+      expect(read?._updatedBy).toBe('local:ada')
+    }
+  })
+
+  it('two branches that edit one document change different lines only', async () => {
+    const root = await project()
+    const store = open(root)
+    await store.write([
+      { op: 'create', doc: doc('a', 'post', { title: 'One', n: 1 }), perspective: 'published' },
+    ])
+    const before = await readFile(path.join(root, 'content', 'post', 'a.json'), 'utf8')
+    await store.write([
+      {
+        op: 'replace',
+        doc: doc('a', 'post', {
+          title: 'Two',
+          n: 1,
+          _updatedAt: '2026-12-03T00:00:00.000Z',
+          _updatedBy: 'local:ben',
+        }),
+        perspective: 'published',
+      },
+    ])
+    const after = await readFile(path.join(root, 'content', 'post', 'a.json'), 'utf8')
+    const changed = after.split('\n').filter((line, index) => line !== before.split('\n')[index])
+    expect(changed).toEqual(['  "title": "Two"'])
+  })
+
+  it('a file changed outside the store gets its stamps from the file, not from an older write', async () => {
+    const root = await project()
+    const store = open(root, { watch: false })
+    await store.write([
+      { op: 'create', doc: doc('a', 'post', { _updatedBy: 'local:ada' }), perspective: 'published' },
+    ])
+    await put(root, 'content/post/a.json', { _id: 'a', _type: 'post', _createdAt: TIME, title: 'By hand' })
+    const [read] = await store.get(['a'])
+    expect(read?.title).toBe('By hand')
+    expect(read?._updatedBy).toBe(FILE_ACTOR)
+    expect(read?._updatedAt).not.toBe(TIME)
+  })
+
+  it('a write that changes only the stamps is recorded and reported', async () => {
+    const root = await project()
+    const store = open(root)
+    const rev = revFrom(await store.write([{ op: 'create', doc: doc('a'), perspective: 'published' }]))
+    const heard: string[][] = []
+    store.watch!((ids) => heard.push(ids))
+    const again = await store.write([
+      { op: 'replace', doc: doc('a', 'post', { _updatedBy: 'local:cleo' }), perspective: 'published' },
+    ])
+    expect(revFrom(again)).toBe(rev)
+    expect((await store.get(['a']))[0]?._updatedBy).toBe('local:cleo')
+    expect(heard).toContainEqual(['a'])
+  })
+
+  it('still reads files that hold the stamps, as files written before they moved out do', async () => {
+    const root = await project()
+    await put(root, 'content/post/a.json', {
+      _id: 'a',
+      _type: 'post',
+      _createdAt: TIME,
+      _updatedAt: '2026-12-05T00:00:00.000Z',
+      _updatedBy: 'github:1',
+    })
+    const store = open(root)
+    const [read] = await store.get(['a'])
+    expect(read?._updatedAt).toBe('2026-12-05T00:00:00.000Z')
+    expect(read?._updatedBy).toBe('github:1')
+  })
+
+  it('upgrade() moves the stamps out of old files and points drafts at the new revision', async () => {
+    const root = await project()
+    const old = {
+      _id: 'a',
+      _type: 'post',
+      _createdAt: TIME,
+      _updatedAt: '2026-12-05T00:00:00.000Z',
+      _updatedBy: 'github:1',
+      title: 'Old',
+    }
+    await put(root, 'content/post/a.json', old)
+    await put(root, 'content/post/b.json', { _id: 'b', _type: 'post', _createdAt: TIME, title: 'New' })
+    const store = open(root, { watch: false })
+    const [published] = await store.get(['a'])
+    await put(root, '.vandra/drafts/post/a.json', { ...old, title: 'Draft', _baseRev: published!._rev })
+
+    const dry = await store.upgrade({ dryRun: true })
+    expect(dry.files.map((file) => path.relative(root, file))).toEqual([
+      path.join('content', 'post', 'a.json'),
+      path.join('.vandra', 'drafts', 'post', 'a.json'),
+    ])
+    expect(await readFile(path.join(root, 'content/post/a.json'), 'utf8')).toContain('_updatedAt')
+
+    await store.upgrade()
+    const text = await readFile(path.join(root, 'content/post/a.json'), 'utf8')
+    expect(text).not.toContain('_updatedAt')
+    const [after] = await store.get(['a'])
+    expect(after?._updatedAt).toBe('2026-12-05T00:00:00.000Z')
+    expect(after?._updatedBy).toBe('github:1')
+    const [draft] = await store.get(['a'], { perspective: 'draft' })
+    expect(draft?._baseRev).toBe(after?._rev)
+    expect(draft?._updatedBy).toBe('github:1')
+    expect((await store.upgrade()).files).toEqual([])
   })
 })

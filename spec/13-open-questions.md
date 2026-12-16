@@ -20,7 +20,6 @@ These were open when the design was written. Each was settled by a benchmark, a 
 | Do people understand the three local steps of save, publish and deploy? | Usability sessions with the Studio and a starter. Not yet run |
 | Is merging by expected values predictable for editors, or should every conflict be shown? | Usability sessions with the conflict screen. Not yet run |
 | Does Markdown round-tripping keep block identity well enough for agents? | Tested in core with written cases, and the docs were first imported through MCP as Markdown. Still to try with real articles and real agents at length |
-| How often do teams hit a git merge conflict on `_updatedAt`? | The file store writes `_updatedAt` and `_updatedBy` into each content file, so two branches that edit one document always conflict on that line, and `local:<name>` ids end up in committed content. The alternatives are to derive both for published files, or to ship a merge rule in the starter. Decided after the trial against a file-based CMS ([section 12](12-roadmap.md)), since changing the file format later is a migration |
 | Is the GitHub store usable within API rate limits? | A trial of a hosted Studio on the docs site, when `store-github` is built |
 | Can drafts be held on a git ref that is not a branch, so that hosts ignore it with no configuration? | A short experiment against the GitHub API and the common hosts, when `store-github` is built. If it works, it replaces the `vandra-drafts` branch |
 
@@ -47,6 +46,7 @@ Small things that work as designed and are worth knowing.
 
 - Publishing stamps `_updatedAt` and `_updatedBy` with the publisher, so "who last edited" is in history, not on the document.
 - Actor ids are in every document (`_updatedBy`), so a query with no `select` returns them to anonymous readers.
+- In a fresh clone of a file-backed project, `_updatedAt` is when each file was checked out and `_updatedBy` is `file`, since who last changed a document is kept beside the files, not in git. Stale translations are judged by `_updatedAt`, so a clone can mark them differently from the machine that wrote them.
 - `accept` on an asset field tests the type the uploader declared. It is a convenience for editors, not a security check.
 - A translation is marked stale when its source is published after it, even if no text changed ([section 09](09-content-lifecycle.md)).
 - Two people typing in the same span of rich text get a conflict, not a merge. Real-time co-editing is a non-goal.

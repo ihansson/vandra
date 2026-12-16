@@ -367,7 +367,7 @@ describe('a write that was cut short', () => {
       { op: 'create', doc: doc('b'), perspective: 'published' },
       { op: 'create', doc: doc('c'), perspective: 'draft' },
     ])
-    expect((await readdir(path.join(root, '.vandra'))).sort()).toEqual(['drafts', 'history'])
+    expect((await readdir(path.join(root, '.vandra'))).sort()).toEqual(['drafts', 'history', 'stamps.json'])
   })
 })
 

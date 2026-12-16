@@ -41,7 +41,7 @@ A developer who prefers no draft step sets `drafts: false` in the store options.
 
 This mode is the product's main promise: a real CMS with types, a UI and AI access, and nothing to sign up for.
 
-What it does not do is stated in the docs page "Limits of local files": drafts and history are local to one machine, there is no shareable preview link, and two git branches that edit the same document both rewrite its `_updatedAt` line, which git reports as a conflict ([section 13](13-open-questions.md)).
+What it does not do is stated in the docs page "Limits of local files": drafts, history and who last changed a document are local to one machine, and there is no shareable preview link. Two git branches that edit different fields of one document merge cleanly, since nothing in the file changes on every save ([section 06](06-connectors.md#the-file-store)).
 
 ## Mode B: git-backed Studio
 

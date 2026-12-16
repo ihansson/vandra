@@ -101,6 +101,7 @@ my-site/
       post/
         hello-world.json      # unpublished changes to an existing post
         second-post.json      # a post that has never been published
+    stamps.json               # who changed each document last, and when
     cache/
 ```
 
@@ -108,6 +109,8 @@ my-site/
 - **Drafts are local working copies.** By default they live in `.vandra/drafts`, which is ignored by git. Publishing writes the document into `content/` and removes the draft. Committing and pushing then deploys it. A draft is never deployed by accident and never appears in git history.
 - **History is a local revision log** in `.vandra/history`, also ignored by git. Every write is recorded there, which gives local drafts an undo and lets a Markdown write against an older revision be merged. The store never commits, so git cannot serve as its history.
 - `_rev` is not written to the file. It is a hash of the document's canonical JSON, so reformatting a file or converting its line endings does not change it.
+- **`_updatedAt` and `_updatedBy` are not written to the file either.** They change on every save, so in the file two git branches that edit one document would always conflict on them, and local actor ids would end up in committed content. The store keeps them in `.vandra/stamps.json`, each against the revision it was written for. A file whose revision no longer matches its record, because it was edited by hand, pulled or freshly cloned, gets them from the file instead: `_updatedAt` is the file's modification time and `_updatedBy` is `file`. A file that still holds them, as files written by earlier versions do, is read as it is, and `vandra migrate` moves them out.
+- `_createdAt` stays in the file. It never changes after a document is created, so it cannot conflict.
 - A write to several files is noted in a journal first, so a process killed part way leaves a write that the next one finishes.
 - A team that wants to share drafts through git sets `drafts: { dir: './content/.drafts' }`, which commits them. A project that wants no draft step at all sets `drafts: false`, after which every save writes straight to `content/` and git branches play the role of drafts.
 - The Studio, `vandra dev` and `vandra check` all report how many drafts are waiting to be published, so nobody pushes and wonders why a page is missing.

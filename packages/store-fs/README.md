@@ -26,6 +26,7 @@ my-site/
         second-post.json      # a post that has never been published
     history/
       hello-world.jsonl       # the recent revisions of one document
+    stamps.json               # who changed each document last, and when
     store.lock                # present only while a write is in progress
     store.journal             # present only while a write to several files is in progress
 ```
@@ -43,7 +44,7 @@ The folder is the type and the file name is the id. Files are pretty-printed JSO
 | `watch`         | `true`                         | Watch the folders for changes made outside the store. Turn it off for one-shot work such as a build                                                        |
 | `lockTimeoutMs` | `10000`                        | How long a write waits for another process to finish                                                                                                       |
 
-Beyond the store interface, the store has `contentDir`, `draftsDir`, `count()` (how many published copies and drafts are on disk, for the "drafts waiting to be published" notice) and `check()` (every problem with the folders, without throwing, for `vandra check`).
+Beyond the store interface, the store has `contentDir`, `draftsDir`, `count()` (how many published copies and drafts are on disk, for the "drafts waiting to be published" notice) `check()` (every problem with the folders, without throwing, for `vandra check`) and `upgrade()` (moves `_updatedAt` and `_updatedBy` out of files written by earlier versions, for `vandra migrate`, see decision 21).
 
 ## Capabilities
 
@@ -77,7 +78,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 
 1. **`_rev` is not written to the file.** It is the first 16 hex characters of the SHA-256 of the document's JSON in canonical form: sorted keys, no white space, `_rev` left out. A hand edit, a `git pull` or a merge that changes the content therefore changes the revision like any other write, and revisions never cause merge conflicts. Running a formatter over the folder, or git converting line endings on Windows, does not change it, so a draft's `_baseRev` written on one machine matches the published file checked out on another. A `_rev` typed into a file is ignored. A file that is not valid JSON has no content to hash, so its bytes stand in.
 2. **`_id` and `_type` are written to the file** although the path already says them, so a file still describes itself when it is copied elsewhere. A file that leaves them out gets them from its path. A file that disagrees with its path is an error.
-3. **A hand-written file may leave out the other system fields.** `_createdAt` and `_updatedAt` come from the file's times and `_updatedBy` is `file`. They are filled in when read, not written back.
+3. **A hand-written file may leave out the other system fields.** `_createdAt` and `_updatedAt` come from the file's times and `_updatedBy` is `file`. They are filled in when read, not written back. See decision 20 for where the store keeps them for the files it writes.
 4. **`.vandra` sits beside the content folder**, not in the working directory, so the store behaves the same wherever the process was started. `stateDir` moves it.
 5. **The folder name is the type name as written in the schema**, including dots and capitals (`vandra.asset`, `blogPost`). Two types that differ only by case would share a folder on macOS and Windows. The store does not check for that, since it never sees the schema.
 6. **`transactions` is declared**, which the spec's table does not list for this store. A write is worked out in memory first, so a failed condition (`already_exists`, `not_found`, a stale `ifRev`) applies nothing. The files are then written under temporary names, renamed into place and, if that fails part way, put back. A write that touches more than one file first notes itself in `.vandra/store.journal` and removes the note when the last file is in place. A note that is still there was left by a process that died part way. The next process to take the lock, for a write or because it found the note when listing the folders, finishes that write before doing anything else, so a kill leaves a whole write or none. The journal guards against a process that dies, not against a power cut: nothing is forced to the disk.
@@ -94,6 +95,8 @@ These are the settled decisions that matter inside this package. What Vandra pro
 17. **The store keeps no documents in memory**, only which type folder each id is in. The index that queries run on is core's.
 18. **Empty type folders are left in place** after their last document is deleted. Git does not track them.
 19. **The on-disk cache in `.vandra/cache` is not built.** The benchmark chose its format, one JSON file, and found that start-up at 10,000 documents does not need it yet. See `benchmarks/store-fs/README.md`.
+20. **`_updatedAt` and `_updatedBy` are kept beside the files, not in them** (spec section 06). In the file they change on every save, so two git branches that edit one document always conflicted on those lines, and `local:<name>` ids ended up in committed content. The store keeps them in `.vandra/stamps.json`: one record per copy with the revision it was written for, the time and the actor. A record is believed only while the file still has that revision, so a hand edit or a `git pull` falls back to decision 3 instead of showing an older writer. The record is written after the files, like the log, and a record that cannot be written does not fail the write. `_rev` is the hash of what is in the file, so a save that changes only the stamps keeps its revision; it still updates the record and is reported as a change. `_createdAt` stays in the file, since it never changes.
+21. **Files written before decision 20 still read as they are**, with the stamps they hold. Any write rewrites a file without them. `upgrade()` rewrites all of them at once, and `vandra migrate` calls it before running migrations (`--dry-run` lists the files). A draft whose `_baseRev` names the published copy's old revision is pointed at the new one, as a content migration does, so publishing it is not taken for a conflict. Drafts are rewritten before published copies, so a run cut short is finished by the next.
 
 ## History
 

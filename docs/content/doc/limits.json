@@ -105,13 +105,13 @@
           "marks": [
             "strong"
           ],
-          "text": "Merges can conflict on timestamps."
+          "text": "Who last changed a document is local."
         },
         {
           "_key": "3d062c797e87",
           "_type": "span",
           "marks": [],
-          "text": " Each published file records when and by whom it was last changed. Two branches that edit the same document both change that line, so git reports a conflict even when they changed different fields. Keep either side's timestamp."
+          "text": " The files in content/ do not record when or by whom they were last changed, so two branches that edit different fields of one document merge cleanly. Vandra keeps that record in .vandra, beside your drafts. In a fresh clone, or after a git pull, a document shows the time its file changed on disk and \"file\" as the person, until it is saved again."
         }
       ],
       "level": 1,

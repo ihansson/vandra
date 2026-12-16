@@ -170,6 +170,154 @@
       "style": "normal"
     },
     {
+      "_key": "7ac0c691b5c8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fe79975633ba",
+          "_type": "span",
+          "marks": [],
+          "text": "Starter kits"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "ae8dbd87b6b1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9c14977f6c6d",
+          "_type": "span",
+          "marks": [],
+          "text": "For something closer to a finished site, start from one of the starter kits instead. Each is a whole project with its own schema, sample content, README and screenshots. Until Vandra is on npm, they link its packages from a clone beside them, as each README explains."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a6020ae0c649",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "def03b397d88",
+          "_type": "span",
+          "marks": [
+            "00cf9e97157b"
+          ],
+          "text": "Site configurator"
+        },
+        {
+          "_key": "b60907e59ae5",
+          "_type": "span",
+          "marks": [],
+          "text": " (Next.js): a marketing site editors put together from sections, layouts and site-wide styles, with live preview."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "00cf9e97157b",
+          "_type": "link",
+          "href": "https://github.com/ihansson/vandra-starter-configurator"
+        }
+      ],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "f14c28f09f33",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5e31167fafd5",
+          "_type": "span",
+          "marks": [
+            "01be8daf976a"
+          ],
+          "text": "News platform"
+        },
+        {
+          "_key": "a84c5482f96e",
+          "_type": "span",
+          "marks": [],
+          "text": " (Next.js and SQLite): a newsroom with reporter, editor and admin roles, embargoed stories, feeds, a news sitemap and a JSON-LD API."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "01be8daf976a",
+          "_type": "link",
+          "href": "https://github.com/ihansson/vandra-starter-news"
+        }
+      ],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "5de1fac89ab4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c4ceb7ab6321",
+          "_type": "span",
+          "marks": [
+            "d2ebc74c9c80"
+          ],
+          "text": "Micro site"
+        },
+        {
+          "_key": "a0e7cc47c549",
+          "_type": "span",
+          "marks": [],
+          "text": " (Astro): a few pages for a launch, an event or a campaign, on local files."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "d2ebc74c9c80",
+          "_type": "link",
+          "href": "https://github.com/ihansson/vandra-starter-micro"
+        }
+      ],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
+      "_key": "8119c536a826",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0eee2f08dbe2",
+          "_type": "span",
+          "marks": [
+            "7bfd68a4a248"
+          ],
+          "text": "Shop"
+        },
+        {
+          "_key": "82dfb6db4ad2",
+          "_type": "span",
+          "marks": [],
+          "text": " (beta; Next.js and Stripe): a catalogue in the repository, Stripe Checkout, and paid orders saved to the Studio. It is in progress and not for production use."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "7bfd68a4a248",
+          "_type": "link",
+          "href": "https://github.com/ihansson/vandra-starter-shop"
+        }
+      ],
+      "style": "normal",
+      "level": 1,
+      "listItem": "bullet"
+    },
+    {
       "_key": "ed7089ff358e",
       "_type": "block",
       "children": [

@@ -44,7 +44,7 @@ Your content model is a TypeScript file. Query result types are inferred straigh
 - **Built for coding agents.** `vandra mcp` gives an agent the same document, asset and history operations the Studio uses, with tool descriptions it can work from alone. Agents can read and write rich text as Markdown.
 - **Connectors for everything.** Stores, asset stores, auth, fields, webhooks and Studio plugins all share one plugin API, and `@vandra/connector-testkit` checks a new store against the same conformance suite the first-party ones pass.
 - **Ready for teams.** Roles with per-type and per-operation rules, sign-in with GitHub or any OpenID Connect provider, scoped API and agent tokens, signed webhooks, translations with per-locale status, content migrations, and an optional read-only GraphQL API.
-- **Starters.** `create-vandra` scaffolds a project with a Next.js site, an Astro site, or content only.
+- **Starters.** `create-vandra` scaffolds a project with a Next.js site, an Astro site, or content only. For a fuller start, see the [starter kits](#starter-kits).
 
 ## Quick start
 
@@ -67,6 +67,17 @@ pnpm dev       # the site on http://localhost:3000, with your drafts in preview
 ```
 
 Use `--starter next` for Next.js or `--starter none` for content without a site. Once the packages are published, this will be `npm create vandra`.
+
+### Starter kits
+
+Four whole projects to copy, each with its own schema, sample content and screenshots. Clone one beside your Vandra clone, which must sit in a folder called `vandra-cms`: until the packages are on npm, the kits link them from `../vandra-cms`.
+
+| Kit                                                                          | Built with      | What it shows                                                                                                 |
+| ---------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------- |
+| [Site configurator](https://github.com/ihansson/vandra-starter-configurator) | Next.js         | A marketing site editors put together from sections, layouts and site-wide styles                             |
+| [News platform](https://github.com/ihansson/vandra-starter-news)             | Next.js, SQLite | Reporter, editor and admin roles, embargoed stories, feeds and a JSON-LD API                                  |
+| [Micro site](https://github.com/ihansson/vandra-starter-micro)               | Astro           | A few pages for a launch, an event or a campaign, on local files                                              |
+| [Shop](https://github.com/ihansson/vandra-starter-shop) (beta)               | Next.js, Stripe | A catalogue in the repository, Stripe Checkout, and orders in the Studio. In progress, not for production use |
 
 A schema looks like this:
 

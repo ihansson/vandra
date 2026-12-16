@@ -22,7 +22,7 @@
     "vandra": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@vandra/studio": "workspace:*",
     "typescript": "^5.9.3"
   }

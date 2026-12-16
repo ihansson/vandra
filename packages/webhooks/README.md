@@ -1,6 +1,6 @@
 # @vandra/webhooks
 
-Signed HTTP callbacks on document events (spec sections 08 and 09). The usual use is to rebuild a static site when something is published in the database mode, or to tell a search index or a cache that a document changed. In the git-backed modes the commit is the trigger and no webhook is needed.
+Signed HTTP callbacks on document events (spec sections 08 and 09). The usual use is to rebuild a static site when something is published in the database mode, or to tell a search index or a cache that a document changed. With content in git (mode A) the push is the trigger and no webhook is needed.
 
 ```ts
 // vandra.config.ts

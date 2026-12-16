@@ -186,8 +186,11 @@ function invalidOption(message: string): never {
 export function fsAssets(options: FsAssetsOptions): FsAssetStore {
   if (!options || typeof options.dir !== 'string' || options.dir === '')
     throw new VandraError('invalid_schema', 'fsAssets needs a `dir`, such as "./public/media".')
-  const dir = resolve(options.dir)
-  const stagingDir = resolve(options.stagingDir ?? join('.vandra', 'assets'))
+  // The `turbopackIgnore` comments tell Next.js's Turbopack that these paths are
+  // only known at run time. Without them it traces the whole project into the
+  // server bundle and warns. Keep them through edits; tsc keeps comments.
+  const dir = resolve(/*turbopackIgnore: true*/ options.dir)
+  const stagingDir = resolve(/*turbopackIgnore: true*/ options.stagingDir ?? join('.vandra', 'assets'))
   if (stagingDir === dir)
     invalidOption(
       'fsAssets needs a `stagingDir` that is not the served `dir`, or unpublished uploads are public.',
@@ -210,11 +213,11 @@ export function fsAssets(options: FsAssetsOptions): FsAssetStore {
 
   const inDir = (key: string) => {
     checkKey(key)
-    return join(dir, key)
+    return join(/*turbopackIgnore: true*/ dir, key)
   }
   const inStaging = (key: string) => {
     checkKey(key)
-    return join(stagingDir, key)
+    return join(/*turbopackIgnore: true*/ stagingDir, key)
   }
 
   function checkKind(key: string): void {
@@ -301,7 +304,7 @@ export function fsAssets(options: FsAssetsOptions): FsAssetStore {
       for (const path of [inDir(key), inStaging(key)]) {
         let handle: Awaited<ReturnType<typeof open>>
         try {
-          handle = await open(path, 'r')
+          handle = await open(/*turbopackIgnore: true*/ path, 'r')
         } catch (error) {
           if (isMissing(error)) continue
           throw error
@@ -328,7 +331,7 @@ export function fsAssets(options: FsAssetsOptions): FsAssetStore {
       for (const folder of [dir, stagingDir]) {
         let entries: import('node:fs').Dirent[]
         try {
-          entries = await readdir(folder, { withFileTypes: true })
+          entries = await readdir(/*turbopackIgnore: true*/ folder, { withFileTypes: true })
         } catch (error) {
           if (isMissing(error)) continue
           throw error

@@ -1,0 +1,66 @@
+{
+  "name": "@vandra/schedule",
+  "version": "0.0.0",
+  "description": "Scheduled publishing for Vandra: publish or unpublish documents at a set time, run by a timer or any cron",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "vandra"
+  ],
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "@vandra/source": "./src/schema.ts",
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
+    },
+    "./studio": {
+      "@vandra/source": "./src/studio/index.ts",
+      "types": "./dist/studio/index.d.ts",
+      "default": "./dist/studio/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "vite",
+    "e2e": "node e2e/schedule.e2e.mjs"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@vandra/ui": "workspace:*",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@vandra/ui": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vandra/server": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "@vandra/studio": "workspace:*",
+    "@vandra/ui": "workspace:*",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "1.55.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2"
+  }
+}

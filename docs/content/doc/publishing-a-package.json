@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-15T10:00:00.000Z",
   "_id": "publishing-a-package",
   "_type": "doc",
-  "_updatedAt": "2026-12-15T10:00:00.000Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "8cc3b3ecc52e",
@@ -318,10 +316,10 @@
           "text": "is format 1, names this package, and is for the version listed,"
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "29999596a7e9",
@@ -334,10 +332,10 @@
           "text": "has a report for the kind of store the package's name says it is,"
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "5fefe1b51189",
@@ -350,10 +348,10 @@
           "text": "shows every report passing,"
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "67cf7e39604d",
@@ -366,10 +364,10 @@
           "text": "and, for a document store, is on the store API version the directory knows."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "391328efc283",

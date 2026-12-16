@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-15T10:00:00.000Z",
   "_id": "writing-a-field-type",
   "_type": "doc",
-  "_updatedAt": "2026-12-15T10:00:00.000Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "c60fdb579371",
@@ -220,10 +218,10 @@
           "text": ". They are in the manifest, so agents and the Studio know them without running your code."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "b210626ca7bd",
@@ -272,10 +270,10 @@
           "text": ", so the field can be optional."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "ba5638132f73",
@@ -310,10 +308,10 @@
           "text": ": plain data for the input to read, here the number of stars."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "a3f28c289c5f",
@@ -334,10 +332,10 @@
           "text": ", which the Studio shows as help text and agents read as documentation."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "71ca78a175e1",

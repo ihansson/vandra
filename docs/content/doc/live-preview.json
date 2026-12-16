@@ -2,64 +2,62 @@
   "_createdAt": "2026-12-16T12:18:43.973Z",
   "_id": "live-preview",
   "_type": "doc",
-  "_updatedAt": "2026-12-16T12:18:43.973Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
+      "_key": "e346275ce05b",
       "_type": "block",
-      "style": "normal",
       "children": [
         {
-          "_type": "span",
           "_key": "27646184ee6e",
-          "text": "The Studio's ",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio's "
         },
         {
-          "_type": "span",
           "_key": "5832fc2157e2",
-          "text": "Preview",
+          "_type": "span",
           "marks": [
             "strong"
-          ]
+          ],
+          "text": "Preview"
         },
         {
-          "_type": "span",
           "_key": "acb9d6d65b57",
-          "text": " button shows the page you are editing on your own site, beside the form. The page updates in place as you type, without reloading, and clicking any text on it opens the field it came from.",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": " button shows the page you are editing on your own site, beside the form. The page updates in place as you type, without reloading, and clicking any text on it opens the field it came from."
         }
       ],
-      "_key": "e346275ce05b",
-      "markDefs": []
+      "markDefs": [],
+      "style": "normal"
     },
     {
-      "_type": "block",
-      "style": "h2",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "75bfd6ee0e3f",
-          "text": "In the starters",
-          "marks": []
-        }
-      ],
       "_key": "9b99f1becf8a",
-      "markDefs": []
-    },
-    {
       "_type": "block",
-      "style": "normal",
       "children": [
         {
+          "_key": "75bfd6ee0e3f",
           "_type": "span",
-          "_key": "80bdc32e90c7",
-          "text": "The Next.js and Astro starters have it set up. Run the Studio and the site in two terminals:",
-          "marks": []
+          "marks": [],
+          "text": "In the starters"
         }
       ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
       "_key": "b436455b9606",
-      "markDefs": []
+      "_type": "block",
+      "children": [
+        {
+          "_key": "80bdc32e90c7",
+          "_type": "span",
+          "marks": [],
+          "text": "The Next.js and Astro starters have it set up. Run the Studio and the site in two terminals:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "04ababc48d92",
@@ -68,208 +66,208 @@
       "language": "sh"
     },
     {
-      "_type": "block",
-      "style": "normal",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "23939c6ee76f",
-          "text": "Open a page in the Studio and press ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "4ba20d4fc510",
-          "text": "Preview",
-          "marks": [
-            "strong"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "a0831a9d622e",
-          "text": ". Edit the title: the page follows about half a second after you stop typing, which is when the Studio saves. Hover over text on the page to see which field it is, and click it to jump to that field. The ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "f75572a4a707",
-          "text": "Click to edit",
-          "marks": [
-            "strong"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "80c6ed351d90",
-          "text": " switch in the corner turns clicking off, so you can follow the page's links. Holding Alt does the other thing for one click.",
-          "marks": []
-        }
-      ],
       "_key": "a1c0776c827a",
-      "markDefs": []
-    },
-    {
       "_type": "block",
-      "style": "normal",
       "children": [
         {
+          "_key": "23939c6ee76f",
           "_type": "span",
-          "_key": "db7d00f6c239",
-          "text": "The site open in its own tab works the same way. It listens to the Vandra server for changes, and a click opens the field in a Studio tab. If ",
-          "marks": []
+          "marks": [],
+          "text": "Open a page in the Studio and press "
         },
         {
+          "_key": "4ba20d4fc510",
           "_type": "span",
-          "_key": "61403a280f12",
-          "text": "npm run studio",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "161321f88abb",
-          "text": " took another port, set ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "cbb50250a536",
-          "text": "VANDRA_URL",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "0ff039601c93",
-          "text": " for the site, such as ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "2f16da6c7e66",
-          "text": "VANDRA_URL=http://127.0.0.1:4322 npm run dev",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "ae70d24dc412",
-          "text": ".",
-          "marks": []
-        }
-      ],
-      "_key": "7800aa044584",
-      "markDefs": []
-    },
-    {
-      "_type": "block",
-      "style": "normal",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "63811b76d128",
-          "text": "None of this reaches a build: ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "807d3963f232",
-          "text": "npm run build",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "8ac9d869e634",
-          "text": " reads published content only, with no markers and no preview script.",
-          "marks": []
-        }
-      ],
-      "_key": "d62ceaafa9e8",
-      "markDefs": []
-    },
-    {
-      "_type": "block",
-      "style": "h2",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "860783ca05f0",
-          "text": "How it is wired",
-          "marks": []
-        }
-      ],
-      "_key": "96e9629e8508",
-      "markDefs": []
-    },
-    {
-      "_type": "block",
-      "style": "normal",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "b20dde740b10",
-          "text": "Three pieces, each one line in the starters.",
-          "marks": []
-        }
-      ],
-      "_key": "13f6e71c6b16",
-      "markDefs": []
-    },
-    {
-      "_type": "block",
-      "style": "normal",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "bb5517c6467c",
-          "text": "The config says where pages are.",
           "marks": [
             "strong"
-          ]
+          ],
+          "text": "Preview"
         },
         {
+          "_key": "a0831a9d622e",
           "_type": "span",
-          "_key": "899639e91703",
-          "text": " ",
-          "marks": []
+          "marks": [],
+          "text": ". Edit the title: the page follows about half a second after you stop typing, which is when the Studio saves. Hover over text on the page to see which field it is, and click it to jump to that field. The "
         },
         {
+          "_key": "f75572a4a707",
           "_type": "span",
-          "_key": "f7eeba7b098b",
-          "text": "preview.urls",
           "marks": [
-            "code"
-          ]
+            "strong"
+          ],
+          "text": "Click to edit"
         },
         {
+          "_key": "80c6ed351d90",
           "_type": "span",
-          "_key": "c01e7ea805c6",
-          "text": " gives the path of each type's documents, and ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "c4d59b471aeb",
-          "text": "preview.origin",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "5ee59d7946e9",
-          "text": " the site's address. The Studio shows the Preview button for those types.",
-          "marks": []
+          "marks": [],
+          "text": " switch in the corner turns clicking off, so you can follow the page's links. Holding Alt does the other thing for one click."
         }
       ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7800aa044584",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "db7d00f6c239",
+          "_type": "span",
+          "marks": [],
+          "text": "The site open in its own tab works the same way. It listens to the Vandra server for changes, and a click opens the field in a Studio tab. If "
+        },
+        {
+          "_key": "61403a280f12",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run studio"
+        },
+        {
+          "_key": "161321f88abb",
+          "_type": "span",
+          "marks": [],
+          "text": " took another port, set "
+        },
+        {
+          "_key": "cbb50250a536",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "VANDRA_URL"
+        },
+        {
+          "_key": "0ff039601c93",
+          "_type": "span",
+          "marks": [],
+          "text": " for the site, such as "
+        },
+        {
+          "_key": "2f16da6c7e66",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "VANDRA_URL=http://127.0.0.1:4322 npm run dev"
+        },
+        {
+          "_key": "ae70d24dc412",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d62ceaafa9e8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "63811b76d128",
+          "_type": "span",
+          "marks": [],
+          "text": "None of this reaches a build: "
+        },
+        {
+          "_key": "807d3963f232",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npm run build"
+        },
+        {
+          "_key": "8ac9d869e634",
+          "_type": "span",
+          "marks": [],
+          "text": " reads published content only, with no markers and no preview script."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "96e9629e8508",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "860783ca05f0",
+          "_type": "span",
+          "marks": [],
+          "text": "How it is wired"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "13f6e71c6b16",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b20dde740b10",
+          "_type": "span",
+          "marks": [],
+          "text": "Three pieces, each one line in the starters."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
       "_key": "a95184cae994",
-      "markDefs": []
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bb5517c6467c",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "The config says where pages are."
+        },
+        {
+          "_key": "899639e91703",
+          "_type": "span",
+          "marks": [],
+          "text": " "
+        },
+        {
+          "_key": "f7eeba7b098b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "preview.urls"
+        },
+        {
+          "_key": "c01e7ea805c6",
+          "_type": "span",
+          "marks": [],
+          "text": " gives the path of each type's documents, and "
+        },
+        {
+          "_key": "c4d59b471aeb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "preview.origin"
+        },
+        {
+          "_key": "5ee59d7946e9",
+          "_type": "span",
+          "marks": [],
+          "text": " the site's address. The Studio shows the Preview button for those types."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "99a19c0c66ec",
@@ -278,40 +276,40 @@
       "language": "ts"
     },
     {
+      "_key": "f70428a10dcd",
       "_type": "block",
-      "style": "normal",
       "children": [
         {
-          "_type": "span",
           "_key": "6199cbb89180",
-          "text": "The client asks for source markers in preview.",
+          "_type": "span",
           "marks": [
             "strong"
-          ]
+          ],
+          "text": "The client asks for source markers in preview."
         },
         {
-          "_type": "span",
           "_key": "6549cb433c4e",
-          "text": " With ",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": " With "
         },
         {
-          "_type": "span",
           "_key": "37762b3af0be",
-          "text": "stega: true",
+          "_type": "span",
           "marks": [
             "code"
-          ]
+          ],
+          "text": "stega: true"
         },
         {
-          "_type": "span",
           "_key": "b16929a370a9",
-          "text": ", every string an editor wrote ends with an invisible marker naming its document and field. Slugs, URLs, ids, dates and option values are left alone, so links and comparisons keep working.",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": ", every string an editor wrote ends with an invisible marker naming its document and field. Slugs, URLs, ids, dates and option values are left alone, so links and comparisons keep working."
         }
       ],
-      "_key": "f70428a10dcd",
-      "markDefs": []
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "8a1c8684b7b8",
@@ -320,40 +318,40 @@
       "language": "ts"
     },
     {
+      "_key": "7759943ff4c5",
       "_type": "block",
-      "style": "normal",
       "children": [
         {
-          "_type": "span",
           "_key": "e6559e5b080a",
-          "text": "The page runs the preview script.",
+          "_type": "span",
           "marks": [
             "strong"
-          ]
+          ],
+          "text": "The page runs the preview script."
         },
         {
-          "_type": "span",
           "_key": "f9b005438c7b",
-          "text": " In Next.js it is a component for the root layout, which refreshes the page with ",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": " In Next.js it is a component for the root layout, which refreshes the page with "
         },
         {
-          "_type": "span",
           "_key": "b162325c1818",
-          "text": "router.refresh()",
+          "_type": "span",
           "marks": [
             "code"
-          ]
+          ],
+          "text": "router.refresh()"
         },
         {
-          "_type": "span",
           "_key": "90f60a76fed2",
-          "text": ":",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": ":"
         }
       ],
-      "_key": "7759943ff4c5",
-      "markDefs": []
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "7b2cede529f3",
@@ -362,18 +360,18 @@
       "language": "tsx"
     },
     {
+      "_key": "edff2bc6e02c",
       "_type": "block",
-      "style": "normal",
       "children": [
         {
-          "_type": "span",
           "_key": "f342ca3ad8eb",
-          "text": "On any other site it is one call. By default it fetches the page again and changes only what differs, so the scroll position and anything a script set up stay as they are:",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": "On any other site it is one call. By default it fetches the page again and changes only what differs, so the scroll position and anything a script set up stay as they are:"
         }
       ],
-      "_key": "edff2bc6e02c",
-      "markDefs": []
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "d8714bce825a",
@@ -382,88 +380,88 @@
       "language": "ts"
     },
     {
-      "_type": "block",
-      "style": "normal",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "42b48230def4",
-          "text": "A page drawn in the browser from data passes its own ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "9bf0dec99c15",
-          "text": "refresh",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "b8f9664b230f",
-          "text": " that loads the data again, such as ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "fd3ce0f332ff",
-          "text": "enablePreview({ server, refresh: () => reloadMyData() })",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "71d4ec2f4872",
-          "text": ".",
-          "marks": []
-        }
-      ],
       "_key": "25d48beca46c",
-      "markDefs": []
-    },
-    {
       "_type": "block",
-      "style": "h2",
       "children": [
         {
+          "_key": "42b48230def4",
           "_type": "span",
-          "_key": "b767b23d1828",
-          "text": "When a marker gets in the way",
-          "marks": []
-        }
-      ],
-      "_key": "585194fe9101",
-      "markDefs": []
-    },
-    {
-      "_type": "block",
-      "style": "normal",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "7c6ff2c5d223",
-          "text": "A marked string is not equal to the stored one. Where your code compares a string or builds a URL from a field the rule did not exclude, take the markers out with ",
-          "marks": []
+          "marks": [],
+          "text": "A page drawn in the browser from data passes its own "
         },
         {
+          "_key": "9bf0dec99c15",
           "_type": "span",
-          "_key": "b3b38372381b",
-          "text": "stegaClean",
           "marks": [
             "code"
-          ]
+          ],
+          "text": "refresh"
         },
         {
+          "_key": "b8f9664b230f",
           "_type": "span",
-          "_key": "42855242fb4d",
-          "text": ":",
-          "marks": []
+          "marks": [],
+          "text": " that loads the data again, such as "
+        },
+        {
+          "_key": "fd3ce0f332ff",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "enablePreview({ server, refresh: () => reloadMyData() })"
+        },
+        {
+          "_key": "71d4ec2f4872",
+          "_type": "span",
+          "marks": [],
+          "text": "."
         }
       ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "585194fe9101",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b767b23d1828",
+          "_type": "span",
+          "marks": [],
+          "text": "When a marker gets in the way"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
       "_key": "e98ec23346b2",
-      "markDefs": []
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7c6ff2c5d223",
+          "_type": "span",
+          "marks": [],
+          "text": "A marked string is not equal to the stored one. Where your code compares a string or builds a URL from a field the rule did not exclude, take the markers out with "
+        },
+        {
+          "_key": "b3b38372381b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "stegaClean"
+        },
+        {
+          "_key": "42855242fb4d",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "196610a5dc5f",
@@ -472,150 +470,150 @@
       "language": "ts"
     },
     {
-      "_type": "block",
-      "style": "normal",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "aefcd60c9c47",
-          "text": "To turn marking off for one field, give it ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "236454a6e689",
-          "text": "studio: { stega: false }",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "d10ec0e03c0c",
-          "text": " in the schema: ",
-          "marks": []
-        },
-        {
-          "_type": "span",
-          "_key": "0fb3f65a4651",
-          "text": "f.string({ studio: { stega: false } })",
-          "marks": [
-            "code"
-          ]
-        },
-        {
-          "_type": "span",
-          "_key": "91b87b6297f7",
-          "text": ".",
-          "marks": []
-        }
-      ],
       "_key": "d4ae5bfacff1",
-      "markDefs": []
-    },
-    {
       "_type": "block",
-      "style": "h2",
       "children": [
         {
+          "_key": "aefcd60c9c47",
           "_type": "span",
-          "_key": "d599ef60302b",
-          "text": "On a server",
-          "marks": []
-        }
-      ],
-      "_key": "81322d5bdd44",
-      "markDefs": []
-    },
-    {
-      "_type": "block",
-      "style": "normal",
-      "children": [
-        {
-          "_type": "span",
-          "_key": "48809b49011f",
-          "text": "The same works with a hosted server. The site reads over HTTP with the preview token the Studio puts in the URL, as in ",
-          "marks": []
+          "marks": [],
+          "text": "To turn marking off for one field, give it "
         },
         {
+          "_key": "236454a6e689",
           "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "studio: { stega: false }"
+        },
+        {
+          "_key": "d10ec0e03c0c",
+          "_type": "span",
+          "marks": [],
+          "text": " in the schema: "
+        },
+        {
+          "_key": "0fb3f65a4651",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "f.string({ studio: { stega: false } })"
+        },
+        {
+          "_key": "91b87b6297f7",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "81322d5bdd44",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d599ef60302b",
+          "_type": "span",
+          "marks": [],
+          "text": "On a server"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "d903a23a3016",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "48809b49011f",
+          "_type": "span",
+          "marks": [],
+          "text": "The same works with a hosted server. The site reads over HTTP with the preview token the Studio puts in the URL, as in "
+        },
+        {
           "_key": "d80fb39011c4",
-          "text": "Running a server",
+          "_type": "span",
           "marks": [
             "d6e778d9115d"
-          ]
+          ],
+          "text": "Running a server"
         },
         {
-          "_type": "span",
           "_key": "ea164a01063b",
-          "text": ", and adds ",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": ", and adds "
         },
         {
-          "_type": "span",
           "_key": "5e50a85d44f5",
-          "text": "stega: true",
+          "_type": "span",
           "marks": [
             "code"
-          ]
+          ],
+          "text": "stega: true"
         },
         {
-          "_type": "span",
           "_key": "4d4a738b70cb",
-          "text": " to its preview client. Outside the Studio the page listens to ",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": " to its preview client. Outside the Studio the page listens to "
         },
         {
-          "_type": "span",
           "_key": "14b32de6b872",
-          "text": "GET /v1/events",
+          "_type": "span",
           "marks": [
             "code"
-          ]
+          ],
+          "text": "GET /v1/events"
         },
         {
-          "_type": "span",
           "_key": "6d1f799a34c8",
-          "text": ", which only sends the ids of documents the caller can read. The server lets the site's ",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": ", which only sends the ids of documents the caller can read. The server lets the site's "
         },
         {
-          "_type": "span",
           "_key": "006afeffaa31",
-          "text": "preview.origin",
+          "_type": "span",
           "marks": [
             "code"
-          ]
+          ],
+          "text": "preview.origin"
         },
         {
-          "_type": "span",
           "_key": "a23e4b44a8b7",
-          "text": " listen to it; for anything else the site's origin must be in ",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": " listen to it; for anything else the site's origin must be in "
         },
         {
-          "_type": "span",
           "_key": "27d624b1d6f7",
-          "text": "origins",
+          "_type": "span",
           "marks": [
             "code"
-          ]
+          ],
+          "text": "origins"
         },
         {
-          "_type": "span",
           "_key": "63a2360d95d0",
-          "text": ".",
-          "marks": []
+          "_type": "span",
+          "marks": [],
+          "text": "."
         }
       ],
-      "_key": "d903a23a3016",
       "markDefs": [
         {
-          "_type": "link",
           "_key": "d6e778d9115d",
+          "_type": "link",
           "href": "/docs/running-a-server/"
         }
-      ]
+      ],
+      "style": "normal"
     }
   ],
   "slug": "live-preview",

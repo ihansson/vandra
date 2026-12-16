@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-15T10:00:00.000Z",
   "_id": "writing-a-store",
   "_type": "doc",
-  "_updatedAt": "2026-12-15T10:00:00.000Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "c3f7608e881c",
@@ -494,10 +492,10 @@
           "text": " when the copy is there."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "0dd0a0204b6f",
@@ -546,10 +544,10 @@
           "text": " when it is not."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "ef82f8227cb3",
@@ -626,10 +624,10 @@
           "text": "."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "1c8fc1c88652",
@@ -810,10 +808,10 @@
           "text": " does it here. Core changes the documents it gets, and must never change the stored ones by accident."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "557e7765839b",
@@ -834,10 +832,10 @@
           "text": ", so the order is the same on every call. The kit does not require an order, but a stable one makes the Studio's lists stable."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "404963b44ef3",
@@ -858,10 +856,10 @@
           "text": " Throw only for something unexpected, such as the service being down. Core reports it as an internal error."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "0dec37551e69",

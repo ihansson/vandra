@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-15T08:21:06.608Z",
   "_id": "deploy-netlify",
   "_type": "doc",
-  "_updatedAt": "2026-12-15T08:21:06.608Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "340716350153",
@@ -126,10 +124,10 @@
           "text": "Push the project to GitHub, GitLab, Bitbucket or Azure DevOps."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "807ff50652f4",
@@ -142,10 +140,10 @@
           "text": "In Netlify, choose Add new project, then Import an existing project, and pick the repository."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "d3fcd01da741",
@@ -172,10 +170,10 @@
           "text": ". Leave the build settings on the form as they are, then deploy."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "6edade316a5f",

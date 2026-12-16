@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-14T20:34:12.013Z",
   "_id": "deploying",
   "_type": "doc",
-  "_updatedAt": "2026-12-15T08:21:06.575Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "b3b5ff2b8ea7",
@@ -353,10 +351,10 @@
           "text": ". Both are part of the site."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "c6d0909b6119",
@@ -397,10 +395,10 @@
           "text": " already leaves it out."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "1bdd36011528",
@@ -427,10 +425,10 @@
           "text": " tells you whether any drafts are waiting."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "03f4263afa7e",

@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-15T08:21:06.674Z",
   "_id": "deploy-cloudflare",
   "_type": "doc",
-  "_updatedAt": "2026-12-15T08:21:06.674Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "ffe8f5fd46ca",
@@ -182,10 +180,10 @@
           "text": "Push the project to GitHub or GitLab."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "2ec12158171f",
@@ -198,10 +196,10 @@
           "text": "In the Cloudflare dashboard, open Workers and Pages, choose Create, then Import a repository, and pick it."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "e92e233610d4",
@@ -242,10 +240,10 @@
           "text": "."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "ab389b912fcc",

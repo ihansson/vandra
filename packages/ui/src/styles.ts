@@ -211,9 +211,11 @@ export const COMPONENT_CSS_ONLY = /* css */ `
   background: var(--vs-field); color: var(--vs-text);
   transition: border-color var(--vs-duration);
 }
-.vs-input:hover:not(:disabled) { border-color: var(--vs-text-faint); }
+.vs-input:hover:not(:disabled, [readonly], [data-readonly]) { border-color: var(--vs-text-faint); }
 .vs-input:focus-visible, .vs-input:focus-within:has(:focus-visible) { outline: var(--vs-focus-width) solid var(--vs-focus); outline-offset: -1px; }
 .vs-input:disabled, .vs-input[data-disabled] { color: var(--vs-text-faint); background: var(--vs-surface); border-color: var(--vs-border); }
+/* Read-only keeps the text at full contrast, so it can be read and copied, but drops the field colour that says "type here". */
+.vs-input[readonly], .vs-input[data-readonly] { background: var(--vs-surface); border-color: var(--vs-border); border-style: dashed; cursor: default; }
 .vs-input[aria-invalid="true"], .vs-field-invalid .vs-input { border-color: var(--vs-danger); }
 .vs-textarea { padding: var(--vs-space-1) var(--vs-space-2); min-height: calc(var(--vs-control-h) * 2); resize: vertical; field-sizing: content; max-height: 24rem; }
 .vs-date { display: flex; flex-direction: column; gap: var(--vs-space-1); min-width: 0; }

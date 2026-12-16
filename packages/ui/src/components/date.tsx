@@ -146,6 +146,7 @@ export function DateInput({
       <div
         className={cx('vs-input', 'vs-date-box', time && 'vs-date-box-time')}
         data-disabled={disabled || undefined}
+        data-readonly={(readOnly && !disabled) || undefined}
         data-invalid={invalid || undefined}
       >
         <input

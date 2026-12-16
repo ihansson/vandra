@@ -38,7 +38,7 @@ jobs:
       - name: Apply the changesets
         run: pnpm changeset version
       - name: Pack every package, to see what would be published
-        run: pnpm -r --filter='./packages/*' exec pnpm pack --pack-destination "$RUNNER_TEMP/packed"
+        run: pnpm -r --no-sort --filter='./packages/*' exec pnpm pack --pack-destination "$RUNNER_TEMP/packed"
       - name: Publish
         if: ${{ !inputs.dry-run }}
         run: |

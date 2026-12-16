@@ -151,6 +151,22 @@ async function landingPage() {
   }>()
 }
 
+// --- Item keys ---------------------------------------------------------------
+
+async function itemKeys() {
+  // `_key` and `_type` come back anyway, so naming them is allowed.
+  const pages = await vandra
+    .from('page')
+    .select({ blocks: { hero: { _key: true, _type: true, heading: true } } })
+  expectTypeOf<NonNullable<(typeof pages)[number]['blocks']>[number]>().toEqualTypeOf<{
+    _key: string
+    _type: 'hero'
+    heading: string
+  }>()
+  // @ts-expect-error `_key` takes true
+  vandra.from('page').select({ blocks: { hero: { _key: { x: true } } } })
+}
+
 // --- References to several types --------------------------------------------
 
 async function severalTypes() {

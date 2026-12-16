@@ -145,7 +145,10 @@ function checkFields(
     const field = own(fields, key)
     if (key === '*') star(value, at)
     else if (field) checkFieldSelect(ctx, field.def, value, at, depth)
-    else bad(`"${key}" is not a field here.`, at)
+    // A list item's `_key` and a member's `_type` are always returned; naming them is allowed.
+    else if (key === '_key' || key === '_type') {
+      if (value !== true) bad(`"${key}" is returned with the item and takes true.`, at)
+    } else bad(`"${key}" is not a field here.`, at)
   }
 }
 

@@ -14,7 +14,7 @@ import { useStudio } from './context.js'
 interface BoundaryProps {
   /** The plugin, and which of its parts this is, to name when it fails. */
   plugin: string
-  kind: 'tool' | 'view' | 'action' | 'badge'
+  kind: 'tool' | 'view' | 'action' | 'badge' | 'marker'
   title: string
   children: ReactNode
 }

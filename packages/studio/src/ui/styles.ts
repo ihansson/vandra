@@ -174,6 +174,10 @@ export const STYLES = /* css */ `
 .vs-form-cell > .vs-field { height: 100%; }
 fieldset.vs-field-set { border: 0; margin: 0; padding: 0; min-width: 0; }
 fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(--vs-space-1); }
+/* Plugins' markers sit on the legend's line, at its end, outside the legend so they are not part of the group's name. */
+fieldset.vs-field-marked { position: relative; }
+fieldset.vs-field-marked > legend.vs-field-label { padding-inline-end: var(--vs-space-8); }
+fieldset.vs-field-set > .vs-field-markers { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
 .vs-field-note { color: var(--vs-text-muted); font-size: var(--vs-text-sm); margin: 0; }
 .vs-nested { border-left: 2px solid var(--vs-border); padding-left: var(--vs-space-3); display: flex; flex-direction: column; gap: var(--vs-field-gap); }
 .vs-locale-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; }

@@ -226,7 +226,7 @@ export { defineStudio, defineStudioPlugin, defineTheme, type StudioConfig, type 
 export { actorLabel, type Difference, diffDocuments, operationLabel } from './history.js';
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js';
 export { mountStudio } from './mount.js';
-export { type CommandEntry, type DocumentActionEntry, type DocumentActionProps, type DocumentBadgeEntry, type DocumentBadgeProps, type DocumentViewEntry, type DocumentViewProps, type PluginRegistry, type StudioCommandContext, type ToolEntry, type ToolProps, useDocumentActions, useDocumentBadges, useDocumentViews, useStudioTools, } from './plugins.js';
+export { type CommandEntry, type DocumentActionEntry, type DocumentActionProps, type DocumentBadgeEntry, type DocumentBadgeProps, type DocumentViewEntry, type DocumentViewProps, type FieldMarkerEntry, type FieldMarkerProps, type PluginRegistry, type StudioCommandContext, type ToolEntry, type ToolProps, useDocumentActions, useDocumentBadges, useDocumentViews, useFieldMarkers, useStudioTools, } from './plugins.js';
 export { type ConflictChoice, DocumentSession, type SessionConflict, type SessionEditor, type SessionOptions, type SessionState, } from './session.js';
 export { type BlockItemActions, type BlockItemDrag, type DocumentAction, type DocumentEditorPresence, type DocumentHeaderState, type DocumentViewItem, type FormSection, type RailItem, SLOT_NAMES, type SlotName, type SlotOverride, type StudioComponents, type StudioSlotProps, } from './slots.js';
 export { type StudioCatalogue, type StudioStringKey, studioStrings, } from './strings/index.js';
@@ -279,7 +279,7 @@ export declare function mountStudio(element: Element, props: StudioProps): () =>
 ## plugins.d.ts
 
 ```ts
-import type { SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core';
+import type { FieldManifest, Path, SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core';
 import { type Strings } from '@vandra/ui';
 import { type ComponentType, type ReactNode } from 'react';
 import type { StudioApi } from './api.js';
@@ -295,6 +295,7 @@ export interface DocumentViewProps {
     api: StudioApi;
     navigate(route: string): void;
     strings: Strings;
+    version: number;
 }
 export interface ToolProps {
     route: string;
@@ -325,6 +326,17 @@ export interface DocumentBadgeProps {
     strings: Strings;
     version: number;
 }
+export interface FieldMarkerProps {
+    documentId: string;
+    schemaType: TypeManifest;
+    path: Path;
+    field: FieldManifest;
+    label: string;
+    api: StudioApi;
+    navigate(route: string): void;
+    strings: Strings;
+    version: number;
+}
 export interface DocumentActionEntry {
     key: string;
     title: string;
@@ -337,6 +349,12 @@ export interface DocumentBadgeEntry {
     key: string;
     plugin: string;
     component: ComponentType<DocumentBadgeProps>;
+    types?: readonly string[];
+}
+export interface FieldMarkerEntry {
+    key: string;
+    plugin: string;
+    component: ComponentType<FieldMarkerProps>;
     types?: readonly string[];
 }
 export interface StudioCommandContext {
@@ -380,6 +398,7 @@ export interface PluginRegistry {
     tools: readonly ToolEntry[];
     actions: readonly DocumentActionEntry[];
     badges: readonly DocumentBadgeEntry[];
+    markers: readonly FieldMarkerEntry[];
     commands: readonly CommandEntry[];
 }
 export declare function collectPlugins(config: StudioConfig | undefined): PluginRegistry;
@@ -392,6 +411,12 @@ export declare function useDocumentViews(type: string): readonly DocumentViewEnt
 export declare function useStudioTools(): readonly ToolEntry[];
 export declare function useDocumentActions(type: string): readonly DocumentActionEntry[];
 export declare function useDocumentBadges(type: string): readonly DocumentBadgeEntry[];
+export interface MarkerTarget {
+    documentId: string;
+    schemaType: TypeManifest;
+}
+export declare const MarkerTargetContext: import("react").Context<MarkerTarget | null>;
+export declare function useFieldMarkers(type: string): readonly FieldMarkerEntry[];
 export declare function useGlobalCommands(): readonly CommandEntry[];
 export declare function useDocumentCommands(type: string): readonly CommandEntry[];
 export declare function runPluginCommand(command: CommandEntry, context: StudioCommandContext, failed: (problem: string) => void): void;
@@ -660,6 +685,7 @@ export interface StudioSlotProps {
         issues: ValidationIssue[];
         group: boolean;
         disabled: boolean;
+        markers?: ReactNode;
         children: ReactNode;
     };
     FieldLabel: {
@@ -936,6 +962,7 @@ export declare const studioStrings: {
     readonly 'plugin.view.failed': 'The “{plugin}” plugin’s view “{title}” stopped with an error: {message}';
     readonly 'plugin.action.failed': 'The “{plugin}” plugin’s action “{title}” stopped with an error: {message}';
     readonly 'plugin.badge.failed': 'The “{plugin}” plugin’s badge “{title}” stopped with an error: {message}';
+    readonly 'plugin.marker.failed': 'The “{plugin}” plugin’s marker “{title}” stopped with an error: {message}';
     readonly 'plugin.noTool': 'No Studio plugin adds a tool named “{key}”.';
     readonly 'plugin.commandFailed': 'The command “{title}” failed: {problem}';
     readonly 'login.title': 'Sign in to {title}';
@@ -1326,7 +1353,7 @@ export declare function WarningList({ warnings }: {
     warnings: ValidationIssue[];
 }): import("react").JSX.Element | null;
 export declare function FieldLabel({ label }: StudioSlotProps['FieldLabel']): import("react").JSX.Element;
-export declare function FieldWrapper({ field, label, issues, group, disabled, children, }: StudioSlotProps['FieldWrapper']): import("react").JSX.Element;
+export declare function FieldWrapper({ field, label, issues, group, disabled, markers, children, }: StudioSlotProps['FieldWrapper']): import("react").JSX.Element;
 export declare function FieldShell({ props, group, bare, lock, children, }: {
     props: FieldInputProps;
     bare?: boolean;

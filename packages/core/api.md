@@ -982,8 +982,11 @@ export interface Core {
     permissions(): PermissionInfo[];
     operationsFor(actor: Actor): OperationInfo[];
     executor(options?: CallOptions): QueryExecutor;
-    changes(listener: (ids: string[]) => void): () => void;
+    changes(listener: (ids: string[], change?: ChangeDetail) => void): () => void;
     close(): Promise<void>;
+}
+export interface ChangeDetail {
+    about?: true;
 }
 export declare function createCore(config: CoreConfig): Core;
 ```
@@ -1060,6 +1063,7 @@ export interface OperationContext {
     now(): string;
     generateId(): string;
     write(mutations: Mutation[], options?: WriteOptions): ReturnType<DocumentStore['write']>;
+    changed(ids: readonly string[]): void;
     emit(type: DocumentEventType, doc: Pick<StoredDocument, '_id' | '_type'>, rev?: string): void;
     call(name: string, input: unknown): Promise<unknown>;
 }
@@ -1121,7 +1125,7 @@ export { READ_ACTORS } from './actors.js';
 export { DEFAULT_UPLOAD_OPTIONS, type UploadBody, type UploadOptions } from './assets.js';
 export { type BuiltinInput, type BuiltinName, type BuiltinOperation, type BuiltinOutput, builtinOperations, } from './builtin.js';
 export { type CheckDraft, type CheckProblem, type CheckProblemKind, type CheckReport, checkStore, SYSTEM_CHECK, } from './check.js';
-export { type CallOptions, type Core, type CoreConfig, createCore, type HookCall, type OperationHooks, type WaitUntil, } from './core.js';
+export { type CallOptions, type ChangeDetail, type Core, type CoreConfig, createCore, type HookCall, type OperationHooks, type WaitUntil, } from './core.js';
 export { type AnyOperation, type CommittedEvent, type DocumentCopies, type DocumentEvent, type DocumentEventType, defineOperation, type HostMode, type InputOf, type LoginMethod, OPERATION_NAME_PATTERN, type OperationContext, type OperationDef, type OutputOf, operationName, type SystemInfo, toolName, } from './define.js';
 export type { TranslationStatus, TranslationsResult } from './documents/translations.js';
 export { type AnyInput, type Infer, type InputIssue, InputSchema, type JsonSchema, s } from './input.js';
@@ -1533,7 +1537,7 @@ export { createHost, type Host, type HostOptions, LOCAL_ACTOR, type RouteOptions
 export { checkCookieOrigin, requestOrigin } from './origin.js';
 export { AUTH_ROUTE_ROOT, type AuthProvider, CORE_PREFIXES, definePlugin, isServerPlugin, PLUGIN_ROUTE_ROOT, type PluginContext, type PluginDef, type PluginSetupContext, pluginActor, pluginRouteRoots, ROUTE_WILDCARD, type RouteHandler, type ServerPlugin, } from './plugin.js';
 export { type Session, type SessionCookie, type SessionCookieOptions, sessionCookie } from './session.js';
-export { defineStudioPlugin, type StudioAction, type StudioActionDef, type StudioBadge, type StudioBadgeDef, type StudioCommand, type StudioCommandDef, type StudioMessage, type StudioPlugin, type StudioPluginDef, type StudioStrings, type StudioTool, type StudioToolDef, type StudioView, type StudioViewDef, } from './studio.js';
+export { defineStudioPlugin, type StudioAction, type StudioActionDef, type StudioBadge, type StudioBadgeDef, type StudioCommand, type StudioCommandDef, type StudioMarker, type StudioMarkerDef, type StudioMessage, type StudioPlugin, type StudioPluginDef, type StudioStrings, type StudioTool, type StudioToolDef, type StudioView, type StudioViewDef, } from './studio.js';
 ```
 
 ## plugins/origin.d.ts
@@ -1675,6 +1679,10 @@ export interface StudioBadgeDef<Component = unknown> {
     component: Component;
     types?: readonly string[];
 }
+export interface StudioMarkerDef<Component = unknown> {
+    component: Component;
+    types?: readonly string[];
+}
 export interface StudioCommandDef<Context = unknown> {
     title?: string;
     run(context: Context): unknown;
@@ -1712,6 +1720,10 @@ export interface StudioBadge<Component = unknown> {
     readonly component: Component;
     readonly types?: readonly string[];
 }
+export interface StudioMarker<Component = unknown> {
+    readonly component: Component;
+    readonly types?: readonly string[];
+}
 export type StudioMessage = string | {
     zero?: string;
     one?: string;
@@ -1728,6 +1740,7 @@ export interface StudioPluginDef<Component = unknown, CommandContext = unknown> 
     tools?: Record<string, Component | StudioToolDef<Component>>;
     actions?: Record<string, Component | StudioActionDef<Component>>;
     badges?: Record<string, Component | StudioBadgeDef<Component>>;
+    markers?: Record<string, Component | StudioMarkerDef<Component>>;
     commands?: Record<string, StudioCommandDef<CommandContext>>;
     components?: Record<string, Component>;
     strings?: StudioStrings;
@@ -1739,6 +1752,7 @@ export interface StudioPlugin<Component = unknown, CommandContext = unknown> {
     readonly tools: Readonly<Record<string, StudioTool<Component>>>;
     readonly actions: Readonly<Record<string, StudioAction<Component>>>;
     readonly badges: Readonly<Record<string, StudioBadge<Component>>>;
+    readonly markers: Readonly<Record<string, StudioMarker<Component>>>;
     readonly commands: Readonly<Record<string, StudioCommand<CommandContext>>>;
     readonly components: Readonly<Record<string, Component>>;
     readonly strings: Readonly<Record<string, Readonly<Record<string, StudioMessage>>>>;

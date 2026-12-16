@@ -52,12 +52,14 @@ import {
   setStep,
   summarize,
 } from '../model.js'
+import { MarkerTargetContext, useFieldMarkers } from '../plugins.js'
 import { RichTextInput } from '../richtext/RichTextInput.js'
 import { type BlockItemActions, Slot, type StudioSlotProps } from '../slots.js'
 import { useT } from '../strings/index.js'
 import { AddMenu, type AddOption, DragHandle, dropMark, useListDrag } from './blocks.js'
-import { useStudio } from './context.js'
+import { StudioContext, useStudio } from './context.js'
 import { AssetInput, ReferenceInput } from './pickers.js'
+import { PluginBoundary } from './plugin-screens.js'
 
 export interface FieldInputProps {
   /** The field's name in its parent, used for the label. */
@@ -152,6 +154,7 @@ export function FieldWrapper({
   issues,
   group,
   disabled,
+  markers,
   children,
 }: StudioSlotProps['FieldWrapper']) {
   const id = useId()
@@ -167,6 +170,7 @@ export function FieldWrapper({
         disabled={disabled}
         // A checkbox sits before its label, as checkboxes do everywhere else.
         layout={field.kind === 'boolean' ? 'inline' : 'stack'}
+        {...(markers ? { actions: markers } : {})}
       >
         {children}
       </Field>
@@ -176,7 +180,12 @@ export function FieldWrapper({
   return (
     <fieldset
       aria-describedby={[helpId, errorId].filter(Boolean).join(' ') || undefined}
-      className={cx('vs-field', 'vs-field-set', messages.length > 0 && 'vs-field-invalid')}
+      className={cx(
+        'vs-field',
+        'vs-field-set',
+        messages.length > 0 && 'vs-field-invalid',
+        markers ? 'vs-field-marked' : false,
+      )}
     >
       <legend className="vs-field-label">
         {label}
@@ -189,6 +198,8 @@ export function FieldWrapper({
           </>
         ) : null}
       </legend>
+      {/* After the legend, which must come first, and outside it, so a marker is not part of the group's name. */}
+      {markers ? <span className="vs-field-actions vs-field-markers">{markers}</span> : null}
       {field.description ? (
         <p className="vs-field-help" id={helpId}>
           {field.description}
@@ -217,6 +228,7 @@ export function FieldShell({
   children: ReactNode
 }) {
   const { field, name, path, issues, readOnly } = props
+  const markers = useMarkers(path, field, props.label ?? fieldLabel(name, field), bare === true)
   const own = issuesAt(issues, path)
   const warnings = issuesAt(useContext(WarningsContext), path)
   if (bare)
@@ -241,12 +253,41 @@ export function FieldShell({
           issues: own,
           group: group === true,
           disabled: lock === true && readOnly,
+          ...(markers ? { markers } : {}),
           children,
         }}
       />
       <WarningList warnings={warnings} />
     </>
   )
+}
+
+/** Plugins' markers for one field, drawn, or nothing when no plugin adds any or the document is not saved. */
+function useMarkers(path: Path, field: FieldManifest, label: string, bare: boolean): ReactNode {
+  const target = useContext(MarkerTargetContext)
+  const entries = useFieldMarkers(target?.schemaType.name ?? '')
+  const studio = useContext(StudioContext)
+  const strings = useStrings()
+  if (!target || !studio || bare || entries.length === 0) return null
+  const { api, navigate, version } = studio
+  return entries.map((entry) => {
+    const Marker = entry.component
+    return (
+      <PluginBoundary key={entry.key} plugin={entry.plugin} kind="marker" title={entry.key}>
+        <Marker
+          documentId={target.documentId}
+          schemaType={target.schemaType}
+          path={path}
+          field={field}
+          label={label}
+          api={api}
+          navigate={navigate}
+          strings={strings}
+          version={version}
+        />
+      </PluginBoundary>
+    )
+  })
 }
 
 // ---------------------------------------------------------------------------

@@ -106,7 +106,9 @@ export async function changeFeed({ core, actor, signal, limits }: ChangeFeedOpti
           // A failed check sends nothing. The next change tries again.
         }
       }
-      const unsubscribe = core.changes((ids) => {
+      const unsubscribe = core.changes((ids, change) => {
+        // Something kept about a document, such as a comment, is for those who read drafts.
+        if (change?.about && !draft) return
         for (const id of ids) pending.add(id)
         timer ??= setTimeout(() => void flush(), BATCH_MS)
       })

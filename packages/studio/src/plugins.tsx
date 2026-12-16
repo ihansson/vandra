@@ -9,13 +9,14 @@
  * the tool's own to use. The Studio draws both through `useDocumentViews`
  * and `useStudioTools`, which is also what a replacement `Rail` or
  * `DocumentViews` slot reads. An action is an entry in the open document's
- * actions menu that draws the plugin's own dialog, and a badge is a few
- * words beside the document's state in its header.
+ * actions menu that draws the plugin's own dialog, a badge is a few
+ * words beside the document's state in its header, and a marker is a small
+ * mark beside a field's label.
  *
  * Plugin components get what they need as props, so a plugin package does
  * not have to import `@vandra/studio`.
  */
-import type { SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core'
+import type { FieldManifest, Path, SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core'
 import { type Strings, useStrings } from '@vandra/ui'
 import { type ComponentType, createContext, type ReactNode, useContext, useMemo } from 'react'
 import type { StudioApi } from './api.js'
@@ -40,6 +41,8 @@ export interface DocumentViewProps {
   navigate(route: string): void
   /** The Studio's strings, in its locale: `strings.t('<plugin>.<name>')` for the plugin's own messages. */
   strings: Strings
+  /** Changes whenever the Studio wrote something or heard of a change, so a view that loads its own data loads it again. */
+  version: number
 }
 
 /** The props of a tool's component. */
@@ -88,6 +91,27 @@ export interface DocumentBadgeProps {
   version: number
 }
 
+/**
+ * The props of a field marker's component, drawn beside the label of every
+ * field the form draws in a saved document. It draws nothing when it has
+ * nothing to say about the field.
+ */
+export interface FieldMarkerProps {
+  documentId: string
+  schemaType: TypeManifest
+  /** The field's place in the document, with `{ _key }` for an item of a list. */
+  path: Path
+  field: FieldManifest
+  /** The field's label, as the form shows it, for an accessible name such as "2 comments on Title". */
+  label: string
+  api: StudioApi
+  /** Go to a Studio address, such as `/doc/<id>/view/<key>`. */
+  navigate(route: string): void
+  strings: Strings
+  /** Changes whenever the Studio wrote something or heard of a change, so a marker that loads its own data loads it again. */
+  version: number
+}
+
 export interface DocumentActionEntry {
   key: string
   title: string
@@ -102,6 +126,13 @@ export interface DocumentBadgeEntry {
   key: string
   plugin: string
   component: ComponentType<DocumentBadgeProps>
+  types?: readonly string[]
+}
+
+export interface FieldMarkerEntry {
+  key: string
+  plugin: string
+  component: ComponentType<FieldMarkerProps>
   types?: readonly string[]
 }
 
@@ -166,6 +197,7 @@ export interface PluginRegistry {
   tools: readonly ToolEntry[]
   actions: readonly DocumentActionEntry[]
   badges: readonly DocumentBadgeEntry[]
+  markers: readonly FieldMarkerEntry[]
   commands: readonly CommandEntry[]
 }
 
@@ -178,12 +210,14 @@ export function collectPlugins(config: StudioConfig | undefined): PluginRegistry
   const tools: ToolEntry[] = []
   const actions: DocumentActionEntry[] = []
   const badges: DocumentBadgeEntry[] = []
+  const markers: FieldMarkerEntry[] = []
   const commands: CommandEntry[] = []
   const owner = {
     view: new Map<string, string>(),
     tool: new Map<string, string>(),
     action: new Map<string, string>(),
     badge: new Map<string, string>(),
+    marker: new Map<string, string>(),
   }
   const claim = (kind: keyof typeof owner, key: string, plugin: string) => {
     const taken = owner[kind].get(key)
@@ -235,6 +269,15 @@ export function collectPlugins(config: StudioConfig | undefined): PluginRegistry
         ...(badge.types ? { types: badge.types } : {}),
       })
     }
+    for (const [key, marker] of Object.entries(plugin.markers ?? {})) {
+      claim('marker', key, plugin.name)
+      markers.push({
+        key,
+        plugin: plugin.name,
+        component: marker.component,
+        ...(marker.types ? { types: marker.types } : {}),
+      })
+    }
     // A command's address in the palette carries the plugin's name, so two plugins never collide.
     for (const [key, command] of Object.entries(plugin.commands ?? {}))
       commands.push({
@@ -248,7 +291,7 @@ export function collectPlugins(config: StudioConfig | undefined): PluginRegistry
         ...(command.keywords ? { keywords: command.keywords } : {}),
       })
   }
-  return { views, tools, actions, badges, commands }
+  return { views, tools, actions, badges, markers, commands }
 }
 
 const PluginContext = createContext<PluginRegistry>({
@@ -256,6 +299,7 @@ const PluginContext = createContext<PluginRegistry>({
   tools: [],
   actions: [],
   badges: [],
+  markers: [],
   commands: [],
 })
 
@@ -328,6 +372,27 @@ export function useDocumentActions(type: string): readonly DocumentActionEntry[]
 export function useDocumentBadges(type: string): readonly DocumentBadgeEntry[] {
   const { badges } = useContext(PluginContext)
   return useMemo(() => badges.filter((badge) => !badge.types || badge.types.includes(type)), [badges, type])
+}
+
+/**
+ * The saved document whose form is drawn, for the markers beside its
+ * fields. The editor leaves it out for a new document, a file, and while a
+ * conflict is open, so no marker is drawn there.
+ */
+export interface MarkerTarget {
+  documentId: string
+  schemaType: TypeManifest
+}
+
+export const MarkerTargetContext = createContext<MarkerTarget | null>(null)
+
+/** The markers plugins add beside the fields of a document of this type, in plugin order. */
+export function useFieldMarkers(type: string): readonly FieldMarkerEntry[] {
+  const { markers } = useContext(PluginContext)
+  return useMemo(
+    () => markers.filter((marker) => !marker.types || marker.types.includes(type)),
+    [markers, type],
+  )
 }
 
 /** The commands plugins add to the palette everywhere, in plugin order. */

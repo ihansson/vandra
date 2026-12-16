@@ -33,6 +33,8 @@ export {
   type StudioBadgeDef,
   type StudioCommand,
   type StudioCommandDef,
+  type StudioMarker,
+  type StudioMarkerDef,
   type StudioMessage,
   type StudioPlugin,
   type StudioPluginDef,

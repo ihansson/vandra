@@ -99,6 +99,7 @@ Options
   --check              typegen: write nothing, exit 1 if the file is out of date
   --force              publish: publish over a published copy that changed
                        export: replace an earlier export in that folder
+  --comments           export: keep comment threads, which are left out
   --overwrite          import: replace documents that already exist
   -h, --help           Show this help
   -v, --version        Show the version
@@ -136,6 +137,7 @@ const OPTIONS = {
   types: { type: 'string' },
   expires: { type: 'string' },
   check: { type: 'boolean' },
+  comments: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const
@@ -148,7 +150,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   publish: ['all', 'dry-run', 'force'],
   token: ['name', 'scope', 'types', 'expires', 'json'],
   mcp: [],
-  export: ['force'],
+  export: ['force', 'comments'],
   import: ['overwrite'],
   migrate: ['dry-run', 'status', 'json'],
   typegen: ['out', 'check'],
@@ -262,7 +264,10 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
     if (command === 'export' || command === 'import') {
       try {
         if (command === 'export')
-          await exportCommand(project.config, io, rest[0], { force: values.force ?? false })
+          await exportCommand(project.config, io, rest[0], {
+            force: values.force ?? false,
+            comments: values.comments ?? false,
+          })
         else await importCommand(project.config, io, rest[0], { overwrite: values.overwrite ?? false })
       } finally {
         await project.config.store.close?.()

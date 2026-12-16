@@ -224,6 +224,8 @@ export interface StudioSlotProps {
     group: boolean
     /** Set while the form cannot be edited, for controls that have no read-only state of their own. */
     disabled: boolean
+    /** Plugins' markers for the field, already drawn, for beside the label. Left out when there are none. */
+    markers?: ReactNode
     children: ReactNode
   }
   /** The words of a field's label. The required mark is drawn by `FieldWrapper`. */

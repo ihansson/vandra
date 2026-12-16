@@ -187,7 +187,7 @@ export default defineStudio({
 
 The Studio matches custom inputs to fields by the field type name in the manifest, so it never imports `schema.ts` or `vandra.config.ts`. A field whose custom input is missing falls back to the input for the core type it is built from.
 
-- **A Studio plugin adds inputs, document views, tools, document actions, header badges, palette commands and overrides of named slots.** Core defines the contract without React, and `@vandra/studio` fills in the component type and what a command's `run` is given. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's. A tool or an action may name the permission it needs (`permission: 'authToken.manage'`); the Studio does not offer it to anyone who does not hold it, and for an action whose permission is a document operation's, such as `documents.publish`, not on a document the access rules would refuse.
+- **A Studio plugin adds inputs, document views, tools, document actions, header badges, field markers, palette commands and overrides of named slots.** Core defines the contract without React, and `@vandra/studio` fills in the component type and what a command's `run` is given. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's. A tool or an action may name the permission it needs (`permission: 'authToken.manage'`); the Studio does not offer it to anyone who does not hold it, and for an action whose permission is a document operation's, such as `documents.publish`, not on a document the access rules would refuse.
 - **The project's components run on the Studio's copy of React**, by an alias in the build, so there is one React on the page. The generated entry file is written under `node_modules/.vandra/`, and the project's own inputs are matched before a plugin's.
 - **Vite and its React plugin are dependencies of `@vandra/studio`.** A project that adds `vandra.studio.ts` installs nothing more. The cost is that every project installs Vite, used or not.
 - **A Studio hint in the schema that names a field the type does not have is a schema error**, like any other ([section 04](04-schema-and-type-inference.md)).
@@ -204,13 +204,15 @@ The Studio matches custom inputs to fields by the field type name in the manifes
 | `@vandra/webhooks` | Signed HTTP callbacks on document events |
 | `@vandra/i18n` | Studio translation workflow on top of core localisation |
 | `@vandra/schedule` | Publish or unpublish at a set time ([section 09](09-content-lifecycle.md)) |
+| `@vandra/comments` | Comments on a document or a field, with replies, resolving and mentions ([section 09](09-content-lifecycle.md)) |
 | `@vandra/graphql` | An optional, read-only GraphQL API generated from the schema |
 
 ## Plugin conventions
 
 - Community packages are named `vandra-plugin-*`, `vandra-store-*` and `vandra-assets-*`, and carry the `vandra` keyword on npm so the directory can find them.
 - A plugin declares the range of core versions it supports as a peer dependency.
-- The plugin API is frozen across all three entry points. Each package with a frozen API keeps an `api.md` report of its exports, and `pnpm check` fails when the code and the report differ ([section 11](11-packages-and-repository.md)). First-party plugins are built only on the public API.
+- The plugin API is frozen across all three entry points. Each package with a frozen API keeps an `api.md` report of its exports, and `pnpm check` fails when the code and the report differ ([section 11](11-packages-and-repository.md)). First-party plugins are built only on the public API. Since it was frozen it has grown only by additions that leave existing plugins working:
+  - For `@vandra/comments`: field markers for Studio plugins (`markers`, the `marker` slot kind, `FieldMarkerProps`, `useFieldMarkers`, and `markers` handed to a `FieldWrapper` override), `version` for document views, and `ctx.changed(ids)` for an operation to tell the change feed about a document it did not write, with the `{ about: true }` detail that `core.changes` listeners receive for it.
 
 ## Webhooks
 

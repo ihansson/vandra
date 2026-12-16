@@ -129,6 +129,14 @@ export interface OperationContext {
   generateId(): string
   /** Write to the store and keep the query engine current. */
   write(mutations: Mutation[], options?: WriteOptions): ReturnType<DocumentStore['write']>
+  /**
+   * Tell whoever hears changes (`core.changes`, and through it the change
+   * feed) that something kept about these documents changed, though the
+   * documents themselves did not, such as their comments. They are told once
+   * the operation has finished, as for a write, with `{ about: true }`. The
+   * change feed passes such ids on only to callers who read drafts.
+   */
+  changed(ids: readonly string[]): void
   /** Record an event for `after` hooks. Nothing is emitted when the operation fails. */
   emit(type: DocumentEventType, doc: Pick<StoredDocument, '_id' | '_type'>, rev?: string): void
   /** Run another registered operation as the same actor, through the whole pipeline. */

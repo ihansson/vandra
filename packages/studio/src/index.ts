@@ -42,6 +42,8 @@ export {
   type DocumentBadgeProps,
   type DocumentViewEntry,
   type DocumentViewProps,
+  type FieldMarkerEntry,
+  type FieldMarkerProps,
   type PluginRegistry,
   type StudioCommandContext,
   type ToolEntry,
@@ -49,6 +51,7 @@ export {
   useDocumentActions,
   useDocumentBadges,
   useDocumentViews,
+  useFieldMarkers,
   useStudioTools,
 } from './plugins.js'
 export {

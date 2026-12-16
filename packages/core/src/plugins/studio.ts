@@ -63,6 +63,18 @@ export interface StudioBadgeDef<Component = unknown> {
 }
 
 /**
+ * A marker: a small mark beside a field's label, such as how many comments
+ * the field has. The Studio draws every plugin's markers on every field the
+ * form draws, in plugin order, so a marker draws nothing when it has nothing
+ * to say about that field.
+ */
+export interface StudioMarkerDef<Component = unknown> {
+  component: Component
+  /** Only fields of documents of these types get the marker. Every type when left out. */
+  types?: readonly string[]
+}
+
+/**
  * A command in the Studio's command palette. `run` is given what the Studio
  * knows at that moment (its operations, a way to navigate, the open document
  * for a document command), as the Studio defines it. Core leaves its shape
@@ -119,6 +131,11 @@ export interface StudioBadge<Component = unknown> {
   readonly types?: readonly string[]
 }
 
+export interface StudioMarker<Component = unknown> {
+  readonly component: Component
+  readonly types?: readonly string[]
+}
+
 /**
  * A UI message: a string with `{name}` placeholders, or plural forms chosen
  * by the `count` value (`other` is required).
@@ -142,6 +159,8 @@ export interface StudioPluginDef<Component = unknown, CommandContext = unknown> 
   actions?: Record<string, Component | StudioActionDef<Component>>
   /** Badges in the document header, beside the document's state. Keyed by a name the plugin picks. */
   badges?: Record<string, Component | StudioBadgeDef<Component>>
+  /** Markers beside a field's label, such as a count of comments. Keyed by a name the plugin picks. */
+  markers?: Record<string, Component | StudioMarkerDef<Component>>
   /** Commands for the palette, keyed by a name the plugin picks. */
   commands?: Record<string, StudioCommandDef<CommandContext>>
   /**
@@ -168,6 +187,7 @@ export interface StudioPlugin<Component = unknown, CommandContext = unknown> {
   readonly tools: Readonly<Record<string, StudioTool<Component>>>
   readonly actions: Readonly<Record<string, StudioAction<Component>>>
   readonly badges: Readonly<Record<string, StudioBadge<Component>>>
+  readonly markers: Readonly<Record<string, StudioMarker<Component>>>
   readonly commands: Readonly<Record<string, StudioCommand<CommandContext>>>
   readonly components: Readonly<Record<string, Component>>
   readonly strings: Readonly<Record<string, Readonly<Record<string, StudioMessage>>>>
@@ -193,7 +213,7 @@ function fail(plugin: string, message: string): never {
 
 function entry<Def extends { title?: string; component: unknown }>(
   plugin: string,
-  kind: 'view' | 'tool' | 'action' | 'badge',
+  kind: 'view' | 'tool' | 'action' | 'badge' | 'marker',
   key: string,
   value: unknown,
 ): Def & { title: string } {
@@ -275,6 +295,15 @@ export function defineStudioPlugin<Component = unknown, CommandContext = unknown
       ...(badge.types ? { types: Object.freeze([...badge.types]) } : {}),
     })
   }
+  const markers: Record<string, StudioMarker<Component>> = {}
+  for (const [key, value] of Object.entries(def.markers ?? {})) {
+    const marker = entry<StudioMarkerDef<Component>>(def.name, 'marker', key, value)
+    checkTypes(def.name, 'marker', key, marker.types)
+    markers[key] = Object.freeze({
+      component: marker.component,
+      ...(marker.types ? { types: Object.freeze([...marker.types]) } : {}),
+    })
+  }
   const commands: Record<string, StudioCommand<CommandContext>> = {}
   for (const [key, command] of Object.entries(def.commands ?? {})) {
     if (!KEY_PATTERN.test(key))
@@ -329,6 +358,7 @@ export function defineStudioPlugin<Component = unknown, CommandContext = unknown
     tools: Object.freeze(tools),
     actions: Object.freeze(actions),
     badges: Object.freeze(badges),
+    markers: Object.freeze(markers),
     commands: Object.freeze(commands),
     components: Object.freeze({ ...def.components }),
     strings,

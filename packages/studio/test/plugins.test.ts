@@ -11,6 +11,7 @@ import {
   useDocumentActions,
   useDocumentBadges,
   useDocumentViews,
+  useFieldMarkers,
   useStudioTools,
 } from '../src/plugins.js'
 
@@ -26,6 +27,7 @@ function Probe({ type }: { type: TypeManifest['name'] }) {
   seen.tools = useStudioTools().map((tool) => tool.key)
   seenParts[`${type}:actions`] = useDocumentActions(type).map((action) => `${action.key}:${action.title}`)
   seenParts[`${type}:badges`] = useDocumentBadges(type).map((badge) => badge.key)
+  seenParts[`${type}:markers`] = useFieldMarkers(type).map((marker) => `${marker.plugin}:${marker.key}`)
   return null
 }
 
@@ -94,6 +96,30 @@ describe('Studio plugins', () => {
     expect(() => defineStudioPlugin({ name: 'bad', badges: { Bad: View } })).toThrow(/lowercase/)
     const twice = defineStudioPlugin({ name: 'other', actions: { later: View } })
     expect(() => defineStudio({ plugins: [plugin, twice] })).toThrow(/both add an action named "later"/)
+    for (const key of Object.keys(seen)) delete seen[key]
+  })
+
+  it('collects field markers in plugin order, for the types they name', () => {
+    const one = defineStudioPlugin({ name: 'one', markers: { notes: View } })
+    const two = defineStudioPlugin({ name: 'two', markers: { flags: { component: View, types: ['post'] } } })
+    const config = defineStudio({ plugins: [one, two] })
+    expect(collectPlugins(config).markers.map((marker) => marker.key)).toEqual(['notes', 'flags'])
+    const render = (type: string) => {
+      renderToString(createElement(PluginProvider, { config }, createElement(Probe, { type })))
+      return seenParts[`${type}:markers`]
+    }
+    expect(render('post')).toEqual(['one:notes', 'two:flags'])
+    expect(render('page')).toEqual(['one:notes'])
+    expect(() => defineStudioPlugin({ name: 'bad', markers: { Bad: View } })).toThrow(/lowercase/)
+    expect(() => defineStudioPlugin({ name: 'bad', markers: { x: { component: 1 as never } } })).toThrow(
+      /must be a component/,
+    )
+    expect(() =>
+      defineStudioPlugin({ name: 'bad', markers: { x: { component: View, types: 'post' as never } } }),
+    ).toThrow(/array of type names/)
+    const twice = defineStudioPlugin({ name: 'three', markers: { notes: View } })
+    expect(() => defineStudio({ plugins: [one, twice] })).toThrow(/both add a marker named "notes"/)
+    expect(defineStudioPlugin({ name: 'none' }).markers).toEqual({})
     for (const key of Object.keys(seen)) delete seen[key]
   })
 

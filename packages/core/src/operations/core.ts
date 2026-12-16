@@ -202,11 +202,19 @@ export interface Core {
    * Hear about changed documents, by id: every write made through this core,
    * once its operation has finished, and, on a store that can `watch`,
    * writes made elsewhere too. No permissions are applied; a surface that
-   * passes the ids on filters them for its caller. Returns a function that
-   * stops listening.
+   * passes the ids on filters them for its caller. `change.about` is set
+   * when the documents did not change but something kept about them did,
+   * such as their comments (`OperationContext.changed`). Returns a function
+   * that stops listening.
    */
-  changes(listener: (ids: string[]) => void): () => void
+  changes(listener: (ids: string[], change?: ChangeDetail) => void): () => void
   close(): Promise<void>
+}
+
+/** What `core.changes` says beside the ids. */
+export interface ChangeDetail {
+  /** The documents did not change: something kept about them did, such as their comments. */
+  about?: true
 }
 
 function isScalar(value: unknown): value is string | number | boolean {
@@ -362,17 +370,18 @@ export function createCore(config: CoreConfig): Core {
   }
 
   // Who hears about changes (`changes`), and the store's own watcher while anyone does.
-  const listeners = new Set<(ids: string[]) => void>()
+  const listeners = new Set<(ids: string[], change?: ChangeDetail) => void>()
   let unwatchStore: (() => void) | undefined
-  function tell(ids: string[]): void {
+  function tell(ids: string[], change?: ChangeDetail): void {
     for (const listener of [...listeners])
       try {
-        listener(ids)
+        if (change) listener(ids, change)
+        else listener(ids)
       } catch (error) {
         console.error('A change listener failed', error)
       }
   }
-  function changes(listener: (ids: string[]) => void): () => void {
+  function changes(listener: (ids: string[], change?: ChangeDetail) => void): () => void {
     listeners.add(listener)
     if (listeners.size === 1 && capabilities.watch && store.watch)
       unwatchStore = store.watch((ids) => tell([...ids]))
@@ -482,6 +491,7 @@ export function createCore(config: CoreConfig): Core {
 
     const events: DocumentEvent[] = []
     const written = new Set<string>()
+    const about = new Set<string>()
     const committedHooks = hooksFor(name).filter((hook) => hook.committed)
     // Both copies of every document this call writes, before and after, kept
     // only when a `committed` hook will be told.
@@ -545,6 +555,9 @@ export function createCore(config: CoreConfig): Core {
           })
         return result
       },
+      changed(ids) {
+        for (const id of ids) if (typeof id === 'string') about.add(id)
+      },
       emit(type, doc, rev) {
         events.push({
           type,
@@ -565,6 +578,7 @@ export function createCore(config: CoreConfig): Core {
       output = await operation.run(ctx, input)
     } finally {
       if (written.size) tell([...written])
+      if (about.size && listeners.size) tell([...about], { about: true })
       if (committedHooks.length) await deliverCommitted(committedHooks, changes, events, hookCall())
     }
 

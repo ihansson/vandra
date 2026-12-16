@@ -526,6 +526,32 @@ describe('a store that cannot list', () => {
   })
 })
 
+describe('export and comments', () => {
+  it('leaves comment threads out unless asked, since they are not content', async () => {
+    const store = memoryStore()
+    const config = defineConfig({ schema, store })
+    const now = '2026-12-16T10:00:00.000Z'
+    const doc = { _rev: '', _createdAt: now, _updatedAt: now, _updatedBy: 'test' }
+    await store.write(
+      [
+        { op: 'create', perspective: 'published', doc: { ...doc, _id: 'p1', _type: 'post', title: 'Hi' } },
+        {
+          op: 'create',
+          perspective: 'published',
+          doc: { ...doc, _id: 'c1', _type: 'comments.thread', document: 'p1', messages: [], resolved: false },
+        },
+      ],
+      { actor: 'test', operation: 'test' },
+    )
+    const without = path.join(await tempDir(), 'plain')
+    expect((await runExport(config, without)).documents.published).toBe(1)
+    expect(await readdir(path.join(without, 'content'))).toEqual(['post'])
+    const kept = path.join(await tempDir(), 'kept')
+    expect((await runExport(config, kept, { comments: true })).documents.published).toBe(2)
+    expect((await readdir(path.join(kept, 'content'))).sort()).toEqual(['comments.thread', 'post'])
+  })
+})
+
 describe('export --force', () => {
   it('replaces an earlier export and refuses any other folder, so it cannot delete content', async () => {
     const project = await fsProject()

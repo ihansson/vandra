@@ -30,6 +30,7 @@ export {
 } from './check.js'
 export {
   type CallOptions,
+  type ChangeDetail,
   type Core,
   type CoreConfig,
   createCore,

@@ -1,4 +1,4 @@
-import { defineConfig } from '@vandra/core'
+import { defineConfig, defineOperation, definePlugin, s } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 import { describe, expect, it } from 'vitest'
 import { MAX_STREAMS_PER_ACTOR } from '../src/events.js'
@@ -91,6 +91,62 @@ describe('GET /v1/events', () => {
       await handler(post(`${LOCAL}/v1/op/documents.publish`, { documents: [{ id: 'shown' }] }, editor))
     })
     expect(seen).toEqual([{ ids: ['shown'] }])
+    await handler.close()
+  })
+
+  it('sends a change kept about a document, such as a comment, only to those who read drafts', async () => {
+    // Stands in for a plugin such as comments, whose writes are to documents of its own.
+    const notes = definePlugin({
+      name: 'notes',
+      prefix: 'notes',
+      operations: [
+        defineOperation({
+          name: 'notes.touch',
+          description: 'Say that something kept about a document changed.',
+          input: s.object({ id: s.string() }),
+          output: s.object({}),
+          permission: 'documents.readDrafts',
+          mutates: true,
+          async run(ctx, input) {
+            ctx.changed([input.id])
+            return {}
+          },
+        }),
+      ],
+    })
+    const handler = createHandler(
+      defineConfig({ schema, store: memoryStore(), plugins: [testAuth, notes], publicRead: true }),
+      { mode: 'hosted', ...quiet },
+    )
+    const editor = { Authorization: `Bearer ${EDITOR_TOKEN}` }
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 150))
+    const run = (name: string, input: unknown) => handler(post(`${LOCAL}/v1/op/${name}`, input, editor))
+    await run('documents.create', { type: 'person', id: 'shown', document: { name: 'S' } })
+    await run('documents.publish', { documents: [{ id: 'shown' }] })
+
+    const anonymous = await events(
+      await handler(new Request(`${LOCAL}/v1/events`)),
+      'change',
+      1,
+      async () => {
+        await run('notes.touch', { id: 'shown' })
+        await pause()
+        await run('documents.create', { type: 'person', id: 'later', document: { name: 'L' } })
+        await run('documents.publish', { documents: [{ id: 'later' }] })
+      },
+    )
+    // The note about "shown" never reached it: the first news is the next published document.
+    expect(anonymous).toEqual([{ ids: ['later'] }])
+
+    const forEditor = await events(
+      await handler(new Request(`${LOCAL}/v1/events`, { headers: editor })),
+      'change',
+      1,
+      async () => {
+        await run('notes.touch', { id: 'shown' })
+      },
+    )
+    expect(forEditor).toEqual([{ ids: ['shown'] }])
     await handler.close()
   })
 

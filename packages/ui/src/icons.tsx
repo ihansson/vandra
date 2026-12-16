@@ -108,6 +108,7 @@ export const icons = {
     'Calendar',
     '<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>',
   ),
+  Comment: make('Comment', '<path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z"/>'),
   User: make(
     'User',
     '<circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 13.5c.75-2.5 2.75-3.75 5.25-3.75s4.5 1.25 5.25 3.75"/>',

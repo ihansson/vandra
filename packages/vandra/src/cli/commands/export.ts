@@ -21,8 +21,16 @@ import { type Io, plural, UsageError } from '../io.js'
 export interface ExportOptions {
   /** Replace an earlier export in the target folder. Any other folder that is not empty is refused. */
   force?: boolean
+  /**
+   * Keep comment threads (`@vandra/comments`). They are notes about content,
+   * not content (spec section 09), so an archive leaves them out unless asked.
+   */
+  comments?: boolean
   now?: () => Date
 }
+
+/** The type that holds comment threads. Written out, so the command line does not depend on the plugin. */
+export const COMMENT_THREAD_TYPE = 'comments.thread'
 
 /** `_rev` belongs to the store that assigned it; the new store assigns its own. */
 function portable(doc: StoredDocument): Record<string, unknown> {
@@ -105,6 +113,7 @@ export async function runExport(
     for (const perspective of perspectives) {
       const folder = perspective === 'published' ? 'content' : 'drafts'
       for await (const doc of store.list(null, { perspective })) {
+        if (doc._type === COMMENT_THREAD_TYPE && !options.comments) continue
         const type = checkSegment(doc._type, 'type')
         const id = checkSegment(doc._id, 'id')
         await mkdir(path.join(work, folder, type), { recursive: true })

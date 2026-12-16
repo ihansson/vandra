@@ -41,6 +41,7 @@ import {
 } from '../model.js'
 import {
   type DocumentActionEntry,
+  MarkerTargetContext,
   runPluginCommand,
   useDocumentActions,
   useDocumentBadges,
@@ -296,6 +297,11 @@ function LoadedDocument({
     [pluginView?.key, doc._id, doc._rev, state.isNew],
   )
   const usedBy = useUsedBy(state.isNew ? undefined : doc._id)
+  // Plugins' field markers are for a saved document's own fields, not a file's and not while a conflict is open.
+  const markerTarget = useMemo(
+    () => (state.isNew || type.name === ASSET_TYPE ? null : { documentId: doc._id, schemaType: type }),
+    [state.isNew, type, doc._id],
+  )
 
   // What this person may do to this document (spec section 14): what they may not is not offered.
   // The permissions they hold answer first; `system.permissions` then answers for this document.
@@ -879,6 +885,7 @@ function LoadedDocument({
               api={api}
               navigate={navigate}
               strings={strings}
+              version={studio.version}
             />
           </section>
         </PluginBoundary>
@@ -897,39 +904,41 @@ function LoadedDocument({
         ) : null}
         {type.description ? <p className="vs-doc-description">{type.description}</p> : null}
         <PendingContext.Provider value={session}>
-          <WarningsContext.Provider value={warnings}>
-            <FormLanguageContext.Provider value={formLanguage}>
-              <Slot
-                name="Form"
-                Default={Form}
-                props={{
-                  document: doc,
-                  type,
-                  readOnly: conflict,
-                  sections: formSections(type, fields, issues, t, (path, written) =>
-                    schemaText(strings, path, written),
-                  ).map((section) => ({
-                    ...section,
-                    content: (
-                      <FieldSet
-                        top
-                        fields={Object.fromEntries(
-                          section.fields.flatMap((name) => (fields[name] ? [[name, fields[name]]] : [])),
-                        )}
-                        path={[]}
-                        value={doc}
-                        doc={doc}
-                        onChange={(steps) => session.change(steps)}
-                        issues={issues}
-                        readOnly={conflict}
-                        epoch={state.epoch}
-                      />
-                    ),
-                  })),
-                }}
-              />
-            </FormLanguageContext.Provider>
-          </WarningsContext.Provider>
+          <MarkerTargetContext.Provider value={markerTarget}>
+            <WarningsContext.Provider value={warnings}>
+              <FormLanguageContext.Provider value={formLanguage}>
+                <Slot
+                  name="Form"
+                  Default={Form}
+                  props={{
+                    document: doc,
+                    type,
+                    readOnly: conflict,
+                    sections: formSections(type, fields, issues, t, (path, written) =>
+                      schemaText(strings, path, written),
+                    ).map((section) => ({
+                      ...section,
+                      content: (
+                        <FieldSet
+                          top
+                          fields={Object.fromEntries(
+                            section.fields.flatMap((name) => (fields[name] ? [[name, fields[name]]] : [])),
+                          )}
+                          path={[]}
+                          value={doc}
+                          doc={doc}
+                          onChange={(steps) => session.change(steps)}
+                          issues={issues}
+                          readOnly={conflict}
+                          epoch={state.epoch}
+                        />
+                      ),
+                    })),
+                  }}
+                />
+              </FormLanguageContext.Provider>
+            </WarningsContext.Provider>
+          </MarkerTargetContext.Provider>
         </PendingContext.Provider>
       </>
     )

@@ -51,7 +51,7 @@ srcSet(frame, [600, 1200, 2400], imgixUrl)       // every width keeps the same p
 const { box, image } = cssFrame(frame)           // no service: CSS cuts the original
 ```
 
-`vandraImageUrl` writes the address of the transform route that the `@vandra/images` plugin will serve (`/plugins/images/<asset id>`); the plugin is not released yet.
+`vandraImageUrl` writes the address of the transform route that the `@vandra/images` plugin serves (`/plugins/images/<asset id>`). The plugin takes signed addresses only, which its `imageSigner` makes on the server.
 
 ## Ways to make a client
 
@@ -119,4 +119,4 @@ These are the settled decisions that matter inside this package. What Vandra pro
 
 ## Not here yet
 
-`ETag` and `If-None-Match`, a helper that hashes and sends a file through the two-step upload (`assets.requestUpload` and `assets.completeUpload` are there as plain calls), and a per-request actor for one in-process client. For images: an Astro image service (Astro's `<Image>` has no way to pass a crop rectangle, so it needs a service of its own; until then use an address builder with a plain `<img>` or `cssFrame`), and the `@vandra/images` route itself.
+`ETag` and `If-None-Match`, a helper that hashes and sends a file through the two-step upload (`assets.requestUpload` and `assets.completeUpload` are there as plain calls), and a per-request actor for one in-process client. For images: an Astro image service (Astro's `<Image>` has no way to pass a crop rectangle, so it needs a service of its own; until then use an address builder with a plain `<img>` or `cssFrame`).

@@ -48,7 +48,11 @@ async function seed(dir: string, database: string): Promise<void> {
   await vandraOk(dir, ['import', archive], { DATABASE_URL: database })
 }
 
+/** The secret the example's image plugin signs addresses with, in every mode. */
+export const IMAGES_SECRET = 'an-e2e-images-secret-of-32-characters-or-more'
+
 const hostedEnv = (database: string) => ({
+  VANDRA_IMAGES_SECRET: IMAGES_SECRET,
   DATABASE_URL: database,
   VANDRA_ADMIN_TOKEN_HASH: TOKEN_HASH,
   HOST: '127.0.0.1',
@@ -70,7 +74,7 @@ export const MODES: Mode[] = [
     basePath: '',
     site: false,
     async start(dir, options = {}) {
-      const env = { ...options.env }
+      const env = { VANDRA_IMAGES_SECRET: IMAGES_SECRET, ...options.env }
       await options.beforeLaunch?.(env)
       return { dir, running: await startVandra(dir, 'dev', env) }
     },

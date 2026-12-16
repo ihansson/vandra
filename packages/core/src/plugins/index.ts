@@ -25,6 +25,7 @@ export {
   type ServerPlugin,
 } from './plugin.js'
 export { type Session, type SessionCookie, type SessionCookieOptions, sessionCookie } from './session.js'
+export { createSigner, type Signer } from './signing.js'
 export {
   defineStudioPlugin,
   type StudioAction,

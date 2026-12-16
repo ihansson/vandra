@@ -12,10 +12,12 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { newToken } from '@vandra/auth-token'
 import { createClient } from '@vandra/client'
+import { imageFrame } from '@vandra/client/image'
+import { imageSigner } from '@vandra/images'
 import type { Schema } from 'vandra-example-hosted/schema.ts'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { copyProject, type Running } from './harness.ts'
-import { MODES, TOKEN } from './modes.ts'
+import { IMAGES_SECRET, MODES, TOKEN } from './modes.ts'
 
 // The smallest valid PNG: one transparent pixel.
 const PNG = Buffer.from(
@@ -150,6 +152,33 @@ for (const mode of MODES) {
       expect(file.status).toBe(200)
       expect(file.headers.get('content-type')).toBe('image/png')
       expect(Buffer.from(await file.arrayBuffer())).toEqual(PNG)
+    })
+
+    test('measures an upload made outside the Studio, and serves it resized at a signed address', async () => {
+      const page = await visitor().from('page').select({ image: true }).byId('about')
+      const image = page!.image as {
+        _ref: string
+        url: string
+        width?: number
+        height?: number
+        lqip?: string
+      }
+      // Filled by @vandra/images, since the upload above gave no size.
+      expect([image.width, image.height]).toEqual([1, 1])
+      expect(image.lqip).toMatch(/^data:image\/webp;base64,/)
+
+      const signer = imageSigner({ secret: IMAGES_SECRET, base: api })
+      const url = await signer.url(imageFrame(image, { width: 8, height: 8 }), { format: 'webp' })
+      const resized = await fetch(url)
+      expect(resized.status).toBe(200)
+      expect(resized.headers.get('content-type')).toBe('image/webp')
+      // vandra dev runs every request as the local user, so nothing is cached in public there.
+      expect(resized.headers.get('cache-control')).toBe(
+        mode.kind === 'hosted' ? 'public, max-age=31536000, immutable' : 'private, no-store',
+      )
+      const bytes = Buffer.from(await resized.arrayBuffer())
+      expect(bytes.subarray(8, 12).toString('latin1')).toBe('WEBP')
+      expect((await fetch(url.replace(/\?t=.*/, '?w=8'))).status).toBe(403)
     })
 
     test('refuses a write made with a revision that is no longer current', async () => {

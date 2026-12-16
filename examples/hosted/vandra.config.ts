@@ -5,6 +5,7 @@ import { githubAuth } from '@vandra/auth-github'
 import { oidcAuth } from '@vandra/auth-oidc'
 import { tokenAuth } from '@vandra/auth-token'
 import { graphql } from '@vandra/graphql'
+import { images } from '@vandra/images'
 import { fsStore } from '@vandra/store-fs'
 import { postgresStore } from '@vandra/store-postgres'
 import { sqliteStore } from '@vandra/store-sqlite'
@@ -22,7 +23,8 @@ import { schema } from './schema.ts'
  * The auth plugins only matter on a hosted server. Locally every request
  * runs as you. GraphQL is always on, at `/plugins/graphql`; roles decide what
  * a signed-in person may do; a webhook is sent on every change when
- * `WEBHOOK_URL` is set.
+ * `WEBHOOK_URL` is set; resized images are served at `/plugins/images` when
+ * `VANDRA_IMAGES_SECRET` is set.
  */
 const env = process.env
 const database = env.DATABASE_URL?.trim()
@@ -91,6 +93,8 @@ export default defineConfig({
     // API tokens keep their scope, and the local user of `vandra dev` is an admin.
     roles(),
     graphql(),
+    // Resized images at /plugins/images, at addresses signed with this secret.
+    ...(env.VANDRA_IMAGES_SECRET ? [images({ secret: env.VANDRA_IMAGES_SECRET })] : []),
     ...(env.WEBHOOK_URL
       ? [webhooks({ endpoints: [{ name: 'site', url: env.WEBHOOK_URL, secret: env.WEBHOOK_SECRET ?? '' }] })]
       : []),

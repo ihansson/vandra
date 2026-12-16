@@ -18,7 +18,7 @@ Vandra is developed in one public monorepo, `github.com/ihansson/vandra`, as a s
 | `@vandra/store-memory`, `-fs`, `-sqlite`, `-postgres` | Document stores | By store |
 | `@vandra/assets-fs`, `-s3` | Asset stores | By store |
 | `@vandra/auth-token`, `-github`, `-oidc` | Reference auth plugins | Server runtimes |
-| `@vandra/access-roles`, `@vandra/webhooks`, `@vandra/i18n`, `@vandra/fields`, `@vandra/schedule`, `@vandra/comments` | First-party plugins | Server runtimes and Studio |
+| `@vandra/access-roles`, `@vandra/webhooks`, `@vandra/i18n`, `@vandra/fields`, `@vandra/schedule`, `@vandra/comments`, `@vandra/images` | First-party plugins | Server runtimes and Studio |
 | `@vandra/graphql` | Optional GraphQL surface generated from the manifest | Server runtimes |
 | `@vandra/connector-testkit` | Conformance tests for stores and asset stores | Test runners |
 

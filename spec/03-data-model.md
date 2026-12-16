@@ -114,7 +114,7 @@ The same photograph can be a decorative banner in one place and a portrait with 
 
 `crop` is the share to cut from each side, each from 0 to 1. `hotspot` is the point to keep in view, as fractions of the whole image. A site reads them this way, as the Studio's previews do: cut the crop first, then, to fill a box of another shape, take the box's shape from the crop centred on the focus point, moved back inside the crop where it would leave it. `@vandra/client/image` does this sum (`imageFrame`), giving the rectangle of the source to keep in whole pixels and the size to scale it to, and writes it as an address for imgix, Cloudflare Images, Next.js's loader or the Vandra transform route, or as CSS for a site with no image service. Without the asset's `width` and `height` nothing can be cut, and the focus point is passed on as the service's gravity.
 
-The Vandra transform route's address is `/plugins/images/<asset id>`, with the transform in plain parameters (`rect=x,y,w,h`, `w`, `h`, `fm`, `q`) or as one token `t` signed on the server with core's signer for the purpose `vandra.images`, which carries the same fields as JSON. The route, the `@vandra/images` plugin, is not built yet.
+The Vandra transform route's address is `/plugins/images/<asset id>`, with the transform in plain parameters (`rect=x,y,w,h`, `w`, `h`, `fm`, `q`) or as one token `t` signed on the server with core's signer for the purpose `vandra.images`, which carries the same fields as JSON. The route is the `@vandra/images` plugin, and it accepts signed addresses only: an open resize route lets anyone spend the server's CPU. It applies the same read rules as `GET /v1/assets/:id`, so a draft asset is served only to who may read drafts, caps the output size and the source's pixels, never transforms SVG, and caches results by the file's hash and the transform.
 
 ### Rich text
 
@@ -171,7 +171,7 @@ An asset is a document, so it is queried, referenced, permissioned and versioned
 - The binary lives in the asset store under a key derived from the content hash, so re-uploading the same file is a no-op.
 - An upload is not published by itself. The new asset document starts as a draft and is published automatically with the first document that uses it, so published queries never see stray uploads. On stores without drafts it is live at once.
 - The URL is not stored. It is produced by the asset store when a query resolves the asset, so moving to a different asset store does not rewrite documents.
-- `width`, `height` and `lqip` (a tiny inline preview for blur-up loading) are optional. The Studio computes them in the browser at upload time, so no image library is needed on the server. An upload made by an agent or a script has them only if an image plugin is installed. No first-party image plugin exists yet.
+- `width`, `height` and `lqip` (a tiny inline preview for blur-up loading) are optional. The Studio computes them in the browser at upload time, so no image library is needed on the server. An upload made by an agent or a script has them only if an image plugin is installed: `@vandra/images` fills them for uploads through `assets.upload` that do not give them.
 - A project can extend the asset type with its own fields, such as `credit`, through `assetFields` in the schema.
 
 ## Localisation

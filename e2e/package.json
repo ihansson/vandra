@@ -18,6 +18,7 @@
     "@vandra/auth-token": "workspace:*",
     "@vandra/client": "workspace:*",
     "@vandra/core": "workspace:*",
+    "@vandra/images": "workspace:*",
     "@vandra/mcp": "workspace:*",
     "@vandra/server": "workspace:*",
     "@vandra/store-fs": "workspace:*",

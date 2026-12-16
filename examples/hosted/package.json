@@ -27,6 +27,7 @@
     "@vandra/core": "workspace:*",
     "@vandra/graphql": "workspace:*",
     "@vandra/i18n": "workspace:*",
+    "@vandra/images": "workspace:*",
     "@vandra/mcp": "workspace:*",
     "@vandra/server": "workspace:*",
     "@vandra/store-fs": "workspace:*",
@@ -36,6 +37,7 @@
     "@vandra/ui": "workspace:*",
     "@vandra/webhooks": "workspace:*",
     "react": "^19.3.1",
+    "sharp": "^0.35.5",
     "vandra": "workspace:*"
   },
   "devDependencies": {

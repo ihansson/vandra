@@ -1,0 +1,66 @@
+{
+  "name": "@vandra/images",
+  "version": "0.0.0",
+  "description": "Resized, cropped and re-encoded images from a Vandra server, at signed addresses",
+  "license": "MIT",
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/images#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/images"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
+  "keywords": [
+    "vandra",
+    "images",
+    "image-resizing"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vandra/client": "workspace:*"
+  },
+  "peerDependencies": {
+    "@vandra/core": "workspace:*",
+    "sharp": "^0.35.5"
+  },
+  "peerDependenciesMeta": {
+    "sharp": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@vandra/core": "workspace:*",
+    "@vandra/server": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "@vandra/assets-fs": "workspace:*",
+    "@vandra/auth-token": "workspace:*",
+    "sharp": "^0.35.5"
+  }
+}

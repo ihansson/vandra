@@ -1,0 +1,87 @@
+/**
+ * Where resized images are kept. The key names the source file's content
+ * hash and the transform, so an entry never goes stale: a changed file is a
+ * new hash.
+ */
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+export interface CachedImage {
+  body: Uint8Array
+  contentType: string
+}
+
+export interface ImageCache {
+  get(key: string): Promise<CachedImage | undefined>
+  set(key: string, image: CachedImage): Promise<void>
+}
+
+/** Kept in memory, the least recently used dropped past `maxBytes` (default 64 MB). Lost on restart. */
+export function memoryCache(options: { maxBytes?: number } = {}): ImageCache {
+  const maxBytes = options.maxBytes ?? 64 * 1024 * 1024
+  const entries = new Map<string, CachedImage>()
+  let bytes = 0
+  return {
+    async get(key) {
+      const hit = entries.get(key)
+      if (hit) {
+        entries.delete(key)
+        entries.set(key, hit)
+      }
+      return hit
+    },
+    async set(key, image) {
+      if (image.body.byteLength > maxBytes) return
+      const old = entries.get(key)
+      if (old) {
+        bytes -= old.body.byteLength
+        entries.delete(key)
+      }
+      entries.set(key, image)
+      bytes += image.body.byteLength
+      for (const [oldest, entry] of entries) {
+        if (bytes <= maxBytes) break
+        entries.delete(oldest)
+        bytes -= entry.body.byteLength
+      }
+    },
+  }
+}
+
+const EXTENSIONS: Record<string, string> = {
+  'image/avif': 'avif',
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+}
+const TYPES = Object.fromEntries(Object.entries(EXTENSIONS).map(([type, ext]) => [ext, type]))
+
+/**
+ * Kept as files in `dir`, which survive a restart. Nothing is removed: the
+ * folder grows with every size asked for, so put it where it may be emptied.
+ */
+export function diskCache(options: { dir: string }): ImageCache {
+  const dir = options.dir
+  let ready: Promise<unknown> | undefined
+  const path = (key: string, ext: string) => join(dir, `${key}.${ext}`)
+  return {
+    async get(key) {
+      for (const ext of Object.keys(TYPES)) {
+        try {
+          return { body: new Uint8Array(await readFile(path(key, ext))), contentType: TYPES[ext]! }
+        } catch {}
+      }
+      return undefined
+    },
+    async set(key, image) {
+      const ext = EXTENSIONS[image.contentType]
+      if (!ext) return
+      ready ??= mkdir(dir, { recursive: true })
+      await ready
+      // Written aside and moved in place, so a reader never sees half a file.
+      const temp = `${path(key, ext)}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
+      await writeFile(temp, image.body)
+      await rename(temp, path(key, ext))
+    },
+  }
+}

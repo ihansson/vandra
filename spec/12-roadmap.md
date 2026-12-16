@@ -35,7 +35,7 @@ These were set for earlier milestones and code cannot meet them. They stay open 
 
 Scope, features first. These four were candidates for after 1.0 and were moved in, because they are what a team coming from a hosted CMS misses first. Each is built so that a site that does not use it pays nothing for it.
 
-- **Image transforms.** Two parts. A helper in `@vandra/client` that turns an asset, its crop and its focus point into the address of a sized image, for the host's own optimiser (Next.js, Astro, Cloudflare, imgix), so the crop an editor sets in the Studio reaches the site. And a transform route for a server that has no optimiser in front of it: width, height, fit, format and quality in the address, the crop and focus point applied, results cached, as a plugin so that core keeps no image library. The helper is built (`@vandra/client/image`, section 03); the route is not.
+- **Image transforms.** Two parts. A helper in `@vandra/client` that turns an asset, its crop and its focus point into the address of a sized image, for the host's own optimiser (Next.js, Astro, Cloudflare, imgix), so the crop an editor sets in the Studio reaches the site. And a transform route for a server that has no optimiser in front of it: width, height, fit, format and quality in the address, the crop and focus point applied, results cached, as a plugin so that core keeps no image library. Built: the helper is `@vandra/client/image` and the route `@vandra/images` (section 03).
 - **Releases.** A named group of drafts that is previewed together and published together, now or at a set time. It builds on what exists: `documents.publish` already publishes several documents as one, a preview link already narrows what a reader sees as drafts, and `@vandra/schedule` already runs a publish later.
 - **Comments.** Comments on a document and on a field of it, with replies, resolving and mentions, as a plugin with its own document type, so they live in the site's store and need no service. Built: `@vandra/comments` ([section 09](09-content-lifecycle.md)).
 - **Aggregate queries.** Counts by group, and the sum, least, greatest and mean of a number field, in the JSON query form and the typed builder, run by the database in the SQL stores and by core's engine elsewhere. Built: groups are a type's own scalar fields, single references, and the year, month or day of a date ([section 05](05-queries.md#aggregates)). GraphQL does not expose aggregates yet.
@@ -67,7 +67,6 @@ Connectors and plugins to add:
 - `@vandra/assets-github`, with size limits, sharing a commit queue with `store-github`.
 - A Vercel Blob asset connector.
 - libSQL and Cloudflare D1 drivers for `@vandra/store-sqlite`.
-- A first-party image plugin for dimensions and previews of uploads not made in the Studio.
 - A verified conformance badge for stores the project runs itself, beside the self-reported one.
 - The on-disk cache of the file store's index, when a static build with many worker processes shows the need.
 - A plugin starter in `create-vandra`, with a lint rule that fails the build when a plugin's schema or Studio entry imports its server entry ([section 11](11-packages-and-repository.md)).

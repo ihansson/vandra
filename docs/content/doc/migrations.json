@@ -107,7 +107,7 @@
           "text": "up"
         },
         {
-          "_key": "c7402310856a-ws0",
+          "_key": "c7402310856a-ws0-ws0",
           "_type": "span",
           "marks": [
             "strong"
@@ -393,6 +393,90 @@
           "_type": "span",
           "marks": [],
           "text": " prints the report or the status as JSON, with each changed document before and after."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c9524b4620e4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8e75b4970535",
+          "_type": "span",
+          "marks": [],
+          "text": "Before any migration runs, "
+        },
+        {
+          "_key": "8109f7b639ff",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra migrate"
+        },
+        {
+          "_key": "557141df59ab",
+          "_type": "span",
+          "marks": [],
+          "text": " brings the store's own files up to date when the store has an upgrade step. The file store's moves "
+        },
+        {
+          "_key": "fd6037c8793a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_updatedAt"
+        },
+        {
+          "_key": "177d7effd06b",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "eeeaa5c5274d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_updatedBy"
+        },
+        {
+          "_key": "16926019eb2a",
+          "_type": "span",
+          "marks": [],
+          "text": " out of content files written by earlier versions of Vandra. It runs even when "
+        },
+        {
+          "_key": "4a8298704d84",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "migrations/"
+        },
+        {
+          "_key": "0d6f250d35b4",
+          "_type": "span",
+          "marks": [],
+          "text": " is empty, and "
+        },
+        {
+          "_key": "53b585c87e55",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--dry-run"
+        },
+        {
+          "_key": "ef977a183124",
+          "_type": "span",
+          "marks": [],
+          "text": " lists the files it would rewrite."
         }
       ],
       "markDefs": [],

@@ -134,6 +134,8 @@ export async function createStudioServer(options: StudioServeOptions): Promise<S
     'Content-Security-Policy': "frame-ancestors 'self'",
     'X-Frame-Options': 'SAMEORIGIN',
     'X-Content-Type-Options': 'nosniff',
+    // An address in the Studio never travels to another site, whatever it holds.
+    'Referrer-Policy': 'same-origin',
   }
 
   async function index(dir: string | undefined): Promise<Response> {

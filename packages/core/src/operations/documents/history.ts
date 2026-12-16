@@ -124,6 +124,7 @@ export const restore = defineOperation({
     const content: Record<string, unknown> = {}
     for (const [name, value] of Object.entries(old)) if (!name.startsWith('_')) content[name] = value
     // An asset keeps the file it has now. A restore brings back only what a person can edit.
+    // A deleted asset has no file fields to keep, so it comes back with the ones it had.
     if (current && current._type === ASSET_TYPE)
       for (const name of ASSET_COMPUTED_FIELDS) content[name] = current[name]
     const base: StoredDocument = {

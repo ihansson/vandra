@@ -315,4 +315,30 @@ describe('what an asset says about its file', () => {
     })
     expect(done.document).toMatchObject({ alt: 'A picture', hash: asset.hash })
   })
+
+  it('is kept by a restore, which brings back only what a person edits', async () => {
+    const { ed, store } = withAssets()
+    const { asset } = await ed.call('assets.upload', {
+      filename: 'a.png',
+      body: png,
+      fields: { alt: 'First' },
+    })
+    // A revision from before this rule, written straight to the store with another file's hash.
+    const forged = await store.write([
+      {
+        op: 'replace',
+        doc: { ...asset, hash: 'sha256:another', mimeType: 'text/html', alt: 'Forged' },
+        perspective: 'draft',
+        ifRev: asset._rev,
+      },
+    ])
+    const first = forged.results[0]
+    const forgedRev = first?.ok ? (first.rev as string) : ''
+    const store2 = await store.write([
+      { op: 'replace', doc: { ...asset, alt: 'Now' }, perspective: 'draft', ifRev: forgedRev },
+    ])
+    expect(store2.ok).toBe(true)
+    const restored = await ed.call('documents.restore', { id: asset._id, rev: forgedRev })
+    expect(restored.document).toMatchObject({ alt: 'Forged', hash: asset.hash, mimeType: asset.mimeType })
+  })
 })

@@ -608,12 +608,20 @@ await check(
     await tabTo('Body')
     // Into the list item, then Tab indents it and focus stays.
     await page.keyboard.press('ArrowRight')
+    // Wait until the caret is really in the list item: on a busy machine a
+    // fixed pause was sometimes too short, and Tab then left the editor.
+    await page.waitForFunction(() => {
+      const node = getSelection()?.anchorNode
+      const element = node?.nodeType === 1 ? node : node?.parentElement
+      return Boolean(element?.closest('.vs-rich-li'))
+    })
     // The editor takes up the caret a moment after it moves.
     await page.waitForTimeout(300)
     await page.keyboard.press('Tab')
-    // The editor reports changes in batches, up to a second late.
+    // The editor reports changes in batches, up to a second late, and the
+    // save after that can lag under load, so allow well beyond it.
     const level = async () => (await get('second-post')).body[0].level
-    for (let i = 0; i < 30 && (await level()) !== 2; i++) await page.waitForTimeout(100)
+    for (let i = 0; i < 100 && (await level()) !== 2; i++) await page.waitForTimeout(100)
     expect(await level(), 2, 'indented')
     expect(await focusName(), 'Body', 'focus stays in the list')
     await page.keyboard.press('Escape')

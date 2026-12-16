@@ -568,7 +568,9 @@ await check('keyboard only: delete a document', async () => {
     .waitFor()
     .catch(() => {})
   if (await page.locator('.vs-dialog').count()) {
-    await tabTo(/^Unpublish/)
+    // The dialog takes focus once it has opened; Tab before that is lost.
+    await page.waitForFunction(() => document.activeElement?.closest('.vs-dialog:not([data-starting-style])'))
+    await tabTo('Unpublish')
     await page.keyboard.press('Enter')
   }
   await page.waitForFunction(
@@ -581,6 +583,7 @@ await check('keyboard only: delete a document', async () => {
   await tabTo('Delete', { key: 'ArrowDown', limit: 5 })
   await page.keyboard.press('Enter')
   await page.locator('.vs-dialog').waitFor()
+  await page.waitForFunction(() => document.activeElement?.closest('.vs-dialog:not([data-starting-style])'))
   await tabTo(/^Delete/)
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => window.location.hash === '#/type/person')

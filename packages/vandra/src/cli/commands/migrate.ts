@@ -4,6 +4,10 @@
  * `runMigrations`, which checks every changed copy before writing anything
  * and records each migration in a `vandra.migration` document. `--dry-run`
  * prints the diffs and writes nothing; `--status` lists what has run.
+ *
+ * First it brings the store's own files up to date, for a store that has an
+ * `upgrade()`: the file store moves `_updatedAt` and `_updatedBy` out of
+ * content files written before they were kept beside them.
  */
 import { readdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -161,6 +165,29 @@ export async function runMigrateCommand(
   })
 }
 
+interface UpgradableStore {
+  upgrade(options: { dryRun?: boolean }): Promise<{ files: string[] }>
+}
+
+function isUpgradable(store: unknown): store is UpgradableStore {
+  return typeof (store as Partial<UpgradableStore> | null)?.upgrade === 'function'
+}
+
+/** Bring the store's files up to date. Returns the files changed, or that would be on a dry run. */
+export async function upgradeStore(config: AnyConfig, options: { dryRun?: boolean } = {}): Promise<string[]> {
+  if (!isUpgradable(config.store)) return []
+  return (await config.store.upgrade({ dryRun: options.dryRun ?? false })).files
+}
+
+function printUpgrade(files: readonly string[], dryRun: boolean, project: Project, io: Io): void {
+  if (!files.length) return
+  io.out(
+    `${dryRun ? 'Would move' : 'Moved'} _updatedAt and _updatedBy out of ${plural(files.length, 'file')} ` +
+      'into .vandra, so parallel branches no longer conflict on them:',
+  )
+  for (const file of files) io.out(`  ${path.relative(project.dir, file)}`)
+}
+
 export async function migrate(project: Project, io: Io, options: MigrateOptions = {}): Promise<void> {
   if (options.status && options.dryRun) throw new UsageError('Pass --status or --dry-run, not both.')
   const dir = path.join(project.dir, MIGRATIONS_DIR)
@@ -180,15 +207,29 @@ export async function migrate(project: Project, io: Io, options: MigrateOptions 
     return
   }
 
+  const upgraded = await upgradeStore(project.config, { dryRun: options.dryRun ?? false })
+  if (!options.json) printUpgrade(upgraded, options.dryRun ?? false, project, io)
+
   if (!migrations.length) {
     if (options.json)
-      io.out(JSON.stringify({ ok: true, dryRun: options.dryRun ?? false, migrations: [] }, null, 2))
+      io.out(
+        JSON.stringify(
+          {
+            ok: true,
+            dryRun: options.dryRun ?? false,
+            migrations: [],
+            upgraded: relative(project, upgraded),
+          },
+          null,
+          2,
+        ),
+      )
     else io.out(`No migrations to run: ${MIGRATIONS_DIR}/ has none.`)
     return
   }
 
   const report = await runMigrateCommand(project.config, migrations, { dryRun: options.dryRun ?? false })
-  if (options.json) io.out(JSON.stringify(report, null, 2))
+  if (options.json) io.out(JSON.stringify({ ...report, upgraded: relative(project, upgraded) }, null, 2))
   else {
     printMigrateReport(report, io)
     const pending = report.migrations.filter((m) => m.status !== 'done').length
@@ -196,4 +237,8 @@ export async function migrate(project: Project, io: Io, options: MigrateOptions 
     if (report.ok && report.dryRun && pending > 0) io.out('Dry run: nothing was written.')
   }
   if (!report.ok) throw new Failed('a migration cannot run')
+}
+
+function relative(project: Project, files: readonly string[]): string[] {
+  return files.map((file) => path.relative(project.dir, file))
 }

@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { type Actor, createHost, MIGRATION_TYPE, migrationRecordId } from '@vandra/core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -52,6 +52,30 @@ describe('vandra migrate', () => {
     const { code, io } = await p.run(['migrate'])
     expect(code).toBe(0)
     expect(io.text).toContain('No migrations to run')
+  })
+
+  it('moves _updatedAt and _updatedBy out of files written before they were kept beside them', async () => {
+    const p = await project()
+    const file = path.join(p.dir, 'content/person/grace.json')
+    await writeFile(
+      file,
+      `${JSON.stringify({ _id: 'grace', _type: 'person', _createdAt: '2026-12-01T00:00:00.000Z', _updatedAt: '2026-12-02T00:00:00.000Z', _updatedBy: 'local:grace', name: 'Grace' }, null, 2)}\n`,
+    )
+    let { code, io } = await p.run(['migrate', '--dry-run'])
+    expect(code).toBe(0)
+    expect(io.text).toContain('Would move _updatedAt and _updatedBy out of 1 file')
+    expect(io.text).toContain(path.join('content', 'person', 'grace.json'))
+    expect(await readFile(file, 'utf8')).toContain('_updatedBy')
+
+    ;({ code, io } = await p.run(['migrate']))
+    expect(code).toBe(0)
+    expect(io.text).toContain('Moved _updatedAt and _updatedBy out of 1 file')
+    expect(await readFile(file, 'utf8')).not.toContain('_updatedBy')
+    const [doc] = await p.config().store.get(['grace'])
+    expect(doc?._updatedBy).toBe('local:grace')
+
+    ;({ code, io } = await p.run(['migrate']))
+    expect(io.text).not.toContain('_updatedAt')
   })
 
   it('previews with --dry-run, applies, records, and skips what has run', async () => {

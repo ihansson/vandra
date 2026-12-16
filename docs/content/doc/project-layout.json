@@ -261,7 +261,7 @@
           "_key": "5cc2e31ea3c7",
           "_type": "span",
           "marks": [],
-          "text": ", which are then taken from the file. Revisions are worked out from the file's contents, never stored in it, so they never cause merge conflicts."
+          "text": ", which are then taken from the file. Vandra writes only _createdAt itself: revisions are worked out from the file's contents, and who last changed a document is kept in .vandra, so neither causes merge conflicts."
         }
       ],
       "markDefs": [],

@@ -144,7 +144,7 @@ The rules for what a migration may change, how it is checked and how it is recor
 37. **Each file's default export must be made with `defineMigration`.** A file that cannot be loaded or exports something else stops the command before anything runs, with exit code 2. Files are loaded the way the config is, through jiti on Node.
 38. **`--dry-run` prints, for each copy it would change, the fields that change** as `- path: before` and `+ path: after` lines, objects compared field by field and arrays as a whole, with long values cut at 120 characters. System fields are left out, since every changed copy gets a new `_updatedAt`.
 39. **A migration that cannot run lists each copy and its issues on stderr and the command exits 1**, after the migrations before it have been applied. The ones after it are listed as not tried.
-40. **The run is recorded as `system:migrate`**, core's default, not as the local user, so `_updatedBy` in committed files names the migration rather than whoever ran it. The commit says who.
+40. **The run is recorded as `system:migrate`**, core's default, not as the local user, so `_updatedBy` names the migration rather than whoever ran it. The commit says who.
 41. **`--status` lists each migration as `applied` with its record or `pending`**, and `--json` prints the report or the status as JSON, with each change's whole document before and after.
 42. **The command writes through the store, not through a running `vandra dev`.** A file store's watcher picks the change up; with another store, restart `vandra dev` after migrating.
 
@@ -160,6 +160,9 @@ The rules for what a migration may change, how it is checked and how it is recor
 47. **`vandra build` writes the Studio to `dist/studio`**, or to `--out <folder>`, with the plugins of `vandra.studio.ts` when there is one and as a copy of the prebuilt Studio when there is not.
 48. **The built Studio talks to the server on its own origin** unless `--api <address>` names one, which is written into the page as `<meta name="vandra-api">`, the tag `vandra dev` and `vandra start` add when they serve it. A Studio on another origin than its server needs that server to accept it (`origins` in the config) and a login that works across origins.
 49. **It needs no store**, but loads the config like every command, which is how it finds the project folder.
+### `vandra migrate`, continued
+
+50. **Before any migration, `vandra migrate` brings the store's own files up to date** when the store has an `upgrade()`. The file store's moves `_updatedAt` and `_updatedBy` out of content files written by earlier versions (store-fs decision 21). It runs even with no migrations in `migrations/`, `--dry-run` lists the files it would rewrite, `--json` lists them under `upgraded`, and a second run finds nothing to do. `--status` does not run it.
 
 ## Not here yet
 

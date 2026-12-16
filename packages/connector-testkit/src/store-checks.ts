@@ -314,6 +314,29 @@ const writes: StoreCheck[] = [
     },
   },
   {
+    id: 'system-fields',
+    group: 'writes',
+    title: '`_updatedAt` and `_updatedBy` are kept, also when they are all a write changes',
+    async run(store) {
+      await create(store, makeDoc('a', 'post', { title: 'Same' }))
+      const next = makeDoc('a', 'post', {
+        title: 'Same',
+        _updatedAt: '2026-12-03T08:00:00.000Z',
+        _updatedBy: 'testkit:2',
+      })
+      okResult(
+        (await store.write([{ op: 'replace', doc: next, perspective: 'published' }])).results[0],
+        'replace',
+      )
+      const stored = await getOne(store, 'a')
+      equal(
+        [stored?._createdAt, stored?._updatedAt, stored?._updatedBy],
+        [next._createdAt, next._updatedAt, next._updatedBy],
+        'The system fields read back must be the ones last written.',
+      )
+    },
+  },
+  {
     id: 'missing',
     group: 'writes',
     title: '`replace` and `delete` of a missing copy fail with `not_found`',

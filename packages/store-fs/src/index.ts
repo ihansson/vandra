@@ -40,6 +40,7 @@ import {
 import {
   type FsProblem,
   fileOf,
+  hasStampsInFile,
   idOfFileName,
   isTypeFolder,
   type Locations,
@@ -50,14 +51,22 @@ import {
   readDocument,
   refuse,
   revOf,
-  revOfValue,
+  revOfDocument,
   scan,
   serialize,
 } from './layout.js'
 import { acquireLock } from './lock.js'
+import { type Stamp, Stamps } from './stamps.js'
 
 export { EXTERNAL_OPERATION, type HistoryOptions } from './history.js'
 export { FILE_ACTOR, type FsProblem } from './layout.js'
+
+/** What `upgrade()` changed, or would change on a dry run. */
+export interface FsUpgradeReport {
+  /** The files rewritten, as absolute paths: published copies, then drafts. */
+  files: string[]
+  dryRun: boolean
+}
 
 export interface FsStoreOptions {
   /** The folder of published documents, for example `./content`. Relative to the working directory. */
@@ -102,6 +111,13 @@ export interface FsStore extends DocumentStore {
    * Reads every file. An empty list means the folders are sound.
    */
   check(): Promise<FsProblem[]>
+  /**
+   * Move `_updatedAt` and `_updatedBy` out of files written before they were
+   * kept beside them, into the store's own record. Drafts based on a published
+   * copy that changes are pointed at its new revision. Files written since are
+   * left alone, so running it twice changes nothing the second time.
+   */
+  upgrade(options?: { dryRun?: boolean }): Promise<FsUpgradeReport>
 }
 
 /** How long file events are gathered before they are reported together. */
@@ -132,6 +148,7 @@ export function fsStore(options: FsStoreOptions): FsStore {
   const log =
     options.history === false ? undefined : new HistoryLog(path.join(stateDir, 'history'), options.history)
   const watching = options.watch !== false
+  const stamps = new Stamps(stateDir)
 
   const capabilities: StoreCapabilities = Object.freeze({
     query: false,
@@ -310,15 +327,17 @@ export function fsStore(options: FsStoreOptions): FsStore {
   async function get(ids: string[], opts?: ReadOptions): Promise<Array<StoredDocument | null>> {
     const { root, perspective } = rootOf(opts?.perspective)
     const where = await located()
+    await stamps.refresh()
+    const stamped = stamps.lookup(perspective)
     return Promise.all(
       ids.map(async (id) => {
         const type = where.get(id)?.[perspective]
-        const doc = type === undefined ? null : await readDocument(root, type, id)
+        const doc = type === undefined ? null : await readDocument(root, type, id, stamped)
         if (doc || !alwaysDirty) return doc
         // Without a watcher the listing may be out of date, so look on disk before saying no.
         const found = (await locate(roots, id))[perspective] ?? []
         if (found.length > 1) await located(true)
-        return found[0] === undefined ? null : readDocument(root, found[0], id)
+        return found[0] === undefined ? null : readDocument(root, found[0], id, stamped)
       }),
     )
   }
@@ -333,9 +352,11 @@ export function fsStore(options: FsStoreOptions): FsStore {
       if (at !== undefined && (type === null || at === type)) wanted.push([id, at])
     }
     wanted.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    await stamps.refresh()
+    const stamped = stamps.lookup(perspective)
     for (let start = 0; start < wanted.length; start += READ_BATCH) {
       const docs = await Promise.all(
-        wanted.slice(start, start + READ_BATCH).map(([id, at]) => readDocument(root, at, id)),
+        wanted.slice(start, start + READ_BATCH).map(([id, at]) => readDocument(root, at, id, stamped)),
       )
       for (const doc of docs) if (doc) yield doc
     }
@@ -360,6 +381,8 @@ export function fsStore(options: FsStoreOptions): FsStore {
 
   /** Whether the logs of documents long gone have been cleared out by this process. */
   let swept = false
+  /** The same for the stamps. */
+  let stampsSwept = false
 
   /** What is on disk for one id right now. Read under the lock, never from memory. */
   async function current(id: string): Promise<Held> {
@@ -416,8 +439,10 @@ export function fsStore(options: FsStoreOptions): FsStore {
         before.set(ids[index]!, held)
       const after = new Map<string, Held>([...before].map(([id, held]) => [id, { ...held }]))
 
+      await stamps.refresh()
       // Work the whole write out in memory first. Nothing is on disk until every mutation has passed.
       const results: MutationResult[] = []
+      const stamping = new Map<string, { perspective: Perspective; id: string; stamp: Stamp | null }>()
       const lines: LogLine[] = []
       const time = new Date().toISOString()
       for (const mutation of mutations) {
@@ -459,6 +484,7 @@ export function fsStore(options: FsStoreOptions): FsStore {
           results.push({ ok: true, id, perspective })
           // A delete is recorded under the revision it removed, with no content.
           lines.push({ ...line, rev: copy!.rev })
+          stamping.set(`${perspective}:${id}`, { perspective, id, stamp: null })
           continue
         }
         const other = held[perspective === 'draft' ? 'published' : 'draft']
@@ -469,8 +495,14 @@ export function fsStore(options: FsStoreOptions): FsStore {
             : fail('conflict', `${taken} Both copies of a document must be of one type.`)
         }
         const bytes = serialize(mutation.doc)
-        const next: Copy = { type: mutation.doc._type, bytes, rev: revOfValue(mutation.doc) }
+        const next: Copy = { type: mutation.doc._type, bytes, rev: revOfDocument(mutation.doc) }
         held[perspective] = next
+        const { _updatedAt: at, _updatedBy: by } = mutation.doc
+        stamping.set(`${perspective}:${id}`, {
+          perspective,
+          id,
+          stamp: typeof at === 'string' && typeof by === 'string' ? { rev: next.rev, at, by } : null,
+        })
         results.push({ ok: true, id, perspective, rev: next.rev })
         lines.push({ ...line, rev: next.rev, doc: { ...mutation.doc, _rev: next.rev } })
       }
@@ -487,7 +519,13 @@ export function fsStore(options: FsStoreOptions): FsStore {
             if (!root || !was || sameCopy(was, after.get(id)![perspective])) continue
             try {
               if (await log.has(id, was.rev)) continue
-              const doc = await parseDocument(was.bytes, fileOf(root, was.type, id), was.type, id)
+              const doc = await parseDocument(
+                was.bytes,
+                fileOf(root, was.type, id),
+                was.type,
+                id,
+                stamps.lookup(perspective),
+              )
               found.push({
                 id,
                 perspective,
@@ -509,6 +547,16 @@ export function fsStore(options: FsStoreOptions): FsStore {
       const removals: string[] = []
       const removed: JournalRemoval[] = []
       const changed = new Set<string>()
+      // A write that leaves the file as it was can still change who last saved it.
+      const stampChanges = [...stamping.values()].filter(({ perspective, id, stamp }) => {
+        const was = before.get(id)![perspective]
+        const old = was ? stamps.lookup(perspective)(id, was.rev) : undefined
+        const same = stamp
+          ? old !== undefined && old.rev === stamp.rev && old.at === stamp.at && old.by === stamp.by
+          : old === undefined
+        if (!same) changed.add(id)
+        return !same
+      })
       for (const [id, held] of after) {
         for (const perspective of ['published', 'draft'] as const) {
           const root = roots[perspective]
@@ -586,8 +634,16 @@ export function fsStore(options: FsStoreOptions): FsStore {
           else locations.set(id, entry)
         }
       }
-      // The log is a record of what happened, so it is written once the files are in place. A log
-      // that cannot be written must not fail a write that has landed.
+      // The stamps and the log are written once the files are in place. Neither must fail a write
+      // that has landed: a lost stamp is derived from the file again.
+      await stamps.update(stampChanges).catch(() => undefined)
+      if (!stampsSwept && locations) {
+        stampsSwept = true
+        const where = locations
+        await stamps
+          .sweep((perspective, id) => where.get(id)?.[perspective] !== undefined)
+          .catch(() => undefined)
+      }
       if (log) {
         await log.append([...found, ...lines]).catch(() => undefined)
         if (!swept && locations) {
@@ -652,6 +708,67 @@ export function fsStore(options: FsStoreOptions): FsStore {
       for (const watcher of watchers ?? []) watcher.close()
       watchers = []
       await queue
+    },
+
+    upgrade(upgradeOptions: { dryRun?: boolean } = {}): Promise<FsUpgradeReport> {
+      const dryRun = upgradeOptions.dryRun ?? false
+      return exclusive(async () => {
+        const { locations: where, problems: found } = await scan(roots)
+        if (found.length > 0) refuse(found)
+        await stamps.refresh()
+        type Change = { perspective: Perspective; id: string; file: string; bytes: Buffer; stamp: Stamp }
+        const changes: Change[] = []
+        /** The new revision of each published copy that is rewritten, by its old one. */
+        const moved = new Map<string, { from: string; to: string }>()
+        for (const perspective of ['published', 'draft'] as const) {
+          const root = roots[perspective]
+          if (!root) continue
+          for (const [id, held] of [...where].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+            const type = held[perspective]
+            if (type === undefined) continue
+            const file = fileOf(root, type, id)
+            const bytes = await readBytes(file)
+            if (!bytes) continue
+            let value: Record<string, unknown>
+            try {
+              value = JSON.parse(bytes.toString('utf8')) as Record<string, unknown>
+            } catch {
+              continue
+            }
+            if (typeof value !== 'object' || value === null || Array.isArray(value)) continue
+            const base = perspective === 'draft' ? moved.get(id) : undefined
+            const rebase = base !== undefined && value._baseRev === base.from
+            if (!hasStampsInFile(value) && !rebase) continue
+            const doc = await parseDocument(bytes, file, type, id, stamps.lookup(perspective))
+            if (rebase) doc._baseRev = base.to
+            const rev = revOfDocument(doc)
+            if (perspective === 'published') moved.set(id, { from: doc._rev, to: rev })
+            changes.push({
+              perspective,
+              id,
+              file,
+              bytes: serialize(doc),
+              stamp: { rev, at: doc._updatedAt, by: doc._updatedBy },
+            })
+          }
+        }
+        if (!dryRun && changes.length > 0) {
+          // Drafts first: one cut short after them leaves drafts pointing at revisions the next run makes.
+          for (const change of [...changes].reverse()) {
+            const temp = path.join(
+              path.dirname(change.file),
+              tempName(change.id, randomBytes(4).toString('hex')),
+            )
+            await writeFile(temp, change.bytes)
+            await rename(temp, change.file)
+            seen.set(change.file, revOf(change.bytes))
+          }
+          await stamps.update(changes.map(({ perspective, id, stamp }) => ({ perspective, id, stamp })))
+          dirty = true
+          notify(changes.map((change) => change.id))
+        }
+        return { files: changes.map((change) => change.file), dryRun }
+      })
     },
 
     async count() {

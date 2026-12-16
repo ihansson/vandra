@@ -25,6 +25,7 @@ import {
   readDocumentOutput,
 } from './documents/schemas.js'
 import {
+  ASSET_COMPUTED_FIELDS,
   loadCopies,
   readableIds,
   stamp,
@@ -65,7 +66,7 @@ export const DEFAULT_UPLOAD_OPTIONS: Required<UploadOptions> = Object.freeze({
 export type UploadBody = Uint8Array | ArrayBuffer | Blob | ReadableStream<Uint8Array>
 
 /** The fields core computes from the file itself, which an upload cannot set. */
-const COMPUTED = ['filename', 'mimeType', 'size', 'hash'] as const
+const COMPUTED = ASSET_COMPUTED_FIELDS
 
 function invalid(message: string, path: string[], details?: Record<string, unknown>): VandraError {
   return new VandraError('validation', message, { path, ...(details ? { details } : {}) })

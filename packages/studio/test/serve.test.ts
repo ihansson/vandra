@@ -38,6 +38,9 @@ describe('the Studio static server', () => {
     const response = (await get('/studio/')) as Response
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/html')
+    // Another site cannot show the Studio inside its own page.
+    expect(response.headers.get('content-security-policy')).toBe("frame-ancestors 'self'")
+    expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN')
     expect(await response.text()).toContain('<meta name="vandra-api" content="/" />')
   })
 

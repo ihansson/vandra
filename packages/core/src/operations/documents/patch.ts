@@ -21,6 +21,7 @@ import {
   warningsOutput,
 } from './schemas.js'
 import {
+  assertAssetFileKept,
   assertType,
   loadForWrite,
   stamp,
@@ -76,6 +77,7 @@ async function prepare(ctx: OperationContext, patch: TypedPatch, format?: RichTe
     }
   }
   let doc = stamp(ctx, toStoredForm(ctx.schema, outcome.document))
+  assertAssetFileKept(current, doc)
   let mutation: Mutation
   if (ctx.capabilities.drafts && !copies.draft) {
     doc = { ...doc, _baseRev: current._rev }
@@ -329,6 +331,7 @@ export const validate = defineOperation({
       )
       const outcome = applyPatch(copies.current!, { ...patch, patch: steps })
       doc = toStoredForm(ctx.schema, outcome.document)
+      assertAssetFileKept(copies.current!, doc)
     }
     const result = await validateDocument(ctx.schema, doc, { level: 'complete', lookups: ctx.lookups })
     const level = writeLevel(ctx)

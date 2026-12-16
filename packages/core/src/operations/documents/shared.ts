@@ -3,7 +3,7 @@
  * checking the read rule for one document, validating, and turning store
  * failures into errors.
  */
-import type { Perspective, StoredDocument } from '../../document.js'
+import { ASSET_TYPE, type Perspective, type StoredDocument, stableStringify } from '../../document.js'
 import { VandraError } from '../../errors.js'
 import type { AnyTypeDef } from '../../schema/type.js'
 import type { MutationResult, WriteResult } from '../../store.js'
@@ -15,6 +15,23 @@ import {
 } from '../../validation/index.js'
 import type { OperationContext } from '../define.js'
 import { collectReferences } from '../walk.js'
+
+/** The fields of an asset that core computes from the file itself. Only an upload sets them. */
+export const ASSET_COMPUTED_FIELDS = ['filename', 'mimeType', 'size', 'hash'] as const
+
+/**
+ * Refuse a write that changes what an asset document says about its file.
+ * The hash names the file in the asset store, so changing it would point the
+ * document at someone else's bytes.
+ */
+export function assertAssetFileKept(stored: StoredDocument, proposed: StoredDocument): void {
+  if (stored._type !== ASSET_TYPE) return
+  for (const name of ASSET_COMPUTED_FIELDS)
+    if (stableStringify(stored[name]) !== stableStringify(proposed[name]))
+      throw new VandraError('validation', `"${name}" is computed from the file and cannot be changed.`, {
+        path: [name],
+      })
+}
 
 /** Both copies of one document. */
 export interface Copies {

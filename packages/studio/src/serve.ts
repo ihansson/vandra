@@ -127,6 +127,15 @@ export async function createStudioServer(options: StudioServeOptions): Promise<S
   const text = (status: number, body: string, headers: Record<string, string> = {}) =>
     new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...headers } })
 
+  // The Studio is never shown inside another site's page, so a click meant for
+  // something else cannot land on it.
+  const PAGE_HEADERS = {
+    'Content-Type': TYPES['.html'] as string,
+    'Content-Security-Policy': "frame-ancestors 'self'",
+    'X-Frame-Options': 'SAMEORIGIN',
+    'X-Content-Type-Options': 'nosniff',
+  }
+
   async function index(dir: string | undefined): Promise<Response> {
     const watching = options.watch === true && build !== undefined
     // No build to fall back on, or a one-off build that failed: the page is the error.
@@ -137,7 +146,7 @@ export async function createStudioServer(options: StudioServeOptions): Promise<S
       const page = `<!doctype html><meta charset="utf-8"><title>Studio build failed</title><body style="font:14px/1.5 system-ui,sans-serif;margin:2rem"><h1>The Studio could not be built</h1><pre style="white-space:pre-wrap">${escapeAttribute(lastError.message)}</pre><p>${fix}</p>${watching ? `<script>${reloadScript(undefined)}</script>` : ''}`
       return new Response(page, {
         status: 500,
-        headers: { 'Content-Type': TYPES['.html'] as string, 'Cache-Control': 'no-store' },
+        headers: { ...PAGE_HEADERS, 'Cache-Control': 'no-store' },
       })
     }
     if (!dir) return text(503, 'The Studio has not been built. Run: pnpm --filter @vandra/studio build')
@@ -146,7 +155,7 @@ export async function createStudioServer(options: StudioServeOptions): Promise<S
     let head = `<meta name="vandra-api" content="${escapeAttribute(options.apiBasePath)}" />`
     if (watching) head += `\n    <script>${reloadScript(lastError)}</script>`
     return new Response(html.replace('</head>', `  ${head}\n  </head>`), {
-      headers: { 'Content-Type': TYPES['.html'] as string, 'Cache-Control': 'no-cache' },
+      headers: { ...PAGE_HEADERS, 'Cache-Control': 'no-cache' },
     })
   }
 

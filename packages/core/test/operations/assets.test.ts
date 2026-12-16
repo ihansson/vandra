@@ -275,3 +275,44 @@ describe('without an asset store', () => {
     expect(info).toMatchObject({ binary: true, mutates: true, permission: 'assets.upload' })
   })
 })
+
+describe('what an asset says about its file', () => {
+  it('cannot be changed by a patch', async () => {
+    const { ed } = withAssets()
+    const a = (await ed.call('assets.upload', { filename: 'a.png', body: bytes('secret A') })).asset
+    const b = (await ed.call('assets.upload', { filename: 'b.png', body: bytes('plain B') })).asset
+    for (const [path, value] of [
+      ['hash', a.hash],
+      ['mimeType', 'text/html'],
+      ['size', 1],
+      ['filename', 'other.png'],
+    ] as const) {
+      const step = { set: { path: [path], value } }
+      expect(await failure(ed.call('documents.patch', { id: b._id, patch: [step] }))).toMatchObject({
+        code: 'validation',
+        path: [path],
+      })
+      expect(
+        await failure(ed.call('documents.patchMany', { patches: [{ id: b._id, patch: [step] }] })),
+      ).toMatchObject({ code: 'validation' })
+      expect(
+        await failure(ed.call('documents.validate', { patch: { id: b._id, patch: [step] } })),
+      ).toMatchObject({ code: 'validation' })
+    }
+    expect(
+      await failure(ed.call('documents.patch', { id: b._id, patch: [{ unset: { path: ['hash'] } }] })),
+    ).toMatchObject({ code: 'validation' })
+    const read = await ed.call('assets.get', { id: b._id, perspective: 'draft', content: 'base64' })
+    expect(read.asset).toMatchObject({ hash: b.hash, mimeType: 'image/png' })
+  })
+
+  it('still lets a patch change the fields a person edits', async () => {
+    const { ed } = withAssets()
+    const { asset } = await ed.call('assets.upload', { filename: 'a.png', body: png })
+    const done = await ed.call('documents.patch', {
+      id: asset._id,
+      patch: [{ set: { path: ['alt'], value: 'A picture' } }],
+    })
+    expect(done.document).toMatchObject({ alt: 'A picture', hash: asset.hash })
+  })
+})

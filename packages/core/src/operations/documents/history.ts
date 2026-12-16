@@ -1,4 +1,4 @@
-import type { StoredDocument } from '../../document.js'
+import { ASSET_TYPE, type StoredDocument } from '../../document.js'
 import { VandraError } from '../../errors.js'
 import type { PatchStep } from '../../patch.js'
 import type { HistoryEntry, Mutation } from '../../store.js'
@@ -14,6 +14,7 @@ import {
   warningsOutput,
 } from './schemas.js'
 import {
+  ASSET_COMPUTED_FIELDS,
   assertType,
   loadCopies,
   notFound,
@@ -122,6 +123,9 @@ export const restore = defineOperation({
 
     const content: Record<string, unknown> = {}
     for (const [name, value] of Object.entries(old)) if (!name.startsWith('_')) content[name] = value
+    // An asset keeps the file it has now. A restore brings back only what a person can edit.
+    if (current && current._type === ASSET_TYPE)
+      for (const name of ASSET_COMPUTED_FIELDS) content[name] = current[name]
     const base: StoredDocument = {
       ...content,
       _id: old._id,

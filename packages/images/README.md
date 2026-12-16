@@ -67,6 +67,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 8. **SVG is never transformed**, nor any file that is not an image: 415. An SVG is shown as it is, from its own route, with the headers that keep it from running.
 9. **Uploads are measured in a `before` hook on `assets.upload`**, which reads a streamed body once and hands it on as bytes. What the uploader gave wins over what is measured, and a file sharp cannot read is uploaded as it came. Direct uploads (`assets.requestUpload` and `assets.completeUpload`) go to the asset store without passing the server, so they are not measured.
 10. **The preview is a 20-pixel WebP data URL at quality 40**, what the Studio makes in the browser, so both look the same.
+11. **The cache is a convenience, never a cause of failure.** A result the cache cannot keep is still served. `diskCache` makes its folder on first write and again if it was deleted while the server runs.
 
 ## Not here yet
 

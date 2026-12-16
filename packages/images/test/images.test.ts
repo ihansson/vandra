@@ -215,6 +215,24 @@ describe('the route', () => {
     expect(await again.get(file!.replace('.png', ''))).toMatchObject({ contentType: 'image/png' })
   })
 
+  it('makes its folder again when it was deleted while running, and serves the image even when the cache fails', async () => {
+    const { rm, readdir, writeFile: write } = await import('node:fs/promises')
+    const dir = mkdtempSync(join(tmpdir(), 'vandra-images-cache-'))
+    const { id, signer, get } = await setup({ cache: diskCache({ dir }) })
+    const first = await signer.url(imageFrame({ url: '', _ref: id, width: 400, height: 200 }, { width: 30 }))
+    expect((await get(first)).status).toBe(200)
+    await rm(dir, { recursive: true })
+    const second = await signer.url(imageFrame({ url: '', _ref: id, width: 400, height: 200 }, { width: 31 }))
+    expect((await get(second)).status).toBe(200)
+    expect(await readdir(dir)).toHaveLength(1)
+
+    // A file where the folder should be: the cache cannot write, the image still comes.
+    await rm(dir, { recursive: true })
+    await write(dir, 'not a folder')
+    const third = await signer.url(imageFrame({ url: '', _ref: id, width: 400, height: 200 }, { width: 32 }))
+    expect((await get(third)).status).toBe(200)
+  })
+
   it('makes a srcset of signed addresses', async () => {
     const { id, signer, get } = await setup()
     const set = await signer.srcSet(

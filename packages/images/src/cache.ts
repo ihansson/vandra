@@ -3,7 +3,7 @@
  * hash and the transform, so an entry never goes stale: a changed file is a
  * new hash.
  */
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export interface CachedImage {
@@ -62,8 +62,8 @@ const TYPES = Object.fromEntries(Object.entries(EXTENSIONS).map(([type, ext]) =>
  */
 export function diskCache(options: { dir: string }): ImageCache {
   const dir = options.dir
-  let ready: Promise<unknown> | undefined
-  const path = (key: string, ext: string) => join(dir, `${key}.${ext}`)
+  // The comment tells Next.js's Turbopack the folder is only known at run time.
+  const path = (key: string, ext: string) => join(/*turbopackIgnore: true*/ dir, `${key}.${ext}`)
   return {
     async get(key) {
       for (const ext of Object.keys(TYPES)) {
@@ -76,12 +76,22 @@ export function diskCache(options: { dir: string }): ImageCache {
     async set(key, image) {
       const ext = EXTENSIONS[image.contentType]
       if (!ext) return
-      ready ??= mkdir(dir, { recursive: true })
-      await ready
       // Written aside and moved in place, so a reader never sees half a file.
       const temp = `${path(key, ext)}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
-      await writeFile(temp, image.body)
-      await rename(temp, path(key, ext))
+      try {
+        await writeFile(temp, image.body)
+      } catch (error) {
+        // The folder is made on first use, and again if someone deleted it while the server runs.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        await mkdir(dir, { recursive: true })
+        await writeFile(temp, image.body)
+      }
+      try {
+        await rename(temp, path(key, ext))
+      } catch (error) {
+        await rm(temp, { force: true })
+        throw error
+      }
     },
   }
 }

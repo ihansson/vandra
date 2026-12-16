@@ -40,6 +40,8 @@ Scope, features first. These four were candidates for after 1.0 and were moved i
 - **Comments.** Comments on a document and on a field of it, with replies, resolving and mentions, as a plugin with its own document type, so they live in the site's store and need no service. Built: `@vandra/comments` ([section 09](09-content-lifecycle.md)).
 - **Aggregate queries.** Counts by group, and the sum, least, greatest and mean of a number field, in the JSON query form and the typed builder, run by the database in the SQL stores and by core's engine elsewhere. Built: groups are a type's own scalar fields, single references, and the year, month or day of a date ([section 05](05-queries.md#aggregates)). GraphQL does not expose aggregates yet.
 
+Also moved in from later: **a Vercel Blob asset store**, so a project deployed on Vercel keeps its media where it already runs. Built: `@vandra/assets-vercel-blob` ([section 06](06-connectors.md#asset-stores)), tested against a stand-in for the Blob API.
+
 Then what 1.0 was already going to be:
 
 - Freeze the store interface, the JSON query form, the HTTP routes and the document format.
@@ -65,7 +67,6 @@ Connectors and plugins to add:
 
 - `@vandra/store-github`: Git Data API writes, the drafts branch, the head-keyed content cache and the optional cache adapter. This is what mode B needs ([section 06](06-connectors.md), [section 10](10-deployment-modes.md)), together with a trial of a hosted Studio within API rate limits.
 - `@vandra/assets-github`, with size limits, sharing a commit queue with `store-github`.
-- A Vercel Blob asset connector.
 - libSQL and Cloudflare D1 drivers for `@vandra/store-sqlite`.
 - A verified conformance badge for stores the project runs itself, beside the self-reported one.
 - The on-disk cache of the file store's index, when a static build with many worker processes shows the need.
@@ -78,6 +79,7 @@ Checks against real services:
 - A Vercel starter and deploy docs for modes C and D.
 - A real GitHub OAuth app with `@vandra/auth-github`.
 - A real S3 bucket and a real R2 bucket with `@vandra/assets-s3`, including signed uploads and reads.
+- A real Vercel Blob store, public and private, with `@vandra/assets-vercel-blob`, including direct uploads from the Studio and signed reads.
 - A side-by-side trial against a database-based CMS for the same site.
 - Usability sessions with new users: the three local steps, the conflict screen, and a screen reader pass by a person. The automated accessibility and keyboard checks are in place.
 

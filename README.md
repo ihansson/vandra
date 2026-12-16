@@ -147,15 +147,16 @@ Every package lives in [`packages/`](packages) and has its own README.
 
 **Stores and asset stores**
 
-| Package                                                   | What it does                                                                |
-| --------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [`@vandra/store-fs`](packages/store-fs)                   | JSON files on disk, with local drafts and history                           |
-| [`@vandra/store-sqlite`](packages/store-sqlite)           | One SQLite file, with queries, history and full-text search in the database |
-| [`@vandra/store-postgres`](packages/store-postgres)       | Postgres, the same, for several server instances                            |
-| [`@vandra/store-memory`](packages/store-memory)           | The in-memory reference store                                               |
-| [`@vandra/assets-fs`](packages/assets-fs)                 | Uploads in a local folder, staged until published                           |
-| [`@vandra/assets-s3`](packages/assets-s3)                 | Uploads in an S3-compatible bucket, direct and signed                       |
-| [`@vandra/connector-testkit`](packages/connector-testkit) | The conformance suite for anyone writing a store                            |
+| Package                                                     | What it does                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [`@vandra/store-fs`](packages/store-fs)                     | JSON files on disk, with local drafts and history                           |
+| [`@vandra/store-sqlite`](packages/store-sqlite)             | One SQLite file, with queries, history and full-text search in the database |
+| [`@vandra/store-postgres`](packages/store-postgres)         | Postgres, the same, for several server instances                            |
+| [`@vandra/store-memory`](packages/store-memory)             | The in-memory reference store                                               |
+| [`@vandra/assets-fs`](packages/assets-fs)                   | Uploads in a local folder, staged until published                           |
+| [`@vandra/assets-s3`](packages/assets-s3)                   | Uploads in an S3-compatible bucket, direct and signed                       |
+| [`@vandra/assets-vercel-blob`](packages/assets-vercel-blob) | Uploads in Vercel Blob, direct and checked against their hash               |
+| [`@vandra/connector-testkit`](packages/connector-testkit)   | The conformance suite for anyone writing a store                            |
 
 **Auth, access and plugins**
 

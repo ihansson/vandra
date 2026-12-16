@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-15T08:21:06.641Z",
   "_id": "deploy-vercel",
   "_type": "doc",
-  "_updatedAt": "2026-12-15T08:21:06.641Z",
+  "_updatedAt": "2026-12-16T20:10:00.000Z",
   "_updatedBy": "local:ian-hansson",
   "body": [
     {
@@ -345,6 +345,68 @@
         }
       ],
       "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "48f2a5a8feff",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "16e8903b59e5",
+          "_type": "span",
+          "marks": [],
+          "text": "Uploads from a hosted Studio"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "5ae08aa5bb53",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e396559d26fd",
+          "_type": "span",
+          "marks": [],
+          "text": "Everything above deploys a site whose media is committed under "
+        },
+        {
+          "_key": "cf825d55c229",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public/media/"
+        },
+        {
+          "_key": "b2518a45a6ee",
+          "_type": "span",
+          "marks": [],
+          "text": ". When the Studio and a Vandra server run on Vercel as well, uploads need a home other than the function's disk, which does not last. Keep them in Vercel Blob: see "
+        },
+        {
+          "_key": "96a97bd154d1",
+          "_type": "span",
+          "marks": [
+            "420eaa9a918c"
+          ],
+          "text": "Media on Vercel Blob"
+        },
+        {
+          "_key": "153963c1580d",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "420eaa9a918c",
+          "_type": "link",
+          "href": "/docs/vercel-blob/"
+        }
+      ],
       "style": "normal"
     }
   ],

@@ -42,6 +42,7 @@ packages/
   store-sql/         @vandra/store-sql: the implementation the two SQL stores share, published for them and not for direct use
   assets-fs/         @vandra/assets-fs: uploads in a local folder, staged until published
   assets-s3/         @vandra/assets-s3: uploads in an S3-compatible bucket, direct and signed
+  assets-vercel-blob/ @vandra/assets-vercel-blob: uploads in Vercel Blob, direct and checked against their hash
   auth-token/        @vandra/auth-token: API and agent tokens, hashed, with action and type scopes
   auth-github/       @vandra/auth-github: sign in with GitHub
   auth-oidc/         @vandra/auth-oidc: sign in with any OpenID Connect provider

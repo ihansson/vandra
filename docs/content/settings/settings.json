@@ -55,6 +55,10 @@
       "_ref": "deploy-vercel"
     },
     {
+      "_key": "vercel-blob",
+      "_ref": "vercel-blob"
+    },
+    {
       "_key": "deploy-cloudflare",
       "_ref": "deploy-cloudflare"
     },

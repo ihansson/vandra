@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-14T22:35:57.553Z",
   "_id": "running-a-server",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T22:36:19.696Z",
+  "_updatedAt": "2026-12-16T20:10:00.000Z",
   "_updatedBy": "local:ian-hansson",
   "body": [
     {
@@ -435,6 +435,54 @@
         }
       ],
       "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c282b14b5bc3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3744631c4af4",
+          "_type": "span",
+          "marks": [],
+          "text": "On Vercel, use "
+        },
+        {
+          "_key": "44bec0884d7c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/assets-vercel-blob"
+        },
+        {
+          "_key": "62c43505bf59",
+          "_type": "span",
+          "marks": [],
+          "text": " instead: see "
+        },
+        {
+          "_key": "43809076578b",
+          "_type": "span",
+          "marks": [
+            "cdfd944b74ef"
+          ],
+          "text": "Media on Vercel Blob"
+        },
+        {
+          "_key": "c4f9ba95a8d8",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "cdfd944b74ef",
+          "_type": "link",
+          "href": "/docs/vercel-blob/"
+        }
+      ],
       "style": "normal"
     },
     {

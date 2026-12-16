@@ -1,0 +1,455 @@
+{
+  "_createdAt": "2026-12-16T20:10:00.000Z",
+  "_id": "vercel-blob",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T20:10:00.000Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "cd6374199ada",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5563010ffa43",
+          "_type": "span",
+          "marks": [],
+          "text": "When the Studio and the server run on Vercel, uploads cannot stay on disk: a function has no disk that lasts, and it takes a request body of at most 4.5 MB. "
+        },
+        {
+          "_key": "3ffeb61755d8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/assets-vercel-blob"
+        },
+        {
+          "_key": "229fd89909a2",
+          "_type": "span",
+          "marks": [],
+          "text": " keeps uploads in Vercel Blob instead, and the Studio sends each file straight to Blob, so files of any size never pass through the function."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "14410cbf1333",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "27361ee39eb1",
+          "_type": "span",
+          "marks": [],
+          "text": "Create the stores"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "995cc614549a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d7fb39c8679c",
+          "_type": "span",
+          "marks": [],
+          "text": "A Blob store is public or private as a whole. For site media, make two: a public store that serves published files, and a private one where uploads wait until a document that uses them is published."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1f68df6bd606",
+      "_type": "code",
+      "code": "npx vercel blob create-store site-media --access public\nnpx vercel blob create-store site-media-drafts --access private",
+      "language": "sh"
+    },
+    {
+      "_key": "b1b1349e3b49",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "665210b28883",
+          "_type": "span",
+          "marks": [],
+          "text": "Connect both to the project in the dashboard, under Storage. Connecting the first sets "
+        },
+        {
+          "_key": "a5a940e7797d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "BLOB_READ_WRITE_TOKEN"
+        },
+        {
+          "_key": "a2616a9c8ac1",
+          "_type": "span",
+          "marks": [],
+          "text": ". Give the second the prefix "
+        },
+        {
+          "_key": "2b3bede5899b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "BLOB_DRAFTS"
+        },
+        {
+          "_key": "5d015aa72ab5",
+          "_type": "span",
+          "marks": [],
+          "text": " when you connect it, or add its read-write token yourself as "
+        },
+        {
+          "_key": "e33e821b98fe",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "BLOB_DRAFTS_READ_WRITE_TOKEN"
+        },
+        {
+          "_key": "60ae28724e90",
+          "_type": "span",
+          "marks": [],
+          "text": ". Then "
+        },
+        {
+          "_key": "20e8222bad59",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "npx vercel env pull .env.local"
+        },
+        {
+          "_key": "b38288d3f23f",
+          "_type": "span",
+          "marks": [],
+          "text": " gives your machine the same tokens."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "125496f10317",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8d8c0c5da947",
+          "_type": "span",
+          "marks": [],
+          "text": "Configure the asset store"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f2d6bda34f7d",
+      "_type": "code",
+      "code": "npm install @vandra/assets-vercel-blob",
+      "language": "sh"
+    },
+    {
+      "_key": "603775364b90",
+      "_type": "code",
+      "code": "import { defineConfig } from 'vandra'\nimport { vercelBlobAssets } from '@vandra/assets-vercel-blob'\nimport { schema } from './schema'\nimport { store } from './store'\n\nexport default defineConfig({\n  schema,\n  store,\n  assets: vercelBlobAssets({\n    access: 'public',\n    staging: { token: process.env.BLOB_DRAFTS_READ_WRITE_TOKEN },\n  }),\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "80764ce369e3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d802f25d295d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "access"
+        },
+        {
+          "_key": "d004bac9d6ca",
+          "_type": "span",
+          "marks": [],
+          "text": " must say how the store was created. A public store refuses to start without somewhere private for drafts: pass the second store as "
+        },
+        {
+          "_key": "add6a6dcb62e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "staging"
+        },
+        {
+          "_key": "def624821fba",
+          "_type": "span",
+          "marks": [],
+          "text": ", or "
+        },
+        {
+          "_key": "02bd31b00ee1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "staging: false"
+        },
+        {
+          "_key": "4178e5582550",
+          "_type": "span",
+          "marks": [],
+          "text": " if every upload may be public the moment it is uploaded."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "828d7c4de9dc",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c73d01d69e15",
+          "_type": "span",
+          "marks": [],
+          "text": "What happens to a file"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "cf4c185344ce",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "r0",
+          "cells": [
+            "Step",
+            "Where the file is"
+          ]
+        },
+        {
+          "_key": "r1",
+          "cells": [
+            "Upload from the Studio",
+            "`incoming/` in the drafts store, until the server has checked it"
+          ]
+        },
+        {
+          "_key": "r2",
+          "cells": [
+            "Upload completed",
+            "`staging/` in the drafts store, shown in the Studio through the server"
+          ]
+        },
+        {
+          "_key": "r3",
+          "cells": [
+            "A document using it is published",
+            "`media/` in the public store, at `https://<store id>.public.blob.vercel-storage.com/media/<file>`"
+          ]
+        },
+        {
+          "_key": "r4",
+          "cells": [
+            "Unpublished",
+            "Back in the drafts store"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "21fd8d359c29",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d04ce7a5912d",
+          "_type": "span",
+          "marks": [],
+          "text": "Blob cannot check a file's checksum on upload the way S3 can, and Vandra names each file by its SHA-256. So when the Studio completes an upload, the server reads the file back once, checks its hash and only then moves it out of "
+        },
+        {
+          "_key": "8b7cffb28b41",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "incoming/"
+        },
+        {
+          "_key": "c8f2e86cb901",
+          "_type": "span",
+          "marks": [],
+          "text": ". A file that does not match is deleted and the upload refused. Publishing across two stores streams the file through the server, which takes as long as the file."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "237d5e974580",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6277a7020687",
+          "_type": "span",
+          "marks": [],
+          "text": "Your own domain"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "358eeca9dde6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6b46f41586a9",
+          "_type": "span",
+          "marks": [],
+          "text": "To serve media from a domain of your own in front of the store, pass "
+        },
+        {
+          "_key": "fd28ca6f1f63",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "publicUrl: 'https://media.example.com'"
+        },
+        {
+          "_key": "b1a099dfa342",
+          "_type": "span",
+          "marks": [],
+          "text": ". Asset URLs then use it instead of the store's own address."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "260e31370595",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b9c90993c4cd",
+          "_type": "span",
+          "marks": [],
+          "text": "One private store"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "cde6c49c7231",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "68222f0d4c11",
+          "_type": "span",
+          "marks": [],
+          "text": "A private store serves files only through signed addresses that expire, an hour by default. It suits a Studio and a site rendered at request time, which ask for fresh URLs every time, but not a static site that writes URLs into its pages at build time."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "0bf4498fd617",
+      "_type": "code",
+      "code": "vercelBlobAssets({ access: 'private' })",
+      "language": "ts"
+    },
+    {
+      "_key": "b7ee118377ab",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9a2cc5351ee3",
+          "_type": "span",
+          "marks": [],
+          "text": "Drafts then wait under "
+        },
+        {
+          "_key": "8e333768a472",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "staging/"
+        },
+        {
+          "_key": "9966da53ea80",
+          "_type": "span",
+          "marks": [],
+          "text": " in the same store, and publishing is a copy inside Blob."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "dc40a8e705fe",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "622b8fe8c52f",
+          "_type": "span",
+          "marks": [],
+          "text": "Costs and limits"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "9e6d32c4bfe3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "74d5e824c852",
+          "_type": "span",
+          "marks": [],
+          "text": "Blob bills storage, data transfer and operations. Checking a direct upload reads the file once through the server, and each upload looks the file up first so the same file is never stored twice. The package's tests run against a stand-in for the Blob API, not a real store. Its "
+        },
+        {
+          "_key": "f5e827a63493",
+          "_type": "span",
+          "marks": [
+            "e7b6b7dd7729"
+          ],
+          "text": "README"
+        },
+        {
+          "_key": "fcc53a5fb4c0",
+          "_type": "span",
+          "marks": [],
+          "text": " lists every option and the reasons for its defaults."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "e7b6b7dd7729",
+          "_type": "link",
+          "href": "https://github.com/ihansson/vandra/tree/main/packages/assets-vercel-blob#readme"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "vercel-blob",
+  "summary": "Keep uploads in Vercel Blob when the Studio and server run on Vercel, with drafts in a private store.",
+  "title": "Media on Vercel Blob"
+}

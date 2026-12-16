@@ -16,7 +16,7 @@ Vandra is developed in one public monorepo, `github.com/ihansson/vandra`, as a s
 | `@vandra/preview` | Live preview and click to edit for a site, in the browser: `enablePreview`, the default morph refresh, and a Next.js adapter at `@vandra/preview/next` | Browsers |
 | `@vandra/ui` | The Studio's design system: tokens, themes and accessible React primitives, for the Studio and for Studio plugins | Browsers |
 | `@vandra/store-memory`, `-fs`, `-sqlite`, `-postgres` | Document stores | By store |
-| `@vandra/assets-fs`, `-s3` | Asset stores | By store |
+| `@vandra/assets-fs`, `-s3`, `-vercel-blob` | Asset stores | By store |
 | `@vandra/auth-token`, `-github`, `-oidc` | Reference auth plugins | Server runtimes |
 | `@vandra/access-roles`, `@vandra/webhooks`, `@vandra/i18n`, `@vandra/fields`, `@vandra/schedule`, `@vandra/comments`, `@vandra/images`, `@vandra/releases` | First-party plugins | Server runtimes and Studio |
 | `@vandra/graphql` | Optional GraphQL surface generated from the manifest | Server runtimes |

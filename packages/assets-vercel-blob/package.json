@@ -1,0 +1,55 @@
+{
+  "name": "@vandra/assets-vercel-blob",
+  "version": "0.0.0",
+  "description": "Asset store for Vandra that keeps files in Vercel Blob",
+  "license": "MIT",
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/assets-vercel-blob#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/assets-vercel-blob"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
+  "keywords": [
+    "vandra",
+    "vercel",
+    "blob"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*",
+    "@vercel/blob": "^2.9.0"
+  },
+  "devDependencies": {
+    "@vandra/connector-testkit": "workspace:*",
+    "vitest": "^5.1.2",
+    "@vandra/store-memory": "workspace:*"
+  }
+}

@@ -22,8 +22,11 @@ const echo = definePlugin({
   },
 })
 
-const host = (plugins = [echo], origins: string[] = []) =>
-  createHost({ schema, store: testStore(), plugins, origins }, { mode: 'local' })
+const host = (plugins = [echo], origins: string[] = [], mode: 'local' | 'hosted' = 'hosted') =>
+  createHost(
+    { schema, store: testStore(), plugins, origins, ...(mode === 'hosted' ? { auth: 'none' as const } : {}) },
+    { mode },
+  )
 
 const request = (method: string, headers: Record<string, string> = {}) =>
   new Request('http://cms.test/plugins/echo', { method, headers: { host: 'cms.test', ...headers } })
@@ -47,6 +50,23 @@ describe('the origin rule on plugin routes', () => {
     expect(other.code).toBe('forbidden')
     const none = await failure(h.route(request('DELETE', { cookie: 'vandra=1' })))
     expect(none.code).toBe('forbidden')
+  })
+
+  it('on a local server, refuses a write from another origin even without a cookie', async () => {
+    const h = host([echo], ['https://site.test'], 'local')
+    const other = await failure(h.route(request('POST', { origin: 'https://evil.test' })))
+    expect(other.code).toBe('forbidden')
+    const bearer = await failure(
+      h.route(request('POST', { origin: 'https://evil.test', authorization: 'Bearer x' })),
+    )
+    expect(bearer.code).toBe('forbidden')
+    for (const req of [
+      request('POST'),
+      request('POST', { origin: 'http://cms.test' }),
+      request('POST', { origin: 'https://site.test' }),
+      request('GET', { origin: 'https://evil.test' }),
+    ])
+      expect((await h.route(req))?.status).toBe(200)
   })
 
   it('accepts an origin listed in the config', async () => {

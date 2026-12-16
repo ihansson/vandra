@@ -1593,6 +1593,7 @@ export { defineStudioPlugin, type StudioAction, type StudioActionDef, type Studi
 ```ts
 export declare function requestOrigin(request: Request): string;
 export declare function checkCookieOrigin(request: Request, origins: readonly string[]): void;
+export declare function checkLocalOrigin(request: Request, origins: readonly string[]): void;
 ```
 
 ## plugins/plugin.d.ts

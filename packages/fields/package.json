@@ -44,7 +44,8 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -52,10 +53,8 @@
     "test": "vitest run",
     "dev": "vite"
   },
-  "dependencies": {
-    "@vandra/core": "workspace:*"
-  },
   "peerDependencies": {
+    "@vandra/core": "workspace:^",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
@@ -66,6 +65,7 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vandra/core": "workspace:*",
     "@vandra/store-memory": "workspace:*",
     "@vandra/studio": "workspace:*",
     "@vitejs/plugin-react": "^6.3.1",

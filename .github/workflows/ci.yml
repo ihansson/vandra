@@ -14,6 +14,9 @@ on:
       - ".changeset/**"
   pull_request:
     paths-ignore: *docs-only
+  # The Release workflow's version mode starts this on its pull request, which
+  # starts no workflows by itself because the workflow's own token opened it.
+  workflow_dispatch:
 
 permissions:
   contents: read

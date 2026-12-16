@@ -26,11 +26,20 @@ export interface ExportOptions {
    * not content (spec section 09), so an archive leaves them out unless asked.
    */
   comments?: boolean
+  /**
+   * Keep webhook deliveries (`@vandra/webhooks`). They are an outbox, not
+   * content: imported into another server with the same plugin, pending ones
+   * would be sent again from there, so an archive leaves them out unless asked.
+   */
+  deliveries?: boolean
   now?: () => Date
 }
 
 /** The type that holds comment threads. Written out, so the command line does not depend on the plugin. */
 export const COMMENT_THREAD_TYPE = 'comments.thread'
+
+/** The type that holds webhook deliveries, written out for the same reason. */
+export const WEBHOOK_DELIVERY_TYPE = 'webhooks.delivery'
 
 /** `_rev` belongs to the store that assigned it; the new store assigns its own. */
 function portable(doc: StoredDocument): Record<string, unknown> {
@@ -114,6 +123,7 @@ export async function runExport(
       const folder = perspective === 'published' ? 'content' : 'drafts'
       for await (const doc of store.list(null, { perspective })) {
         if (doc._type === COMMENT_THREAD_TYPE && !options.comments) continue
+        if (doc._type === WEBHOOK_DELIVERY_TYPE && !options.deliveries) continue
         const type = checkSegment(doc._type, 'type')
         const id = checkSegment(doc._id, 'id')
         await mkdir(path.join(work, folder, type), { recursive: true })

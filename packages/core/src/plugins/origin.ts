@@ -31,3 +31,18 @@ export function checkCookieOrigin(request: Request, origins: readonly string[]):
   if (origin !== requestOrigin(request) && !origins.includes(origin))
     throw new VandraError('forbidden', `Requests from the origin "${origin}" are not allowed.`)
 }
+
+/**
+ * The Origin rule of a local server, which trusts whoever reaches it, so a
+ * request needs no cookie to act as the local admin. A request that changes
+ * something and carries an `Origin` must come from the server's own origin
+ * or one listed in `origins`, as the server requires for operations. A request
+ * without an `Origin`, which a browser always sends on these methods, comes
+ * from another program, such as a webhook, and passes.
+ */
+export function checkLocalOrigin(request: Request, origins: readonly string[]): void {
+  if (SAFE_METHODS.has(request.method)) return
+  const origin = request.headers.get('origin')
+  if (origin !== null && origin !== requestOrigin(request) && !origins.includes(origin))
+    throw new VandraError('forbidden', `Requests from the origin "${origin}" are not allowed.`)
+}

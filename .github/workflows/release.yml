@@ -1,19 +1,33 @@
 name: Release
 
 # Run by hand, by a maintainer. Nothing here runs on a push.
-# It publishes to npm, which cannot be undone, so it does the whole check first
-# and needs the NPM_TOKEN secret, which is not set until the name checks in
-# spec/12-roadmap.md have passed.
+#
+# A release is three runs, in this order:
+#
+#   1. snapshot  Publishes 0.0.0-rc-<timestamp> of every package under the `next`
+#                tag. It proves the token, provenance and the tarballs from the
+#                registry without spending a real version. Commits nothing.
+#   2. version   Applies the changesets and opens a pull request with the new
+#                versions and changelogs. Merging it is the go-ahead.
+#   3. publish   From `main` after that merge: publishes every package whose
+#                version is not on npm yet, then pushes the tags.
+#
+# `check` (the default) does the whole check, versions and packs, and publishes
+# nothing. Publishing cannot be undone, so every mode runs the whole check first.
+# `snapshot` and `publish` need the NPM_TOKEN secret.
 on:
   workflow_dispatch:
     inputs:
-      dry-run:
-        description: Version and pack everything, and publish nothing
-        type: boolean
-        default: true
+      mode:
+        description: check, snapshot, version or publish (see the top of release.yml)
+        type: choice
+        options: [check, snapshot, version, publish]
+        default: check
 
 permissions:
-  contents: write
+  contents: write # the version branch and the tags
+  pull-requests: write # the version pull request
+  actions: write # to start CI on the version pull request
   id-token: write # npm provenance
 
 concurrency:
@@ -22,34 +36,93 @@ concurrency:
 
 jobs:
   release:
-    name: Version and publish
+    name: Release (${{ inputs.mode }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      # Pinned by commit, since this job holds the npm token. The comment is the tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # changesets reads git history for the changelogs
-      - uses: pnpm/setup@v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@24
           cache: true
           require-lockfile: true
+
+      - name: Refuse to publish from anywhere but main
+        if: ${{ inputs.mode == 'publish' }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main || { echo "Run publish from main."; exit 1; }
+          if ls .changeset/*.md > /dev/null 2>&1; then
+            echo "There are changesets not yet applied. Run the version mode and merge its pull request first."
+            exit 1
+          fi
+
       - run: pnpm lint
       - run: pnpm turbo run typecheck test build
       - run: pnpm api
+
       - name: Apply the changesets
+        if: ${{ inputs.mode == 'check' || inputs.mode == 'version' }}
         timeout-minutes: 5
         run: pnpm changeset version < /dev/null
+      - name: Apply the changesets as a snapshot
+        if: ${{ inputs.mode == 'snapshot' }}
+        timeout-minutes: 5
+        run: pnpm changeset version --snapshot rc < /dev/null
+
       - name: Pack every package, to see what would be published
         timeout-minutes: 5
         run: pnpm -r --no-sort --filter='./packages/*' exec pnpm pack --pack-destination "$RUNNER_TEMP/packed"
-      - name: Publish
-        if: ${{ !inputs.dry-run }}
+
+      - name: Open the version pull request
+        if: ${{ inputs.mode == 'version' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          test -n "$NODE_AUTH_TOKEN" || { echo "NPM_TOKEN is not set."; exit 1; }
-          pnpm changeset publish
+          branch=release/version-packages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "release: version packages" && git push --follow-tags
+          git switch -c "$branch"
+          # -A, not -a: the changelogs are new files.
+          git add -A
+          git commit -m "release: version packages"
+          git push --force origin "$branch"
+          if ! gh pr view "$branch" > /dev/null 2>&1; then
+            gh pr create --base main --head "$branch" \
+              --title "release: version packages" \
+              --body "Made by the Release workflow's version mode. Merging it is the go-ahead: then run the Release workflow in publish mode from main."
+          fi
+          # A pull request opened with the workflow's own token starts no workflows,
+          # so start CI on it by hand. Its checks attach to the same commit.
+          gh workflow run ci.yml --ref "$branch"
+
+      - name: Point npm at the token
+        if: ${{ inputs.mode == 'snapshot' || inputs.mode == 'publish' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo "NPM_TOKEN is not set."; exit 1; }
+          # Written here rather than left to a setup action, so it is certain.
+          echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" > "$RUNNER_TEMP/.npmrc"
+          echo "NPM_CONFIG_USERCONFIG=$RUNNER_TEMP/.npmrc" >> "$GITHUB_ENV"
+
+      - name: Publish the snapshot under the next tag
+        if: ${{ inputs.mode == 'snapshot' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+        run: pnpm changeset publish --tag next --no-git-tag
+
+      - name: Publish, then push the tags
+        if: ${{ inputs.mode == 'publish' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+        run: |
+          # The version commit is already on main. This publishes every package
+          # whose version is not on npm yet, so a run that fails halfway is
+          # finished by running it again.
+          pnpm changeset publish
+          git push origin --tags

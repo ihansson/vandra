@@ -35,22 +35,22 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
-  "dependencies": {
-    "graphql": "17.1.0"
-  },
   "peerDependencies": {
-    "@vandra/core": "workspace:*"
+    "@vandra/core": "workspace:^",
+    "graphql": "^17.1.0"
   },
   "devDependencies": {
     "@vandra/core": "workspace:*",
     "@vandra/server": "workspace:*",
-    "@vandra/store-memory": "workspace:*"
+    "@vandra/store-memory": "workspace:*",
+    "graphql": "17.1.0"
   }
 }

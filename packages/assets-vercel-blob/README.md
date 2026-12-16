@@ -46,6 +46,16 @@ It declares `signedUpload` (unless `directUploads: false`), `staging` (unless `s
 - **Direct uploads need no CORS setup.** The Studio sends the file to Vercel's Blob API, as `@vercel/blob/client` does, and Vercel answers browsers from any origin.
 - **What it costs.** Blob bills simple and advanced operations. `put` and `stat` look a file up first (`head`), and a direct upload is read back once through the server to check its hash, which is data transfer as well as a read.
 
+## `npm audit`
+
+`@vercel/blob` brings in `@vercel/oidc`, which pins `@vercel/cli-config` to a version that pins `zod@4.1.11`, and that version of zod has a high-severity advisory (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6). `npm audit` reports it for any project that installs this package. As of December 2026 the newest `@vercel/blob` (2.9.0) and `@vercel/oidc` (3.8.10) still bring it in. Nothing in Vandra passes input to that copy of zod, which only `@vercel/cli-config` uses. To silence the report, add an override in your project's `package.json`:
+
+```json
+{ "overrides": { "@vercel/cli-config": { "zod": "^4.6.6" } } }
+```
+
+(`pnpm.overrides` with `"@vercel/cli-config>zod": "^4.6.6"` for pnpm.)
+
 ## Design decisions
 
 These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 06](../../spec/06-connectors.md). Where the two differ, the specification is right and this list has a bug.

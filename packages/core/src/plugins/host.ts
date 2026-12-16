@@ -15,7 +15,7 @@ import { type Core, type CoreConfig, createCore, type WaitUntil } from '../opera
 import type { HostMode, SystemInfo } from '../operations/define.js'
 import { PREVIEW_TOKEN_PREFIX } from '../operations/preview.js'
 import { type AnyConfig, type ConfigInput, defineConfig, isConfig } from './config.js'
-import { checkCookieOrigin } from './origin.js'
+import { checkCookieOrigin, checkLocalOrigin } from './origin.js'
 import { type PluginContext, ROUTE_WILDCARD, type RouteHandler, type ServerPlugin } from './plugin.js'
 
 /** The actor of a local server when no auth plugin recognises the request. */
@@ -320,6 +320,12 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
     return wanted.flatMap((id) => (found.has(id) ? [found.get(id)!] : []))
   }
 
+  // A local server has no session to ride on: everyone who reaches it is the local admin.
+  function checkOrigin(request: Request): void {
+    checkCookieOrigin(request, config.origins)
+    if (mode === 'local') checkLocalOrigin(request, config.origins)
+  }
+
   return {
     config,
     mode,
@@ -330,7 +336,7 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
       const extra = routeOptions.waitUntil ? { waitUntil: routeOptions.waitUntil } : {}
       const route = routes.get(path)
       if (route) {
-        checkCookieOrigin(request, config.origins)
+        checkOrigin(request)
         return route.handler(request, { ...context, ...extra, path })
       }
       for (const wildcard of wildcards) {
@@ -338,7 +344,7 @@ export function createHost(configOrInput: AnyConfig | ConfigInput, options: Host
         const own = wildcard.base.slice(0, -1)
         if (path !== own && !path.startsWith(wildcard.base)) continue
         const rest = path === own ? '' : path.slice(own.length)
-        checkCookieOrigin(request, config.origins)
+        checkOrigin(request)
         return wildcard.handler(request, { ...context, ...extra, path, rest: rest === '/' ? '' : rest })
       }
       return null

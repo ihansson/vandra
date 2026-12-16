@@ -39,7 +39,8 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -47,7 +48,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vandra/core": "workspace:*",
     "@vandra/store-sql": "workspace:*",
     "pg": "8.23.1"
   },
@@ -55,7 +55,11 @@
     "@electric-sql/pglite": "0.6.3",
     "@types/pg": "8.23.1",
     "@vandra/connector-testkit": "workspace:*",
+    "@vandra/core": "workspace:*",
     "@vandra/store-memory": "workspace:*",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@vandra/core": "workspace:^"
   }
 }

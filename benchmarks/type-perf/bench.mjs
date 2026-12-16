@@ -141,7 +141,13 @@ function check(compiler, files) {
     join(out, 'tsconfig.json'),
     JSON.stringify({
       extends: '../../../tsconfig.base.json',
-      compilerOptions: { noEmit: true, declaration: false, declarationMap: false, sourceMap: false },
+      compilerOptions: {
+        noEmit: true,
+        declaration: false,
+        declarationMap: false,
+        sourceMap: false,
+        inlineSources: false,
+      },
       files,
     }),
   )

@@ -36,7 +36,8 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -47,7 +48,7 @@
     "@vandra/client": "workspace:*"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:*",
+    "@vandra/core": "workspace:^",
     "sharp": "^0.35.5"
   },
   "peerDependenciesMeta": {
@@ -56,11 +57,11 @@
     }
   },
   "devDependencies": {
+    "@vandra/assets-fs": "workspace:*",
+    "@vandra/auth-token": "workspace:*",
     "@vandra/core": "workspace:*",
     "@vandra/server": "workspace:*",
     "@vandra/store-memory": "workspace:*",
-    "@vandra/assets-fs": "workspace:*",
-    "@vandra/auth-token": "workspace:*",
     "sharp": "^0.35.5"
   }
 }

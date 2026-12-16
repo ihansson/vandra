@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-14T20:32:26.529Z",
   "_id": "settings",
   "_type": "settings",
-  "_updatedAt": "2026-12-16T19:57:18.948Z",
-  "_updatedBy": "local:ian-hansson",
   "description": "Vandra is a TypeScript-native headless CMS that needs no account, server or database to start.",
   "sidebar": [
     {

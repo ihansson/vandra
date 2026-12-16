@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-15T08:21:06.703Z",
   "_id": "deploy-github-pages",
   "_type": "doc",
-  "_updatedAt": "2026-12-15T08:21:06.703Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "eac39011e321",
@@ -114,10 +112,10 @@
           "text": "A custom domain, set in the repository under Settings, then Pages."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "d59d814f62ad",
@@ -158,10 +156,10 @@
           "text": "."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "bullet"
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "740fdd60e3be",

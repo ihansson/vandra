@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-15T08:21:06.641Z",
   "_id": "deploy-vercel",
   "_type": "doc",
-  "_updatedAt": "2026-12-16T20:10:00.000Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "e708066b11f2",
@@ -74,10 +72,10 @@
           "text": "Push the project to GitHub, GitLab or Bitbucket."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "6a86804945d5",
@@ -90,10 +88,10 @@
           "text": "In Vercel, choose Add New, then Project, and import the repository."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "efe86c93ebe7",
@@ -120,10 +118,10 @@
           "text": "), then deploy."
         }
       ],
-      "markDefs": [],
-      "style": "normal",
       "level": 1,
-      "listItem": "number"
+      "listItem": "number",
+      "markDefs": [],
+      "style": "normal"
     },
     {
       "_key": "113a4e9e0a10",

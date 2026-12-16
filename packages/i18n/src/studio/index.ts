@@ -15,10 +15,12 @@
 import { defineStudioPlugin, type SchemaManifest, type StudioPlugin } from '@vandra/core'
 import type { ComponentType } from 'react'
 import { translatedTypes } from '../status.js'
+import { I18N_ENGLISH } from './strings.js'
 import { TranslationsTool } from './TranslationsTool.js'
 import { TranslationsView } from './TranslationsView.js'
 
 export type { I18nApi, TranslationsToolProps, TranslationsViewProps } from './props.js'
+export { I18N_ENGLISH, type I18nStringKey } from './strings.js'
 export { TranslationsTool, TranslationsView }
 
 export interface I18nStudioOptions {
@@ -47,11 +49,12 @@ export function i18nStudio(options: I18nStudioOptions = {}): StudioPlugin<Compon
     name: 'i18n',
     views: {
       translations: {
-        title: 'Translations',
+        title: 'i18n.title',
         component: TranslationsView,
         ...(types ? { types } : {}),
       },
     },
-    tools: { translations: { title: 'Translations', component: TranslationsTool } },
+    tools: { translations: { title: 'i18n.title', component: TranslationsTool } },
+    strings: { en: I18N_ENGLISH },
   })
 }

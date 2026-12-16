@@ -8,6 +8,7 @@ import { Banner, ButtonLink, EmptyState, IconButton, icons, ListRow, Select, Tex
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { findType, typeLabel } from '../model.js'
+import { useT } from '../strings/index.js'
 import { type Loaded, useLoad, useStudio } from './context.js'
 import { docRoute } from './navigation.js'
 
@@ -62,10 +63,10 @@ export function usePreviewLink(
 }
 
 const WIDTHS = [
-  { value: 'fill', label: 'Fill the pane' },
-  { value: '768', label: 'Tablet, 768 px' },
-  { value: '390', label: 'Phone, 390 px' },
-]
+  { value: 'fill', label: 'preview.width.fill' },
+  { value: '768', label: 'preview.width.tablet' },
+  { value: '390', label: 'preview.width.phone' },
+] as const
 
 /** A preview link with its token taken out: two links with the same address show the same page. */
 function pageOf(url: string): string {
@@ -140,6 +141,7 @@ export function PreviewPane({
   onEdit?(source: StegaSource): void
 }) {
   const [width, setWidth] = useState('fill')
+  const t = useT()
   const [reloads, setReloads] = useState(0)
   const frame = useRef<HTMLIFrameElement>(null)
   // Pages that said they listen: the frame's and any tabs opened from here.
@@ -252,17 +254,17 @@ export function PreviewPane({
   }
 
   return (
-    <aside className="vs-preview" aria-label="Preview" data-testid="preview">
+    <aside className="vs-preview" aria-label={t('document.preview')} data-testid="preview">
       <header className="vs-preview-head">
-        <strong>Preview</strong>
+        <strong>{t('document.preview')}</strong>
         <span className="vs-preview-actions">
           {'url' in link ? (
             <>
               <Select
-                aria-label="Preview width"
+                aria-label={t('preview.width')}
                 className="vs-rt-select"
                 value={width}
-                options={WIDTHS}
+                options={WIDTHS.map((option) => ({ value: option.value, label: t(option.label) }))}
                 onChange={(next) => setWidth(next ?? 'fill')}
               />
               <ButtonLink
@@ -277,11 +279,11 @@ export function PreviewPane({
                   openTab()
                 }}
               >
-                Open in a new tab
+                {t('preview.newTab')}
               </ButtonLink>
             </>
           ) : null}
-          <IconButton size="sm" icon={icons.Close} label="Close" onClick={onClose} />
+          <IconButton size="sm" icon={icons.Close} label={t('ui.close')} onClick={onClose} />
         </span>
       </header>
       {'url' in link ? (
@@ -289,14 +291,14 @@ export function PreviewPane({
           <IconButton
             size="sm"
             icon={icons.ArrowLeft}
-            label="Back"
+            label={t('preview.back')}
             disabled={trail.length < 2}
             onClick={back}
           />
-          <IconButton size="sm" icon={icons.Reload} label="Reload" onClick={reload} />
+          <IconButton size="sm" icon={icons.Reload} label={t('preview.reload')} onClick={reload} />
           <TextInput
             className="vs-preview-address"
-            aria-label="Page address"
+            aria-label={t('preview.address')}
             aria-describedby={here !== undefined ? hintId : undefined}
             spellCheck={false}
             autoComplete="off"
@@ -314,8 +316,7 @@ export function PreviewPane({
       ) : null}
       {here !== undefined ? (
         <p id={hintId} className="vs-preview-hint">
-          With click to edit on, a click on text opens its field. Hold Alt to follow a link, or type an
-          address above.
+          {t('preview.hint')}
         </p>
       ) : null}
       {'url' in link ? (
@@ -324,13 +325,13 @@ export function PreviewPane({
             ref={frame}
             key={reloads}
             src={goTo ?? loaded ?? link.url}
-            title="Preview of this draft"
+            title={t('preview.frame')}
             className="vs-preview-frame"
             style={width === 'fill' ? { width: '100%' } : { width: `${width}px`, maxWidth: '100%' }}
           />
         </div>
       ) : (
-        <Banner tone="warn" title="This draft cannot be previewed yet">
+        <Banner tone="warn" title={t('preview.unavailable')}>
           {link.problem}
         </Banner>
       )}
@@ -352,17 +353,18 @@ export function useUsedBy(id: string | undefined): Loaded<UsedBy> {
 /** The Used by view: the documents that reference this one, anywhere inside them. */
 export function UsedByView({ found }: { found: Loaded<UsedBy> }) {
   const { manifest } = useStudio()
+  const t = useT()
   const items = found.data?.items ?? []
   return (
     <section className="vs-used-by" data-testid="used-by" aria-busy={found.loading || undefined}>
       {found.error ? <Banner tone="danger">{found.error.message}</Banner> : null}
       {found.data && items.length === 0 ? (
-        <EmptyState title="Nothing references this yet" icon={icons.Link}>
-          Documents that link to this one are listed here.
+        <EmptyState title={t('usedBy.none')} icon={icons.Link}>
+          {t('usedBy.none.hint')}
         </EmptyState>
       ) : null}
       {items.length > 0 ? (
-        <ul className="vs-rows" aria-label="Documents that use this one">
+        <ul className="vs-rows" aria-label={t('usedBy.label')}>
           {items.map((item) => {
             const type = findType(manifest, item._type)
             return (
@@ -373,7 +375,7 @@ export function UsedByView({ found }: { found: Loaded<UsedBy> }) {
                   meta={[
                     type ? typeLabel(type) : item._type,
                     item._locale ?? '',
-                    item._status === 'draft' ? 'draft' : '',
+                    item._status === 'draft' ? t('usedBy.draft') : '',
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -383,7 +385,7 @@ export function UsedByView({ found }: { found: Loaded<UsedBy> }) {
           })}
         </ul>
       ) : null}
-      {found.data?.more ? <p className="vs-muted">Only the first 50 are listed.</p> : null}
+      {found.data?.more ? <p className="vs-muted">{t('usedBy.more', { count: 50 })}</p> : null}
     </section>
   )
 }

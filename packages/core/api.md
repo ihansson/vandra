@@ -1521,7 +1521,7 @@ export { createHost, type Host, type HostOptions, LOCAL_ACTOR, type RouteOptions
 export { checkCookieOrigin, requestOrigin } from './origin.js';
 export { AUTH_ROUTE_ROOT, type AuthProvider, CORE_PREFIXES, definePlugin, isServerPlugin, PLUGIN_ROUTE_ROOT, type PluginContext, type PluginDef, type PluginSetupContext, pluginActor, pluginRouteRoots, ROUTE_WILDCARD, type RouteHandler, type ServerPlugin, } from './plugin.js';
 export { type Session, type SessionCookie, type SessionCookieOptions, sessionCookie } from './session.js';
-export { defineStudioPlugin, type StudioPlugin, type StudioPluginDef, type StudioTool, type StudioToolDef, type StudioView, type StudioViewDef, } from './studio.js';
+export { defineStudioPlugin, type StudioMessage, type StudioPlugin, type StudioPluginDef, type StudioStrings, type StudioTool, type StudioToolDef, type StudioView, type StudioViewDef, } from './studio.js';
 ```
 
 ## plugins/origin.d.ts
@@ -1661,12 +1661,22 @@ export interface StudioTool<Component = unknown> {
     readonly component: Component;
     readonly icon?: Component;
 }
+export type StudioMessage = string | {
+    zero?: string;
+    one?: string;
+    two?: string;
+    few?: string;
+    many?: string;
+    other: string;
+};
+export type StudioStrings = Record<string, Record<string, StudioMessage>>;
 export interface StudioPluginDef<Component = unknown> {
     name: string;
     inputs?: Record<string, Component>;
     views?: Record<string, Component | StudioViewDef<Component>>;
     tools?: Record<string, Component | StudioToolDef<Component>>;
     components?: Record<string, Component>;
+    strings?: StudioStrings;
 }
 export interface StudioPlugin<Component = unknown> {
     readonly name: string;
@@ -1674,6 +1684,7 @@ export interface StudioPlugin<Component = unknown> {
     readonly views: Readonly<Record<string, StudioView<Component>>>;
     readonly tools: Readonly<Record<string, StudioTool<Component>>>;
     readonly components: Readonly<Record<string, Component>>;
+    readonly strings: Readonly<Record<string, Readonly<Record<string, StudioMessage>>>>;
     readonly '~vandra': 'studio-plugin';
 }
 export declare function defineStudioPlugin<Component = unknown>(def: StudioPluginDef<Component>): StudioPlugin<Component>;

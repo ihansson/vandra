@@ -71,6 +71,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 7. **SEO lengths are a guide, not a limit.** The title and description show a count and warn past 60 and 160 characters but publish either way. The group's fields are fixed; options change only the guides. Its share image accepts `image/*`.
 8. **SEO has no custom group input** (no search-result preview). The Studio does not export the input for a nested field, so a group input would have to redo the asset picker; the per-field inputs cover the useful part.
 9. **The Studio half does not depend on `@vandra/studio`** (spec 11: nothing depends on the Studio). It redeclares `FieldInputProps` and the field frame; a test checks the props type equals the Studio's, so drift fails `pnpm check`. `@vandra/studio` is a dev dependency for that test and the harness only. React is an optional peer dependency.
+10. **The inputs' words are a catalogue** (`FIELDS_ENGLISH`, keys `fields.*`), passed to the Studio as the plugin's `strings`. The inputs read the `strings` prop the Studio gives custom inputs, and use the English when rendered without one, so the package still needs no `@vandra/ui`. The slug, colour and URL problems shown under an input come from the field checks shared with the server, and stay in English like the server's validation messages.
 
 ## Not built
 

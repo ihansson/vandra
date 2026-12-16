@@ -11,6 +11,27 @@ export * from './components/layout.js'
 export * from './components/overlays.js'
 export { DensitySwitch, SchemeSwitch } from './components/switches.js'
 export { Icon, type IconComponent, type IconName, type IconProps, icons } from './icons.js'
+export {
+  type Catalogue,
+  type Catalogues,
+  canonicalLocale,
+  checkCatalogues,
+  createStrings,
+  FALLBACK_LOCALE,
+  localeChain,
+  type Message,
+  type MessageValues,
+  mergeCatalogues,
+  type PluralMessage,
+  placeholders,
+  pseudoCatalogue,
+  type Strings,
+  StringsProvider,
+  type UiStringKey,
+  uiStrings,
+  useStrings,
+  withEnglish,
+} from './strings.js'
 export { BASE_CSS, COMPONENT_CSS } from './styles.js'
 export * from './theme/index.js'
 export {

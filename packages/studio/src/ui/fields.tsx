@@ -23,6 +23,7 @@ import {
   Select,
   TextArea,
   TextInput,
+  useStrings,
   VisuallyHidden,
 } from '@vandra/ui'
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from 'react'
@@ -40,6 +41,7 @@ import {
 } from '../model.js'
 import { RichTextInput } from '../richtext/RichTextInput.js'
 import { type BlockItemActions, Slot, type StudioSlotProps } from '../slots.js'
+import { useT } from '../strings/index.js'
 import { useStudio } from './context.js'
 import { AssetInput, ReferenceInput } from './pickers.js'
 
@@ -118,6 +120,7 @@ export function FieldWrapper({
   children,
 }: StudioSlotProps['FieldWrapper']) {
   const id = useId()
+  const t = useT()
   const messages = issues.map((issue) => issue.message)
   if (!group)
     return (
@@ -145,7 +148,7 @@ export function FieldWrapper({
             <span className="vs-field-required" aria-hidden="true">
               *
             </span>
-            <VisuallyHidden> (required)</VisuallyHidden>
+            <VisuallyHidden> {t('field.required')}</VisuallyHidden>
           </>
         ) : null}
       </legend>
@@ -291,13 +294,14 @@ const UNSET = ' unset'
 
 function EnumInput(props: FieldInputProps) {
   const { value, doc, path, onChange, field } = props
+  const t = useT()
   return (
     <FieldShell props={props} lock>
       <Select
         value={typeof value === 'string' && value ? value : null}
-        placeholder="Not set"
+        placeholder={t('common.notSet')}
         options={[
-          { value: UNSET, label: 'Not set' },
+          { value: UNSET, label: t('common.notSet') },
           ...(field.values ?? []).map((option) => ({ value: option, label: humanize(option) })),
         ]}
         onChange={(next) => onChange(setStep(doc, path, next && next !== UNSET ? next : undefined))}
@@ -311,6 +315,7 @@ function JsonInput(props: FieldInputProps) {
   const format = (v: unknown) => (v === undefined ? '' : JSON.stringify(v, null, 2))
   const [text, setText] = useState(() => format(value))
   const [problem, setProblem] = useState<string>()
+  const t = useT()
   // biome-ignore lint/correctness/useExhaustiveDependencies: only an outside change replaces what was typed
   useEffect(() => {
     setText(format(value))
@@ -336,7 +341,7 @@ function JsonInput(props: FieldInputProps) {
             if (parsed === null) return onChange(setStep(doc, path, undefined))
             onChange(setStep(doc, path, parsed))
           } catch {
-            setProblem('This is not valid JSON, so it has not been saved.')
+            setProblem(t('field.json.invalid'))
           }
         }}
       />
@@ -433,16 +438,17 @@ function UnionInput(props: FieldInputProps) {
   const members = field.members ?? {}
   const tag = isRecord(value) && typeof value._type === 'string' ? value._type : ''
   const member = members[tag]
+  const t = useT()
   return (
     <FieldShell props={props} group>
       <div className="vs-form-fields">
         <div className="vs-form-cell vs-form-cell-half">
-          <Field label="Kind" disabled={readOnly}>
+          <Field label={t('field.union.kind')} disabled={readOnly}>
             <Select
               value={tag || null}
-              placeholder="Not set"
+              placeholder={t('common.notSet')}
               options={[
-                { value: UNSET, label: 'Not set' },
+                { value: UNSET, label: t('common.notSet') },
                 ...Object.keys(members).map((name) => ({ value: name, label: humanize(name) })),
               ]}
               onChange={(next) => {
@@ -494,6 +500,7 @@ function standIn(path: Path, value: unknown): Record_ {
 function ScalarArrayInput(props: FieldInputProps) {
   const { field, path, value, doc, onChange, issues, readOnly, epoch } = props
   const items = Array.isArray(value) ? value : []
+  const t = useT()
   const of = field.of as FieldManifest
   const write = (next: unknown[]) => onChange(setStep(doc, path, next.length ? next : undefined))
   return (
@@ -505,7 +512,7 @@ function ScalarArrayInput(props: FieldInputProps) {
             <div className="vs-scalar-item" key={index}>
               <FieldInput
                 name={`${props.name} ${index + 1}`}
-                label={`Item ${index + 1}`}
+                label={t('field.list.item', { number: index + 1 })}
                 field={of}
                 path={[...path, String(index)]}
                 value={item}
@@ -525,7 +532,7 @@ function ScalarArrayInput(props: FieldInputProps) {
               {readOnly ? null : (
                 <IconButton
                   icon={icons.Trash}
-                  label={`Remove item ${index + 1}`}
+                  label={t('field.list.removeItem', { number: index + 1 })}
                   onClick={() => write(items.filter((_, i) => i !== index))}
                 />
               )}
@@ -540,7 +547,7 @@ function ScalarArrayInput(props: FieldInputProps) {
             icon={icons.Plus}
             onClick={() => write([...items, of.kind === 'boolean' ? false : of.kind === 'number' ? 0 : ''])}
           >
-            Add item
+            {t('field.list.addItem')}
           </Button>
         </div>
       )}
@@ -571,7 +578,8 @@ export function BlockItem({
   actions,
   children,
 }: StudioSlotProps['BlockItem']) {
-  const alt = isMac() ? '⌥' : 'Alt+'
+  const t = useT()
+  const alt = isMac() ? '⌥' : `${t('keys.alt')}+`
   const onKeyDown = (event: KeyboardEvent) => {
     if (!actions || !event.altKey) return
     const run =
@@ -582,7 +590,7 @@ export function BlockItem({
   }
   const problemBadge =
     problems > 0 ? (
-      <Badge tone="danger" aria-label={`${problems} ${problems === 1 ? 'problem' : 'problems'}`}>
+      <Badge tone="danger" aria-label={t('form.problems', { count: problems })}>
         {problems}
       </Badge>
     ) : null
@@ -613,12 +621,13 @@ export function BlockItem({
 }
 
 function BlockActions({ actions, alt }: { actions: BlockItemActions; alt: string }) {
+  const t = useT()
   return (
     <span className="vs-item-actions">
       <IconButton
         size="sm"
         icon={icons.ArrowUp}
-        label="Move up"
+        label={t('field.block.moveUp')}
         shortcut={`${alt}↑`}
         disabled={!actions.moveUp}
         onClick={actions.moveUp}
@@ -626,13 +635,18 @@ function BlockActions({ actions, alt }: { actions: BlockItemActions; alt: string
       <IconButton
         size="sm"
         icon={icons.ArrowDown}
-        label="Move down"
+        label={t('field.block.moveDown')}
         shortcut={`${alt}↓`}
         disabled={!actions.moveDown}
         onClick={actions.moveDown}
       />
-      <IconButton size="sm" icon={icons.Copy} label="Duplicate" onClick={actions.duplicate} />
-      <IconButton size="sm" icon={icons.Trash} label="Remove" onClick={actions.remove} />
+      <IconButton
+        size="sm"
+        icon={icons.Copy}
+        label={t('field.block.duplicate')}
+        onClick={actions.duplicate}
+      />
+      <IconButton size="sm" icon={icons.Trash} label={t('common.remove')} onClick={actions.remove} />
     </span>
   )
 }
@@ -647,6 +661,7 @@ const ADD_BUTTONS = 3
 function ArrayInput(props: FieldInputProps) {
   const { field, path, value, doc, onChange, issues, readOnly, epoch } = props
   const { manifest } = useStudio()
+  const t = useT()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const of = field.of
   if (!of) return null
@@ -675,7 +690,7 @@ function ArrayInput(props: FieldInputProps) {
     onChange(steps)
     setOpen((previous) => new Set(previous).add(key))
   }
-  const noun = of.kind === 'object' ? 'item' : humanize(of.kind).toLowerCase()
+  const noun = of.kind === 'object' ? t('field.block.item') : humanize(of.kind)
   const tags = members ? Object.keys(members) : []
 
   return (
@@ -689,9 +704,9 @@ function ArrayInput(props: FieldInputProps) {
             const kind = members
               ? tag
                 ? humanize(tag)
-                : 'Unknown block'
+                : t('field.block.unknown')
               : of.kind === 'object'
-                ? 'Item'
+                ? t('field.block.item')
                 : humanize(of.kind)
             const isOpen = always || open.has(key)
             const itemField: FieldManifest | undefined = members ? (tag ? members[tag] : undefined) : of
@@ -726,7 +741,7 @@ function ArrayInput(props: FieldInputProps) {
                   ...(actions ? { actions } : {}),
                   children: isOpen ? (
                     !itemField ? (
-                      <p className="vs-field-help">The schema has no block named “{tag}”.</p>
+                      <p className="vs-field-help">{t('field.block.noMember', { name: tag ?? '' })}</p>
                     ) : of.kind === 'reference' ? (
                       <ReferenceInput {...props} bare field={of} path={itemPath} value={item} />
                     ) : of.kind === 'asset' ? (
@@ -750,7 +765,7 @@ function ArrayInput(props: FieldInputProps) {
           })}
         </ol>
       ) : (
-        <p className="vs-field-note">Nothing here yet.</p>
+        <p className="vs-field-note">{t('field.list.empty')}</p>
       )}
       {readOnly ? null : members && tags.length > ADD_BUTTONS ? (
         <div className="vs-add">
@@ -758,7 +773,7 @@ function ArrayInput(props: FieldInputProps) {
             align="start"
             trigger={
               <Button size="sm" icon={icons.Plus} iconEnd={icons.ChevronDown}>
-                Add
+                {t('field.block.addMenu')}
               </Button>
             }
             items={tags.map((name) => ({ label: humanize(name), onSelect: () => add(name) }))}
@@ -768,14 +783,14 @@ function ArrayInput(props: FieldInputProps) {
         <div className="vs-add">
           {tags.map((name) => (
             <Button size="sm" icon={icons.Plus} key={name} onClick={() => add(name)}>
-              Add {humanize(name).toLowerCase()}
+              {t('field.block.add', { kind: humanize(name), kindLower: humanize(name).toLowerCase() })}
             </Button>
           ))}
         </div>
       ) : (
         <div className="vs-add">
           <Button size="sm" icon={icons.Plus} onClick={() => add()}>
-            Add {noun}
+            {t('field.block.add', { kind: noun, kindLower: noun.toLowerCase() })}
           </Button>
         </div>
       )}
@@ -811,10 +826,11 @@ function LocalizedInput(props: FieldInputProps) {
 /** The input for one field. A custom input registered for its type name wins. */
 export function FieldInput(props: FieldInputProps) {
   const { inputs } = useStudio()
+  const strings = useStrings()
   const { field } = props
   if (field.localized) return <LocalizedInput {...props} />
   const Custom = field.typeName ? inputs[field.typeName] : undefined
-  if (Custom) return <Custom {...props} />
+  if (Custom) return <Custom {...props} strings={strings} />
   switch (field.kind) {
     case 'string':
       return <StringInput {...props} />

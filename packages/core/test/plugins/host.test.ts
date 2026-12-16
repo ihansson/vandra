@@ -438,6 +438,31 @@ describe('actor names', () => {
 })
 
 describe('defineStudioPlugin', () => {
+  it('keeps UI strings keyed by locale, each name under the plugin', () => {
+    const plugin = defineStudioPlugin({
+      name: 'seo',
+      strings: {
+        en: { 'seo.score': 'Score {score}', 'seo.issues': { one: '1 issue', other: '{count} issues' } },
+        'pt-br': {},
+      },
+    })
+    expect(plugin.strings.en?.['seo.score']).toBe('Score {score}')
+    expect(Object.keys(plugin.strings)).toEqual(['en', 'pt-BR'])
+    expect(defineStudioPlugin({ name: 'seo' }).strings).toEqual({})
+    expect(message(() => defineStudioPlugin({ name: 'seo', strings: { en: { score: 'x' } } }))).toContain(
+      'must start with the plugin\'s name, as "seo.score"',
+    )
+    expect(
+      message(() => defineStudioPlugin({ name: 'seo', strings: { sv: { 'seo.score': 'x' } } })),
+    ).toContain('needs English (en)')
+    expect(
+      message(() => defineStudioPlugin({ name: 'seo', strings: { en: { 'seo.x': { one: 'a' } as never } } })),
+    ).toContain('plural forms')
+    expect(message(() => defineStudioPlugin({ name: 'seo', strings: { 'no!': {} } }))).toContain(
+      'is not a locale',
+    )
+  })
+
   it('keys inputs by plugin field type name', () => {
     const Input = () => null
     const plugin = defineStudioPlugin({ name: 'seo', inputs: { 'seo.group': Input } })

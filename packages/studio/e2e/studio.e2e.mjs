@@ -112,7 +112,7 @@ await check('the list shows, searches and counts', async () => {
   await page.keyboard.press('Escape')
   await page.waitForFunction((r) => document.querySelectorAll(r).length === 1, rows)
   expect(await page.locator(`${rows} .vs-row-title`).textContent(), 'Hello, world', 'filtered row')
-  if (!(await page.getByRole('button', { name: 'Filter and sort, 1 filters on' }).count()))
+  if (!(await page.getByRole('button', { name: 'Filter and sort, 1 filter on' }).count()))
     throw new Error('the filter button does not say a filter is on')
 })
 

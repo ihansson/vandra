@@ -5,6 +5,9 @@
  */
 import type { FieldManifest, PatchStep, Path, PathSegment, SchemaManifest } from '@vandra/core'
 import { fieldLabel, findType, humanize, pathKey } from './model.js'
+import { englishStrings, type StudioStringKey, type Translate, translator } from './strings/index.js'
+
+const english = translator(englishStrings)
 
 export interface Difference {
   /** Where the copies differ. Array items are addressed by `_key`. */
@@ -126,29 +129,41 @@ export function timeline<E extends HistoryRow>(entries: readonly E[]): E[] {
 // Words
 // ---------------------------------------------------------------------------
 
-const OPERATIONS: Record<string, string> = {
-  'documents.create': 'Created',
-  'documents.createTranslation': 'Translated',
-  'documents.patch': 'Edited',
-  'documents.patchMany': 'Edited',
-  'documents.replace': 'Replaced',
-  'documents.publish': 'Published',
-  'documents.unpublish': 'Unpublished',
-  'documents.discardDraft': 'Discarded the draft',
-  'documents.delete': 'Deleted',
-  'documents.restore': 'Restored an earlier version',
-  'assets.upload': 'Uploaded',
+const OPERATIONS: Record<string, StudioStringKey> = {
+  'documents.create': 'history.op.create',
+  'documents.createTranslation': 'history.op.translate',
+  'documents.patch': 'history.op.edit',
+  'documents.patchMany': 'history.op.edit',
+  'documents.replace': 'history.op.replace',
+  'documents.publish': 'history.op.publish',
+  'documents.unpublish': 'history.op.unpublish',
+  'documents.discardDraft': 'history.op.discard',
+  'documents.delete': 'history.op.delete',
+  'documents.restore': 'history.op.restore',
+  'assets.upload': 'history.op.upload',
 }
 
-/** What an operation did, in words, for one line of the timeline. */
-export function operationLabel(name: string): string {
-  if (OPERATIONS[name]) return OPERATIONS[name]
+/**
+ * What an operation did, in words, for one line of the timeline. A plugin's
+ * operation is its name in words, unless the strings have
+ * `history.op.<operation>`, such as `history.op.shop.syncPrices`.
+ */
+export function operationLabel(name: string, t: Translate = english, has?: (key: string) => boolean): string {
+  const key = OPERATIONS[name]
+  if (key) return t(key)
+  if (has?.(`history.op.${name}`)) return t(`history.op.${name}` as StudioStringKey)
   const [, verb = name] = name.split('.')
   return humanize(verb)
 }
 
 /** A path as a person reads it: "Blocks › Hero › Heading". */
-export function pathLabel(manifest: SchemaManifest, type: string, path: Path, doc?: unknown): string {
+export function pathLabel(
+  manifest: SchemaManifest,
+  type: string,
+  path: Path,
+  doc?: unknown,
+  t: Translate = english,
+): string {
   const words: string[] = []
   let value: unknown = doc
   let fields: Record<string, FieldManifest> | undefined = findType(manifest, type)?.fields
@@ -158,7 +173,13 @@ export function pathLabel(manifest: SchemaManifest, type: string, path: Path, do
       const item = Array.isArray(value) ? value.find((entry) => keyOf(entry) === segment._key) : undefined
       value = item
       const member = isObject(item) && typeof item._type === 'string' ? item._type : undefined
-      words.push(member && member !== 'block' ? humanize(member) : member === 'block' ? 'Paragraph' : 'Item')
+      words.push(
+        member && member !== 'block'
+          ? humanize(member)
+          : member === 'block'
+            ? t('richText.style.normal')
+            : t('field.block.item'),
+      )
       const of = field?.of
       field = of?.kind === 'union' && member ? of.members?.[member] : of
       fields = field?.fields
@@ -175,11 +196,11 @@ export function pathLabel(manifest: SchemaManifest, type: string, path: Path, do
     value = isObject(value) ? value[name] : undefined
     fields = field?.fields
   }
-  return words.join(' › ') || 'The whole document'
+  return words.join(' › ') || t('history.wholeDocument')
 }
 
 /** A short text for a value on either side of a difference. */
-export function describeValue(value: unknown): string {
+export function describeValue(value: unknown, t: Translate = english): string {
   if (value === undefined || value === null || value === '') return '—'
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
@@ -187,14 +208,14 @@ export function describeValue(value: unknown): string {
     const text = plainBlocks(value)
     if (text !== undefined) return text || '—'
     if (value.every((item) => typeof item !== 'object')) return value.join(', ')
-    return `${value.length} ${value.length === 1 ? 'item' : 'items'}`
+    return t('history.items', { count: value.length })
   }
   if (isObject(value)) {
     if (typeof value._ref === 'string') return `→ ${value._ref}`
     if (value._type === 'block') return plainBlocks([value]) ?? ''
     const parts = Object.entries(value)
       .filter(([name]) => !name.startsWith('_'))
-      .map(([name, entry]) => `${humanize(name)}: ${describeValue(entry)}`)
+      .map(([name, entry]) => `${humanize(name)}: ${describeValue(entry, t)}`)
     return parts.join('; ') || '—'
   }
   return JSON.stringify(value)
@@ -229,12 +250,13 @@ export function actorLabel(
   id: string,
   profiles: ReadonlyMap<string, ActorProfileLike>,
   self?: ActorProfileLike,
+  t: Translate = english,
 ): string {
   const named = profiles.get(id)?.name ?? (self && id === self.id ? self.name : undefined)
   if (named) return named
   if (id.endsWith(':mcp')) {
     const owner = id.slice(0, -':mcp'.length)
-    return `${actorLabel(owner, profiles, self)}'s agent`
+    return t('history.agentOf', { name: actorLabel(owner, profiles, self, t) })
   }
   if (id === 'system' || id.startsWith('system:')) return 'Vandra'
   return id

@@ -20,6 +20,7 @@ import {
   useId,
 } from 'react'
 import { icons } from '../icons.js'
+import { useStrings } from '../strings.js'
 import { usePortalContainer } from '../theme/provider.js'
 import { cx } from './basic.js'
 
@@ -221,6 +222,7 @@ export function NumberInput({
   name,
 }: NumberInputProps) {
   const field = useField()
+  const { t } = useStrings()
   return (
     <NumberField.Root
       value={value}
@@ -241,10 +243,10 @@ export function NumberInput({
           aria-describedby={field['aria-describedby']}
           aria-invalid={field['aria-invalid']}
         />
-        <NumberField.Decrement className="vs-number-step" aria-label="Decrease">
+        <NumberField.Decrement className="vs-number-step" aria-label={t('ui.decrease')}>
           <icons.Minus />
         </NumberField.Decrement>
-        <NumberField.Increment className="vs-number-step" aria-label="Increase">
+        <NumberField.Increment className="vs-number-step" aria-label={t('ui.increase')}>
           <icons.Plus />
         </NumberField.Increment>
       </NumberField.Group>
@@ -277,17 +279,10 @@ export interface SelectProps {
  * jumps to a matching option, Enter or Space chooses and closes, Escape
  * closes without choosing. Focus returns to the trigger.
  */
-export function Select({
-  value,
-  onChange,
-  options,
-  placeholder = 'Choose…',
-  className,
-  name,
-  ...rest
-}: SelectProps) {
+export function Select({ value, onChange, options, placeholder, className, name, ...rest }: SelectProps) {
   const field = useField()
   const container = usePortalContainer()
+  const { t } = useStrings()
   return (
     <BaseSelect.Root
       value={value}
@@ -304,7 +299,7 @@ export function Select({
         aria-label={rest['aria-label']}
         className={cx('vs-input', 'vs-select', className)}
       >
-        <BaseSelect.Value className="vs-select-value" placeholder={placeholder} />
+        <BaseSelect.Value className="vs-select-value" placeholder={placeholder ?? t('ui.choose')} />
         <BaseSelect.Icon className="vs-select-icon">
           <icons.ChevronUpDown />
         </BaseSelect.Icon>
@@ -357,13 +352,14 @@ export function Combobox({
   value,
   onChange,
   options,
-  placeholder = 'Search…',
+  placeholder,
   onQueryChange,
-  empty = 'Nothing found.',
+  empty,
   className,
 }: ComboboxProps) {
   const field = useField()
   const container = usePortalContainer()
+  const { t } = useStrings()
   return (
     <BaseCombobox.Root
       items={options}
@@ -381,18 +377,20 @@ export function Combobox({
         <BaseCombobox.Input
           id={field.id}
           className="vs-combobox-input"
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('ui.search')}
           aria-describedby={field['aria-describedby']}
           aria-invalid={field['aria-invalid']}
         />
-        <BaseCombobox.Trigger className="vs-combobox-trigger" aria-label="Show options">
+        <BaseCombobox.Trigger className="vs-combobox-trigger" aria-label={t('ui.showOptions')}>
           <icons.ChevronDown />
         </BaseCombobox.Trigger>
       </BaseCombobox.InputGroup>
       <BaseCombobox.Portal container={container}>
         <BaseCombobox.Positioner sideOffset={4} className="vs-positioner">
           <BaseCombobox.Popup className="vs-popup vs-menu vs-listbox">
-            <BaseCombobox.Empty className="vs-palette-empty">{empty}</BaseCombobox.Empty>
+            <BaseCombobox.Empty className="vs-palette-empty">
+              {empty ?? t('ui.nothingFound')}
+            </BaseCombobox.Empty>
             <BaseCombobox.List>
               {(item: Option) => (
                 <BaseCombobox.Item

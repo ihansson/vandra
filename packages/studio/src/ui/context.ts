@@ -1,9 +1,11 @@
 import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
+import type { Strings } from '@vandra/ui'
 import { type ComponentType, createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import type { StudioApi } from '../api.js'
 import type { SignInWatch } from '../auth.js'
+import { englishStrings } from '../strings/index.js'
 import type { Uploader } from '../upload.js'
 import type { FieldInputProps } from './fields.js'
 
@@ -14,7 +16,7 @@ export interface StudioContextValue {
   capabilities: StoreCapabilities
   /** Whether an asset store is configured. */
   assets: boolean
-  inputs: Record<string, ComponentType<FieldInputProps>>
+  inputs: Record<string, ComponentType<FieldInputProps & { strings: Strings }>>
   /** Names for actor ids, for history. */
   actors: ActorNames
   /** Who the Studio runs as, from `system.info`. */
@@ -88,11 +90,10 @@ export function useHashRoute(): [string, (route: string) => void] {
   ]
 }
 
-export function formatTime(value: unknown): string {
+/** A stored time as a date and time in the Studio's locale. */
+export function formatTime(value: unknown, strings: Strings = englishStrings): string {
   if (typeof value !== 'string' || !value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return strings.date(value, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 /** How an input says it has a change it has not reported yet, and later that it has. */

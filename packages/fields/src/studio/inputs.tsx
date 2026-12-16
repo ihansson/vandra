@@ -2,7 +2,7 @@
 import { getAtPath, type Path } from '@vandra/core'
 import { useEffect, useId, useState } from 'react'
 import { checkColour, checkSlug, checkUrl, normalizeColour, slugify } from '../checks.js'
-import { type FieldInputProps, Shell, setStep } from './shell.js'
+import { type FieldInputProps, Shell, say, setStep } from './shell.js'
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
@@ -76,10 +76,14 @@ export function SlugInput(props: FieldInputProps) {
             type="button"
             className="vs-button"
             disabled={!generated || generated === current}
-            title={generated ? `Set to ${generated}` : `Fill in ${source} first`}
+            title={
+              generated
+                ? say(props, 'fields.slug.setTo', { slug: generated })
+                : say(props, 'fields.slug.fillSource', { source })
+            }
             onClick={() => write(generated)}
           >
-            Generate from {source}
+            {say(props, 'fields.slug.generate', { source })}
           </button>
         ) : null}
       </div>
@@ -122,7 +126,7 @@ export function ColourInput(props: FieldInputProps) {
         <span className="vf-swatch vf-checker" style={{ position: 'relative', overflow: 'hidden' }}>
           <input
             type="color"
-            aria-label="Pick a colour"
+            aria-label={say(props, 'fields.colour.pick')}
             value={opaque}
             disabled={readOnly}
             onChange={(event) => commit(withOpacity(event.target.value, opacity))}
@@ -160,7 +164,7 @@ export function ColourInput(props: FieldInputProps) {
       </div>
       {alpha ? (
         <label className="vf-alpha">
-          Opacity
+          {say(props, 'fields.colour.opacity')}
           <input
             type="range"
             min={0}
@@ -220,7 +224,7 @@ export function UrlInput(props: FieldInputProps) {
           inputMode="url"
           spellCheck={false}
           autoCapitalize="off"
-          placeholder={relative ? 'https://… or /path' : 'https://…'}
+          placeholder={say(props, relative ? 'fields.url.placeholderRelative' : 'fields.url.placeholder')}
           value={current}
           readOnly={readOnly}
           onFocus={() => setLeft(false)}
@@ -233,7 +237,7 @@ export function UrlInput(props: FieldInputProps) {
         />
         {openable ? (
           <a className="vs-button" href={current} target="_blank" rel="noopener noreferrer">
-            Open
+            {say(props, 'fields.url.open')}
           </a>
         ) : null}
       </div>
@@ -257,8 +261,8 @@ export function SeoTextInput(props: FieldInputProps) {
     length === undefined
       ? undefined
       : over
-        ? `${count} of about ${length} characters. Search results may cut the rest.`
-        : `${count} of about ${length} characters.`
+        ? say(props, 'fields.seo.over', { count, length })
+        : say(props, 'fields.seo.count', { count, length })
   const change = (next: string) => onChange(setStep(doc, path, next))
   return (
     <Shell

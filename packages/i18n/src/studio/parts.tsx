@@ -2,7 +2,10 @@
 import type { FieldManifest, TypeManifest } from '@vandra/core'
 import { Badge, StatusDot, type Tone } from '@vandra/ui'
 import { useEffect, useState } from 'react'
-import { type LocaleStatus, STATE_LABEL } from '../status.js'
+import type { LocaleStatus } from '../status.js'
+import { type Say, useI18nStrings } from './strings.js'
+
+export { localeName } from './strings.js'
 
 /** `publishedAt` becomes `Published at`. */
 export function words(name: string): string {
@@ -33,20 +36,21 @@ const TONE: Record<LocaleStatus['state'], Tone> = {
 
 /** A locale's state as words in a pill, with the draft mark beside it. */
 export function StateBadge({ status }: { status: LocaleStatus }) {
+  const { say } = useI18nStrings()
   const missing = status.state === 'partial' && status.missingFields?.length
   return (
     <span className="vi18n-state">
       <Badge tone={TONE[status.state]} data-state={status.state}>
-        {STATE_LABEL[status.state]}
-        {missing ? ` · ${status.missingFields!.length} empty` : ''}
+        {say(`i18n.state.${status.state}`)}
+        {missing ? ` · ${say('i18n.emptyFields', { count: status.missingFields!.length })}` : ''}
       </Badge>
-      {status.draft ? <StatusDot state="draft" label="Has unpublished changes" /> : null}
+      {status.draft ? <StatusDot state="draft" label={say('i18n.unpublished')} /> : null}
     </span>
   )
 }
 
 /** One line of text for any stored value, for values the side-by-side view does not edit. */
-export function summarize(value: unknown): string {
+export function summarize(value: unknown, say?: Say): string {
   if (value === undefined || value === null || value === '') return ''
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
@@ -63,14 +67,18 @@ export function summarize(value: unknown): string {
       .filter(Boolean)
       .join(' ')
     if (text) return text
-    return value.length === 1 ? '1 item' : `${value.length} items`
+    return say
+      ? say('i18n.items', { count: value.length })
+      : value.length === 1
+        ? '1 item'
+        : `${value.length} items`
   }
   if (typeof value === 'object') {
     const record = value as Record<string, unknown>
     if (typeof record._ref === 'string') return `→ ${record._ref}`
     for (const [key, entry] of Object.entries(record)) {
       if (key.startsWith('_')) continue
-      const text = summarize(entry)
+      const text = summarize(entry, say)
       if (text) return text
     }
   }
@@ -117,7 +125,7 @@ export const CSS = `
 .vi18n-compare-head { font-size: var(--vs-text-xs); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--vs-text-muted); padding-bottom: var(--vs-space-1); border-bottom: 1px solid var(--vs-border); }
 .vi18n-field-name { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--vs-space-2); padding-top: var(--vs-space-2); font-size: var(--vs-text-sm); font-weight: 500; }
 .vi18n-source { color: var(--vs-text); background: var(--vs-surface-sunken); border-radius: var(--vs-radius-sm); padding: var(--vs-space-1) var(--vs-space-2); min-height: var(--vs-control-h); font-size: var(--vs-text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
-.vi18n-source:empty::before { content: 'Empty'; color: var(--vs-text-faint); }
+.vi18n-source:empty::before { content: attr(data-empty); color: var(--vs-text-faint); }
 .vi18n-target { display: flex; flex-direction: column; gap: var(--vs-space-1); }
 .vi18n-target .vi18n-source { background: none; border: 1px dashed var(--vs-border); }
 .vi18n-saved { font-size: var(--vs-text-xs); color: var(--vs-text-muted); }
@@ -131,22 +139,4 @@ export const CSS = `
 /** The package's styles, on the Studio's tokens. Rendered once per screen; the browser dedupes identical sheets cheaply. */
 export function Styles() {
   return <style data-vandra-i18n="">{CSS}</style>
-}
-
-const names = (() => {
-  try {
-    return new Intl.DisplayNames(['en'], { type: 'language' })
-  } catch {
-    return undefined
-  }
-})()
-
-/** `de` becomes `German`. Unknown codes stay as they are. */
-export function localeName(code: string): string {
-  try {
-    const name = names?.of(code)
-    return name && name !== code ? name : code
-  } catch {
-    return code
-  }
 }

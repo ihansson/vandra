@@ -11,11 +11,14 @@ import {
   Select,
   Skeleton,
   StatusDot,
+  type Strings,
   TextInput,
+  useStrings,
 } from '@vandra/ui'
 import { useState } from 'react'
-import { documentTitle, fieldLabel, humanize, typeLabel } from '../model.js'
+import { documentTitle, fieldLabel, humanize, typeLabel, typeValues } from '../model.js'
 import { Slot, type StudioSlotProps } from '../slots.js'
+import { englishStrings, translator } from '../strings/index.js'
 import { useLoad, useStudio } from './context.js'
 import { docRoute, newRoute } from './navigation.js'
 import { StudioEmptyState } from './parts.js'
@@ -34,23 +37,24 @@ export function rowState(row: Row, published: ReadonlySet<string>): RowState {
 }
 
 /** How long ago, in words, for list rows. Older than a week, the date. */
-export function relativeTime(value: unknown, now = Date.now()): string {
+export function relativeTime(value: unknown, now = Date.now(), strings: Strings = englishStrings): string {
   if (typeof value !== 'string' || !value) return ''
   const time = Date.parse(value)
   if (Number.isNaN(time)) return ''
+  const t = translator(strings)
   const seconds = Math.round((now - time) / 1000)
-  if (seconds < 45) return 'just now'
+  if (seconds < 45) return t('time.justNow')
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 60) return t('time.minutesAgo', { count: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
+  if (hours < 24) return t('time.hoursAgo', { count: hours })
   const days = Math.round(hours / 24)
-  if (days < 7) return `${days} ${days === 1 ? 'day' : 'days'} ago`
-  return new Date(time).toLocaleDateString(undefined, { dateStyle: 'medium' })
+  if (days < 7) return t('time.daysAgo', { count: days })
+  return strings.date(time, { dateStyle: 'medium' })
 }
 
 /** The second line of a row: the subtitle hint, else the list columns, else when it changed. */
-export function rowMeta(type: TypeManifest, row: Row): string {
+export function rowMeta(type: TypeManifest, row: Row, strings: Strings = englishStrings): string {
   const plain = (value: unknown) =>
     typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : ''
   const subtitle = type.studio?.subtitle
@@ -62,11 +66,13 @@ export function rowMeta(type: TypeManifest, row: Row): string {
     .map((name) => plain(row[name]))
     .filter(Boolean)
   if (parts.length) return parts.join(' · ')
-  return relativeTime(row._updatedAt)
+  return relativeTime(row._updatedAt, Date.now(), strings)
 }
 
 export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentList']) {
   const { api, manifest, capabilities, version, navigate } = useStudio()
+  const strings = useStrings()
+  const t = translator(strings)
   const hint = type.studio?.orderBy
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState(hint?.field ?? '_updatedAt')
@@ -120,23 +126,24 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
   const published = result.data?.published ?? new Set<string>()
   const total = result.data?.page.count ?? rows.length
   const active = Object.values(filters).filter(Boolean).length + (live ? 1 : 0)
-  const sortLabel = sort === '_updatedAt' ? 'Last changed' : sort === '_createdAt' ? 'Created' : undefined
+  const byTime = sort === '_updatedAt' || sort === '_createdAt'
 
   const startNew = () => navigate(newRoute(type.name, type.localized ? newLocale : undefined))
   const label = typeLabel(type)
+  const named = typeValues(type)
 
   return (
     <Pane
       className="vs-documents"
-      label={`${label} documents`}
+      label={t('list.label', named)}
       title={label}
-      actions={<IconButton icon={icons.Plus} label={`New ${label.toLowerCase()}`} onClick={startNew} />}
+      actions={<IconButton icon={icons.Plus} label={t('shell.newDocument', named)} onClick={startNew} />}
     >
       <div className="vs-list-tools">
         <TextInput
           type="search"
-          aria-label="Search"
-          placeholder={`Search ${label.toLowerCase()}`}
+          aria-label={t('list.search')}
+          placeholder={t('list.search.placeholder', named)}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value)
@@ -144,43 +151,43 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
           }}
         />
         <Popover
-          title="Filter and sort"
+          title={t('list.filter')}
           align="end"
           trigger={
             <Button
               size="sm"
               variant="quiet"
               icon={icons.Filter}
-              aria-label={active ? `Filter and sort, ${active} filters on` : 'Filter and sort'}
+              aria-label={active ? t('list.filter.active', { count: active }) : t('list.filter')}
             >
               {active ? String(active) : null}
             </Button>
           }
         >
           <div className="vs-filter-form">
-            <Field label="Sort by">
+            <Field label={t('list.sortBy')}>
               <Select
                 value={sort}
                 onChange={(value) => value && setSort(value)}
                 options={[
-                  { value: '_updatedAt', label: 'Last changed' },
-                  { value: '_createdAt', label: 'Created' },
+                  { value: '_updatedAt', label: t('list.sort.updated') },
+                  { value: '_createdAt', label: t('list.sort.created') },
                   ...sortable.map(([name, field]) => ({ value: name, label: fieldLabel(name, field) })),
                 ]}
               />
             </Field>
-            <Field label="Order">
+            <Field label={t('list.order')}>
               <Select
                 value={direction}
                 onChange={(value) => value && setDirection(value as 'asc' | 'desc')}
                 options={[
-                  { value: 'asc', label: sortLabel ? 'Oldest first' : 'Ascending' },
-                  { value: 'desc', label: sortLabel ? 'Newest first' : 'Descending' },
+                  { value: 'asc', label: byTime ? t('list.order.oldest') : t('list.order.ascending') },
+                  { value: 'desc', label: byTime ? t('list.order.newest') : t('list.order.descending') },
                 ]}
               />
             </Field>
             {capabilities.drafts ? (
-              <Field label="Show">
+              <Field label={t('list.show')}>
                 <Select
                   value={live ? 'live' : 'latest'}
                   onChange={(value) => {
@@ -188,14 +195,14 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
                     setLimit(PAGE)
                   }}
                   options={[
-                    { value: 'latest', label: 'Latest versions' },
-                    { value: 'live', label: 'Published only' },
+                    { value: 'latest', label: t('list.show.latest') },
+                    { value: 'live', label: t('list.show.published') },
                   ]}
                 />
               </Field>
             ) : null}
             {type.localized ? (
-              <Field label="Language">
+              <Field label={t('list.language')}>
                 <Select
                   value={filters._locale || 'all'}
                   onChange={(value) => {
@@ -203,7 +210,7 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
                     setLimit(PAGE)
                   }}
                   options={[
-                    { value: 'all', label: 'All' },
+                    { value: 'all', label: t('list.all') },
                     ...manifest.locales.map((locale) => ({ value: locale, label: locale })),
                   ]}
                 />
@@ -218,11 +225,11 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
                     setLimit(PAGE)
                   }}
                   options={[
-                    { value: 'all', label: 'All' },
+                    { value: 'all', label: t('list.all') },
                     ...(field.kind === 'boolean'
                       ? [
-                          { value: 'true', label: 'Yes' },
-                          { value: 'false', label: 'No' },
+                          { value: 'true', label: t('list.yes') },
+                          { value: 'false', label: t('list.no') },
                         ]
                       : (field.values ?? []).map((value) => ({ value, label: humanize(value) }))),
                   ]}
@@ -230,7 +237,7 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
               </Field>
             ))}
             {type.localized && manifest.locales.length > 1 ? (
-              <Field label="Language of new documents">
+              <Field label={t('list.newLanguage')}>
                 <Select
                   value={newLocale}
                   onChange={(value) => value && setNewLocale(value)}
@@ -248,7 +255,7 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
                   setLimit(PAGE)
                 }}
               >
-                Clear filters
+                {t('list.clearFilters')}
               </Button>
             ) : null}
           </div>
@@ -280,36 +287,30 @@ export function DocumentListPane({ type, selected }: StudioSlotProps['DocumentLi
       </ul>
       {!result.loading && rows.length === 0 ? (
         search || active ? (
-          <p className="vs-pane-note vs-muted">Nothing matches.</p>
+          <p className="vs-pane-note vs-muted">{t('list.nothingMatches')}</p>
         ) : (
           <Slot
             name="EmptyState"
             Default={StudioEmptyState}
             props={{
-              title: `No ${label.toLowerCase()} documents yet`,
-              children: 'Start one with the plus button above.',
+              title: t('list.empty', named),
+              children: t('list.empty.hint'),
             }}
           />
         )
       ) : null}
       <footer className="vs-list-foot">
         <span className="vs-muted" data-testid="count">
-          {total} {total === 1 ? 'document' : 'documents'}
+          {t('list.count', { count: total })}
         </span>
         {total > rows.length && rows.length > 0 ? (
           <Button size="sm" variant="quiet" onClick={() => setLimit(limit + PAGE)}>
-            Show more
+            {t('list.showMore')}
           </Button>
         ) : null}
       </footer>
     </Pane>
   )
-}
-
-const STATE_TEXT: Record<RowState, string> = {
-  draft: 'Draft',
-  changed: 'Published, with unpublished changes',
-  published: 'Published',
 }
 
 export function DocumentListItem({
@@ -320,23 +321,32 @@ export function DocumentListItem({
   href,
 }: StudioSlotProps['DocumentListItem']) {
   const { manifest } = useStudio()
+  const strings = useStrings()
+  const t = translator(strings)
   const incomplete = document._incomplete === true
   return (
     <ListRow
       href={href}
       selected={selected}
       data-document={document._id}
-      title={documentTitle(manifest, document)}
+      title={documentTitle(manifest, document, t)}
       meta={
         <>
           {typeof document._locale === 'string' ? `${document._locale} · ` : ''}
-          {rowMeta(type, document)}
-          {incomplete ? ' · incomplete' : ''}
+          {rowMeta(type, document, strings)}
+          {incomplete ? ` · ${t('list.incomplete')}` : ''}
         </>
       }
       leading={
         state ? (
-          <StatusDot state={state} label={`${STATE_TEXT[state]}${incomplete ? ', incomplete' : ''}`} />
+          <StatusDot
+            state={state}
+            label={
+              incomplete
+                ? t('list.state.incomplete', { state: t(`ui.state.${state}`) })
+                : t(`ui.state.${state}`)
+            }
+          />
         ) : undefined
       }
     />

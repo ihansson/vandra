@@ -18,17 +18,19 @@ import {
   Stack,
   TextInput,
   type Tone,
+  useStrings,
 } from '@vandra/ui'
 import { useCallback, useEffect, useState } from 'react'
 import { SCOPES, type TokenScope } from '../schema.js'
 import {
+  AUTH_TOKEN_ENGLISH,
   createToken,
   describeState,
-  EXPIRY_OPTIONS,
+  expiryOptions,
   listTokens,
   problemOf,
   revokeToken,
-  SCOPE_HELP,
+  type Say,
   type TokenInfo,
   type TokenState,
   type TokensApi,
@@ -53,6 +55,11 @@ const CSS = `
 
 const TONE: Record<TokenState, Tone> = { active: 'ok', expired: 'warn', revoked: 'neutral' }
 
+/** The Studio's strings in its locale, with this plugin's English under them. */
+function useSay(): Say {
+  return useStrings(AUTH_TOKEN_ENGLISH).t
+}
+
 /** The table of tokens. Revoked ones stay listed, since history still names them. */
 export function TokenTable({
   tokens,
@@ -63,6 +70,7 @@ export function TokenTable({
   now: number
   onRevoke?: (token: TokenInfo) => void
 }) {
+  const say = useSay()
   return (
     <DataTable
       rows={[...tokens]}
@@ -70,7 +78,7 @@ export function TokenTable({
       columns={[
         {
           key: 'name',
-          header: 'Token',
+          header: say('auth-token.column.token'),
           rowHeader: true,
           cell: (token) => (
             <Stack gap={1}>
@@ -81,45 +89,53 @@ export function TokenTable({
         },
         {
           key: 'scope',
-          header: 'May',
+          header: say('auth-token.column.scope'),
           cell: (token) => (
             <Stack gap={1}>
               <span>{token.scope}</span>
               <span className="vat-muted">
-                {token.types?.length ? `${token.types.join(', ')} only` : 'every type'}
+                {token.types?.length
+                  ? say('auth-token.typesOnly', { types: token.types.join(', ') })
+                  : say('auth-token.everyType')}
               </span>
             </Stack>
           ),
         },
         {
           key: 'state',
-          header: 'State',
+          header: say('auth-token.column.state'),
           cell: (token) => {
             const state = tokenState(token, now)
             return (
               <Badge tone={TONE[state]} data-state={state}>
-                {describeState(token, now)}
+                {describeState(token, now, say)}
               </Badge>
             )
           },
         },
         {
           key: 'created',
-          header: 'Made',
+          header: say('auth-token.column.created'),
           cell: (token) => (
             <span className="vat-muted">
-              {token.createdAt ? token.createdAt.slice(0, 10) : ''}
-              {token.createdBy ? ` by ${token.createdBy}` : ''}
+              {token.createdAt && token.createdBy
+                ? say('auth-token.madeBy', { date: token.createdAt.slice(0, 10), person: token.createdBy })
+                : (token.createdAt?.slice(0, 10) ?? '')}
             </span>
           ),
         },
         {
           key: 'actions',
-          header: <span className="vs-visually-hidden">Actions</span>,
+          header: <span className="vs-visually-hidden">{say('auth-token.column.actions')}</span>,
           cell: (token) =>
             onRevoke && !token.revokedAt ? (
-              <Button size="sm" variant="danger" onClick={() => onRevoke(token)}>
-                Revoke<span className="vs-visually-hidden"> {token.name}</span>
+              <Button
+                size="sm"
+                variant="danger"
+                aria-label={say('auth-token.revokeNamed', { name: token.name })}
+                onClick={() => onRevoke(token)}
+              >
+                {say('auth-token.revoke')}
               </Button>
             ) : null,
         },
@@ -142,21 +158,22 @@ export function CreatedToken({
   onDone?: () => void
   copied?: boolean
 }) {
+  const say = useSay()
   return (
     <Banner
       tone="ok"
-      title={`The token "${name}" was created. Copy it now: it is not shown again.`}
+      title={say('auth-token.created', { name })}
       data-testid="created-token"
       actions={
         <Inline gap={2}>
           {onCopy ? (
             <Button size="sm" variant="primary" onClick={onCopy}>
-              {copied ? 'Copied' : 'Copy the token'}
+              {copied ? say('auth-token.copied') : say('auth-token.copy')}
             </Button>
           ) : null}
           {onDone ? (
             <Button size="sm" onClick={onDone}>
-              I have stored it
+              {say('auth-token.stored')}
             </Button>
           ) : null}
         </Inline>
@@ -168,6 +185,7 @@ export function CreatedToken({
 }
 
 export function TokensTool({ api, manifest }: TokensToolProps) {
+  const say = useSay()
   const [tokens, setTokens] = useState<TokenInfo[] | undefined>()
   const [problem, setProblem] = useState<string | undefined>()
   const [created, setCreated] = useState<{ token: string; name: string } | undefined>()
@@ -186,9 +204,9 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
       setNow(Date.now())
       setProblem(undefined)
     } catch (error) {
-      setProblem(problemOf(error))
+      setProblem(problemOf(error, say))
     }
-  }, [api])
+  }, [api, say])
   useEffect(() => {
     void load()
   }, [load])
@@ -212,7 +230,7 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
       setProblem(undefined)
       await load()
     } catch (error) {
-      setProblem(problemOf(error))
+      setProblem(problemOf(error, say))
     } finally {
       setBusy(false)
     }
@@ -227,7 +245,7 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
       await load()
     } catch (error) {
       setRevoking(undefined)
-      setProblem(problemOf(error))
+      setProblem(problemOf(error, say))
     } finally {
       setBusy(false)
     }
@@ -236,13 +254,10 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
   return (
     <div className="vat" data-testid="tokens-tool">
       <style data-vandra-auth-token="">{CSS}</style>
-      <h1>API tokens</h1>
-      <p className="vat-muted">
-        A token lets an agent, a build or another server call this one, sent as Authorization: Bearer. Only
-        people can make or revoke tokens, and a token cannot do more than the person who made it.
-      </p>
+      <h1>{say('auth-token.title')}</h1>
+      <p className="vat-muted">{say('auth-token.intro')}</p>
       {problem ? (
-        <Banner tone="danger" title="That did not work">
+        <Banner tone="danger" title={say('auth-token.failed')}>
           {problem}
         </Banner>
       ) : null}
@@ -268,41 +283,43 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
         }}
       >
         <Stack gap={3}>
-          <h2>New token</h2>
+          <h2>{say('auth-token.new')}</h2>
           <Inline gap={3} wrap align="end">
-            <Field label="What it is for" required>
+            <Field label={say('auth-token.purpose')} required>
               <TextInput
                 value={name}
                 maxLength={200}
-                placeholder="Build server"
+                placeholder={say('auth-token.purposePlaceholder')}
                 onChange={(event) => setName(event.target.value)}
               />
             </Field>
-            <Field label="May">
+            <Field label={say('auth-token.column.scope')}>
               <Select
-                aria-label="May"
+                aria-label={say('auth-token.column.scope')}
                 value={scope}
                 onChange={(value) => value && setScope(value as TokenScope)}
                 options={SCOPES.map((one) => ({ value: one, label: one }))}
               />
             </Field>
-            <Field label="Lasts">
+            <Field label={say('auth-token.lasts')}>
               <Select
-                aria-label="Lasts"
+                aria-label={say('auth-token.lasts')}
                 value={expiry}
                 onChange={(value) => value && setExpiry(value)}
-                options={EXPIRY_OPTIONS.map((one) => ({ ...one }))}
+                options={expiryOptions(say)}
               />
             </Field>
           </Inline>
           <p className="vat-muted">
-            A {scope} token:{' '}
-            {SCOPES.slice(0, SCOPES.indexOf(scope) + 1)
-              .map((one) => SCOPE_HELP[one])
-              .join(' ')}
+            {say('auth-token.scopeSummary', {
+              scope,
+              help: SCOPES.slice(0, SCOPES.indexOf(scope) + 1)
+                .map((one) => say(`auth-token.scope.${one}`))
+                .join(' '),
+            })}
           </p>
           {typeNames.length ? (
-            <Field label="Only these types" help="Leave every box empty for a token that reaches every type.">
+            <Field label={say('auth-token.onlyTypes')} help={say('auth-token.onlyTypesHelp')}>
               <div className="vat-types">
                 {typeNames.map((type) => (
                   <Checkbox
@@ -321,21 +338,21 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
           ) : null}
           <div>
             <Button type="submit" variant="primary" busy={busy} disabled={!name.trim()}>
-              Create the token
+              {say('auth-token.create')}
             </Button>
           </div>
         </Stack>
       </form>
 
-      <h2>Tokens</h2>
+      <h2>{say('auth-token.list')}</h2>
       {tokens === undefined ? (
         problem ? null : (
           <p className="vat-muted" aria-busy="true">
-            Reading the tokens…
+            {say('auth-token.loading')}
           </p>
         )
       ) : tokens.length === 0 ? (
-        <EmptyState title="No tokens yet">Make one above for a build, an agent or another server.</EmptyState>
+        <EmptyState title={say('auth-token.empty')}>{say('auth-token.emptyHelp')}</EmptyState>
       ) : (
         <TokenTable tokens={tokens} now={now} onRevoke={setRevoking} />
       )}
@@ -345,14 +362,14 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
         onOpenChange={(open) => {
           if (!open) setRevoking(undefined)
         }}
-        title={revoking ? `Revoke "${revoking.name}"?` : 'Revoke the token?'}
-        description="It stops working at once, and that cannot be undone. The record stays, so history still shows its name."
+        title={revoking ? say('auth-token.confirmNamed', { name: revoking.name }) : say('auth-token.confirm')}
+        description={say('auth-token.confirmHelp')}
         size="sm"
         actions={
           <>
-            <Button onClick={() => setRevoking(undefined)}>Keep it</Button>
+            <Button onClick={() => setRevoking(undefined)}>{say('auth-token.keep')}</Button>
             <Button variant="danger" busy={busy} onClick={() => revoking && void revoke(revoking)}>
-              Revoke the token
+              {say('auth-token.revokeToken')}
             </Button>
           </>
         }

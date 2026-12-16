@@ -15,7 +15,11 @@ import {
   type ValidationIssue,
 } from '@vandra/core'
 
+import { englishStrings, type Translate, translator } from './strings/index.js'
+
 export const ASSET_TYPE = 'vandra.asset'
+
+const english = translator(englishStrings)
 
 /** `heroImage` and `hero_image` become "Hero image". */
 export function humanize(name: string): string {
@@ -37,6 +41,15 @@ export function typeLabel(type: TypeManifest): string {
   // `studio.title` names the title field, so a label has its own hint.
   const label = type.studio?.label
   return typeof label === 'string' && label ? label : humanize(type.name)
+}
+
+/**
+ * A type's label for a message: `type` as the schema writes it, and
+ * `typeLower` lowered, as English writes it inside a sentence.
+ */
+export function typeValues(type: TypeManifest): { type: string; typeLower: string } {
+  const label = typeLabel(type)
+  return { type: label, typeLower: label.toLowerCase() }
 }
 
 export function findType(manifest: SchemaManifest, name: string): TypeManifest | undefined {
@@ -68,11 +81,12 @@ function plainText(value: unknown, manifest?: SchemaManifest): string | undefine
 export function documentTitle(
   manifest: SchemaManifest,
   doc: Record<string, unknown> | null | undefined,
+  t: Translate = english,
 ): string {
-  if (!doc) return 'Missing document'
+  if (!doc) return t('document.missing')
   const type = findType(manifest, String(doc._type))
   const name = type ? titleField(type) : undefined
-  return (name ? plainText(doc[name], manifest) : undefined) ?? 'Untitled'
+  return (name ? plainText(doc[name], manifest) : undefined) ?? t('document.untitled')
 }
 
 /** A one-line summary of an object or block, for collapsed list items. */

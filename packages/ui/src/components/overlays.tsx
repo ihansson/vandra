@@ -22,6 +22,7 @@ import {
   useState,
 } from 'react'
 import { type IconComponent, icons } from '../icons.js'
+import { useStrings } from '../strings.js'
 import { usePortalContainer } from '../theme/provider.js'
 
 type Side = 'top' | 'bottom' | 'left' | 'right'
@@ -204,6 +205,7 @@ export function Dialog({
   size = 'md',
 }: DialogProps) {
   const container = usePortalContainer()
+  const { t } = useStrings()
   return (
     <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <BaseDialog.Portal container={container}>
@@ -211,7 +213,7 @@ export function Dialog({
         <BaseDialog.Popup className={`vs-popup vs-dialog vs-dialog-${size}`}>
           <header className="vs-dialog-head">
             <BaseDialog.Title className="vs-dialog-title">{title}</BaseDialog.Title>
-            <BaseDialog.Close className="vs-btn vs-btn-quiet vs-icon-btn" aria-label="Close">
+            <BaseDialog.Close className="vs-btn vs-btn-quiet vs-icon-btn" aria-label={t('ui.close')}>
               <icons.Close />
             </BaseDialog.Close>
           </header>
@@ -245,11 +247,12 @@ export interface ToastOptions {
  * focused toast; its close button is reachable with Tab.
  */
 export function ToastRegion({ children }: { children?: ReactNode }) {
+  const { t } = useStrings()
   // The viewport is fixed to the window already, so it stays in place in the tree, inside `.vs-root`, and keeps the tokens.
   return (
     <BaseToast.Provider>
       {children}
-      <BaseToast.Viewport className="vs-toasts">
+      <BaseToast.Viewport className="vs-toasts" aria-label={t('ui.notifications')}>
         <ToastList />
       </BaseToast.Viewport>
     </BaseToast.Provider>
@@ -264,6 +267,7 @@ const TOAST_ICON: Record<ToastTone, IconComponent> = {
 }
 
 function ToastList() {
+  const { t } = useStrings()
   const { toasts } = BaseToast.useToastManager()
   return toasts.map((toast) => {
     const tone = (toast.type as ToastTone | undefined) ?? 'neutral'
@@ -275,7 +279,7 @@ function ToastList() {
           <BaseToast.Title className="vs-toast-title" />
           <BaseToast.Description className="vs-toast-text" />
         </div>
-        <BaseToast.Close className="vs-btn vs-btn-quiet vs-icon-btn vs-btn-sm" aria-label="Dismiss">
+        <BaseToast.Close className="vs-btn vs-btn-quiet vs-icon-btn vs-btn-sm" aria-label={t('ui.dismiss')}>
           <icons.Close />
         </BaseToast.Close>
       </BaseToast.Root>
@@ -345,11 +349,12 @@ export function CommandPalette({
   open,
   onOpenChange,
   commands,
-  placeholder = 'Type a command or search',
+  placeholder,
   initial,
   onQueryChange,
 }: CommandPaletteProps) {
   const container = usePortalContainer()
+  const { t } = useStrings()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const listId = useId()
@@ -389,7 +394,7 @@ export function CommandPalette({
     <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <BaseDialog.Portal container={container}>
         <BaseDialog.Backdrop className="vs-backdrop" />
-        <BaseDialog.Popup className="vs-popup vs-palette" aria-label="Command palette">
+        <BaseDialog.Popup className="vs-popup vs-palette" aria-label={t('ui.palette')}>
           <div className="vs-palette-search">
             <icons.Search />
             <input
@@ -399,7 +404,7 @@ export function CommandPalette({
               aria-controls={listId}
               aria-autocomplete="list"
               aria-activedescendant={results.length ? `${listId}-${active}` : undefined}
-              placeholder={placeholder}
+              placeholder={placeholder ?? t('ui.palette.placeholder')}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value)
@@ -417,8 +422,16 @@ export function CommandPalette({
               }}
             />
           </div>
-          <div className="vs-palette-list" id={listId} role="listbox" aria-label="Results" ref={listRef}>
-            {results.length === 0 ? <div className="vs-palette-empty">Nothing matches “{query}”.</div> : null}
+          <div
+            className="vs-palette-list"
+            id={listId}
+            role="listbox"
+            aria-label={t('ui.palette.results')}
+            ref={listRef}
+          >
+            {results.length === 0 ? (
+              <div className="vs-palette-empty">{t('ui.palette.empty', { query })}</div>
+            ) : null}
             {groups.map((group) => (
               <Fragment key={group.name}>
                 {group.name ? (

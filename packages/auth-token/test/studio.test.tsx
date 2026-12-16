@@ -43,7 +43,8 @@ const render = (node: ReturnType<typeof createElement>) =>
 describe('the token screen', () => {
   it('is a Studio plugin with one tool, whose props the Studio fills', () => {
     const plugin = tokenStudio()
-    expect(plugin.tools).toMatchObject({ tokens: { title: 'API tokens' } })
+    expect(plugin.tools).toMatchObject({ tokens: { title: 'auth-token.title' } })
+    expect(plugin.strings.en?.['auth-token.title']).toBe('API tokens')
     expect(() => defineStudio({ plugins: [plugin] })).not.toThrow()
     expectTypeOf<ToolProps>().toMatchTypeOf<TokensToolProps>()
   })
@@ -124,7 +125,7 @@ describe('the token screen', () => {
     expect(html).toContain('every type')
     expect(html).toContain('Revoked 2026-12-10')
     expect(html.match(/<button/g)).toHaveLength(1)
-    expect(html).toContain('Revoke<span class="vs-visually-hidden"> Build server</span>')
+    expect(html).toContain('aria-label="Revoke Build server"')
   })
 
   it('shows a new token once, and says so', () => {

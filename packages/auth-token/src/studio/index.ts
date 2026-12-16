@@ -14,9 +14,12 @@
 import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
 import type { ComponentType } from 'react'
 import { TokensTool } from './TokensTool.js'
+import { AUTH_TOKEN_ENGLISH } from './tokens.js'
 
 export { CreatedToken, TokensTool, type TokensToolProps, TokenTable } from './TokensTool.js'
 export {
+  AUTH_TOKEN_ENGLISH,
+  type AuthTokenStringKey,
   createToken,
   describeState,
   listTokens,
@@ -32,6 +35,7 @@ export {
 export function tokenStudio(): StudioPlugin<ComponentType<any>> {
   return defineStudioPlugin<ComponentType<any>>({
     name: 'auth-token',
-    tools: { tokens: { title: 'API tokens', component: TokensTool } },
+    tools: { tokens: { title: 'auth-token.title', component: TokensTool } },
+    strings: { en: AUTH_TOKEN_ENGLISH },
   })
 }

@@ -13,6 +13,7 @@
  * not have to import `@vandra/studio`.
  */
 import type { SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core'
+import { type Strings, useStrings } from '@vandra/ui'
 import { type ComponentType, createContext, type ReactNode, useContext, useMemo } from 'react'
 import type { StudioApi } from './api.js'
 import type { StudioConfig } from './define.js'
@@ -34,6 +35,8 @@ export interface DocumentViewProps {
   api: StudioApi
   /** Go to a Studio address, such as `/doc/<id>`. */
   navigate(route: string): void
+  /** The Studio's strings, in its locale: `strings.t('<plugin>.<name>')` for the plugin's own messages. */
+  strings: Strings
 }
 
 /** The props of a tool's component. */
@@ -47,6 +50,8 @@ export interface ToolProps {
   api: StudioApi
   /** Go to any Studio address, such as `/doc/<id>`. */
   navigate(route: string): void
+  /** The Studio's strings, in its locale: `strings.t('<plugin>.<name>')` for the plugin's own messages. */
+  strings: Strings
 }
 
 export interface DocumentViewEntry {
@@ -128,13 +133,27 @@ export function PluginProvider({
   return <PluginContext.Provider value={registry}>{children}</PluginContext.Provider>
 }
 
+/** A title that names one of the plugin's messages is shown translated. */
+function useTitles<Entry extends { title: string }>(entries: readonly Entry[]): readonly Entry[] {
+  const strings = useStrings()
+  return useMemo(
+    () =>
+      entries.map((entry) =>
+        strings.has(entry.title) ? { ...entry, title: strings.t(entry.title) } : entry,
+      ),
+    [entries, strings],
+  )
+}
+
 /** The views a document of this type shows as tabs, after Edit and History. */
 export function useDocumentViews(type: string): readonly DocumentViewEntry[] {
   const { views } = useContext(PluginContext)
-  return useMemo(() => views.filter((view) => !view.types || view.types.includes(type)), [views, type])
+  return useTitles(
+    useMemo(() => views.filter((view) => !view.types || view.types.includes(type)), [views, type]),
+  )
 }
 
 /** The tools plugins put on the rail, in plugin order. */
 export function useStudioTools(): readonly ToolEntry[] {
-  return useContext(PluginContext).tools
+  return useTitles(useContext(PluginContext).tools)
 }

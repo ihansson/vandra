@@ -9,11 +9,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { comparedFields, type LocaleStatus, localization, statusFromResult, textInput } from '../status.js'
 import { fieldLabel, localeName, StateBadge, Styles, summarize, useLoad, words } from './parts.js'
 import type { I18nApi, TranslationsViewProps } from './props.js'
+import { useI18nStrings } from './strings.js'
 
 type Doc = Record<string, unknown>
 
 export function TranslationsView(props: TranslationsViewProps) {
   const { documentId, schemaType, document, api, navigate } = props
+  const { say, strings } = useI18nStrings()
   const [version, setVersion] = useState(0)
   const [busy, setBusy] = useState<string>()
   const [failure, setFailure] = useState<string>()
@@ -43,21 +45,19 @@ export function TranslationsView(props: TranslationsViewProps) {
     return (
       <div className="vi18n">
         <Styles />
-        <EmptyState title="Nothing to translate">
-          This type is not localised, and has no localised fields.
-        </EmptyState>
+        <EmptyState title={say('i18n.nothing')}>{say('i18n.nothing.type')}</EmptyState>
       </div>
     )
   if (loaded.error && !result)
     return (
-      <Banner tone="danger" title="Translations could not be read">
+      <Banner tone="danger" title={say('i18n.readFailed')}>
         {loaded.error.message}
       </Banner>
     )
   if (!result)
     return (
       <p className="vi18n-muted" aria-busy="true">
-        Reading translations…
+        {say('i18n.readingTranslations')}
       </p>
     )
 
@@ -80,13 +80,13 @@ export function TranslationsView(props: TranslationsViewProps) {
       if (status.state === 'missing')
         return (
           <Button size="sm" busy={busy === status.locale} onClick={() => void translate(status.locale)}>
-            Translate
+            {say('i18n.translate')}
           </Button>
         )
-      if (status.id === documentId) return <span className="vi18n-muted">This document</span>
+      if (status.id === documentId) return <span className="vi18n-muted">{say('i18n.thisDocument')}</span>
       return (
         <Button size="sm" variant="quiet" onClick={() => navigate(`/doc/${status.id}`)}>
-          Open
+          {say('i18n.open')}
         </Button>
       )
     }
@@ -97,38 +97,45 @@ export function TranslationsView(props: TranslationsViewProps) {
     <div className="vi18n" data-testid="translations-view">
       <Styles />
       {failure ? (
-        <Banner tone="danger" title="The translation was not created">
+        <Banner tone="danger" title={say('i18n.createFailed')}>
           {failure}
         </Banner>
       ) : null}
       <section aria-labelledby="vi18n-status">
-        <h2 id="vi18n-status">Languages</h2>
+        <h2 id="vi18n-status">{say('i18n.languages')}</h2>
         <DataTable
           rows={statuses}
           rowKey={(status) => status.locale}
           columns={[
             {
               key: 'locale',
-              header: 'Language',
+              header: say('i18n.language'),
               rowHeader: true,
               cell: (status) => (
                 <Inline gap={2}>
-                  <span>{localeName(status.locale)}</span>
+                  <span>{localeName(status.locale, strings.locale)}</span>
                   <span className="vi18n-locale">{status.locale}</span>
                 </Inline>
               ),
             },
-            { key: 'state', header: 'State', cell: (status) => <StateBadge status={status} /> },
+            {
+              key: 'state',
+              header: say('i18n.column.state'),
+              cell: (status) => <StateBadge status={status} />,
+            },
             {
               key: 'detail',
-              header: kind === 'field' ? 'Empty fields' : 'Last changed',
+              header: kind === 'field' ? say('i18n.column.emptyFields') : say('i18n.column.changed'),
               cell: (status) =>
                 kind === 'field'
                   ? status.state === 'source' || !status.missingFields?.length
                     ? ''
-                    : status.missingFields.map((name) => fieldLabel(name, schemaType.fields[name])).join(', ')
+                    : strings.list(
+                        status.missingFields.map((name) => fieldLabel(name, schemaType.fields[name])),
+                        'unit',
+                      )
                   : status.updatedAt
-                    ? new Date(status.updatedAt).toLocaleString()
+                    ? strings.date(status.updatedAt)
                     : '',
             },
             ...(kind === 'document' ? [{ key: 'action', header: '', cell: action }] : []),
@@ -169,6 +176,8 @@ interface CompareProps extends TranslationsViewProps {
 /** The source beside one target, field by field. */
 function Compare(props: CompareProps) {
   const { kind, statuses, source, target, targets, schemaType, documentId, api, navigate } = props
+  const { say, strings } = useI18nStrings()
+  const language = (code: string) => localeName(code, strings.locale)
   const sourceStatus = statuses.find((status) => status.locale === source)
   const targetStatus = statuses.find((status) => status.locale === target)
   const sourceId = kind === 'field' ? documentId : sourceStatus?.id
@@ -183,18 +192,18 @@ function Compare(props: CompareProps) {
   const picker = (
     <Select
       className="vi18n-pick"
-      aria-label="Language to compare"
+      aria-label={say('i18n.compareLanguage')}
       value={target}
       onChange={(value) => value && props.onTarget(value)}
       options={targets.map((status) => ({
         value: status.locale,
-        label: `${localeName(status.locale)} (${status.locale})`,
+        label: say('i18n.localeOption', { language: language(status.locale), code: status.locale }),
       }))}
     />
   )
   const heading = (
     <Inline gap={3} justify="space-between" wrap>
-      <h2 id="vi18n-compare">Side by side</h2>
+      <h2 id="vi18n-compare">{say('i18n.sideBySide')}</h2>
       {targets.length > 1 ? picker : null}
     </Inline>
   )
@@ -204,8 +213,11 @@ function Compare(props: CompareProps) {
       <section aria-labelledby="vi18n-compare">
         {heading}
         <p className="vi18n-muted">
-          There is no {localeName(source)} version to translate from. Create one from the list of{' '}
-          {words(schemaType.name).toLowerCase()} documents.
+          {say('i18n.noSource', {
+            language: language(source),
+            type: words(schemaType.name),
+            typeLower: words(schemaType.name).toLowerCase(),
+          })}
         </p>
       </section>
     )
@@ -214,27 +226,27 @@ function Compare(props: CompareProps) {
       <section aria-labelledby="vi18n-compare">
         {heading}
         <EmptyState
-          title={`No ${localeName(target)} version yet`}
+          title={say('i18n.noTarget', { language: language(target) })}
           action={
             <Button variant="primary" busy={props.busy} onClick={() => void props.onTranslate(target)}>
-              Translate into {localeName(target)}
+              {say('i18n.translateInto', { language: language(target) })}
             </Button>
           }
         >
-          It starts as a copy of the {localeName(source)} version.
+          {say('i18n.startsAsCopy', { language: language(source) })}
         </EmptyState>
       </section>
     )
   if (docs.error && !docs.data)
     return (
-      <Banner tone="danger" title="The versions could not be read">
+      <Banner tone="danger" title={say('i18n.versionsFailed')}>
         {docs.error.message}
       </Banner>
     )
   if (!docs.data)
     return (
       <p className="vi18n-muted" aria-busy="true">
-        Reading…
+        {say('i18n.reading')}
       </p>
     )
 
@@ -244,16 +256,16 @@ function Compare(props: CompareProps) {
     <section aria-labelledby="vi18n-compare" data-testid="translations-compare" data-target={target}>
       {heading}
       {targetStatus?.state === 'stale' ? (
-        <Banner tone="warn" title="Out of date">
-          The {localeName(source)} version changed after this translation did.
+        <Banner tone="warn" title={say('i18n.stale')}>
+          {say('i18n.staleHelp', { language: language(source) })}
         </Banner>
       ) : null}
       <div className="vi18n-compare">
         <div className="vi18n-compare-head">
-          {localeName(source)} · {source}
+          {say('i18n.compareHead', { language: language(source), code: source })}
         </div>
         <div className="vi18n-compare-head">
-          {localeName(target)} · {target}
+          {say('i18n.compareHead', { language: language(target), code: target })}
         </div>
         {fields.map((name) => (
           <FieldRow
@@ -309,6 +321,8 @@ function FieldRow({
   onSaved(): void
   onOpen(): void
 }) {
+  const { say, strings } = useI18nStrings()
+  const language = (code: string) => localeName(code, strings.locale)
   const field = type.fields[name]
   const sourceValue = valueIn(from, name, kind, source)
   const stored = valueIn(to, name, kind, target)
@@ -348,7 +362,7 @@ function FieldRow({
     }
   }
 
-  const sourceText = summarize(sourceValue)
+  const sourceText = summarize(sourceValue, say)
   return (
     <>
       <div className="vi18n-field-name">
@@ -357,24 +371,30 @@ function FieldRow({
           <Button
             size="sm"
             variant="quiet"
-            aria-label={`Copy the ${localeName(source)} ${label.toLowerCase()}`}
+            aria-label={say('i18n.copySourceNamed', {
+              language: language(source),
+              field: label,
+              fieldLower: label.toLowerCase(),
+            })}
             onClick={() => {
               setText(sourceValue)
               void save(sourceValue)
             }}
           >
-            Copy source
+            {say('i18n.copySource')}
           </Button>
         ) : null}
       </div>
-      <div className="vi18n-source">{sourceText}</div>
+      <div className="vi18n-source" data-empty={say('i18n.empty')}>
+        {sourceText}
+      </div>
       <div className="vi18n-target">
         {input ? (
           <>
             {input === 'multiline' ? (
               <TextArea
                 id={id}
-                aria-label={`${label} in ${localeName(target)}`}
+                aria-label={say('i18n.fieldIn', { field: label, language: language(target) })}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 onBlur={() => void save(text)}
@@ -382,7 +402,7 @@ function FieldRow({
             ) : (
               <TextInput
                 id={id}
-                aria-label={`${label} in ${localeName(target)}`}
+                aria-label={say('i18n.fieldIn', { field: label, language: language(target) })}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 onBlur={() => void save(text)}
@@ -393,22 +413,24 @@ function FieldRow({
             )}
             <span className="vi18n-saved" role="status">
               {state === 'saving'
-                ? 'Saving…'
+                ? say('i18n.saving')
                 : state === 'failed'
-                  ? `Not saved: ${message}`
+                  ? say('i18n.notSaved', { message: message ?? '' })
                   : state === 'saved'
                     ? message
-                      ? `Saved. ${message}`
-                      : 'Saved'
+                      ? say('i18n.savedWith', { message })
+                      : say('i18n.saved')
                     : ''}
             </span>
           </>
         ) : (
           <>
-            <div className="vi18n-source">{summarize(stored)}</div>
+            <div className="vi18n-source" data-empty={say('i18n.empty')}>
+              {summarize(stored, say)}
+            </div>
             <span>
               <Button size="sm" variant="quiet" onClick={onOpen}>
-                Edit in the editor
+                {say('i18n.editInEditor')}
               </Button>
             </span>
           </>

@@ -69,7 +69,7 @@ describe('the Studio plugin', () => {
   })
 
   it('fits the Studio’s own types', () => {
-    expectTypeOf<FieldInputProps>().toEqualTypeOf<StudioProps>()
+    expectTypeOf<Omit<FieldInputProps, 'strings'>>().toEqualTypeOf<StudioProps>()
     expectTypeOf(SlugInput).toExtend<StudioInput>()
     defineStudio({ plugins: [fieldsStudio()] })
   })

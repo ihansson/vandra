@@ -18,6 +18,8 @@ import {
   ListRow,
   Select,
   Skeleton,
+  type Strings,
+  useStrings,
   useToast,
 } from '@vandra/ui'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
@@ -34,6 +36,7 @@ import {
 } from '../history.js'
 import { pathKey } from '../model.js'
 import type { ConflictChoice, DocumentSession, SessionConflict } from '../session.js'
+import { englishStrings, type Translate, translator, useT } from '../strings/index.js'
 import { useCommands } from './commands.js'
 import { formatTime, useLoad, useStudio } from './context.js'
 import { docRoute } from './navigation.js'
@@ -41,6 +44,7 @@ import { docRoute } from './navigation.js'
 /** Names for actor ids, filled in as `actors.resolve` answers. */
 export function useActorLabel(ids: readonly string[]): (id: string) => string {
   const { actors, self } = useStudio()
+  const t = useT()
   const [, setVersion] = useState(0)
   const key = [...new Set(ids)].sort().join('\n')
   useEffect(() => {
@@ -50,14 +54,15 @@ export function useActorLabel(ids: readonly string[]): (id: string) => string {
       current = false
     }
   }, [actors, key])
-  return (id) => actorLabel(id, actors.profiles, self)
+  return (id) => actorLabel(id, actors.profiles, self, t)
 }
 
 /** A value in a comparison cell. An absent value reads "Not set", quieter. */
 function Value({ value }: { value: unknown }) {
-  const text = describeValue(value)
+  const t = useT()
+  const text = describeValue(value, t)
   return text === '—' ? (
-    <div className="vs-compare-value vs-compare-unset">Not set</div>
+    <div className="vs-compare-value vs-compare-unset">{t('common.notSet')}</div>
   ) : (
     <div className="vs-compare-value">{text}</div>
   )
@@ -95,16 +100,17 @@ export function Compare({
   disabled,
 }: CompareProps) {
   const { manifest } = useStudio()
+  const t = useT()
   if (differences.length === 0)
     return (
-      <EmptyState title="No differences" icon={icons.Check}>
-        The two versions are the same.
+      <EmptyState title={t('compare.none')} icon={icons.Check}>
+        {t('compare.none.hint')}
       </EmptyState>
     )
-  const label = (difference: Difference) => pathLabel(manifest, type, difference.path, right ?? left)
+  const label = (difference: Difference) => pathLabel(manifest, type, difference.path, right ?? left, t)
   const side = (which: ConflictChoice, value: unknown, difference: Difference) => {
     const chosen = choices?.get(pathKey(difference.path)) === which
-    const words = which === 'theirs' ? 'Keep theirs' : 'Keep mine'
+    const words = which === 'theirs' ? t('conflict.keepTheirs') : t('conflict.keepMine')
     return (
       <div className="vs-compare-side" data-side={which}>
         <Value value={value} />
@@ -114,7 +120,7 @@ export function Compare({
             variant={chosen ? 'default' : 'quiet'}
             {...(chosen ? { icon: icons.Check } : {})}
             aria-pressed={chosen}
-            aria-label={`${words}: ${label(difference)}`}
+            aria-label={t('conflict.keepField', { choice: words, field: label(difference) })}
             disabled={disabled}
             onClick={() => onChoose(difference.path, which)}
           >
@@ -125,7 +131,7 @@ export function Compare({
     )
   }
   const columns: DataTableColumn<Difference>[] = [
-    { key: 'field', header: 'Field', rowHeader: true, width: '22%', cell: label },
+    { key: 'field', header: t('compare.field'), rowHeader: true, width: '22%', cell: label },
     { key: 'theirs', header: leftLabel, cell: (difference) => side('theirs', difference.before, difference) },
     { key: 'mine', header: rightLabel, cell: (difference) => side('mine', difference.after, difference) },
   ]
@@ -165,6 +171,8 @@ export function ConflictScreen({
   )
   const [busy, setBusy] = useState(false)
   const toast = useToast()
+  const strings = useStrings()
+  const t = translator(strings)
   const actor = useActorLabel(conflict.theirs._updatedBy ? [conflict.theirs._updatedBy] : [])
   const rows: Difference[] = conflict.paths.map((path) => ({
     path,
@@ -177,31 +185,36 @@ export function ConflictScreen({
     setBusy(true)
     try {
       await session.resolveConflict((path) => all ?? choices.get(pathKey(path)) ?? 'mine')
-      toast({ title: 'Saved your choices', tone: 'ok' })
+      toast({ title: t('conflict.saved'), tone: 'ok' })
     } finally {
       setBusy(false)
     }
   }
-  const one = rows.length === 1
-  const who = conflict.theirs._updatedBy ? actor(conflict.theirs._updatedBy) : 'Someone else'
+  const count = rows.length
+  const who = conflict.theirs._updatedBy ? actor(conflict.theirs._updatedBy) : t('conflict.someone')
   const theirsCount = rows.filter((row) => choices.get(pathKey(row.path)) === 'theirs').length
 
   useCommands(
     [
       {
         id: 'conflict:save',
-        label: 'Save these choices',
-        group: 'Conflict',
+        label: t('conflict.save'),
+        group: t('conflict.group'),
         icon: icons.Check,
         run: () => void settle(),
       },
       {
         id: 'conflict:theirs',
-        label: 'Keep all of theirs',
-        group: 'Conflict',
+        label: t('conflict.allTheirs'),
+        group: t('conflict.group'),
         run: () => void settle('theirs'),
       },
-      { id: 'conflict:mine', label: 'Keep all of mine', group: 'Conflict', run: () => void settle('mine') },
+      {
+        id: 'conflict:mine',
+        label: t('conflict.allMine'),
+        group: t('conflict.group'),
+        run: () => void settle('mine'),
+      },
     ],
     String(conflict.theirs._rev ?? ''),
   )
@@ -210,19 +223,17 @@ export function ConflictScreen({
     <section
       className="vs-conflict"
       data-testid="conflict"
-      aria-label="Conflicting changes"
+      aria-label={t('conflict.label')}
       // Where focus goes when the form it was in gives way to this screen.
       data-focus-target
       tabIndex={-1}
     >
-      <Banner
-        tone="danger"
-        title={`${who} changed the same ${one ? 'field' : 'fields'} while you were editing`}
-      >
+      <Banner tone="danger" title={t('conflict.title', { name: who, count })}>
         <p>
-          {conflict.theirs._updatedAt ? `Saved ${formatTime(conflict.theirs._updatedAt)}. ` : ''}
-          Your changes to other fields are kept. Choose which version of {one ? 'this field' : 'each field'}{' '}
-          to keep; nothing is saved until you do.
+          {conflict.theirs._updatedAt
+            ? `${t('conflict.savedAt', { time: formatTime(conflict.theirs._updatedAt, strings) })} `
+            : ''}
+          {t('conflict.explain', { count })}
         </p>
       </Banner>
       <Compare
@@ -230,28 +241,28 @@ export function ConflictScreen({
         differences={rows}
         left={conflict.theirs}
         right={conflict.mine}
-        leftLabel={`Their version (${who})`}
-        rightLabel="Your version"
+        leftLabel={t('conflict.theirs', { name: who })}
+        rightLabel={t('conflict.mine')}
         choices={choices}
         onChoose={choose}
         disabled={busy}
       />
       <footer className="vs-conflict-actions">
         <Button variant="primary" disabled={busy} onClick={() => void settle()}>
-          Save these choices
+          {t('conflict.save')}
         </Button>
         <Button disabled={busy} onClick={() => void settle('theirs')}>
-          Keep all of theirs
+          {t('conflict.allTheirs')}
         </Button>
         <Button disabled={busy} onClick={() => void settle('mine')}>
-          Keep all of mine
+          {t('conflict.allMine')}
         </Button>
         <span className="vs-muted" aria-live="polite">
-          {one
+          {count === 1
             ? theirsCount
-              ? 'Keeping theirs'
-              : 'Keeping yours'
-            : `Keeping theirs for ${theirsCount}, yours for ${rows.length - theirsCount}`}
+              ? t('conflict.keepingTheirs')
+              : t('conflict.keepingMine')
+            : t('conflict.keepingSplit', { theirs: theirsCount, mine: count - theirsCount })}
         </span>
       </footer>
     </section>
@@ -259,19 +270,15 @@ export function ConflictScreen({
 }
 
 /** "Today", "Yesterday" or the date, for the headings of the timeline. */
-export function dayLabel(time: string, now = new Date()): string {
+export function dayLabel(time: string, now = new Date(), strings: Strings = englishStrings): string {
+  const t: Translate = translator(strings)
   const date = new Date(time)
-  if (Number.isNaN(date.getTime())) return 'Unknown date'
+  if (Number.isNaN(date.getTime())) return t('history.unknownDate')
   const day = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
   const days = Math.round((day(now) - day(date)) / 86_400_000)
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Yesterday'
-  return date.toLocaleDateString(undefined, { dateStyle: 'medium' })
-}
-
-const clock = (time: string) => {
-  const date = new Date(time)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString(undefined, { timeStyle: 'short' })
+  if (days === 0) return t('history.today')
+  if (days === 1) return t('history.yesterday')
+  return strings.date(date, { dateStyle: 'medium' })
 }
 
 /**
@@ -285,6 +292,10 @@ const clock = (time: string) => {
 export function HistoryView({ id }: { id: string }) {
   const { api, capabilities, version, bump, navigate } = useStudio()
   const toast = useToast()
+  const strings = useStrings()
+  const t = translator(strings)
+  const operation = (name: string) => operationLabel(name, t, strings.has)
+  const when = (time: string | undefined) => formatTime(time, strings)
   const loaded = useLoad(async () => {
     const [history, working] = await Promise.all([
       api['documents.history']({ id, content: true, limit: 100 }),
@@ -316,7 +327,8 @@ export function HistoryView({ id }: { id: string }) {
   const workingRev = loaded.data?.working?._rev
   const isCurrent = chosen?.rev === workingRev
   const canRestore = Boolean(chosen?.document) && !isCurrent && !busy
-  const describe = (entry: HistoryRow) => `${operationLabel(entry.operation)}, ${formatTime(entry.time)}`
+  const describe = (entry: HistoryRow) =>
+    t('history.entry', { operation: operation(entry.operation), time: when(entry.time) })
 
   const restore = async () => {
     if (!chosen?.document) return
@@ -327,10 +339,10 @@ export function HistoryView({ id }: { id: string }) {
       await api['documents.restore']({ id, rev: chosen.rev })
       bump()
       toast({
-        title: capabilities.drafts ? 'Restored as a draft' : 'Restored',
+        title: capabilities.drafts ? t('history.restored.draft') : t('history.restored'),
         description: capabilities.drafts
-          ? `The version from ${formatTime(chosen.time)} is the draft now. Publish it when it is ready.`
-          : `The version from ${formatTime(chosen.time)} is the live document now.`,
+          ? t('history.restored.draft.hint', { time: when(chosen.time) })
+          : t('history.restored.hint', { time: when(chosen.time) }),
         tone: 'ok',
       })
       navigate(docRoute(id))
@@ -346,9 +358,9 @@ export function HistoryView({ id }: { id: string }) {
       ? [
           {
             id: 'history:restore',
-            label: 'Restore this version',
+            label: t('history.restore'),
             hint: describe(chosen),
-            group: 'This document',
+            group: t('palette.group.document'),
             icon: icons.History,
             run: () => setConfirming(true),
           },
@@ -371,8 +383,8 @@ export function HistoryView({ id }: { id: string }) {
   if (entries.length === 0)
     return (
       <section className="vs-history vs-history-empty" data-testid="history">
-        <EmptyState title="No history yet" icon={icons.History}>
-          Every save, publish and restore of this document is listed here.
+        <EmptyState title={t('history.none')} icon={icons.History}>
+          {t('history.none.hint')}
         </EmptyState>
       </section>
     )
@@ -401,7 +413,7 @@ export function HistoryView({ id }: { id: string }) {
 
   const days: Array<{ day: string; entries: HistoryRow[] }> = []
   for (const entry of entries) {
-    const day = dayLabel(entry.time)
+    const day = dayLabel(entry.time, new Date(), strings)
     const last = days[days.length - 1]
     if (last?.day === day) last.entries.push(entry)
     else days.push({ day, entries: [entry] })
@@ -409,12 +421,16 @@ export function HistoryView({ id }: { id: string }) {
 
   const differences = chosen?.document ? diffDocuments(base?.document ?? {}, chosen.document) : []
   const againstOptions = [
-    { value: '', label: 'Nothing (an empty document)' },
+    { value: '', label: t('history.against.empty') },
     ...withContent
       .filter((entry) => entry.rev !== chosen?.rev)
       .map((entry) => ({
         value: entry.rev,
-        label: `${operationLabel(entry.operation)} by ${label(entry.actor)}, ${formatTime(entry.time)}`,
+        label: t('history.entry.by', {
+          operation: operation(entry.operation),
+          name: label(entry.actor),
+          time: when(entry.time),
+        }),
       })),
   ]
 
@@ -425,7 +441,7 @@ export function HistoryView({ id }: { id: string }) {
         {days.map((group) => (
           <div key={group.day} className="vs-history-day">
             <h3 className="vs-history-day-title">{group.day}</h3>
-            <ol className="vs-rows vs-timeline" aria-label={`Versions, ${group.day}`}>
+            <ol className="vs-rows vs-timeline" aria-label={t('history.versions', { day: group.day })}>
               {group.entries.map((entry) => {
                 const who = label(entry.actor)
                 return (
@@ -449,16 +465,18 @@ export function HistoryView({ id }: { id: string }) {
                           <Avatar name={who} size={20} />
                         </span>
                       }
-                      title={operationLabel(entry.operation)}
+                      title={operation(entry.operation)}
                       meta={
                         <>
                           <span data-testid="actor">{who}</span>
                           {' · '}
-                          <time dateTime={entry.time}>{clock(entry.time)}</time>
-                          {entry.document ? '' : ' · no content kept'}
+                          <time dateTime={entry.time}>
+                            {strings.date(entry.time, { timeStyle: 'short' })}
+                          </time>
+                          {entry.document ? '' : ` · ${t('history.noContent')}`}
                         </>
                       }
-                      trailing={entry.rev === workingRev ? <Badge>Current</Badge> : undefined}
+                      trailing={entry.rev === workingRev ? <Badge>{t('history.current')}</Badge> : undefined}
                     />
                   </li>
                 )
@@ -473,34 +491,32 @@ export function HistoryView({ id }: { id: string }) {
           <>
             <header className="vs-history-head">
               <div className="vs-history-title">
-                <strong>{operationLabel(chosen.operation)}</strong>{' '}
+                <strong>{operation(chosen.operation)}</strong>{' '}
                 <span className="vs-muted">
-                  by {label(chosen.actor)}, {formatTime(chosen.time)}
+                  {t('history.byAt', { name: label(chosen.actor), time: when(chosen.time) })}
                 </span>
               </div>
               <Button
                 variant="primary"
                 icon={icons.History}
                 disabled={!canRestore}
-                title={isCurrent ? 'This is the current version.' : undefined}
+                title={isCurrent ? t('history.isCurrent') : undefined}
                 onClick={() => setConfirming(true)}
               >
-                Restore this version
+                {t('history.restore')}
               </Button>
             </header>
             <div className="vs-history-tools">
-              <span className="vs-muted">Compared with</span>
+              <span className="vs-muted">{t('history.against')}</span>
               <Select
-                aria-label="Compared with"
+                aria-label={t('history.against')}
                 className="vs-history-against"
                 value={base?.rev ?? ''}
                 options={againstOptions}
                 onChange={(next) => setAgainst(next ?? '')}
               />
               <span className="vs-muted vs-history-count">
-                {differences.length === 0
-                  ? 'No fields changed'
-                  : `${differences.length} ${differences.length === 1 ? 'field' : 'fields'} changed`}
+                {t('history.changed', { count: differences.length })}
               </span>
             </div>
             <Compare
@@ -508,29 +524,29 @@ export function HistoryView({ id }: { id: string }) {
               differences={differences}
               left={base?.document}
               right={chosen.document}
-              leftLabel={base ? describe(base) : 'Before'}
+              leftLabel={base ? describe(base) : t('history.before')}
               rightLabel={describe(chosen)}
             />
           </>
         ) : (
-          <EmptyState title="Choose a version">Choose a version to see what changed.</EmptyState>
+          <EmptyState title={t('history.choose')}>{t('history.choose.hint')}</EmptyState>
         )}
       </div>
       <Dialog
         open={confirming}
         onOpenChange={setConfirming}
         size="sm"
-        title="Restore this version?"
+        title={t('history.restore.title')}
         description={
           capabilities.drafts
-            ? `The version from ${formatTime(chosen?.time)} becomes the draft. Nothing is published until you publish it, and the current version stays in the history.`
-            : `The version from ${formatTime(chosen?.time)} replaces the live document. The current version stays in the history.`
+            ? t('history.restore.draft', { time: when(chosen?.time) })
+            : t('history.restore.live', { time: when(chosen?.time) })
         }
         actions={
           <>
-            <Button onClick={() => setConfirming(false)}>Cancel</Button>
+            <Button onClick={() => setConfirming(false)}>{t('common.cancel')}</Button>
             <Button variant="primary" onClick={() => void restore()}>
-              Restore
+              {t('history.restore.confirm')}
             </Button>
           </>
         }

@@ -19,6 +19,7 @@ import {
   Menu,
   Skeleton,
   Tabs,
+  useStrings,
   useToast,
   VisuallyHidden,
 } from '@vandra/ui'
@@ -45,6 +46,7 @@ import {
   Slot,
   type StudioSlotProps,
 } from '../slots.js'
+import { englishStrings, type Translate, translator, useT } from '../strings/index.js'
 import { useCommands } from './commands.js'
 import { formatTime, PendingContext, useLoad, useStudio } from './context.js'
 import { FieldSet } from './fields.js'
@@ -70,12 +72,12 @@ export interface DocumentEditorProps {
 
 type Doc = Record<string, unknown> & { _id: string; _type: string }
 
-function issueLabel(issue: ValidationIssue): string {
+function issueLabel(issue: ValidationIssue, t: Translate): string {
   const where = issue.path
     .map((segment) => (typeof segment === 'object' ? '' : humanize(String(segment))))
     .filter(Boolean)
     .join(' › ')
-  return where ? `${where}: ${issue.message}` : issue.message
+  return where ? t('problems.at', { where, message: issue.message }) : issue.message
 }
 
 interface ActionFailure {
@@ -87,6 +89,7 @@ interface ActionFailure {
 
 export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: DocumentEditorProps) {
   const studio = useStudio()
+  const t = useT()
   const { api, manifest, capabilities, bump } = studio
   const [session] = useState(
     () =>
@@ -163,8 +166,8 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: 
   const { opened } = useShell()
   const openedTitle = doc
     ? doc._type === ASSET_TYPE
-      ? String(doc.filename ?? 'Asset')
-      : documentTitle(manifest, doc)
+      ? String(doc.filename ?? t('document.asset'))
+      : documentTitle(manifest, doc, t)
     : undefined
   const openedId = state.isNew ? undefined : doc?._id
   const openedType = doc?._type
@@ -175,14 +178,14 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: 
   if (state.status === 'loading') return <LoadingDocument />
   if (state.status === 'missing')
     return (
-      <EmptyState title="Nothing here" icon={icons.Document}>
-        There is no document with this id, or you cannot read it.
+      <EmptyState title={t('document.notFound')} icon={icons.Document}>
+        {t('document.notFound.hint')}
       </EmptyState>
     )
   if (state.status === 'error' || !doc)
     return (
       <div className="vs-region-note">
-        <Banner tone="danger" title="The document could not be loaded">
+        <Banner tone="danger" title={t('document.loadFailed')}>
           {state.error?.message}
         </Banner>
       </div>
@@ -191,7 +194,7 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: 
   if (!type)
     return (
       <div className="vs-region-note">
-        <Banner tone="danger">The schema has no type named “{doc._type}”.</Banner>
+        <Banner tone="danger">{t('shell.noType', { name: doc._type })}</Banner>
       </div>
     )
   return (
@@ -223,6 +226,8 @@ function LoadedDocument({
 }) {
   const studio = useStudio()
   const shell = useShell()
+  const strings = useStrings()
+  const t = translator(strings)
   const { api, manifest, capabilities, bump, navigate, signIn } = studio
   const signedInEpoch = useSyncExternalStore(signIn.subscribe, () => signIn.getState().epoch)
   const signedInAs = useSyncExternalStore(signIn.subscribe, () => signIn.getState().actor)
@@ -287,22 +292,22 @@ function LoadedDocument({
       if (Array.isArray(details.publishWith) && details.publishWith.length > 0) {
         const others = details.publishWith as string[]
         retry = {
-          label: `Publish together with ${others.length} linked ${others.length === 1 ? 'document' : 'documents'}`,
+          label: t('document.publishWith', { count: others.length }),
           run: () =>
             act(
               () => api['documents.publish']({ documents: [documentId, ...others].map((id) => ({ id })) }),
               undefined,
-              `Published with ${others.length} linked ${others.length === 1 ? 'document' : 'documents'}`,
+              t('document.publishedWith', { count: others.length }),
             ),
         }
       } else if (failed.code === 'conflict' && details.reason === 'base_changed') {
         retry = {
-          label: 'Publish this version anyway',
+          label: t('document.publishAnyway'),
           run: () =>
             act(
               () => api['documents.publish']({ documents: [{ id: documentId }], force: true }),
               undefined,
-              'Published',
+              t('document.published'),
             ),
         }
         if (typeof details.published === 'object' && typeof details.draft === 'object')
@@ -326,40 +331,34 @@ function LoadedDocument({
     act(
       () => api['documents.publish']({ documents: [{ id: documentId(), ...rev() }] }),
       undefined,
-      'Published',
+      t('document.published'),
     )
   const unpublish = () =>
-    act(
-      () => api['documents.unpublish']({ id: documentId() }),
-      undefined,
-      'Unpublished. It is a draft again.',
-    )
+    act(() => api['documents.unpublish']({ id: documentId() }), undefined, t('document.unpublished'))
   const discard = () => {
     const gone = !state.hasPublished
     setConfirming({
-      title: 'Discard this draft?',
-      body: gone
-        ? 'This document was never published, so discarding the draft removes it.'
-        : 'The changes in this draft are lost. The published version stays as it is.',
-      label: 'Discard draft',
+      title: t('document.discard.title'),
+      body: gone ? t('document.discard.neverPublished') : t('document.discard.body'),
+      label: t('document.discard'),
       run: () =>
         void act(
           () => api['documents.discardDraft']({ id: documentId(), ...rev() }),
           gone ? () => navigate(`/type/${type.name}`) : undefined,
-          'Draft discarded',
+          t('document.discarded'),
         ),
     })
   }
   const remove = () =>
     setConfirming({
-      title: 'Delete this document?',
-      body: 'Both the draft and the published version are removed.',
-      label: 'Delete',
+      title: t('document.delete.title'),
+      body: t('document.delete.body'),
+      label: t('document.delete'),
       run: () =>
         void act(
           () => api['documents.delete']({ id: documentId() }),
           () => navigate(isAsset ? '/media' : `/type/${type.name}`),
-          `Deleted “${title}”`,
+          t('document.deleted', { title }),
         ),
     })
   const translate = (locale: string) =>
@@ -371,25 +370,16 @@ function LoadedDocument({
       () => {},
     )
 
-  const status = state.isNew
-    ? 'New'
-    : !capabilities.drafts
-      ? 'Live'
-      : state.hasDraft
-        ? state.hasPublished
-          ? 'Published, with unpublished changes'
-          : 'Draft'
-        : 'Published'
   const saveText =
     state.save === 'saving'
-      ? 'Saving…'
+      ? t('document.save.saving')
       : state.save === 'failed'
-        ? 'Not saved'
+        ? t('document.save.failed')
         : state.save === 'unsaved'
-          ? 'Unsaved changes'
+          ? t('document.save.unsaved')
           : state.isNew
-            ? 'Not created yet'
-            : 'Saved'
+            ? t('document.save.new')
+            : t('document.save.saved')
   const conflict = state.error?.code === 'conflict'
   const conflictDetail = conflict ? session.conflict : undefined
   const otherLocales =
@@ -398,7 +388,7 @@ function LoadedDocument({
     ? (failure.error.details.issues as Array<ValidationIssue & { id?: string }>)
     : []
 
-  const title = isAsset ? String(doc.filename ?? 'Asset') : documentTitle(manifest, doc)
+  const title = isAsset ? String(doc.filename ?? t('document.asset')) : documentTitle(manifest, doc, t)
   const headerStatus: DocumentHeaderState['status'] = state.isNew
     ? 'new'
     : !capabilities.drafts
@@ -408,12 +398,16 @@ function LoadedDocument({
           ? 'changed'
           : 'draft'
         : 'published'
+  const status =
+    headerStatus === 'new' || headerStatus === 'live'
+      ? t(`document.state.${headerStatus}`)
+      : t(`ui.state.${headerStatus}`)
 
   const actions: DocumentAction[] = []
   if (!capabilities.drafts)
     actions.push({
       id: 'save',
-      label: state.isNew ? 'Create' : 'Save',
+      label: state.isNew ? t('document.create') : t('document.save'),
       primary: true,
       disabled: busy || (state.save === 'saved' && !state.isNew),
       run: () => void session.flush(),
@@ -421,39 +415,44 @@ function LoadedDocument({
   else
     actions.push({
       id: 'publish',
-      label: 'Publish',
+      label: t('document.publish'),
       primary: true,
       disabled: busy || conflict || (!state.hasDraft && !state.isNew && state.save === 'saved'),
       run: () => void publish(),
     })
   if (!state.isNew) {
     if (capabilities.drafts && state.hasPublished)
-      actions.push({ id: 'unpublish', label: 'Unpublish', disabled: busy, run: () => void unpublish() })
+      actions.push({
+        id: 'unpublish',
+        label: t('document.unpublish'),
+        disabled: busy,
+        run: () => void unpublish(),
+      })
     if (capabilities.drafts && state.hasDraft)
-      actions.push({ id: 'discard', label: 'Discard draft', disabled: busy, run: discard })
+      actions.push({ id: 'discard', label: t('document.discard'), disabled: busy, run: discard })
     for (const locale of otherLocales)
       actions.push({
         id: `translate:${locale}`,
-        label: `Translate to ${locale}`,
+        label: t('document.translateTo', { locale }),
         disabled: busy,
         run: () => void translate(locale),
       })
     if (!(type.singleton && !type.localized))
-      actions.push({ id: 'delete', label: 'Delete', danger: true, disabled: busy, run: remove })
+      actions.push({ id: 'delete', label: t('document.delete'), danger: true, disabled: busy, run: remove })
   }
 
   const views: DocumentViewItem[] = [
-    { value: 'edit', label: 'Edit' },
-    { value: 'history', label: 'History', hidden: !capabilities.history || state.isNew },
+    { value: 'edit', label: t('document.view.edit') },
+    { value: 'history', label: t('document.view.history'), hidden: !capabilities.history || state.isNew },
     {
       value: 'used-by',
-      label: 'Used by',
+      label: t('document.view.usedBy'),
       hidden: state.isNew,
       ...(usedBy.data ? { count: usedBy.data.items.length } : {}),
     },
     {
       value: 'problems',
-      label: 'Problems',
+      label: t('document.view.problems'),
       count: state.issues.length,
       hidden: state.issues.length === 0 && view !== 'problems',
     },
@@ -486,27 +485,27 @@ function LoadedDocument({
         .filter((action) => !action.disabled)
         .map((action) => ({
           id: `action:${action.id}`,
-          label: `${action.label}`,
+          label: action.label,
           hint: title,
-          group: 'This document',
+          group: t('palette.group.document'),
           run: action.run,
         })),
       ...views
         .filter((entry) => !entry.hidden && entry.value !== shown)
         .map((entry) => ({
           id: `view:${entry.value}`,
-          label: `Show ${entry.label.toLowerCase()}`,
+          label: t('document.showView', { view: entry.label, viewLower: entry.label.toLowerCase() }),
           hint: title,
-          group: 'This document',
+          group: t('palette.group.document'),
           run: () => choose(entry.value),
         })),
       ...(preview
         ? [
             {
               id: 'preview',
-              label: previewing ? 'Close the preview' : 'Open the preview',
+              label: previewing ? t('document.preview.close') : t('document.preview.open'),
               hint: title,
-              group: 'This document',
+              group: t('palette.group.document'),
               run: () => togglePreview(!previewing),
             },
           ]
@@ -575,7 +574,7 @@ function LoadedDocument({
                 aria-pressed={previewing}
                 onClick={() => togglePreview(!previewing)}
               >
-                Preview
+                {t('document.preview')}
               </Button>
             ) : null}
             <Slot name="DocumentActions" Default={DocumentActions} props={{ document: doc, type, actions }} />
@@ -605,10 +604,7 @@ function LoadedDocument({
     const View = pluginView?.component
     body =
       pluginView && View ? (
-        <PluginBoundary
-          key={pluginView.key}
-          what={`the "${pluginView.plugin}" plugin's view "${pluginView.title}"`}
-        >
+        <PluginBoundary key={pluginView.key} plugin={pluginView.plugin} kind="view" title={pluginView.title}>
           <section className="vs-plugin-view" data-view={pluginView.key}>
             <View
               documentId={doc._id}
@@ -619,6 +615,7 @@ function LoadedDocument({
               capabilities={capabilities}
               api={api}
               navigate={navigate}
+              strings={strings}
             />
           </section>
         </PluginBoundary>
@@ -630,7 +627,7 @@ function LoadedDocument({
           <div className="vs-asset-summary">
             <AssetThumb asset={doc} full />
             <p className="vs-muted">
-              {String(doc.mimeType ?? '')} · {formatSize(doc.size)}
+              {String(doc.mimeType ?? '')} · {formatSize(doc.size, strings)}
               {doc.width && doc.height ? ` · ${String(doc.width)} × ${String(doc.height)}` : ''}
             </p>
           </div>
@@ -644,7 +641,7 @@ function LoadedDocument({
               document: doc,
               type,
               readOnly: conflict,
-              sections: formSections(type, fields, issues).map((section) => ({
+              sections: formSections(type, fields, issues, t).map((section) => ({
                 ...section,
                 content: (
                   <FieldSet
@@ -690,7 +687,7 @@ function LoadedDocument({
                       void session.resume()
                     }}
                   >
-                    Save as {signedInAs.name ?? signedInAs.id}
+                    {t('document.kept.saveAs', { name: signedInAs.name ?? signedInAs.id })}
                   </Button>
                   <Button
                     size="sm"
@@ -700,27 +697,30 @@ function LoadedDocument({
                       void session.discardKept()
                     }}
                   >
-                    Discard them
+                    {t('document.kept.discard')}
                   </Button>
                 </>
               ) : session.signedOut ? null : conflict ? (
                 <Button size="sm" onClick={() => void session.reload()}>
-                  Load their version
+                  {t('document.conflict.load')}
                 </Button>
               ) : (
                 <Button size="sm" onClick={() => void session.flush()}>
-                  Try again
+                  {t('common.tryAgain')}
                 </Button>
               )
             }
           >
             {conflict
-              ? 'Someone else changed the same part of this document, so your last changes were not saved.'
+              ? t('document.conflict')
               : keptFromAnother
-                ? `These unsaved changes were made while ${signedInBefore?.name ?? signedInBefore?.id} was signed in. You are signed in as ${signedInAs.name ?? signedInAs.id}.`
+                ? t('document.kept', {
+                    before: signedInBefore?.name ?? signedInBefore?.id ?? '',
+                    now: signedInAs.name ?? signedInAs.id,
+                  })
                 : session.signedOut
-                  ? 'Your sign-in has run out, so your latest changes are not saved yet. They are kept here and saved as soon as you sign in again.'
-                  : `Your changes were not saved. ${state.error.message}`}
+                  ? t('document.signedOut')
+                  : t('document.saveFailed', { message: state.error.message })}
           </Banner>
         ) : null}
 
@@ -735,7 +735,7 @@ function LoadedDocument({
                   </Button>
                 ) : null}
                 <Button size="sm" variant="quiet" onClick={() => setFailure(undefined)}>
-                  Dismiss
+                  {t('ui.dismiss')}
                 </Button>
               </>
             }
@@ -747,16 +747,16 @@ function LoadedDocument({
                 differences={diffDocuments(failure.compare.published, failure.compare.draft)}
                 left={failure.compare.published}
                 right={failure.compare.draft}
-                leftLabel="Published now"
-                rightLabel="Your draft"
+                leftLabel={t('document.compare.published')}
+                rightLabel={t('document.compare.draft')}
               />
             ) : null}
             {failureIssues.length > 0 ? (
               <ul>
                 {failureIssues.map((issue) => (
-                  <li key={`${issue.id}:${issueLabel(issue)}`}>
+                  <li key={`${issue.id}:${issueLabel(issue, t)}`}>
                     {issue.id && issue.id !== doc._id ? `${issue.id}: ` : ''}
-                    {issueLabel(issue)}
+                    {issueLabel(issue, t)}
                   </li>
                 ))}
               </ul>
@@ -775,7 +775,7 @@ function LoadedDocument({
         description={confirming?.body}
         actions={
           <>
-            <Button onClick={() => setConfirming(undefined)}>Cancel</Button>
+            <Button onClick={() => setConfirming(undefined)}>{t('common.cancel')}</Button>
             <Button
               variant="danger"
               onClick={() => {
@@ -803,9 +803,10 @@ interface Confirmation {
 
 /** The shape of the document's form while it loads. */
 function LoadingDocument() {
+  const t = useT()
   return (
     <div className="vs-editor vs-editor-loading" aria-busy="true">
-      <VisuallyHidden>Loading the document</VisuallyHidden>
+      <VisuallyHidden>{t('document.loading')}</VisuallyHidden>
       <div className="vs-doc-head">
         <Skeleton width="6rem" height="0.8em" />
         <Skeleton width="45%" height="1.4em" />
@@ -830,6 +831,7 @@ export function formSections(
   type: TypeManifest,
   fields: Record<string, FieldManifest>,
   issues: IssueIndex,
+  t: Translate = translator(englishStrings),
 ): Array<Omit<FormSection, 'content'>> {
   const groups = (type.studio?.groups ?? []) as StudioFieldGroup[]
   const problems = (names: string[]) => names.reduce((sum, name) => sum + issuesUnder(issues, [name]), 0)
@@ -847,7 +849,12 @@ export function formSections(
     }
   })
   if (rest.length)
-    sections.push({ name: 'ungrouped', title: 'Other', fields: rest, problems: problems(rest) })
+    sections.push({
+      name: 'ungrouped',
+      title: t('form.otherSection'),
+      fields: rest,
+      problems: problems(rest),
+    })
   return sections.filter((section) => section.fields.length > 0)
 }
 
@@ -856,12 +863,13 @@ export function formSections(
  * with a row of links to them when there are several.
  */
 export function Form({ sections }: StudioSlotProps['Form']) {
+  const t = useT()
   const titled = sections.filter((section) => section.title)
   const id = (name: string) => `vs-section-${name}`
   return (
     <div className="vs-form">
       {titled.length > 1 ? (
-        <nav className="vs-form-nav" aria-label="Sections of the form">
+        <nav className="vs-form-nav" aria-label={t('form.sections')}>
           {titled.map((section) => (
             <Button
               key={section.name}
@@ -879,7 +887,7 @@ export function Form({ sections }: StudioSlotProps['Form']) {
             >
               {section.title}
               {section.problems ? (
-                <Badge tone="danger" aria-label={`${section.problems} problems`}>
+                <Badge tone="danger" aria-label={t('form.problems', { count: section.problems })}>
                   {section.problems}
                 </Badge>
               ) : null}
@@ -984,6 +992,8 @@ export function DocumentHeader({
   actions,
 }: StudioSlotProps['DocumentHeader']) {
   const dot = STATE_DOT[state.status]
+  const strings = useStrings()
+  const t = translator(strings)
   return (
     <header className="vs-doc-head">
       {back ? (
@@ -1017,7 +1027,9 @@ export function DocumentHeader({
               {state.saveText}
             </span>
             {typeof doc._updatedAt === 'string' ? (
-              <span className="vs-muted">Last changed {formatTime(doc._updatedAt)}</span>
+              <span className="vs-muted">
+                {t('document.lastChanged', { time: formatTime(doc._updatedAt, strings) })}
+              </span>
             ) : null}
           </p>
         </div>
@@ -1028,14 +1040,22 @@ export function DocumentHeader({
 }
 
 export function DocumentViews({ views, current, onChange }: StudioSlotProps['DocumentViews']) {
+  const t = useT()
   return (
-    <Tabs label="Document views" value={current} onChange={onChange} items={views} className="vs-doc-views" />
+    <Tabs
+      label={t('document.views')}
+      value={current}
+      onChange={onChange}
+      items={views}
+      className="vs-doc-views"
+    />
   )
 }
 
 export function DocumentActions({ actions }: StudioSlotProps['DocumentActions']) {
   const primary = actions.find((action) => action.primary)
   const rest = actions.filter((action) => action !== primary)
+  const t = useT()
   return (
     <>
       {primary ? (
@@ -1045,7 +1065,7 @@ export function DocumentActions({ actions }: StudioSlotProps['DocumentActions'])
       ) : null}
       {rest.length ? (
         <Menu
-          trigger={<IconButton icon={icons.More} label="More actions" />}
+          trigger={<IconButton icon={icons.More} label={t('document.moreActions')} />}
           items={rest.map((action) => ({
             label: action.label,
             onSelect: action.run,
@@ -1066,19 +1086,20 @@ function ProblemsView({
   issues: ValidationIssue[]
   onPick(issue: ValidationIssue): void
 }) {
+  const t = useT()
   if (issues.length === 0)
     return (
-      <EmptyState title="Nothing to fix" icon={icons.Success}>
-        This document can be published.
+      <EmptyState title={t('problems.none')} icon={icons.Success}>
+        {t('problems.none.hint')}
       </EmptyState>
     )
   return (
     <div data-testid="issues" className="vs-problems">
-      <p className="vs-muted">Fix these before publishing.</p>
-      <ul className="vs-rows" aria-label="Problems">
+      <p className="vs-muted">{t('problems.intro')}</p>
+      <ul className="vs-rows" aria-label={t('document.view.problems')}>
         {issues.map((issue) => (
-          <li key={issueLabel(issue)}>
-            <ListRow onSelect={() => onPick(issue)} leading={<icons.Error />} title={issueLabel(issue)} />
+          <li key={issueLabel(issue, t)}>
+            <ListRow onSelect={() => onPick(issue)} leading={<icons.Error />} title={issueLabel(issue, t)} />
           </li>
         ))}
       </ul>

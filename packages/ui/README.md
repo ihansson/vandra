@@ -76,6 +76,10 @@ Styles sit in cascade layers, `vandra.tokens`, `vandra.base`, `vandra.components
 
 A control inside `Field` gets its label, hint and errors wired up by id, with `aria-invalid` and `aria-describedby`. An `IconButton` must have a `label`, which is its accessible name and its tooltip.
 
+## Words
+
+The few words the primitives say themselves, such as a dialog's Close or a select's placeholder, are messages in `uiStrings`. `createStrings(locale, catalogues)` makes a `Strings` object (`t`, `rich`, `has`, and `date`, `number` and `list` with `Intl` in the locale); `StringsProvider` hands it down and `useStrings()` reads it, English when there is no provider. A message is a string with `{name}` placeholders or a plural object (`{ one: '{count} item', other: '{count} items' }`), and a locale falls back from `pt-BR` to `pt` to English. `useStrings(english)` puts a plugin's own English under whatever the provider gives, `checkCatalogues` and `mergeCatalogues` check and combine catalogues, and `pseudoCatalogue` makes a pseudo-locale for finding untranslated text. `ThemeProvider` takes `lang` for its root.
+
 ## Keyboard
 
 | Component        | Keys                                                                                                                     |

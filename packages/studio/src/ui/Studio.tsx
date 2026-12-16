@@ -1,14 +1,22 @@
 /** The Studio shell: loads the schema, draws the navigation and routes between screens. */
 import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
-import { ThemeProvider, ToastRegion } from '@vandra/ui'
+import { createStrings, StringsProvider, ThemeProvider, ToastRegion } from '@vandra/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import { createApi } from '../api.js'
 import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, SignInWatch } from '../auth.js'
-import { collectComponents, collectInputs, resolveTheme, type StudioConfig } from '../define.js'
+import {
+  collectComponents,
+  collectInputs,
+  collectStrings,
+  resolveLocale,
+  resolveTheme,
+  type StudioConfig,
+} from '../define.js'
 import { PluginProvider } from '../plugins.js'
 import { Slot, SlotProvider } from '../slots.js'
+import { translator } from '../strings/index.js'
 import { Uploader } from '../upload.js'
 import { StudioContext, type StudioContextValue, useHashRoute, useLoad } from './context.js'
 import { LoginScreen } from './login.js'
@@ -46,6 +54,8 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   const components = useMemo(() => collectComponents(config), [config])
   const theme = useMemo(() => resolveTheme(config), [config])
   const actors = useMemo(() => new ActorNames(adapter), [adapter])
+  const strings = useMemo(() => createStrings(resolveLocale(config), collectStrings(config)), [config])
+  const t = translator(strings)
 
   const boot = useLoad<Boot>(async () => {
     // `system.info` needs no permission, so it also answers before anyone has signed in.
@@ -116,13 +126,13 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   if (boot.error)
     body = (
       <main className="vs-main">
-        <p className="vs-issues">The Studio could not start. {boot.error.message}</p>
+        <p className="vs-issues">{t('studio.failed', { message: boot.error.message })}</p>
       </main>
     )
   else if (!boot.data || !value)
     body = (
       <main className="vs-main">
-        <p className="vs-empty">Loading…</p>
+        <p className="vs-empty">{t('common.loading')}</p>
       </main>
     )
   else if (boot.data.actor.anonymous && boot.data.logins.length > 0)
@@ -130,8 +140,8 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   else if (isLoginWindow())
     body = (
       <main className="vs-main vs-login">
-        <h1>You are signed in</h1>
-        <p>You can close this window and go back to your work.</p>
+        <h1>{t('login.signedIn')}</h1>
+        <p>{t('login.signedIn.close')}</p>
       </main>
     )
   else
@@ -144,11 +154,13 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
     )
 
   return (
-    <ThemeProvider theme={theme} css={STYLES}>
-      <SlotProvider value={components}>
-        <ToastRegion>{body}</ToastRegion>
-      </SlotProvider>
-    </ThemeProvider>
+    <StringsProvider value={strings}>
+      <ThemeProvider theme={theme} css={STYLES} lang={strings.locale}>
+        <SlotProvider value={components}>
+          <ToastRegion>{body}</ToastRegion>
+        </SlotProvider>
+      </ThemeProvider>
+    </StringsProvider>
   )
 }
 

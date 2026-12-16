@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react'
 import { type IconComponent, icons } from '../icons.js'
+import { useStrings } from '../strings.js'
 import { Tooltip } from './overlays.js'
 
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ')
@@ -248,11 +249,6 @@ export function Badge({
 }
 
 export type DocumentState = 'draft' | 'changed' | 'published'
-const STATE_LABEL: Record<DocumentState, string> = {
-  draft: 'Draft',
-  changed: 'Published, with unpublished changes',
-  published: 'Published',
-}
 
 /**
  * The mark for a document's state, not by hue alone: draft is a hollow
@@ -262,7 +258,7 @@ const STATE_LABEL: Record<DocumentState, string> = {
  */
 export function StatusDot({
   state,
-  label = STATE_LABEL[state],
+  label: given,
   showLabel = false,
   className,
 }: {
@@ -271,6 +267,8 @@ export function StatusDot({
   showLabel?: boolean
   className?: string
 }) {
+  const { t } = useStrings()
+  const label = given ?? t(`ui.state.${state}`)
   return (
     <span className={cx('vs-status', className)}>
       {showLabel ? (
@@ -508,6 +506,7 @@ export function DataTable<Row>({
   rowProps?: (row: Row) => HTMLAttributes<HTMLTableRowElement> & Record<`data-${string}`, string>
   className?: string
 } & Omit<HTMLAttributes<HTMLTableElement>, 'children'>) {
+  const { t } = useStrings()
   return (
     <table className={cx('vs-table', className)} {...rest}>
       {caption ? <caption>{caption}</caption> : null}
@@ -528,7 +527,7 @@ export function DataTable<Row>({
               const content = (
                 <>
                   {column.cell(row)}
-                  {marked ? <icons.Check className="vs-table-mark" label="Chosen" /> : null}
+                  {marked ? <icons.Check className="vs-table-mark" label={t('ui.chosen')} /> : null}
                 </>
               )
               return column.rowHeader ? (

@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react'
 import { type IconComponent, icons } from '../icons.js'
+import { useStrings } from '../strings.js'
 import { cx } from './basic.js'
 
 export interface TabItem {
@@ -122,6 +123,7 @@ function loadLayout(key: string | undefined): Partial<PaneLayout> {
  * End go to its minimum and maximum.
  */
 export function PaneGroup({ side, children, split, storageKey, className }: PaneGroupProps) {
+  const { t } = useStrings()
   const [layout, setLayout] = useState<PaneLayout>(() => {
     const stored = loadLayout(storageKey)
     return {
@@ -168,7 +170,7 @@ export function PaneGroup({ side, children, split, storageKey, className }: Pane
               {pane.content}
             </div>
             <Splitter
-              label={`Resize ${pane.label}`}
+              label={t('ui.resizePane', { pane: pane.label })}
               value={collapsed ? 0 : size}
               min={pane.min ?? 140}
               max={pane.max ?? 480}
@@ -187,7 +189,7 @@ export function PaneGroup({ side, children, split, storageKey, className }: Pane
         {split ? (
           <>
             <Splitter
-              label="Resize preview"
+              label={t('ui.resizePreview')}
               value={Math.round(layout.split * 100)}
               min={25}
               max={75}

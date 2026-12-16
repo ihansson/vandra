@@ -47,6 +47,7 @@ import {
   useState,
 } from 'react'
 import { expectFrom, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
+import { type StudioStringKey, type Translate, useT } from '../strings/index.js'
 import { PendingContext } from '../ui/context.js'
 import { blankValue, type FieldInputProps, FieldSet, isMac } from '../ui/fields.js'
 import { fromEditorPatches, getAt } from './patches.js'
@@ -64,15 +65,15 @@ const STYLE_TAGS: Record<string, string> = {
   h6: 'h6',
   blockquote: 'blockquote',
 }
-const STYLE_LABELS: Record<string, string> = {
-  normal: 'Paragraph',
-  h1: 'Heading 1',
-  h2: 'Heading 2',
-  h3: 'Heading 3',
-  h4: 'Heading 4',
-  h5: 'Heading 5',
-  h6: 'Heading 6',
-  blockquote: 'Quote',
+const STYLE_LABELS: Record<string, StudioStringKey> = {
+  normal: 'richText.style.normal',
+  h1: 'richText.style.h1',
+  h2: 'richText.style.h2',
+  h3: 'richText.style.h3',
+  h4: 'richText.style.h4',
+  h5: 'richText.style.h5',
+  h6: 'richText.style.h6',
+  blockquote: 'richText.style.blockquote',
 }
 const DECORATOR_TAGS: Record<string, string> = {
   strong: 'strong',
@@ -81,14 +82,22 @@ const DECORATOR_TAGS: Record<string, string> = {
   underline: 'u',
   'strike-through': 's',
 }
-const DECORATOR_LABELS: Record<string, string> = {
-  strong: 'Bold',
-  em: 'Italic',
-  code: 'Code',
-  underline: 'Underline',
-  'strike-through': 'Strikethrough',
+const DECORATOR_LABELS: Record<string, StudioStringKey> = {
+  strong: 'richText.mark.strong',
+  em: 'richText.mark.em',
+  code: 'richText.mark.code',
+  underline: 'richText.mark.underline',
+  'strike-through': 'richText.mark.strike',
 }
-const LIST_LABELS: Record<string, string> = { bullet: 'Bulleted list', number: 'Numbered list' }
+const LIST_LABELS: Record<string, StudioStringKey> = {
+  bullet: 'richText.list.bullet',
+  number: 'richText.list.number',
+}
+/** A built-in name's message, else the name in words. */
+const named = (t: Translate, labels: Record<string, StudioStringKey>, name: string) => {
+  const key = labels[name]
+  return key ? t(key) : humanize(name)
+}
 
 /** Letters drawn as icons, for marks the icon set has no glyph for. */
 function UnderlineLetter() {
@@ -127,6 +136,7 @@ function buildNodes(
   readOnly: boolean,
   edit: (key: string) => void,
   send: () => Send,
+  t: Translate,
 ) {
   return [
     defineTextBlock({
@@ -174,12 +184,15 @@ function buildNodes(
               {readOnly ? null : (
                 <span className="vs-item-actions">
                   <Button size="sm" icon={icons.Edit} onClick={() => edit(node._key)}>
-                    Edit
+                    {t('common.edit')}
                   </Button>
                   <IconButton
                     size="sm"
                     icon={icons.Trash}
-                    label={`Remove ${humanize(type).toLowerCase()}`}
+                    label={t('richText.block.remove', {
+                      kind: humanize(type),
+                      kindLower: humanize(type).toLowerCase(),
+                    })}
                     onClick={() => send()({ type: 'delete.block', at: [{ _key: node._key }] })}
                   />
                 </span>
@@ -228,16 +241,18 @@ function ToggleButton({
   )
 }
 
-const shortcutOf = (key: string | undefined) => (key ? (isMac() ? `⌘${key}` : `Ctrl+${key}`) : undefined)
+const shortcutOf = (t: Translate, key: string | undefined) =>
+  key ? (isMac() ? `⌘${key}` : `${t('keys.ctrl')}+${key}`) : undefined
 
 function DecoratorButton({ name, send }: { name: string; send: Send }) {
   const editor = useEditor()
   const active = useEditorSelector(editor, isActiveDecorator(name))
+  const t = useT()
   return (
     <ToggleButton
-      label={DECORATOR_LABELS[name] ?? humanize(name)}
+      label={named(t, DECORATOR_LABELS, name)}
       icon={DECORATOR_ICONS[name]}
-      shortcut={shortcutOf(DECORATOR_KEYS[name])}
+      shortcut={shortcutOf(t, DECORATOR_KEYS[name])}
       active={active}
       onClick={() => send({ type: 'decorator.toggle', decorator: name })}
     />
@@ -247,9 +262,10 @@ function DecoratorButton({ name, send }: { name: string; send: Send }) {
 function ListButton({ name, send }: { name: string; send: Send }) {
   const editor = useEditor()
   const active = useEditorSelector(editor, isActiveListItem(name))
+  const t = useT()
   return (
     <ToggleButton
-      label={LIST_LABELS[name] ?? humanize(name)}
+      label={named(t, LIST_LABELS, name)}
       icon={LIST_ICONS[name]}
       active={active}
       onClick={() => send({ type: 'list item.toggle', listItem: name })}
@@ -281,6 +297,7 @@ function ValueDialog({
 }) {
   const [value, setValue] = useState<Obj>(initial)
   const formId = useId()
+  const t = useT()
   return (
     <Dialog
       open
@@ -292,10 +309,10 @@ function ValueDialog({
         <>
           {onRemove ? (
             <Button variant="quiet" icon={icons.Trash} className="vs-dialog-aside" onClick={onRemove}>
-              Remove
+              {t('common.remove')}
             </Button>
           ) : null}
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" form={formId}>
             {applyLabel}
           </Button>
@@ -349,6 +366,8 @@ function AnnotationButton({
   const block = useEditorSelector(editor, getFocusTextBlock)
   const [open, setOpen] = useState(false)
   const label = humanize(name)
+  const t = useT()
+  const words = { kind: label, kindLower: label.toLowerCase() }
   const fields = field.fields ?? {}
   const close = () => {
     setOpen(false)
@@ -364,11 +383,11 @@ function AnnotationButton({
       />
       {open ? (
         <ValueDialog
-          title={active ? `Edit ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
+          title={active ? t('richText.edit', words) : t('richText.add', words)}
           fields={fields}
           initial={active ? ownFields(active) : blankValue(fields)}
           props={props}
-          applyLabel={active ? 'Save' : 'Add'}
+          applyLabel={active ? t('richText.apply.save') : t('richText.apply.add')}
           onClose={close}
           {...(active
             ? {
@@ -398,6 +417,7 @@ function AnnotationButton({
 function Toolbar({ config, send, props }: { config: RichTextConfig; send: Send; props: FieldInputProps }) {
   const editor = useEditor()
   const style = useEditorSelector(editor, getActiveStyle)
+  const t = useT()
   const insert = (name: string, field: FieldManifest) =>
     send({
       type: 'insert.block',
@@ -409,15 +429,15 @@ function Toolbar({ config, send, props }: { config: RichTextConfig; send: Send; 
   const lists = config.lists.length > 0
   const annotations = Object.keys(config.annotations).length > 0
   return (
-    <ToolRow label="Formatting" className="vs-rich-toolbar">
+    <ToolRow label={t('richText.toolbar')} className="vs-rich-toolbar">
       {config.styles.length > 1 ? (
         <Select
-          aria-label="Text style"
+          aria-label={t('richText.style')}
           className="vs-rt-select"
           value={style ?? 'normal'}
           options={config.styles.map((name) => ({
             value: name,
-            label: STYLE_LABELS[name] ?? humanize(name),
+            label: named(t, STYLE_LABELS, name),
           }))}
           onChange={(next) => {
             if (next) send({ type: 'style.toggle', style: next })
@@ -441,7 +461,7 @@ function Toolbar({ config, send, props }: { config: RichTextConfig; send: Send; 
         <Menu
           trigger={
             <Button size="sm" variant="quiet" icon={icons.Plus} iconEnd={icons.ChevronDown}>
-              Insert
+              {t('richText.insert')}
             </Button>
           }
           items={blocks.map(([name, field]) => ({
@@ -456,7 +476,10 @@ function Toolbar({ config, send, props }: { config: RichTextConfig; send: Send; 
             size="sm"
             variant="quiet"
             icon={icons.Plus}
-            aria-label={`Insert ${humanize(name).toLowerCase()}`}
+            aria-label={t('richText.insertBlock', {
+              kind: humanize(name),
+              kindLower: humanize(name).toLowerCase(),
+            })}
             onClick={() => insert(name, field)}
           >
             {humanize(name)}
@@ -482,6 +505,7 @@ function BlockDialog({
   onClose(): void
 }) {
   const editor = useEditor()
+  const t = useT()
   const node = useEditorSelector(editor, (snapshot) =>
     snapshot.context.value.find((block) => block._key === blockKey),
   ) as Obj | undefined
@@ -495,12 +519,15 @@ function BlockDialog({
   }
   return (
     <ValueDialog
-      title={`Edit ${humanize(String(node._type)).toLowerCase()}`}
+      title={t('richText.edit', {
+        kind: humanize(String(node._type)),
+        kindLower: humanize(String(node._type)).toLowerCase(),
+      })}
       fields={member.fields ?? {}}
       initial={before}
       props={props}
       issues={issuesWithin(props.issues, [...props.path, { _key: blockKey }])}
-      applyLabel="Save"
+      applyLabel={t('richText.apply.save')}
       onClose={onClose}
       onApply={(value) => {
         const at = [{ _key: blockKey }]
@@ -523,6 +550,7 @@ function Editor(props: FieldInputProps) {
   const [editing, setEditing] = useState<string>()
   const [broken, setBroken] = useState<string>()
   const sendRef = useRef<Send>(() => {})
+  const t = useT()
   // The editor reports changes in batches, a moment after they happen. From the
   // first keystroke until its batch arrives the document counts as unsaved.
   const docRef = useRef(props.doc)
@@ -552,8 +580,8 @@ function Editor(props: FieldInputProps) {
   }
   useEffect(() => () => pending.release(holdKey), [pending, holdKey])
   const nodes = useMemo(
-    () => buildNodes(config, readOnly, setEditing, () => sendRef.current),
-    [config, readOnly],
+    () => buildNodes(config, readOnly, setEditing, () => sendRef.current, t),
+    [config, readOnly, t],
   )
 
   return (
@@ -591,16 +619,11 @@ function Editor(props: FieldInputProps) {
           aria-label={props.label ?? humanize(props.name)}
           aria-describedby={readOnly ? undefined : hintId}
         />
-        {readOnly ? null : (
-          <VisuallyHidden id={hintId}>
-            In a list, Tab and Shift+Tab change the indent. Press Escape, then Tab, to move on.
-          </VisuallyHidden>
-        )}
+        {readOnly ? null : <VisuallyHidden id={hintId}>{t('richText.tabHint')}</VisuallyHidden>}
       </div>
       {broken ? (
         <p className="vs-field-note vs-text-danger" role="alert">
-          A change in this field could not be saved ({broken}). Reload the page to carry on from the last
-          saved version.
+          {t('richText.broken', { problem: broken })}
         </p>
       ) : null}
       {editing ? (

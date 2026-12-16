@@ -139,12 +139,16 @@ export declare function buildStudio(options: StudioBuildOptions): Promise<Studio
 
 ```ts
 import { type StudioPlugin as CoreStudioPlugin, type StudioPluginDef } from '@vandra/core';
+import { type Catalogue, type Strings } from '@vandra/ui';
 import { defineTheme, type Theme, type ThemeInput } from '@vandra/ui/theme';
 import type { ComponentType } from 'react';
 import { type StudioComponents } from './slots.js';
+import { type StudioCatalogue } from './strings/index.js';
 import type { FieldInputProps } from './ui/fields.js';
 export { defineTheme, type Theme, type ThemeInput };
-export type StudioInput = ComponentType<FieldInputProps>;
+export type StudioInput = ComponentType<FieldInputProps & {
+    strings: Strings;
+}>;
 export type StudioPlugin = CoreStudioPlugin<ComponentType<any>>;
 export declare function defineStudioPlugin(def: StudioPluginDef<ComponentType<any>>): StudioPlugin;
 export interface StudioConfig {
@@ -152,17 +156,22 @@ export interface StudioConfig {
     inputs?: Record<string, StudioInput>;
     theme?: Theme | ThemeInput;
     components?: StudioComponents;
+    locale?: string;
+    strings?: Record<string, StudioCatalogue>;
 }
 export declare function defineStudio(config?: StudioConfig): StudioConfig;
 export declare function resolveTheme(config: StudioConfig | undefined): Theme | undefined;
 export declare function collectComponents(config: StudioConfig | undefined): StudioComponents;
 export declare function collectInputs(config: StudioConfig | undefined): Record<string, StudioInput>;
+export declare function resolveLocale(config: StudioConfig | undefined): string;
+export declare function collectStrings(config: StudioConfig | undefined): Record<string, Catalogue>;
 ```
 
 ## history.d.ts
 
 ```ts
 import type { PatchStep, Path, SchemaManifest } from '@vandra/core';
+import { type Translate } from './strings/index.js';
 export interface Difference {
     path: Path;
     before: unknown;
@@ -181,14 +190,14 @@ export interface HistoryRow {
     };
 }
 export declare function timeline<E extends HistoryRow>(entries: readonly E[]): E[];
-export declare function operationLabel(name: string): string;
-export declare function pathLabel(manifest: SchemaManifest, type: string, path: Path, doc?: unknown): string;
-export declare function describeValue(value: unknown): string;
+export declare function operationLabel(name: string, t?: Translate, has?: (key: string) => boolean): string;
+export declare function pathLabel(manifest: SchemaManifest, type: string, path: Path, doc?: unknown, t?: Translate): string;
+export declare function describeValue(value: unknown, t?: Translate): string;
 export interface ActorProfileLike {
     id: string;
     name?: string;
 }
-export declare function actorLabel(id: string, profiles: ReadonlyMap<string, ActorProfileLike>, self?: ActorProfileLike): string;
+export declare function actorLabel(id: string, profiles: ReadonlyMap<string, ActorProfileLike>, self?: ActorProfileLike, t?: Translate): string;
 ```
 
 ## http.d.ts
@@ -214,6 +223,7 @@ export { mountStudio } from './mount.js';
 export { type DocumentViewEntry, type DocumentViewProps, type PluginRegistry, type ToolEntry, type ToolProps, useDocumentViews, useStudioTools, } from './plugins.js';
 export { type ConflictChoice, DocumentSession, type SessionConflict, type SessionOptions, type SessionState, } from './session.js';
 export { type BlockItemActions, type DocumentAction, type DocumentHeaderState, type DocumentViewItem, type FormSection, type RailItem, SLOT_NAMES, type SlotName, type SlotOverride, type StudioComponents, type StudioSlotProps, } from './slots.js';
+export { type StudioCatalogue, type StudioStringKey, studioStrings, } from './strings/index.js';
 export type { FieldInputProps } from './ui/fields.js';
 export { Studio, type StudioProps } from './ui/Studio.js';
 export { hashFile, Uploader, type UploadFile, type UploadResult } from './upload.js';
@@ -223,13 +233,18 @@ export { hashFile, Uploader, type UploadFile, type UploadResult } from './upload
 
 ```ts
 import { type FieldManifest, type PatchStep, type Path, type PathSegment, type SchemaManifest, type TypeManifest, type ValidationIssue } from '@vandra/core';
+import { type Translate } from './strings/index.js';
 export declare const ASSET_TYPE = "vandra.asset";
 export declare function humanize(name: string): string;
 export declare function fieldLabel(name: string, field: FieldManifest): string;
 export declare function typeLabel(type: TypeManifest): string;
+export declare function typeValues(type: TypeManifest): {
+    type: string;
+    typeLower: string;
+};
 export declare function findType(manifest: SchemaManifest, name: string): TypeManifest | undefined;
 export declare function titleField(type: TypeManifest): string | undefined;
-export declare function documentTitle(manifest: SchemaManifest, doc: Record<string, unknown> | null | undefined): string;
+export declare function documentTitle(manifest: SchemaManifest, doc: Record<string, unknown> | null | undefined, t?: Translate): string;
 export declare function summarize(value: unknown, manifest?: SchemaManifest): string;
 export declare function pathKey(path: ReadonlyArray<PathSegment | number>): string;
 export type IssueIndex = Map<string, ValidationIssue[]>;
@@ -258,6 +273,7 @@ export declare function mountStudio(element: Element, props: StudioProps): () =>
 
 ```ts
 import type { SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core';
+import { type Strings } from '@vandra/ui';
 import { type ComponentType, type ReactNode } from 'react';
 import type { StudioApi } from './api.js';
 import type { StudioConfig } from './define.js';
@@ -271,6 +287,7 @@ export interface DocumentViewProps {
     capabilities: StoreCapabilities;
     api: StudioApi;
     navigate(route: string): void;
+    strings: Strings;
 }
 export interface ToolProps {
     route: string;
@@ -279,6 +296,7 @@ export interface ToolProps {
     capabilities: StoreCapabilities;
     api: StudioApi;
     navigate(route: string): void;
+    strings: Strings;
 }
 export interface DocumentViewEntry {
     key: string;
@@ -567,6 +585,415 @@ export declare function Slot<Name extends SlotName>({ name, Default, props, }: {
     Default: ComponentType<StudioSlotProps[Name]>;
     props: StudioSlotProps[Name];
 }): import("react").JSX.Element;
+```
+
+## strings/index.d.ts
+
+```ts
+import { type Message, type MessageValues, type Strings } from '@vandra/ui';
+import { type ReactNode } from 'react';
+export declare const studioStrings: {
+    readonly 'ui.close': 'Close';
+    readonly 'ui.dismiss': 'Dismiss';
+    readonly 'ui.notifications': 'Notifications';
+    readonly 'ui.chosen': 'Chosen';
+    readonly 'ui.choose': 'Choose…';
+    readonly 'ui.search': 'Search…';
+    readonly 'ui.nothingFound': 'Nothing found.';
+    readonly 'ui.showOptions': 'Show options';
+    readonly 'ui.decrease': 'Decrease';
+    readonly 'ui.increase': 'Increase';
+    readonly 'ui.resizePane': 'Resize {pane}';
+    readonly 'ui.resizePreview': 'Resize preview';
+    readonly 'ui.palette': 'Command palette';
+    readonly 'ui.palette.placeholder': 'Type a command or search';
+    readonly 'ui.palette.results': 'Results';
+    readonly 'ui.palette.empty': 'Nothing matches “{query}”.';
+    readonly 'ui.state.draft': 'Draft';
+    readonly 'ui.state.changed': 'Published, with unpublished changes';
+    readonly 'ui.state.published': 'Published';
+    readonly 'ui.scheme.system': 'Colour scheme: system. Switch to light';
+    readonly 'ui.scheme.light': 'Colour scheme: light. Switch to dark';
+    readonly 'ui.scheme.dark': 'Colour scheme: dark. Switch to system';
+    readonly 'ui.density.compact': 'Density: compact. Switch to comfortable';
+    readonly 'ui.density.comfortable': 'Density: comfortable. Switch to compact';
+    readonly 'studio.failed': 'The Studio could not start. {message}';
+    readonly 'shell.skipLink': 'Skip to the main content';
+    readonly 'shell.tools': 'Tools';
+    readonly 'shell.home': '{title}, home';
+    readonly 'shell.signedInAs': 'Signed in as {name}';
+    readonly 'shell.content': 'Content';
+    readonly 'shell.media': 'Media';
+    readonly 'shell.drafts': 'Unpublished changes';
+    readonly 'shell.drafts.none': 'Everything is published';
+    readonly 'shell.drafts.count': {
+        readonly one: '{count} unpublished draft';
+        readonly other: '{count} unpublished drafts';
+    };
+    readonly 'shell.types': 'Types';
+    readonly 'shell.pane.types': 'types';
+    readonly 'shell.pane.documents': 'documents';
+    readonly 'shell.types.single': 'single';
+    readonly 'shell.types.none': 'The schema has no document types yet.';
+    readonly 'shell.noType': 'The schema has no type named “{name}”.';
+    readonly 'shell.nothingHere': 'There is nothing at this address.';
+    readonly 'shell.chooseDocument': 'Choose a {typeLower} document, or start a new one';
+    readonly 'shell.newDocument': 'New {typeLower}';
+    readonly 'shell.backTo': 'Back to {title}';
+    readonly 'shell.backToPrevious': 'Back to the previous document';
+    readonly 'shell.loading': 'Loading…';
+    readonly 'palette.placeholder': 'Go to, search documents or run a command';
+    readonly 'palette.group.documents': 'Documents';
+    readonly 'palette.group.goTo': 'Go to';
+    readonly 'palette.group.create': 'Create';
+    readonly 'palette.group.appearance': 'Appearance';
+    readonly 'palette.group.recent': 'Recent';
+    readonly 'palette.group.document': 'This document';
+    readonly 'palette.scheme.system': 'Colour scheme: system';
+    readonly 'palette.scheme.light': 'Colour scheme: light';
+    readonly 'palette.scheme.dark': 'Colour scheme: dark';
+    readonly 'palette.density.compact': 'Density: compact';
+    readonly 'palette.density.comfortable': 'Density: comfortable';
+    readonly 'keys.ctrl': 'Ctrl';
+    readonly 'keys.alt': 'Alt';
+    readonly 'time.justNow': 'just now';
+    readonly 'time.minutesAgo': '{count} min ago';
+    readonly 'time.hoursAgo': '{count} h ago';
+    readonly 'time.daysAgo': {
+        readonly one: '{count} day ago';
+        readonly other: '{count} days ago';
+    };
+    readonly 'list.label': '{type} documents';
+    readonly 'list.search': 'Search';
+    readonly 'list.search.placeholder': 'Search {typeLower}';
+    readonly 'list.filter': 'Filter and sort';
+    readonly 'list.filter.active': {
+        readonly one: 'Filter and sort, {count} filter on';
+        readonly other: 'Filter and sort, {count} filters on';
+    };
+    readonly 'list.sortBy': 'Sort by';
+    readonly 'list.sort.updated': 'Last changed';
+    readonly 'list.sort.created': 'Created';
+    readonly 'list.order': 'Order';
+    readonly 'list.order.oldest': 'Oldest first';
+    readonly 'list.order.newest': 'Newest first';
+    readonly 'list.order.ascending': 'Ascending';
+    readonly 'list.order.descending': 'Descending';
+    readonly 'list.show': 'Show';
+    readonly 'list.show.latest': 'Latest versions';
+    readonly 'list.show.published': 'Published only';
+    readonly 'list.language': 'Language';
+    readonly 'list.all': 'All';
+    readonly 'list.yes': 'Yes';
+    readonly 'list.no': 'No';
+    readonly 'list.newLanguage': 'Language of new documents';
+    readonly 'list.clearFilters': 'Clear filters';
+    readonly 'list.nothingMatches': 'Nothing matches.';
+    readonly 'list.empty': 'No {typeLower} documents yet';
+    readonly 'list.empty.hint': 'Start one with the plus button above.';
+    readonly 'list.count': {
+        readonly one: '{count} document';
+        readonly other: '{count} documents';
+    };
+    readonly 'list.showMore': 'Show more';
+    readonly 'list.incomplete': 'incomplete';
+    readonly 'list.state.incomplete': '{state}, incomplete';
+    readonly 'drafts.help': 'Drafts are saved as you type and are not live. Publishing makes them the published versions.';
+    readonly 'drafts.publishReady': {
+        readonly one: 'Publish {count} ready draft';
+        readonly other: 'Publish {count} ready drafts';
+    };
+    readonly 'drafts.column.document': 'Document';
+    readonly 'drafts.column.type': 'Type';
+    readonly 'drafts.column.status': 'Status';
+    readonly 'drafts.none': 'Everything is published.';
+    readonly 'media.uploaded': {
+        readonly one: 'Uploaded {count} file';
+        readonly other: 'Uploaded {count} files';
+    };
+    readonly 'media.countDrop': {
+        readonly one: '{count} file. Drop files anywhere here to upload them.';
+        readonly other: '{count} files. Drop files anywhere here to upload them.';
+    };
+    readonly 'media.drop': 'Drop files anywhere here to upload them.';
+    readonly 'media.noStore': 'No asset store is configured, so files cannot be uploaded here.';
+    readonly 'media.search': 'Search by name';
+    readonly 'media.kind': 'Kind of file';
+    readonly 'media.kind.all': 'All files';
+    readonly 'media.kind.image': 'Images';
+    readonly 'media.kind.other': 'Other files';
+    readonly 'media.notUsed': 'not yet used';
+    readonly 'media.nothingMatches': 'Nothing matches';
+    readonly 'media.nothingMatches.hint': 'Try another search or kind.';
+    readonly 'media.empty': 'No files yet';
+    readonly 'media.empty.hint': 'Uploaded images and files are listed here, and can be used in any asset field.';
+    readonly 'plugin.tool.failed': 'The “{plugin}” plugin’s tool “{title}” stopped with an error: {message}';
+    readonly 'plugin.view.failed': 'The “{plugin}” plugin’s view “{title}” stopped with an error: {message}';
+    readonly 'plugin.noTool': 'No Studio plugin adds a tool named “{key}”.';
+    readonly 'login.title': 'Sign in to {title}';
+    readonly 'login.expired': 'Your sign-in has run out.';
+    readonly 'login.expired.kept': 'Nothing you typed is lost: it is kept on this page and saved as soon as you sign in again. Keep this page open.';
+    readonly 'login.done': 'I have signed in';
+    readonly 'login.blocked': 'The sign-in window was blocked. {link}, then come back here.';
+    readonly 'login.blocked.link': 'Open it in a new tab';
+    readonly 'login.notYet': 'You are not signed in yet.';
+    readonly 'login.signedIn': 'You are signed in';
+    readonly 'login.signedIn.close': 'You can close this window and go back to your work.';
+    readonly 'common.tryAgain': 'Try again';
+    readonly 'common.cancel': 'Cancel';
+    readonly 'common.remove': 'Remove';
+    readonly 'common.clear': 'Clear';
+    readonly 'common.edit': 'Edit';
+    readonly 'common.apply': 'Apply';
+    readonly 'common.reset': 'Reset';
+    readonly 'common.search': 'Search';
+    readonly 'common.loading': 'Loading…';
+    readonly 'common.notSet': 'Not set';
+    readonly 'document.missing': 'Missing document';
+    readonly 'document.untitled': 'Untitled';
+    readonly 'document.asset': 'Asset';
+    readonly 'document.notFound': 'Nothing here';
+    readonly 'document.notFound.hint': 'There is no document with this id, or you cannot read it.';
+    readonly 'document.loadFailed': 'The document could not be loaded';
+    readonly 'document.loading': 'Loading the document';
+    readonly 'document.state.new': 'New';
+    readonly 'document.state.live': 'Live';
+    readonly 'document.save.saving': 'Saving…';
+    readonly 'document.save.failed': 'Not saved';
+    readonly 'document.save.unsaved': 'Unsaved changes';
+    readonly 'document.save.new': 'Not created yet';
+    readonly 'document.save.saved': 'Saved';
+    readonly 'document.lastChanged': 'Last changed {time}';
+    readonly 'document.create': 'Create';
+    readonly 'document.save': 'Save';
+    readonly 'document.publish': 'Publish';
+    readonly 'document.published': 'Published';
+    readonly 'document.publishWith': {
+        readonly one: 'Publish together with {count} linked document';
+        readonly other: 'Publish together with {count} linked documents';
+    };
+    readonly 'document.publishedWith': {
+        readonly one: 'Published with {count} linked document';
+        readonly other: 'Published with {count} linked documents';
+    };
+    readonly 'document.publishAnyway': 'Publish this version anyway';
+    readonly 'document.unpublish': 'Unpublish';
+    readonly 'document.unpublished': 'Unpublished. It is a draft again.';
+    readonly 'document.discard': 'Discard draft';
+    readonly 'document.discard.title': 'Discard this draft?';
+    readonly 'document.discard.neverPublished': 'This document was never published, so discarding the draft removes it.';
+    readonly 'document.discard.body': 'The changes in this draft are lost. The published version stays as it is.';
+    readonly 'document.discarded': 'Draft discarded';
+    readonly 'document.delete': 'Delete';
+    readonly 'document.delete.title': 'Delete this document?';
+    readonly 'document.delete.body': 'Both the draft and the published version are removed.';
+    readonly 'document.deleted': 'Deleted “{title}”';
+    readonly 'document.translateTo': 'Translate to {locale}';
+    readonly 'document.moreActions': 'More actions';
+    readonly 'document.views': 'Document views';
+    readonly 'document.view.edit': 'Edit';
+    readonly 'document.view.history': 'History';
+    readonly 'document.view.usedBy': 'Used by';
+    readonly 'document.view.problems': 'Problems';
+    readonly 'document.showView': 'Show {viewLower}';
+    readonly 'document.preview': 'Preview';
+    readonly 'document.preview.open': 'Open the preview';
+    readonly 'document.preview.close': 'Close the preview';
+    readonly 'document.conflict': 'Someone else changed the same part of this document, so your last changes were not saved.';
+    readonly 'document.conflict.load': 'Load their version';
+    readonly 'document.kept': 'These unsaved changes were made while {before} was signed in. You are signed in as {now}.';
+    readonly 'document.kept.saveAs': 'Save as {name}';
+    readonly 'document.kept.discard': 'Discard them';
+    readonly 'document.signedOut': 'Your sign-in has run out, so your latest changes are not saved yet. They are kept here and saved as soon as you sign in again.';
+    readonly 'document.saveFailed': 'Your changes were not saved. {message}';
+    readonly 'document.compare.published': 'Published now';
+    readonly 'document.compare.draft': 'Your draft';
+    readonly 'size.bytes': '{size} B';
+    readonly 'size.kilobytes': '{size} kB';
+    readonly 'size.megabytes': '{size} MB';
+    readonly 'upload.label': 'Upload';
+    readonly 'upload.busy': 'Uploading…';
+    readonly 'upload.files': 'Files to upload';
+    readonly 'upload.new': 'Upload a new file';
+    readonly 'reference.anyDocument': 'document';
+    readonly 'reference.none': 'No {targets} chosen';
+    readonly 'reference.pick': 'Choose {targets}';
+    readonly 'reference.missing': 'Not found, or you cannot read it';
+    readonly 'reference.choose': 'Choose';
+    readonly 'reference.change': 'Change';
+    readonly 'asset.none': 'No file chosen';
+    readonly 'asset.none.drop': 'No file chosen. Drop one here, upload or choose.';
+    readonly 'asset.crop': 'Crop';
+    readonly 'asset.cropped': 'cropped';
+    readonly 'asset.focusAt': 'focus at {x}, {y}';
+    readonly 'asset.alt': 'Alternative text';
+    readonly 'asset.alt.help': 'Describes the image here, for people who cannot see it. Leave empty to use the asset’s own text.';
+    readonly 'asset.alt.helpWithOwn': 'Describes the image here, for people who cannot see it. Leave empty to use the asset’s own text: “{alt}”.';
+    readonly 'asset.pick': 'Choose an asset';
+    readonly 'framing.title': 'Crop and focus point';
+    readonly 'framing.description': 'The crop cuts the image for this use only. The focus point is what stays in view when a page fits the image to another shape.';
+    readonly 'framing.focus': 'Focus point, {x} from the left and {y} from the top. Arrow keys move it.';
+    readonly 'framing.cut.top': 'Cut from the top';
+    readonly 'framing.cut.bottom': 'Cut from the bottom';
+    readonly 'framing.cut.left': 'Cut from the left';
+    readonly 'framing.cut.right': 'Cut from the right';
+    readonly 'framing.previews': 'How it may look';
+    readonly 'framing.ratio.square': 'Square';
+    readonly 'framing.ratio.wide': 'Wide, 16:9';
+    readonly 'framing.ratio.tall': 'Tall, 3:4';
+    readonly 'preview.width': 'Preview width';
+    readonly 'preview.width.fill': 'Fill the pane';
+    readonly 'preview.width.tablet': 'Tablet, 768 px';
+    readonly 'preview.width.phone': 'Phone, 390 px';
+    readonly 'preview.reload': 'Reload';
+    readonly 'preview.back': 'Back';
+    readonly 'preview.address': 'Page address';
+    readonly 'preview.hint': 'With click to edit on, a click on text opens its field. Hold Alt to follow a link, or type an address above.';
+    readonly 'preview.newTab': 'Open in a new tab';
+    readonly 'preview.frame': 'Preview of this draft';
+    readonly 'preview.unavailable': 'This draft cannot be previewed yet';
+    readonly 'usedBy.none': 'Nothing references this yet';
+    readonly 'usedBy.none.hint': 'Documents that link to this one are listed here.';
+    readonly 'usedBy.label': 'Documents that use this one';
+    readonly 'usedBy.draft': 'draft';
+    readonly 'usedBy.more': 'Only the first {count} are listed.';
+    readonly 'form.sections': 'Sections of the form';
+    readonly 'form.otherSection': 'Other';
+    readonly 'form.problems': {
+        readonly one: '{count} problem';
+        readonly other: '{count} problems';
+    };
+    readonly 'field.required': '(required)';
+    readonly 'field.json.invalid': 'This is not valid JSON, so it has not been saved.';
+    readonly 'field.union.kind': 'Kind';
+    readonly 'field.list.item': 'Item {number}';
+    readonly 'field.list.addItem': 'Add item';
+    readonly 'field.list.removeItem': 'Remove item {number}';
+    readonly 'field.list.empty': 'Nothing here yet.';
+    readonly 'field.block.item': 'Item';
+    readonly 'field.block.unknown': 'Unknown block';
+    readonly 'field.block.noMember': 'The schema has no block named “{name}”.';
+    readonly 'field.block.add': 'Add {kindLower}';
+    readonly 'field.block.addMenu': 'Add';
+    readonly 'field.block.moveUp': 'Move up';
+    readonly 'field.block.moveDown': 'Move down';
+    readonly 'field.block.duplicate': 'Duplicate';
+    readonly 'richText.toolbar': 'Formatting';
+    readonly 'richText.style': 'Text style';
+    readonly 'richText.style.normal': 'Paragraph';
+    readonly 'richText.style.h1': 'Heading 1';
+    readonly 'richText.style.h2': 'Heading 2';
+    readonly 'richText.style.h3': 'Heading 3';
+    readonly 'richText.style.h4': 'Heading 4';
+    readonly 'richText.style.h5': 'Heading 5';
+    readonly 'richText.style.h6': 'Heading 6';
+    readonly 'richText.style.blockquote': 'Quote';
+    readonly 'richText.mark.strong': 'Bold';
+    readonly 'richText.mark.em': 'Italic';
+    readonly 'richText.mark.code': 'Code';
+    readonly 'richText.mark.underline': 'Underline';
+    readonly 'richText.mark.strike': 'Strikethrough';
+    readonly 'richText.list.bullet': 'Bulleted list';
+    readonly 'richText.list.number': 'Numbered list';
+    readonly 'richText.insert': 'Insert';
+    readonly 'richText.insertBlock': 'Insert {kindLower}';
+    readonly 'richText.add': 'Add {kindLower}';
+    readonly 'richText.edit': 'Edit {kindLower}';
+    readonly 'richText.apply.add': 'Add';
+    readonly 'richText.apply.save': 'Save';
+    readonly 'richText.block.remove': 'Remove {kindLower}';
+    readonly 'richText.tabHint': 'In a list, Tab and Shift+Tab change the indent. Press Escape, then Tab, to move on.';
+    readonly 'richText.broken': 'A change in this field could not be saved ({problem}). Reload the page to carry on from the last saved version.';
+    readonly 'history.op.create': 'Created';
+    readonly 'history.op.translate': 'Translated';
+    readonly 'history.op.edit': 'Edited';
+    readonly 'history.op.replace': 'Replaced';
+    readonly 'history.op.publish': 'Published';
+    readonly 'history.op.unpublish': 'Unpublished';
+    readonly 'history.op.discard': 'Discarded the draft';
+    readonly 'history.op.delete': 'Deleted';
+    readonly 'history.op.restore': 'Restored an earlier version';
+    readonly 'history.op.upload': 'Uploaded';
+    readonly 'history.agentOf': "{name}'s agent";
+    readonly 'history.wholeDocument': 'The whole document';
+    readonly 'history.items': {
+        readonly one: '{count} item';
+        readonly other: '{count} items';
+    };
+    readonly 'history.unknownDate': 'Unknown date';
+    readonly 'history.today': 'Today';
+    readonly 'history.yesterday': 'Yesterday';
+    readonly 'history.entry': '{operation}, {time}';
+    readonly 'history.entry.by': '{operation} by {name}, {time}';
+    readonly 'history.byAt': 'by {name}, {time}';
+    readonly 'history.versions': 'Versions, {day}';
+    readonly 'history.noContent': 'no content kept';
+    readonly 'history.current': 'Current';
+    readonly 'history.isCurrent': 'This is the current version.';
+    readonly 'history.none': 'No history yet';
+    readonly 'history.none.hint': 'Every save, publish and restore of this document is listed here.';
+    readonly 'history.against': 'Compared with';
+    readonly 'history.against.empty': 'Nothing (an empty document)';
+    readonly 'history.changed': {
+        readonly zero: 'No fields changed';
+        readonly one: '{count} field changed';
+        readonly other: '{count} fields changed';
+    };
+    readonly 'history.before': 'Before';
+    readonly 'history.choose': 'Choose a version';
+    readonly 'history.choose.hint': 'Choose a version to see what changed.';
+    readonly 'history.restore': 'Restore this version';
+    readonly 'history.restore.title': 'Restore this version?';
+    readonly 'history.restore.draft': 'The version from {time} becomes the draft. Nothing is published until you publish it, and the current version stays in the history.';
+    readonly 'history.restore.live': 'The version from {time} replaces the live document. The current version stays in the history.';
+    readonly 'history.restore.confirm': 'Restore';
+    readonly 'history.restored': 'Restored';
+    readonly 'history.restored.draft': 'Restored as a draft';
+    readonly 'history.restored.draft.hint': 'The version from {time} is the draft now. Publish it when it is ready.';
+    readonly 'history.restored.hint': 'The version from {time} is the live document now.';
+    readonly 'compare.none': 'No differences';
+    readonly 'compare.none.hint': 'The two versions are the same.';
+    readonly 'compare.field': 'Field';
+    readonly 'conflict.label': 'Conflicting changes';
+    readonly 'conflict.group': 'Conflict';
+    readonly 'conflict.someone': 'Someone else';
+    readonly 'conflict.title': {
+        readonly one: '{name} changed the same field while you were editing';
+        readonly other: '{name} changed the same fields while you were editing';
+    };
+    readonly 'conflict.savedAt': 'Saved {time}.';
+    readonly 'conflict.explain': {
+        readonly one: 'Your changes to other fields are kept. Choose which version of this field to keep; nothing is saved until you do.';
+        readonly other: 'Your changes to other fields are kept. Choose which version of each field to keep; nothing is saved until you do.';
+    };
+    readonly 'conflict.theirs': 'Their version ({name})';
+    readonly 'conflict.mine': 'Your version';
+    readonly 'conflict.keepTheirs': 'Keep theirs';
+    readonly 'conflict.keepMine': 'Keep mine';
+    readonly 'conflict.keepField': '{choice}: {field}';
+    readonly 'conflict.save': 'Save these choices';
+    readonly 'conflict.saved': 'Saved your choices';
+    readonly 'conflict.allTheirs': 'Keep all of theirs';
+    readonly 'conflict.allMine': 'Keep all of mine';
+    readonly 'conflict.keepingTheirs': 'Keeping theirs';
+    readonly 'conflict.keepingMine': 'Keeping yours';
+    readonly 'conflict.keepingSplit': 'Keeping theirs for {theirs}, yours for {mine}';
+    readonly 'problems.none': 'Nothing to fix';
+    readonly 'problems.none.hint': 'This document can be published.';
+    readonly 'problems.intro': 'Fix these before publishing.';
+    readonly 'problems.at': '{where}: {message}';
+};
+export type StudioStringKey = keyof typeof studioStrings;
+export type StudioCatalogue = Partial<Record<StudioStringKey, Message>> & Readonly<Record<string, Message>>;
+declare const ENGLISH: Readonly<Record<StudioStringKey, Message>>;
+export { ENGLISH };
+export interface Translate {
+    (key: StudioStringKey, values?: MessageValues): string;
+    rich(key: StudioStringKey, values: Readonly<Record<string, ReactNode>>): ReactNode;
+}
+export declare const englishStrings: Strings;
+export declare function translator(strings: Strings): Translate;
+export declare function useT(): Translate;
 ```
 
 ## ui/Studio.d.ts

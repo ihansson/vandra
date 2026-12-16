@@ -141,6 +141,25 @@ export default defineStudio({
 - **Plugin components get what they need as props**, so a plugin package does not have to import `@vandra/studio`, and each is drawn inside an error boundary: one that throws shows its error in its own place and the rest of the Studio keeps working.
 - **The rail and the view tabs read `useStudioTools` and `useDocumentViews`**, as a replacement `Rail` or `DocumentViews` slot can.
 
+## Words and languages
+
+Every word the Studio shows is a message in a catalogue: English is in `src/strings/en.ts`, and `@vandra/ui`'s own words (`uiStrings`) are merged under it. Components read them with `useT()` (`src/strings/index.ts`), which returns `t(key, values)` and `t.rich(key, values)` for messages that hold React elements. A project picks the language and adds catalogues in its config:
+
+```ts
+export default defineStudio({
+  locale: 'sv',
+  strings: {
+    sv: {
+      'document.publish': 'Publicera',
+      'list.count': { one: '{count} dokument', other: '{count} dokument' },
+      'i18n.translate': 'Översätt', // a plugin's key too
+    },
+  },
+})
+```
+
+`studioStrings` lists every key with its English. A plugin passes `strings: { en: { '<name>.<key>': '…' } }` to `defineStudioPlugin`, and its components get the Studio's strings as the `strings` prop; `useStrings(english)` from `@vandra/ui` does the same for a component that uses the UI package. `?locale=pseudo` on the demo shows the pseudo-locale, and `pnpm --filter @vandra/studio e2e:strings` walks the screens on it and fails on text that did not come from a catalogue.
+
 ## Running it
 
 ```sh
@@ -149,6 +168,7 @@ pnpm --filter @vandra/studio test       # unit tests: steps, the session on core
 pnpm --filter @vandra/studio e2e        # 39 browser checks on the demo project; starts its own dev server
 pnpm --filter @vandra/studio e2e:bundle # the prebuilt Studio against @vandra/server in local mode, after pnpm build
 pnpm --filter @vandra/studio e2e:hosted # the prebuilt Studio on a hosted server: login, running out, preview, direct uploads, after pnpm build
+pnpm --filter @vandra/studio e2e:strings # every screen in the pseudo-locale: fails on any text that is not from the catalogue; starts its own dev server
 pnpm --filter @vandra/studio e2e:a11y   # WCAG 2.2 AA: axe on every screen in both schemes and densities, every task by keyboard, focus and reflow; starts its own dev server
 pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md after changing dependencies
 pnpm --filter @vandra/studio shots      # the design review screenshots, light and dark at three widths, with the dev server running
@@ -164,6 +184,8 @@ pnpm --filter @vandra/studio shots      # the design review screenshots, light a
 
 - **Commands from plugins** for the command palette. The Studio registers its own actions as commands (`useCommands` in `src/ui/commands.ts`); core's Studio plugin contract has no `commands` yet.
 - **Deleting a document that is still referenced** is refused with core's message. There is no "delete anyway".
+- **Server messages in the Studio's language.** Validation issues and errors from core and the HTTP layer are shown in English, as they arrive.
+- **A language per person**, and right-to-left layout.
 
 ## Design decisions
 
@@ -239,6 +261,14 @@ These are the settled decisions that matter inside this package. What Vandra pro
 66. **The preview pane loads its page once and then sends it messages** (spec section 09, `@vandra/preview`'s protocol). After a save, a page that said `ready` is told which document changed; a page that did not, or one at a new address, or one whose token has under five minutes left, is loaded again. Messages are taken only from the pane's frame and from tabs opened with "Open in a new tab", which therefore keeps its opener. A click on the page's text opens the field: in this document, by scrolling to the nearest field cell whose `data-path` leads to it and marking it for a moment, or in another document through the route `#/doc/<id>/edit/<path>`.
 67. **The pane's address line, Back and Reload load the frame afresh** at an address, rather than walking history. A frame shares the browser's history with the Studio, whose routes are in the hash, so `history.back()` in the page could undo a Studio route instead. The address shown is where the page last said it was (`ready` or `location`), relative to the preview site and without the token; Back goes to the address before it. A typed address on the preview's own site gets the token, so the next page shows the draft too; a token is never put on an address on another site. Only `http` and `https` addresses load. A page without `@vandra/preview` never says where it is, so the line shows the document's page and Back stays off.
 68. **A click on rich text in the preview puts the caret in the clicked span.** The form finds the deepest field the path reaches, as before. An input that can go further marks itself with `data-focus-path`; it is sent the rest of the path in a cancelable `vandra:focus-path` event and cancels it when it took the focus. The rich text input selects the start of the span (or of its block, if the span is gone) and scrolls the block into view. A path into a custom block, or to a block that is gone, falls back to focusing the field.
+
+69. **Message keys are dotted names by screen** (`document.publish`, `history.restore`), not the English text, so fixing a typo in English does not orphan every translation. A plugin's keys start with its name.
+70. **Messages use `{name}` placeholders and plural objects**, not ICU MessageFormat. Plural categories cover what the Studio says, the format needs no parser in the bundle, and a catalogue is plain JSON a translator can read. Gender and select forms are not supported; no message needs them.
+71. **Schema names go into messages as `{type}` and `{typeLower}`** (likewise `{kind}`, `{view}`), since a translation may need the name at the start of a sentence or inside one. The placeholder check accepts `{x}` wherever the English gives `{xLower}`.
+72. **A view's or tool's title is translated when it is a catalogue key**, and shown as written when it is not, so plugins written before catalogues keep working.
+73. **Custom inputs, views and tools get `strings` as a prop.** A plugin need not depend on `@vandra/ui` to translate; `@vandra/fields` does not, and falls back to its English when it is rendered without a Studio.
+74. **History names a plugin's operation by `history.op.<operation>`** when a catalogue has that key, and by the operation's name otherwise.
+75. **The source guard** (`test/strings.test.ts`) fails on JSX text or a literal `aria-label`, `title`, `placeholder`, `label` or `alt` in the Studio's UI files, and on an English key that nothing uses. The build, the static server, the boot screen and the icons are left out: they speak to developers or say nothing.
 
 ## Known rough edges
 

@@ -63,3 +63,4 @@ These are the settled decisions that matter inside this package. What Vandra pro
 12. **`resolveActors` names `token:<id>` actors by the token's name.**
 13. **No "last used" time is recorded**, since it would mean a write on every request.
 14. **Nobody hands out more than they hold.** A `read` token needs the creator to hold `documents.read`, `draft` also the draft permissions, and `write` also `documents.publish` and `documents.delete`. A typed token needs the creator to read those types. So a role plugin's limits carry over to the tokens a person makes.
+15. **The token screen's words are a catalogue** (`AUTH_TOKEN_ENGLISH`, keys `auth-token.*`), given to the Studio as the plugin's `strings`. `describeState` and `problemOf` take the Studio's `t` and default to English. The scope names (`read`, `draft`, `write`) are shown as they are, since they are the values the API takes.

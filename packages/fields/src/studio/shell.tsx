@@ -21,6 +21,37 @@ export interface FieldInputProps {
   readOnly: boolean
   epoch: number
   label?: string
+  /** The Studio's strings, in its locale. Without them the inputs speak English. */
+  strings?: { t(key: string, values?: Record<string, string | number>): string }
+}
+
+/** The words of these inputs, in English. A Studio translates them under the same keys. */
+export const FIELDS_ENGLISH = {
+  'fields.required': 'Required to publish',
+  'fields.slug.generate': 'Generate from {source}',
+  'fields.slug.setTo': 'Set to {slug}',
+  'fields.slug.fillSource': 'Fill in {source} first',
+  'fields.colour.pick': 'Pick a colour',
+  'fields.colour.opacity': 'Opacity',
+  'fields.url.placeholder': 'https://…',
+  'fields.url.placeholderRelative': 'https://… or /path',
+  'fields.url.open': 'Open',
+  'fields.seo.count': '{count} of about {length} characters.',
+  'fields.seo.over': '{count} of about {length} characters. Search results may cut the rest.',
+} as const
+
+export type FieldsStringKey = keyof typeof FIELDS_ENGLISH
+
+/** A message in the Studio's locale, or in English when the Studio gives no strings. */
+export function say(
+  props: Pick<FieldInputProps, 'strings'>,
+  key: FieldsStringKey,
+  values: Record<string, string | number> = {},
+): string {
+  if (props.strings) return props.strings.t(key, values)
+  return FIELDS_ENGLISH[key].replace(/\{(\w+)\}/g, (whole, name: string) =>
+    name in values ? String(values[name]) : whole,
+  )
 }
 
 /** The step that writes `value` at `path`, or removes the field for an empty value, as the Studio's own inputs do. */
@@ -92,7 +123,7 @@ export function Shell({
       <label className="vs-label" htmlFor={htmlFor}>
         {label(props)}
         {field.required ? (
-          <span className="vs-required" title="Required to publish">
+          <span className="vs-required" title={say(props, 'fields.required')}>
             {' '}
             *
           </span>

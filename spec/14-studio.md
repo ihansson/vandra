@@ -75,6 +75,19 @@ The project's own overrides win over a plugin's, and a later plugin's over an ea
 
 Presentation that belongs to the content model, such as a type's title field, list columns, default ordering, field groups and field width, is set by `studio` hints in the schema ([section 04](04-schema-and-type-inference.md)).
 
+## Words and languages
+
+Every word the Studio shows comes from a catalogue of messages, so the Studio can be translated without changing its code. It ships in English only.
+
+- **A message is found by its key**, such as `document.publish`. It is a string with named placeholders (`Revoke {name}`) or, where a number changes the wording, one string per plural category (`zero`, `one`, `two`, `few`, `many`, `other`), picked with the locale's plural rules. `zero` is used for 0 whenever it is given, so "No changes" can stand in for "0 changes".
+- **The language is `locale` in `defineStudio`**, a BCP 47 tag, by default the browser's language when the Studio has messages for it and English when it does not. A message missing in `pt-BR` is looked up in `pt` and then in English, so a partial catalogue still works. A key with no message anywhere shows as the key, with a warning in the console.
+- **A project adds languages with `strings`**: `defineStudio({ locale: 'sv', strings: { sv: { 'document.publish': 'Publicera', ... } } })`. `defineStudio` rejects a key the Studio does not have, a placeholder the English does not give, a malformed locale tag, and a fixed `locale` whose language no catalogue covers.
+- **A plugin brings its own words** as `strings` in `defineStudioPlugin`, English required, every key starting with the plugin's name (`i18n.translate`). A view's or tool's `title` may be one of those keys. A plugin component gets the Studio's strings as the `strings` prop, so it translates without importing `@vandra/ui`, and a project's `strings` can translate a plugin's keys as well as the Studio's. The first-party plugins (`@vandra/fields`, `@vandra/i18n`, `@vandra/auth-token`) speak only through their catalogues.
+- **Dates, times, numbers and lists are formatted with `Intl` in the Studio's locale**, and the Studio's root carries the locale as `lang`.
+- **What the schema says stays as the schema says it**: type and field titles, descriptions, option labels and validation messages written in the schema are shown as written. Messages put schema names in through placeholders (`{type}`, and `{typeLower}` where a sentence needs it in lower case).
+- **Words for developers stay in English**: build and server output, errors thrown while the config loads, and console messages.
+- **A pseudo-locale checks coverage**: the demo at `?locale=pseudo` shows every message in brackets with accented letters, and a browser check walks the Studio's screens and fails on any text outside them.
+
 ## Accessibility
 
 The target is WCAG 2.2 AA, in both schemes and both densities. It is checked in a browser by the Studio's accessibility suite:
@@ -90,6 +103,9 @@ The browser checks are run separately from `pnpm check`. An audit by people, inc
 
 ## Not there yet
 
+- Messages from the server in the Studio's language. Validation issues, refusals and other errors from core and the HTTP layer arrive in English and are shown as they come.
+- A language picked per person. The locale is the project's choice, or the browser's.
+- Right-to-left layout. The Studio's styles use physical sides in places, so a right-to-left language would need them changed to logical ones.
 - Commands from plugins in the command palette.
 - "Delete anyway" for a document that is still referenced. The Studio shows core's refusal.
 - Hot module replacement in a project's Studio build. A rebuild reloads the page, and since the Studio saves as it goes only the scroll position is lost.

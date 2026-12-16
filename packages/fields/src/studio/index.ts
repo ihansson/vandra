@@ -14,9 +14,10 @@ import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
 import type { ComponentType } from 'react'
 import { FIELD_TYPES } from '../index.js'
 import { ColourInput, SeoTextInput, SlugInput, UrlInput } from './inputs.js'
+import { FIELDS_ENGLISH } from './shell.js'
 
 export { ColourInput, SeoTextInput, SlugInput, UrlInput } from './inputs.js'
-export type { FieldInputProps } from './shell.js'
+export { FIELDS_ENGLISH, type FieldInputProps, type FieldsStringKey } from './shell.js'
 
 /** The Studio plugin with an input for every field type in this package. */
 export function fieldsStudio(): StudioPlugin<ComponentType<any>> {
@@ -28,5 +29,6 @@ export function fieldsStudio(): StudioPlugin<ComponentType<any>> {
       [FIELD_TYPES.url]: UrlInput,
       [FIELD_TYPES.seoText]: SeoTextInput,
     },
+    strings: { en: FIELDS_ENGLISH },
   })
 }

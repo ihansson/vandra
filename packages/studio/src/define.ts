@@ -11,15 +11,28 @@ import {
   defineStudioPlugin as defineCoreStudioPlugin,
   type StudioPluginDef,
 } from '@vandra/core'
+import {
+  type Catalogue,
+  canonicalLocale,
+  checkCatalogues,
+  FALLBACK_LOCALE,
+  localeChain,
+  type Message,
+  mergeCatalogues,
+  placeholders,
+  type Strings,
+} from '@vandra/ui'
 import { defineTheme, isTheme, type Theme, type ThemeInput } from '@vandra/ui/theme'
 import type { ComponentType } from 'react'
 import { collectPlugins } from './plugins.js'
 import { checkComponents, type StudioComponents } from './slots.js'
+import { ENGLISH, type StudioCatalogue } from './strings/index.js'
 import type { FieldInputProps } from './ui/fields.js'
 
 export { defineTheme, type Theme, type ThemeInput }
 
-export type StudioInput = ComponentType<FieldInputProps>
+/** A custom input gets the field's props and the Studio's strings, for its own words. */
+export type StudioInput = ComponentType<FieldInputProps & { strings: Strings }>
 
 /** The Studio half of a plugin, with React filled in as the component type. */
 export type StudioPlugin = CoreStudioPlugin<ComponentType<any>>
@@ -44,6 +57,21 @@ export interface StudioConfig {
   theme?: Theme | ThemeInput
   /** Replacements for named parts of the Studio. Each gets the slot's props and the default as `Default`. */
   components?: StudioComponents
+  /**
+   * The language of the Studio's own words, dates and numbers, as a BCP 47
+   * tag such as `sv` or `pt-BR`. English (`en`) when left out, and the only
+   * one that ships: any other needs its messages in `strings`, from the
+   * project or a plugin.
+   */
+  locale?: string
+  /**
+   * Messages keyed by locale, then by name, such as
+   * `{ sv: { 'document.publish': 'Publicera' } }`. They translate the
+   * built-in English (`studioStrings` lists every name) and plugins' own,
+   * or reword them: `{ en: { ... } }` wins over the built-in English. A
+   * message missing from a locale falls back to English.
+   */
+  strings?: Record<string, StudioCatalogue>
 }
 
 /**
@@ -61,6 +89,7 @@ export function defineStudio(config: StudioConfig = {}): StudioConfig {
   }
   checkComponents(config.components as Record<string, unknown> | undefined)
   collectPlugins(config)
+  checkStrings(config)
   if (config.theme === undefined || isTheme(config.theme)) return config
   return { ...config, theme: defineTheme(config.theme) }
 }
@@ -86,4 +115,67 @@ export function collectInputs(config: StudioConfig | undefined): Record<string, 
   for (const plugin of config?.plugins ?? []) Object.assign(inputs, plugin.inputs)
   Object.assign(inputs, config?.inputs)
   return inputs
+}
+
+/** The locale a config asks for, in its canonical case. */
+export function resolveLocale(config: StudioConfig | undefined): string {
+  return config?.locale ? canonicalLocale(config.locale) : FALLBACK_LOCALE
+}
+
+/**
+ * Every message the Studio can show, keyed by locale: the built-in English,
+ * then each plugin's in order, then the project's, later ones winning.
+ */
+export function collectStrings(config: StudioConfig | undefined): Record<string, Catalogue> {
+  return mergeCatalogues(
+    { [FALLBACK_LOCALE]: ENGLISH },
+    ...(config?.plugins ?? []).map((plugin) => plugin.strings ?? {}),
+    checkCatalogues(config?.strings, 'defineStudio'),
+  )
+}
+
+/**
+ * Check the locale and the project's messages: the locale is a BCP 47 tag
+ * that some catalogue serves, every name is a built-in one or starts with
+ * a configured plugin's name, and a translation uses no placeholder the
+ * English does not give (it may leave one out, as a plural's "one" form can).
+ */
+function checkStrings(config: StudioConfig): void {
+  let locale: string
+  try {
+    locale = resolveLocale(config)
+  } catch {
+    throw new Error(
+      `defineStudio: locale "${config.locale}" is not a locale. Use a BCP 47 tag, such as "sv" or "pt-BR".`,
+    )
+  }
+  const own = checkCatalogues(config.strings, 'defineStudio')
+  const all = collectStrings(config)
+  const english = all[FALLBACK_LOCALE] as Catalogue
+  const plugins = (config.plugins ?? []).map((plugin) => `${plugin.name}.`)
+  for (const [tag, catalogue] of Object.entries(own))
+    for (const [key, message] of Object.entries(catalogue)) {
+      const source: Message | undefined = english[key]
+      if (source === undefined) {
+        const owner = plugins.find((prefix) => key.startsWith(prefix))
+        throw new Error(
+          owner
+            ? `defineStudio: strings.${tag}["${key}"] is not a message of the plugin "${owner.slice(0, -1)}".`
+            : `defineStudio: strings.${tag}["${key}"] is not a Studio message. The names are listed in studioStrings from '@vandra/studio'.`,
+        )
+      }
+      const known = placeholders(source)
+      // A name from the schema comes as written and lowered: either may be used.
+      for (const name of [...known]) if (name.endsWith('Lower')) known.add(name.slice(0, -'Lower'.length))
+      const unknown = [...placeholders(message)].filter((name) => !known.has(name))
+      if (unknown.length)
+        throw new Error(
+          `defineStudio: strings.${tag}["${key}"] uses {${unknown.join('}, {')}}, which the English does not give. It can use ${known.size ? `{${[...known].join('}, {')}}` : 'no placeholders'}.`,
+        )
+    }
+  const served = localeChain(locale).some((tag) => tag !== FALLBACK_LOCALE && all[tag])
+  if (locale.split('-')[0] !== FALLBACK_LOCALE && !served)
+    throw new Error(
+      `defineStudio: there are no messages for the locale "${locale}". Vandra ships English only; give a translation as strings: { ${JSON.stringify(locale)}: { ... } }.`,
+    )
 }

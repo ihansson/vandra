@@ -40,6 +40,16 @@ export interface StudioTool<Component = unknown> {
   readonly icon?: Component
 }
 
+/**
+ * A UI message: a string with `{name}` placeholders, or plural forms chosen
+ * by the `count` value (`other` is required).
+ */
+export type StudioMessage =
+  string | { zero?: string; one?: string; two?: string; few?: string; many?: string; other: string }
+
+/** Messages keyed by locale, then by name. */
+export type StudioStrings = Record<string, Record<string, StudioMessage>>
+
 export interface StudioPluginDef<Component = unknown> {
   /** The same name as the plugin's other halves. */
   name: string
@@ -55,6 +65,15 @@ export interface StudioPluginDef<Component = unknown> {
    * plugin's, and a later plugin's over an earlier one's.
    */
   components?: Record<string, Component>
+  /**
+   * The plugin's UI text, keyed by locale and then by message name, such as
+   * `{ en: { 'seo.score': 'Score {score}' } }`. Every name starts with the
+   * plugin's name and a dot, and English is required, since it is what
+   * every other locale falls back to. A view or tool title that is one of
+   * these names is shown translated. A project's `defineStudio({ strings })`
+   * can translate or reword them.
+   */
+  strings?: StudioStrings
 }
 
 export interface StudioPlugin<Component = unknown> {
@@ -63,6 +82,7 @@ export interface StudioPlugin<Component = unknown> {
   readonly views: Readonly<Record<string, StudioView<Component>>>
   readonly tools: Readonly<Record<string, StudioTool<Component>>>
   readonly components: Readonly<Record<string, Component>>
+  readonly strings: Readonly<Record<string, Readonly<Record<string, StudioMessage>>>>
   readonly '~vandra': 'studio-plugin'
 }
 
@@ -146,12 +166,54 @@ export function defineStudioPlugin<Component = unknown>(
   for (const [slot, component] of Object.entries(def.components ?? {}))
     if (!isComponent(component)) fail(def.name, `components.${slot} must be a component.`)
 
+  const strings = checkStrings(def.name, def.strings)
+
   return Object.freeze({
     name: def.name,
     inputs: Object.freeze({ ...def.inputs }),
     views: Object.freeze(views),
     tools: Object.freeze(tools),
     components: Object.freeze({ ...def.components }),
+    strings,
     '~vandra': 'studio-plugin' as const,
   })
+}
+
+const PLURAL_FORMS = new Set(['zero', 'one', 'two', 'few', 'many', 'other'])
+
+function checkStrings(
+  plugin: string,
+  strings: unknown,
+): Readonly<Record<string, Readonly<Record<string, StudioMessage>>>> {
+  if (strings === undefined) return Object.freeze({})
+  if (typeof strings !== 'object' || strings === null || Array.isArray(strings))
+    fail(plugin, 'strings must be an object keyed by locale, such as { en: { ... } }.')
+  const result: Record<string, Readonly<Record<string, StudioMessage>>> = {}
+  for (const [tag, messages] of Object.entries(strings)) {
+    let locale: string | undefined
+    try {
+      locale = Intl.getCanonicalLocales(tag)[0]
+    } catch {}
+    if (!locale)
+      fail(plugin, `"${tag}" in strings is not a locale. Use a BCP 47 tag, such as "sv" or "pt-BR".`)
+    if (typeof messages !== 'object' || messages === null || Array.isArray(messages))
+      fail(plugin, `strings.${tag} must be an object of messages keyed by name.`)
+    for (const [key, message] of Object.entries(messages)) {
+      if (!key.startsWith(`${plugin}.`))
+        fail(plugin, `the message "${key}" must start with the plugin's name, as "${plugin}.${key}".`)
+      const isPlural =
+        typeof message === 'object' &&
+        message !== null &&
+        typeof (message as { other?: unknown }).other === 'string' &&
+        Object.entries(message).every(([form, text]) => PLURAL_FORMS.has(form) && typeof text === 'string')
+      if (typeof message !== 'string' && !isPlural)
+        fail(
+          plugin,
+          `strings.${tag}["${key}"] must be a string, or plural forms such as { one: "1 item", other: "{count} items" }.`,
+        )
+    }
+    result[locale] = Object.freeze({ ...result[locale], ...(messages as Record<string, StudioMessage>) })
+  }
+  if (!result.en) fail(plugin, 'strings needs English (en), which every other locale falls back to.')
+  return Object.freeze(result)
 }

@@ -62,6 +62,11 @@ export {
   type StudioComponents,
   type StudioSlotProps,
 } from './slots.js'
+export {
+  type StudioCatalogue,
+  type StudioStringKey,
+  studioStrings,
+} from './strings/index.js'
 export type { FieldInputProps } from './ui/fields.js'
 export { Studio, type StudioProps } from './ui/Studio.js'
 export { hashFile, Uploader, type UploadFile, type UploadResult } from './upload.js'

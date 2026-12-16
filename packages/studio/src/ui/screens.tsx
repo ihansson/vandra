@@ -1,8 +1,9 @@
 /** The drafts and media screens. The document list is in `list.tsx`. */
-import { Banner, Button, cx, EmptyState, icons, Select, TextInput, useToast } from '@vandra/ui'
+import { Banner, Button, cx, EmptyState, icons, Select, TextInput, useStrings, useToast } from '@vandra/ui'
 import { useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { ASSET_TYPE, documentTitle, findType, typeLabel } from '../model.js'
+import { translator, useT } from '../strings/index.js'
 import { formatTime, useLoad, useStudio } from './context.js'
 import { AssetThumb, formatSize, UploadButton, useDropFiles, useUpload } from './pickers.js'
 
@@ -10,11 +11,16 @@ type Row = Record<string, unknown> & { _id: string; _type: string }
 
 function StatusBadge({ row }: { row: Row }) {
   const { capabilities } = useStudio()
+  const t = useT()
   if (!capabilities.drafts) return null
   const draft = row._status === 'draft'
   return (
     <span className={`vs-badge${draft ? '' : ' vs-badge-ok'}`}>
-      {draft ? (row._incomplete ? 'Draft, incomplete' : 'Draft') : 'Published'}
+      {draft
+        ? row._incomplete
+          ? t('list.state.incomplete', { state: t('ui.state.draft') })
+          : t('ui.state.draft')
+        : t('ui.state.published')}
     </span>
   )
 }
@@ -70,6 +76,8 @@ export function useDrafts() {
 
 export function DraftsScreen() {
   const { api, manifest, bump } = useStudio()
+  const strings = useStrings()
+  const t = translator(strings)
   const drafts = useDrafts()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<{ message: string; lines: string[] }>()
@@ -100,10 +108,8 @@ export function DraftsScreen() {
     <section className="vs-list-screen">
       <header className="vs-editor-head">
         <div>
-          <h1>Unpublished changes</h1>
-          <p className="vs-help">
-            Drafts are saved as you type and are not live. Publishing makes them the published versions.
-          </p>
+          <h1>{t('shell.drafts')}</h1>
+          <p className="vs-help">{t('drafts.help')}</p>
         </div>
         <div className="vs-actions">
           <button
@@ -112,7 +118,7 @@ export function DraftsScreen() {
             disabled={busy || ready.length === 0}
             onClick={() => void publishAll()}
           >
-            Publish {ready.length} ready {ready.length === 1 ? 'draft' : 'drafts'}
+            {t('drafts.publishReady', { count: ready.length })}
           </button>
         </div>
       </header>
@@ -129,10 +135,10 @@ export function DraftsScreen() {
       <table className="vs-table">
         <thead>
           <tr>
-            <th scope="col">Document</th>
-            <th scope="col">Type</th>
-            <th scope="col">Status</th>
-            <th scope="col">Last changed</th>
+            <th scope="col">{t('drafts.column.document')}</th>
+            <th scope="col">{t('drafts.column.type')}</th>
+            <th scope="col">{t('drafts.column.status')}</th>
+            <th scope="col">{t('list.sort.updated')}</th>
           </tr>
         </thead>
         <tbody>
@@ -141,28 +147,24 @@ export function DraftsScreen() {
             return (
               <tr key={row._id}>
                 <td>
-                  <a href={`#/doc/${row._id}`}>{documentTitle(manifest, row)}</a>
+                  <a href={`#/doc/${row._id}`}>{documentTitle(manifest, row, t)}</a>
                 </td>
                 <td>{type ? typeLabel(type) : row._type}</td>
                 <td>
                   <StatusBadge row={row} />
                 </td>
-                <td className="vs-muted">{formatTime(row._updatedAt)}</td>
+                <td className="vs-muted">{formatTime(row._updatedAt, strings)}</td>
               </tr>
             )
           })}
         </tbody>
       </table>
-      {!drafts.loading && rows.length === 0 ? <p className="vs-empty">Everything is published.</p> : null}
+      {!drafts.loading && rows.length === 0 ? <p className="vs-empty">{t('drafts.none')}</p> : null}
     </section>
   )
 }
 
-const KINDS = [
-  { value: 'all', label: 'All files' },
-  { value: 'image', label: 'Images' },
-  { value: 'other', label: 'Other files' },
-]
+const KINDS = ['all', 'image', 'other'] as const
 
 /**
  * The media library: every asset, newest first, with search, a filter by
@@ -170,6 +172,8 @@ const KINDS = [
  */
 export function MediaScreen() {
   const { api, assets, version } = useStudio()
+  const strings = useStrings()
+  const t = translator(strings)
   const [search, setSearch] = useState('')
   const [kind, setKind] = useState('all')
   const toast = useToast()
@@ -186,9 +190,7 @@ export function MediaScreen() {
       }),
     [search, version],
   )
-  const upload = useUpload((ids) =>
-    toast({ title: ids.length === 1 ? 'Uploaded 1 file' : `Uploaded ${ids.length} files`, tone: 'ok' }),
-  )
+  const upload = useUpload((ids) => toast({ title: t('media.uploaded', { count: ids.length }), tone: 'ok' }))
   const drop = useDropFiles((files) => void upload.run(files), assets)
   const all = (result.data?.items ?? []) as Row[]
   const image = (row: Row) => typeof row.mimeType === 'string' && row.mimeType.startsWith('image/')
@@ -198,18 +200,18 @@ export function MediaScreen() {
   return (
     <section
       className={cx('vs-media-screen', drop.over && 'vs-drop-over')}
-      aria-label="Media"
+      aria-label={t('shell.media')}
       {...drop.handlers}
     >
       <header className="vs-screen-head">
         <div>
-          <h1>Media</h1>
+          <h1>{t('shell.media')}</h1>
           <p className="vs-muted">
             {assets
               ? typeof total === 'number'
-                ? `${total} ${total === 1 ? 'file' : 'files'}. Drop files anywhere here to upload them.`
-                : 'Drop files anywhere here to upload them.'
-              : 'No asset store is configured, so files cannot be uploaded here.'}
+                ? t('media.countDrop', { count: total })
+                : t('media.drop')
+              : t('media.noStore')}
           </p>
         </div>
         {assets ? (
@@ -224,15 +226,15 @@ export function MediaScreen() {
       <div className="vs-media-tools">
         <TextInput
           type="search"
-          placeholder="Search by name"
-          aria-label="Search"
+          placeholder={t('media.search')}
+          aria-label={t('list.search')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
         <Select
-          aria-label="Kind of file"
+          aria-label={t('media.kind')}
           value={kind}
-          options={KINDS}
+          options={KINDS.map((value) => ({ value, label: t(`media.kind.${value}`) }))}
           onChange={(next) => setKind(next ?? 'all')}
         />
       </div>
@@ -241,7 +243,7 @@ export function MediaScreen() {
           tone="danger"
           actions={
             <Button size="sm" variant="quiet" onClick={upload.clear}>
-              Dismiss
+              {t('ui.dismiss')}
             </Button>
           }
         >
@@ -258,9 +260,9 @@ export function MediaScreen() {
                 <span className="vs-media-name">{String(row.filename ?? row._id)}</span>
                 <span className="vs-media-meta">
                   {[
-                    formatSize(row.size),
+                    formatSize(row.size, strings),
                     row.width && row.height ? `${String(row.width)} × ${String(row.height)}` : '',
-                    row._status === 'draft' ? 'not yet used' : '',
+                    row._status === 'draft' ? t('media.notUsed') : '',
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -272,7 +274,7 @@ export function MediaScreen() {
       ) : result.loading ? null : (
         <EmptyState
           icon={icons.Image}
-          title={search.trim() || kind !== 'all' ? 'Nothing matches' : 'No files yet'}
+          title={search.trim() || kind !== 'all' ? t('media.nothingMatches') : t('media.empty')}
           {...(assets && !search.trim() && kind === 'all'
             ? {
                 action: (
@@ -281,9 +283,7 @@ export function MediaScreen() {
               }
             : {})}
         >
-          {search.trim() || kind !== 'all'
-            ? 'Try another search or kind.'
-            : 'Uploaded images and files are listed here, and can be used in any asset field.'}
+          {search.trim() || kind !== 'all' ? t('media.nothingMatches.hint') : t('media.empty.hint')}
         </EmptyState>
       )}
     </section>

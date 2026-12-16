@@ -53,6 +53,8 @@ export interface ThemeProviderProps {
   className?: string
   /** Extra CSS, put after the component styles (the Studio's screens use this). */
   css?: string
+  /** The language of the screens inside, as a BCP 47 tag, for screen readers and hyphenation. */
+  lang?: string
 }
 
 const warned = new WeakSet<Theme>()
@@ -76,6 +78,7 @@ export function ThemeProvider({
   density: fixedDensity,
   className,
   css,
+  lang,
 }: ThemeProviderProps) {
   const outer = useContext(ThemeContext)
   const nested = outer !== null
@@ -146,6 +149,7 @@ export function ThemeProvider({
         className={classes}
         data-vs-scheme={scheme === 'system' ? undefined : scheme}
         data-vs-density={density}
+        lang={lang}
       >
         {sheet ? <style>{sheet}</style> : null}
         {children}

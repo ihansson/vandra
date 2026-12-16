@@ -38,9 +38,10 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { ASSET_TYPE, documentTitle, findType, typeLabel } from '../model.js'
+import { ASSET_TYPE, documentTitle, findType, typeLabel, typeValues } from '../model.js'
 import { useStudioTools } from '../plugins.js'
 import { type RailItem, Slot, type StudioSlotProps } from '../slots.js'
+import { useT } from '../strings/index.js'
 import { CommandContext, CommandRegistry } from './commands.js'
 import { useStudio } from './context.js'
 import { DocumentEditor } from './DocumentEditor.js'
@@ -86,6 +87,7 @@ function useNarrow(): boolean {
 
 /** The trail of documents opened from inside others, kept in step with the address. */
 function useTrail(route: string, titles: Map<string, string>) {
+  const t = useT()
   const [trail, setTrail] = useState(EMPTY_TRAIL)
   const previous = useRef(route)
   // When the last click inside the document region was. A move within a second of it came from there.
@@ -99,7 +101,12 @@ function useTrail(route: string, titles: Map<string, string>) {
   }, [route])
   const last = trail.steps.at(-1)
   const lastId = last ? routeDocument(last) : undefined
-  const label = lastId ? `Back to ${titles.get(lastId) ?? 'the previous document'}` : undefined
+  const lastTitle = lastId ? titles.get(lastId) : undefined
+  const label = lastId
+    ? lastTitle
+      ? t('shell.backTo', { title: lastTitle })
+      : t('shell.backToPrevious')
+    : undefined
   const back = useMemo(() => (label ? { label, onBack: () => window.history.back() } : undefined), [label])
   /** Marks a click inside the document region, such as on a reference. */
   const markFromDocument = useCallback(() => {
@@ -110,6 +117,7 @@ function useTrail(route: string, titles: Map<string, string>) {
 
 export function Shell({ title, route }: StudioSlotProps['Shell']) {
   const studio = useStudio()
+  const t = useT()
   const { manifest, capabilities, signIn, api, navigate } = studio
   const { expired, actor } = useSyncExternalStore(signIn.subscribe, signIn.getState)
   const narrow = useNarrow()
@@ -196,9 +204,9 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
               const type = findType(manifest, row._type)
               return {
                 id: `doc:${row._id}`,
-                label: documentTitle(manifest, row),
+                label: documentTitle(manifest, row, t),
                 hint: type ? typeLabel(type) : row._type,
-                group: 'Documents',
+                group: t('palette.group.documents'),
                 keywords: [text],
                 icon: icons.Document,
                 run: () => navigate(docRoute(row._id)),
@@ -214,19 +222,27 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
     ...types.map((type) => ({
       id: `go:${type.name}`,
       label: typeLabel(type),
-      group: 'Go to',
+      group: t('palette.group.goTo'),
       icon: icons.Document,
       run: () => navigate(`/type/${type.name}`),
     })),
     ...(hasAssets
-      ? [{ id: 'go:media', label: 'Media', group: 'Go to', icon: icons.Image, run: () => navigate('/media') }]
+      ? [
+          {
+            id: 'go:media',
+            label: t('shell.media'),
+            group: t('palette.group.goTo'),
+            icon: icons.Image,
+            run: () => navigate('/media'),
+          },
+        ]
       : []),
     ...(capabilities.drafts
       ? [
           {
             id: 'go:drafts',
-            label: 'Unpublished changes',
-            group: 'Go to',
+            label: t('shell.drafts'),
+            group: t('palette.group.goTo'),
             icon: icons.Edit,
             run: () => navigate('/drafts'),
           },
@@ -235,7 +251,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
     ...tools.map((entry) => ({
       id: `go:tool:${entry.key}`,
       label: entry.title,
-      group: 'Go to',
+      group: t('palette.group.goTo'),
       run: () => navigate(`/tool/${encodeURIComponent(entry.key)}`),
     })),
   ]
@@ -243,44 +259,44 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
     .filter((type) => !type.singleton)
     .map((type) => ({
       id: `new:${type.name}`,
-      label: `New ${typeLabel(type).toLowerCase()}`,
-      group: 'Create',
+      label: t('shell.newDocument', typeValues(type)),
+      group: t('palette.group.create'),
       icon: icons.Plus,
       run: () => navigate(newRoute(type.name, type.localized ? manifest.defaultLocale : undefined)),
     }))
   const appearance: Command[] = [
     {
       id: 'scheme:system',
-      label: 'Colour scheme: system',
-      group: 'Appearance',
+      label: t('palette.scheme.system'),
+      group: t('palette.group.appearance'),
       icon: icons.System,
       run: () => setScheme('system'),
     },
     {
       id: 'scheme:light',
-      label: 'Colour scheme: light',
-      group: 'Appearance',
+      label: t('palette.scheme.light'),
+      group: t('palette.group.appearance'),
       icon: icons.Sun,
       run: () => setScheme('light'),
     },
     {
       id: 'scheme:dark',
-      label: 'Colour scheme: dark',
-      group: 'Appearance',
+      label: t('palette.scheme.dark'),
+      group: t('palette.group.appearance'),
       icon: icons.Moon,
       run: () => setScheme('dark'),
     },
     {
       id: 'density:compact',
-      label: 'Density: compact',
-      group: 'Appearance',
+      label: t('palette.density.compact'),
+      group: t('palette.group.appearance'),
       icon: icons.Density,
       run: () => setDensity('compact'),
     },
     {
       id: 'density:comfortable',
-      label: 'Density: comfortable',
-      group: 'Appearance',
+      label: t('palette.density.comfortable'),
+      group: t('palette.group.appearance'),
       icon: icons.Density,
       run: () => setDensity('comfortable'),
     },
@@ -293,7 +309,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
         id: `recent:${recent.id}`,
         label: recent.title,
         hint: type ? typeLabel(type) : recent.type,
-        group: 'Recent',
+        group: t('palette.group.recent'),
         icon: icons.History,
         run: () => navigate(docRoute(recent.id)),
       }
@@ -310,9 +326,23 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
   ]
 
   const railItems: RailItem[] = [
-    { name: 'content', label: 'Content', href: '#/', icon: icons.Document, current: tool === 'content' },
+    {
+      name: 'content',
+      label: t('shell.content'),
+      href: '#/',
+      icon: icons.Document,
+      current: tool === 'content',
+    },
     ...(hasAssets
-      ? [{ name: 'media', label: 'Media', href: '#/media', icon: icons.Image, current: tool === 'media' }]
+      ? [
+          {
+            name: 'media',
+            label: t('shell.media'),
+            href: '#/media',
+            icon: icons.Image,
+            current: tool === 'media',
+          },
+        ]
       : []),
     ...tools.map((entry) => ({
       name: entry.key,
@@ -325,10 +355,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
       ? [
           {
             name: 'drafts',
-            label:
-              (drafts.data ?? 0) === 0
-                ? 'Everything is published'
-                : `${drafts.data} unpublished ${drafts.data === 1 ? 'draft' : 'drafts'}`,
+            label: drafts.data ? t('shell.drafts.count', { count: drafts.data }) : t('shell.drafts.none'),
             href: '#/drafts',
             icon: icons.Edit,
             ...(drafts.data ? { count: drafts.data } : {}),
@@ -380,7 +407,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
                 className="vs-skip-link"
                 onClick={() => focusTargetIn(shellRef.current?.querySelector('main') ?? null)?.focus()}
               >
-                Skip to the main content
+                {t('shell.skipLink')}
               </button>
               <Slot name="Rail" Default={Rail} props={{ title, items: railItems }} />
               <div className="vs-region">
@@ -400,7 +427,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
               commands={commands}
               initial={[...recentCommands, ...documentCommands, ...navigation]}
               onQueryChange={onQueryChange}
-              placeholder="Go to, search documents or run a command"
+              placeholder={t('palette.placeholder')}
             />
           </TooltipGroup>
         </ShellContext.Provider>
@@ -418,12 +445,13 @@ export function Rail({ title, items }: StudioSlotProps['Rail']) {
   const name = actor.name ?? actor.id
   const openPalette = useContext(PaletteContext)
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+  const t = useT()
   return (
-    <nav className="vs-rail" aria-label="Tools">
+    <nav className="vs-rail" aria-label={t('shell.tools')}>
       <Tooltip content={title} side="right">
         <a href="#/" className="vs-rail-brand">
           <span aria-hidden="true">{title.trim().charAt(0).toUpperCase() || 'V'}</span>
-          <span className="vs-visually-hidden">{title}, home</span>
+          <span className="vs-visually-hidden">{t('shell.home', { title })}</span>
         </a>
       </Tooltip>
       <ul className="vs-rail-items">
@@ -454,13 +482,13 @@ export function Rail({ title, items }: StudioSlotProps['Rail']) {
       <div className="vs-rail-foot">
         <IconButton
           icon={icons.Command}
-          label="Command palette"
-          shortcut={mac ? '⌘K' : 'Ctrl K'}
+          label={t('ui.palette')}
+          shortcut={mac ? '⌘K' : `${t('keys.ctrl')} K`}
           onClick={() => openPalette()}
         />
         <SchemeSwitch />
         <DensitySwitch />
-        <Tooltip content={`Signed in as ${name}`} side="right">
+        <Tooltip content={t('shell.signedInAs', { name })} side="right">
           <span className="vs-rail-avatar" tabIndex={-1}>
             <Avatar name={name} />
           </span>
@@ -471,23 +499,24 @@ export function Rail({ title, items }: StudioSlotProps['Rail']) {
 }
 
 export function TypeList({ types, current }: StudioSlotProps['TypeList']) {
+  const t = useT()
   return (
-    <Pane className="vs-types" label="Types" title="Content">
-      <ul className="vs-rows" aria-label="Types">
+    <Pane className="vs-types" label={t('shell.types')} title={t('shell.content')}>
+      <ul className="vs-rows" aria-label={t('shell.types')}>
         {types.map((type) => (
           <li key={type.name}>
             <ListRow
               href={`#/type/${type.name}`}
               selected={type.name === current}
               title={typeLabel(type)}
-              trailing={type.singleton ? <span className="vs-muted">single</span> : undefined}
+              trailing={
+                type.singleton ? <span className="vs-muted">{t('shell.types.single')}</span> : undefined
+              }
             />
           </li>
         ))}
       </ul>
-      {types.length === 0 ? (
-        <p className="vs-pane-note vs-muted">The schema has no document types yet.</p>
-      ) : null}
+      {types.length === 0 ? <p className="vs-pane-note vs-muted">{t('shell.types.none')}</p> : null}
     </Pane>
   )
 }
@@ -508,6 +537,7 @@ function Content({
 }) {
   const { manifest, navigate } = useStudio()
   const { narrow } = useShell()
+  const t = useT()
   // A document created in this editor keeps its editor when the address changes to its id.
   const created = useRef(new Map<string, string>())
   // The list stays on the last type while the next document says which type it is.
@@ -529,7 +559,7 @@ function Content({
 
   let main: ReactNode
   if (route.kind === 'type') {
-    if (!type) main = <Missing text={`The schema has no type named “${route.type}”.`} />
+    if (!type) main = <Missing text={t('shell.noType', { name: route.type })} />
     else if (type.singleton && !type.localized) main = <Singleton key={type.name} type={type} />
     else
       main = (
@@ -537,13 +567,13 @@ function Content({
           name="EmptyState"
           Default={StudioEmptyState}
           props={{
-            title: `Choose a ${typeLabel(type).toLowerCase()} document, or start a new one`,
+            title: t('shell.chooseDocument', typeValues(type)),
             action: (
               <ButtonLink
                 size="sm"
                 href={`#${newRoute(type.name, type.localized ? manifest.defaultLocale : undefined)}`}
               >
-                New {typeLabel(type).toLowerCase()}
+                {t('shell.newDocument', typeValues(type))}
               </ButtonLink>
             ),
           }}
@@ -570,9 +600,8 @@ function Content({
         {...(route.field ? { field: route.field } : {})}
       />
     )
-  else if (route.kind === 'home')
-    main = types.length === 0 ? <Missing text="The schema has no document types yet." /> : null
-  else main = <Missing text="There is nothing at this address." />
+  else if (route.kind === 'home') main = types.length === 0 ? <Missing text={t('shell.types.none')} /> : null
+  else main = <Missing text={t('shell.nothingHere')} />
 
   const typesPane = (
     <Slot name="TypeList" Default={TypeList} props={{ types, ...(typeName ? { current: typeName } : {}) }} />
@@ -605,7 +634,7 @@ function Content({
                 icon={icons.ChevronLeft}
                 href={listed ? `#/type/${listed.name}` : '#/'}
               >
-                {listed ? typeLabel(listed) : 'Content'}
+                {listed ? typeLabel(listed) : t('shell.content')}
               </ButtonLink>
             </div>
           ) : null}
@@ -618,7 +647,7 @@ function Content({
         <div className="vs-narrow">
           <div className="vs-narrow-back">
             <ButtonLink size="sm" variant="quiet" icon={icons.ChevronLeft} href="#/">
-              Content
+              {t('shell.content')}
             </ButtonLink>
           </div>
           {listPane}
@@ -631,9 +660,18 @@ function Content({
     <PaneGroup
       storageKey="vandra.studio.panes"
       side={[
-        { id: 'types', label: 'types', content: typesPane, size: 180, min: 120, max: 360 },
+        { id: 'types', label: t('shell.pane.types'), content: typesPane, size: 180, min: 120, max: 360 },
         ...(listPane
-          ? [{ id: 'documents', label: 'documents', content: listPane, size: 300, min: 200, max: 560 }]
+          ? [
+              {
+                id: 'documents',
+                label: t('shell.pane.documents'),
+                content: listPane,
+                size: 300,
+                min: 200,
+                max: 560,
+              },
+            ]
           : []),
       ]}
       split={route.kind === 'doc' || route.kind === 'new' || route.kind === 'type' ? split : undefined}
@@ -650,6 +688,7 @@ function Missing({ text }: { text: string }) {
 /** A type with exactly one document, whose id is the type name: open it, or start it. */
 function Singleton({ type }: { type: TypeManifest }) {
   const { api } = useStudio()
+  const t = useT()
   const [found, setFound] = useState<boolean>()
   const [problem, setProblem] = useState<string>()
   // Looked up once. Saving creates the document, and the editor must not be swapped under the person typing.
@@ -664,7 +703,7 @@ function Singleton({ type }: { type: TypeManifest }) {
     }
   }, [api, type.name])
   if (problem) return <p className="vs-issues vs-region-note">{problem}</p>
-  if (found === undefined) return <p className="vs-empty vs-region-note">Loading…</p>
+  if (found === undefined) return <p className="vs-empty vs-region-note">{t('shell.loading')}</p>
   return found ? (
     <DocumentEditor key={`doc:${type.name}`} id={type.name} />
   ) : (

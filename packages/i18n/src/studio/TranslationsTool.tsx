@@ -21,21 +21,17 @@ import {
 } from '../status.js'
 import { localeName, StateBadge, Styles, typeLabel, useLoad } from './parts.js'
 import type { TranslationsToolProps } from './props.js'
+import { useI18nStrings } from './strings.js'
 
 const PAGE = 200
 /** At most this many documents per type are read, so a large project still opens the screen quickly. */
 const MAX_PAGES = 25
 
-const FILTERS: Array<{ value: OverviewFilter; label: string }> = [
-  { value: 'todo', label: 'Needs work' },
-  { value: 'missing', label: 'Missing' },
-  { value: 'stale', label: 'Out of date' },
-  { value: 'all', label: 'Everything' },
-]
+const FILTERS: readonly OverviewFilter[] = ['todo', 'missing', 'stale', 'all']
 
 export function parseRoute(route: string): { filter: OverviewFilter; locale?: string } {
   const [first, second] = route.split('/').filter(Boolean)
-  const filter = FILTERS.some((entry) => entry.value === first) ? (first as OverviewFilter) : 'todo'
+  const filter = FILTERS.includes(first as OverviewFilter) ? (first as OverviewFilter) : 'todo'
   return { filter, ...(second ? { locale: second } : {}) }
 }
 
@@ -74,6 +70,8 @@ async function readType(
 
 export function TranslationsTool(props: TranslationsToolProps) {
   const { manifest, navigate, navigateTool } = props
+  const { say, strings } = useI18nStrings()
+  const language = (code: string) => localeName(code, strings.locale)
   const { filter, locale: routeLocale } = parseRoute(props.route)
   const source = sourceLocale(manifest)
   const targets = manifest.locales.filter((code) => code !== source)
@@ -93,10 +91,8 @@ export function TranslationsTool(props: TranslationsToolProps) {
     return (
       <div className="vi18n">
         <Styles />
-        <EmptyState title="Nothing to translate">
-          {manifest.locales.length < 2
-            ? 'The schema has one locale. Add more under locales in the schema to translate content.'
-            : 'No type is localised, and no type has localised fields.'}
+        <EmptyState title={say('i18n.nothing')}>
+          {manifest.locales.length < 2 ? say('i18n.nothing.oneLocale') : say('i18n.nothing.noTypes')}
         </EmptyState>
       </div>
     )
@@ -110,23 +106,26 @@ export function TranslationsTool(props: TranslationsToolProps) {
   return (
     <div className="vi18n" data-testid="translations-tool">
       <Styles />
-      <h1>Translations</h1>
+      <h1>{say('i18n.title')}</h1>
       <Inline gap={2} wrap>
         <Select
           className="vi18n-pick"
-          aria-label="Show"
+          aria-label={say('i18n.filter')}
           value={filter}
           onChange={(value) => value && go({ filter: value as OverviewFilter })}
-          options={FILTERS}
+          options={FILTERS.map((value) => ({ value, label: say(`i18n.filter.${value}`) }))}
         />
         <Select
           className="vi18n-pick"
-          aria-label="Language"
+          aria-label={say('i18n.language')}
           value={locale ?? 'any'}
           onChange={(value) => go({ locale: !value || value === 'any' ? undefined : value })}
           options={[
-            { value: 'any', label: 'Every language' },
-            ...targets.map((code) => ({ value: code, label: `${localeName(code)} (${code})` })),
+            { value: 'any', label: say('i18n.anyLanguage') },
+            ...targets.map((code) => ({
+              value: code,
+              label: say('i18n.localeOption', { language: language(code), code }),
+            })),
           ]}
         />
       </Inline>
@@ -136,26 +135,29 @@ export function TranslationsTool(props: TranslationsToolProps) {
             const count = counts[code]
             if (!count) return null
             const parts = [
-              count.missing ? `${count.missing} missing` : '',
-              count.stale ? `${count.stale} out of date` : '',
-              count.partial ? `${count.partial} incomplete` : '',
+              count.missing ? say('i18n.count.missing', { count: count.missing }) : '',
+              count.stale ? say('i18n.count.stale', { count: count.stale }) : '',
+              count.partial ? say('i18n.count.partial', { count: count.partial }) : '',
             ].filter(Boolean)
             return (
               <span key={code}>
-                <strong>{localeName(code)}</strong>: {parts.length ? parts.join(', ') : 'all up to date'}
+                {strings.rich('i18n.summary', {
+                  language: <strong>{language(code)}</strong>,
+                  counts: parts.length ? strings.list(parts, 'unit') : say('i18n.count.allDone'),
+                })}
               </span>
             )
           })}
         </div>
       ) : null}
       {loaded.error ? (
-        <Banner tone="danger" title="Translations could not be read">
+        <Banner tone="danger" title={say('i18n.readFailed')}>
           {loaded.error.message}
         </Banner>
       ) : null}
       {!loaded.data ? (
         <p className="vi18n-muted" aria-busy="true">
-          Reading documents…
+          {say('i18n.readingDocuments')}
         </p>
       ) : (
         loaded.data.map(({ type, rows, truncated }) => {
@@ -165,15 +167,15 @@ export function TranslationsTool(props: TranslationsToolProps) {
               <Inline gap={2}>
                 <h2 id={`vi18n-type-${type.name}`}>{typeLabel(type)}</h2>
                 <span className="vi18n-muted">
-                  {localization(type) === 'document' ? 'a document per language' : 'localised fields'}
+                  {localization(type) === 'document' ? say('i18n.kind.document') : say('i18n.kind.field')}
                 </span>
               </Inline>
               {truncated ? (
-                <p className="vi18n-muted">Only the first {PAGE * MAX_PAGES} documents are shown.</p>
+                <p className="vi18n-muted">{say('i18n.truncated', { count: PAGE * MAX_PAGES })}</p>
               ) : null}
               {shown.length === 0 ? (
                 <p className="vi18n-muted">
-                  {rows.length === 0 ? 'No documents yet.' : 'Nothing to do here.'}
+                  {rows.length === 0 ? say('i18n.noDocuments') : say('i18n.nothingToDo')}
                 </p>
               ) : (
                 <DataTable
@@ -182,7 +184,7 @@ export function TranslationsTool(props: TranslationsToolProps) {
                   columns={[
                     {
                       key: 'title',
-                      header: 'Document',
+                      header: say('i18n.column.document'),
                       rowHeader: true,
                       cell: (row) => (
                         <button

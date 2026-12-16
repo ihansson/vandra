@@ -27,8 +27,10 @@ export {
 export { type Session, type SessionCookie, type SessionCookieOptions, sessionCookie } from './session.js'
 export {
   defineStudioPlugin,
+  type StudioMessage,
   type StudioPlugin,
   type StudioPluginDef,
+  type StudioStrings,
   type StudioTool,
   type StudioToolDef,
   type StudioView,

@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, type SignInWatch } from '../auth.js'
+import { useT } from '../strings/index.js'
 import { useStudio } from './context.js'
 
 type Login = { label: string; start: string }
@@ -22,10 +23,11 @@ export function LoginScreen({
   logins: Login[]
   signIn: SignInWatch
 }) {
+  const t = useT()
   // Nothing is open yet, so the login takes the whole window and comes back to the same route.
   return (
     <main className="vs-main vs-login" data-testid="login">
-      <h1>Sign in to {title}</h1>
+      <h1>{t('login.title', { title })}</h1>
       {logins.map((login) => (
         <a
           key={login.start}
@@ -47,6 +49,7 @@ export function LoginScreen({
  */
 export function SignInAgain() {
   const { signIn, logins } = useStudio()
+  const t = useT()
   const [blocked, setBlocked] = useState<string>()
   const [still, setStill] = useState(false)
   const popup = useRef<Window | null>(null)
@@ -87,8 +90,7 @@ export function SignInAgain() {
   return (
     <div className="vs-banner vs-banner-danger vs-signin-again" role="alert" data-testid="signed-out">
       <p>
-        <strong>Your sign-in has run out.</strong> Nothing you typed is lost: it is kept on this page and
-        saved as soon as you sign in again. Keep this page open.
+        <strong>{t('login.expired')}</strong> {t('login.expired.kept')}
       </p>
       {logins.map((login) => (
         <button
@@ -105,18 +107,20 @@ export function SignInAgain() {
         className="vs-button"
         onClick={() => void signIn.check().then((ok) => setStill(!ok))}
       >
-        I have signed in
+        {t('login.done')}
       </button>
       {blocked ? (
         <p>
-          The sign-in window was blocked.{' '}
-          <a href={blocked} target={LOGIN_WINDOW} rel="opener">
-            Open it in a new tab
-          </a>
-          , then come back here.
+          {t.rich('login.blocked', {
+            link: (
+              <a href={blocked} target={LOGIN_WINDOW} rel="opener">
+                {t('login.blocked.link')}
+              </a>
+            ),
+          })}
         </p>
       ) : null}
-      {still ? <p className="vs-muted">You are not signed in yet.</p> : null}
+      {still ? <p className="vs-muted">{t('login.notYet')}</p> : null}
     </div>
   )
 }

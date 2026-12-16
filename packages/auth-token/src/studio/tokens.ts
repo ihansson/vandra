@@ -64,34 +64,94 @@ export function tokenState(token: TokenInfo, now: number): TokenState {
 
 const day = (iso: string) => iso.slice(0, 10)
 
-/** A token's state in words, such as "Expires 2027-01-14". */
-export function describeState(token: TokenInfo, now: number): string {
-  const state = tokenState(token, now)
-  if (state === 'revoked') return `Revoked ${day(token.revokedAt!)}`
-  if (state === 'expired') return `Expired ${day(token.expiresAt!)}`
-  return token.expiresAt ? `Expires ${day(token.expiresAt)}` : 'No expiry'
+/** The screen's words, in English. A Studio translates them under the same keys. */
+export const AUTH_TOKEN_ENGLISH = {
+  'auth-token.title': 'API tokens',
+  'auth-token.intro':
+    'A token lets an agent, a build or another server call this one, sent as Authorization: Bearer. Only people can make or revoke tokens, and a token cannot do more than the person who made it.',
+  'auth-token.failed': 'That did not work',
+  'auth-token.missing':
+    'This server keeps no API tokens. Add tokenAuth() from @vandra/auth-token to the config and tokenSchema() to the schema.',
+  'auth-token.column.token': 'Token',
+  'auth-token.column.scope': 'May',
+  'auth-token.column.state': 'State',
+  'auth-token.column.created': 'Made',
+  'auth-token.column.actions': 'Actions',
+  'auth-token.typesOnly': '{types} only',
+  'auth-token.everyType': 'every type',
+  'auth-token.madeBy': '{date} by {person}',
+  'auth-token.revoke': 'Revoke',
+  'auth-token.revokeNamed': 'Revoke {name}',
+  'auth-token.state.revoked': 'Revoked {date}',
+  'auth-token.state.expired': 'Expired {date}',
+  'auth-token.state.expires': 'Expires {date}',
+  'auth-token.state.noExpiry': 'No expiry',
+  'auth-token.scope.read': 'It reads published content.',
+  'auth-token.scope.draft': 'It reads and writes drafts.',
+  'auth-token.scope.write': 'It publishes, unpublishes and deletes.',
+  'auth-token.scopeSummary': 'A {scope} token: {help}',
+  'auth-token.expiry.never': 'Never expires',
+  'auth-token.expiry.days': { one: '{count} day', other: '{count} days' },
+  'auth-token.expiry.year': 'A year',
+  'auth-token.created': 'The token “{name}” was created. Copy it now: it is not shown again.',
+  'auth-token.copy': 'Copy the token',
+  'auth-token.copied': 'Copied',
+  'auth-token.stored': 'I have stored it',
+  'auth-token.new': 'New token',
+  'auth-token.purpose': 'What it is for',
+  'auth-token.purposePlaceholder': 'Build server',
+  'auth-token.lasts': 'Lasts',
+  'auth-token.onlyTypes': 'Only these types',
+  'auth-token.onlyTypesHelp': 'Leave every box empty for a token that reaches every type.',
+  'auth-token.create': 'Create the token',
+  'auth-token.list': 'Tokens',
+  'auth-token.loading': 'Reading the tokens…',
+  'auth-token.empty': 'No tokens yet',
+  'auth-token.emptyHelp': 'Make one above for a build, an agent or another server.',
+  'auth-token.confirmNamed': 'Revoke “{name}”?',
+  'auth-token.confirm': 'Revoke the token?',
+  'auth-token.confirmHelp':
+    'It stops working at once, and that cannot be undone. The record stays, so history still shows its name.',
+  'auth-token.keep': 'Keep it',
+  'auth-token.revokeToken': 'Revoke the token',
+} as const
+
+export type AuthTokenStringKey = keyof typeof AUTH_TOKEN_ENGLISH
+
+/** Words a message by its key, as a Studio's `strings.t` does. */
+export type Say = (key: AuthTokenStringKey, values?: Record<string, string | number>) => string
+
+/** The English, for use outside a Studio. */
+export const english: Say = (key, values = {}) => {
+  const message: string | { one: string; other: string } = AUTH_TOKEN_ENGLISH[key]
+  const text = typeof message === 'string' ? message : values.count === 1 ? message.one : message.other
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole))
 }
 
-/** What each scope adds to the one before it. */
-export const SCOPE_HELP: Record<TokenScope, string> = {
-  read: 'It reads published content.',
-  draft: 'It reads and writes drafts.',
-  write: 'It publishes, unpublishes and deletes.',
+/** A token's state in words, such as "Expires 2027-01-14". */
+export function describeState(token: TokenInfo, now: number, say: Say = english): string {
+  const state = tokenState(token, now)
+  if (state === 'revoked') return say('auth-token.state.revoked', { date: day(token.revokedAt!) })
+  if (state === 'expired') return say('auth-token.state.expired', { date: day(token.expiresAt!) })
+  return token.expiresAt
+    ? say('auth-token.state.expires', { date: day(token.expiresAt) })
+    : say('auth-token.state.noExpiry')
 }
 
 /** The message of whatever a call threw, with the usual reason spelt out. */
-export function problemOf(error: unknown): string {
+export function problemOf(error: unknown, say: Say = english): string {
   const code = (error as { code?: unknown } | null)?.code
   const message = error instanceof Error ? error.message : String(error)
-  if (code === 'not_found' && message.includes('operation named'))
-    return 'This server keeps no API tokens. Add tokenAuth() from @vandra/auth-token to the config and tokenSchema() to the schema.'
+  if (code === 'not_found' && message.includes('operation named')) return say('auth-token.missing')
   return message
 }
 
 /** How long a new token lasts, as the form offers it. */
-export const EXPIRY_OPTIONS = [
-  { value: 'never', label: 'Never expires' },
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
-  { value: '365', label: 'A year' },
-] as const
+export function expiryOptions(say: Say = english) {
+  return [
+    { value: 'never', label: say('auth-token.expiry.never') },
+    { value: '30', label: say('auth-token.expiry.days', { count: 30 }) },
+    { value: '90', label: say('auth-token.expiry.days', { count: 90 }) },
+    { value: '365', label: say('auth-token.expiry.year') },
+  ]
+}

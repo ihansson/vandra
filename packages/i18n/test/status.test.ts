@@ -178,8 +178,9 @@ describe('the Studio plugin', () => {
   it('puts the tab on translated types when given the schema', () => {
     const plugin = i18nStudio({ schema })
     expect(plugin.name).toBe('i18n')
-    expect(plugin.views.translations).toMatchObject({ title: 'Translations', types: ['page', 'settings'] })
-    expect(plugin.tools.translations?.title).toBe('Translations')
+    expect(plugin.views.translations).toMatchObject({ title: 'i18n.title', types: ['page', 'settings'] })
+    expect(plugin.strings.en?.['i18n.title']).toBe('Translations')
+    expect(plugin.tools.translations?.title).toBe('i18n.title')
     expect(i18nStudio().views.translations?.types).toBeUndefined()
     expect(i18nStudio({ types: ['page'] }).views.translations?.types).toEqual(['page'])
   })

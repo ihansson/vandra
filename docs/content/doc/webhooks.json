@@ -2,8 +2,6 @@
   "_createdAt": "2026-12-16T19:56:40.439Z",
   "_id": "webhooks",
   "_type": "doc",
-  "_updatedAt": "2026-12-16T19:56:40.445Z",
-  "_updatedBy": "local:ian-hansson",
   "body": [
     {
       "_key": "08ad66b95f1f",

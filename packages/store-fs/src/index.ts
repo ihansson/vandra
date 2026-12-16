@@ -138,10 +138,17 @@ function sameCopy(a: Copy | undefined, b: Copy | undefined): boolean {
 }
 
 export function fsStore(options: FsStoreOptions): FsStore {
-  const contentDir = path.resolve(options.dir)
-  const stateDir = path.resolve(options.stateDir ?? path.join(path.dirname(contentDir), '.vandra'))
+  // The `turbopackIgnore` comments tell Next.js's Turbopack that these paths are
+  // only known at run time. Without them it traces the whole project into the
+  // server bundle and warns. Keep them through edits; tsc keeps comments.
+  const contentDir = path.resolve(/*turbopackIgnore: true*/ options.dir)
+  const stateDir = path.resolve(
+    /*turbopackIgnore: true*/ options.stateDir ?? path.join(path.dirname(contentDir), '.vandra'),
+  )
   const draftsDir =
-    options.drafts === false ? undefined : path.resolve(options.drafts?.dir ?? path.join(stateDir, 'drafts'))
+    options.drafts === false
+      ? undefined
+      : path.resolve(/*turbopackIgnore: true*/ options.drafts?.dir ?? path.join(stateDir, 'drafts'))
   const roots: Roots = { published: contentDir, ...(draftsDir ? { draft: draftsDir } : {}) }
   const lockFile = path.join(stateDir, 'store.lock')
   const journalFile = path.join(stateDir, 'store.journal')

@@ -10,15 +10,15 @@ updates:
         patterns: ["*"]
   - package-ecosystem: npm
     directory: /
+    # Monthly, to keep CI runs down; security updates still arrive as soon as they are published.
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     # Let a release settle for a few days before proposing it.
     cooldown:
       default-days: 3
     open-pull-requests-limit: 5
     groups:
-      # Minor and patch updates arrive as two PRs a week at most. Major updates
+      # Minor and patch updates arrive as two PRs a month at most. Major updates
       # stay one PR each, because each needs its own look.
       dev-tools:
         dependency-type: development

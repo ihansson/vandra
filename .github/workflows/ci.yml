@@ -1,9 +1,19 @@
 name: CI
 
+# A change that touches only the spec, the RFCs, marketing material, prototypes or
+# the top-level Markdown files runs nothing: none of them is built or tested.
 on:
   push:
     branches: [main]
+    paths-ignore: &docs-only
+      - "spec/**"
+      - "rfcs/**"
+      - "marketing/**"
+      - "prototypes/**"
+      - "*.md"
+      - ".changeset/**"
   pull_request:
+    paths-ignore: *docs-only
 
 permissions:
   contents: read
@@ -13,6 +23,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which of the slower suites this change needs. Each job is billed as at least
+  # a minute, so the browser suite runs only when the Studio or what it is built on changes.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      studio: ${{ steps.filter.outputs.studio }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            # The Studio and every workspace package it depends on.
+            studio:
+              - "packages/studio/**"
+              - "packages/ui/**"
+              - "packages/client/**"
+              - "packages/core/**"
+              - "packages/fields/**"
+              - "packages/preview/**"
+              - "packages/server/**"
+              - "packages/assets-fs/**"
+              - "packages/store-memory/**"
+              - "packages/connector-testkit/**"
+              - "pnpm-lock.yaml"
+              - "package.json"
+              - ".github/workflows/ci.yml"
+
   # Lint, typecheck, tests, every package and example built, then the type benchmark's timings.
   check:
     name: pnpm check
@@ -59,6 +102,8 @@ jobs:
   # claim rests on this suite.
   studio:
     name: Studio in a browser, with the accessibility suite
+    needs: changes
+    if: needs.changes.outputs.studio == 'true'
     # Pinned: the Playwright version in the lockfile has no browser build for a newer Ubuntu yet.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -71,8 +116,22 @@ jobs:
           require-lockfile: true
       - name: Build what the Studio's demo runs on
         run: pnpm turbo run build --filter=@vandra/studio...
+      # The browser download is cached by the Playwright version; the system
+      # libraries it needs are installed every time, since apt is not cached.
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(pnpm --filter @vandra/studio exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
       - name: Install the browser
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @vandra/studio exec playwright install --with-deps chromium
+      - name: Install the browser's system libraries
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @vandra/studio exec playwright install-deps chromium
       - name: Editing, history and conflicts
         run: timeout --kill-after=10s 900s pnpm --filter @vandra/studio e2e
       - name: Accessibility
@@ -115,16 +174,13 @@ jobs:
         run: timeout --kill-after=10s 600s pnpm --filter @vandra/store-postgres test
 
   # A project made the way a contributor makes one (create-vandra --link), outside
-  # the workspace, built with its own build script. `timeout` fails the job if a
-  # build finishes its work but never exits.
+  # the workspace, built with its own build script, for each starter in turn in one
+  # job, so the packages are built once. `timeout` fails the job if a build
+  # finishes its work but never exits.
   starter-build:
-    name: Starter build exits (${{ matrix.starter }})
+    name: Starter builds exit (next, astro, none)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        starter: [next, astro, none]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@v3
@@ -134,14 +190,16 @@ jobs:
           require-lockfile: true
       - name: Build the packages a project links to
         run: pnpm turbo run build --filter=create-vandra --filter=vandra --filter=@vandra/studio --filter=@vandra/client --filter=@vandra/preview --filter=@vandra/store-fs --filter=@vandra/assets-fs
-      - name: Make a linked project
-        run: node packages/create-vandra/bin/create-vandra.js "$RUNNER_TEMP/site" --starter "${{ matrix.starter }}" --link . --pm pnpm
-      - name: Build it, and confirm the build exits
-        working-directory: ${{ runner.temp }}/site
+      - name: Make each starter, build it, and confirm the build exits
         run: |
-          if [ "${{ matrix.starter }}" = none ]; then script=check; else script=build; fi
-          timeout --kill-after=10s 300s pnpm run "$script"
-      - name: Confirm a site was written
-        if: matrix.starter != 'none'
-        working-directory: ${{ runner.temp }}/site
-        run: test -f out/index.html || test -f dist/index.html
+          for starter in next astro none; do
+            echo "::group::$starter"
+            site="$RUNNER_TEMP/site-$starter"
+            node packages/create-vandra/bin/create-vandra.js "$site" --starter "$starter" --link . --pm pnpm
+            if [ "$starter" = none ]; then script=check; else script=build; fi
+            (cd "$site" && timeout --kill-after=10s 300s pnpm run "$script")
+            if [ "$starter" != none ]; then
+              test -f "$site/out/index.html" || test -f "$site/dist/index.html" || { echo "No site was written for $starter"; exit 1; }
+            fi
+            echo "::endgroup::"
+          done

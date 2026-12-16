@@ -121,7 +121,7 @@ Nothing is published yet. When it is, a release goes like this:
 ## Pull requests
 
 - Keep a pull request to one change, and say what it changes and how you checked it.
-- `pnpm check` must pass. CI (`.github/workflows/ci.yml`) runs it, the tests again on Node 22.13 (the oldest Node the packages support), the Studio's browser and accessibility suites, the end-to-end suite and the Postgres store against a real Postgres server, and a linked project built from each starter.
+- `pnpm check` must pass. CI (`.github/workflows/ci.yml`) runs it, the tests again on Node 22.13 (the oldest Node the packages support), the Studio's browser and accessibility suites (when the Studio or a package it is built on changes), the end-to-end suite and the Postgres store against a real Postgres server, and a linked project built from each starter. A change to only the spec, the RFCs, marketing material, prototypes or the top-level Markdown files runs no CI.
 - Sign your commits off (`git commit -s`). Contributions are accepted under the [Developer Certificate of Origin](https://developercertificate.org/), with no contributor licence agreement.
 - Report a security problem privately, as [SECURITY.md](SECURITY.md) says, and not in a pull request or an issue.
 - Studio changes should keep the accessibility suite (`e2e:a11y`) passing.

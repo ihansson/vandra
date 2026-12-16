@@ -166,4 +166,3 @@ These are the settled decisions that matter inside this package. What Vandra pro
 
 - Coalescing across operations: two publishes a second apart are still two requests.
 - A Studio screen for the log. The operations are there for it.
-- A docs page. It belongs with the guides.

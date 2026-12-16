@@ -1,0 +1,92 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import { anchorOf, behaviour, inline, propertyRows, referenceGroups } from '../../lib/reference'
+
+export function getStaticPaths() {
+  return referenceGroups().map((group) => ({ params: { group: group.slug } }))
+}
+
+const group = referenceGroups().find((entry) => entry.slug === Astro.params.group)
+if (!group) return Astro.redirect('/404')
+---
+
+<Docs title={`${group.title} operations`} description={group.summary} current="reference">
+  <p class="crumb"><a href="/reference/">Operation reference</a></p>
+  <h1>{group.title}</h1>
+  <p class="summary">{group.summary}</p>
+  <p>
+    From <code>{group.package}</code>.
+    {group.guide && <>The guide is <a href={`/docs/${group.guide}/`}>here</a>.</>}
+    Generated from the operation registry when the docs were built.
+  </p>
+  {group.operations.map((operation) => {
+    const input = propertyRows(operation.input)
+    const output = propertyRows(operation.output)
+    return (
+      <section id={anchorOf(operation.name)}>
+        <h2><code>{operation.name}</code></h2>
+        <p set:html={inline(operation.description)} />
+        <table>
+          <tbody>
+            <tr><th>HTTP</th><td><code>POST /v1/op/{operation.name}</code></td></tr>
+            <tr><th>MCP tool</th><td><code>{operation.tool}</code></td></tr>
+            <tr><th>Permission</th><td><code>{operation.permission}</code></td></tr>
+            <tr><th>Kind</th><td>{behaviour(operation).join(', ')}</td></tr>
+            {operation.requires.length > 0 && (
+              <tr><th>Needs</th><td set:html={`A store with ${operation.requires.map((name) => `<code>${name}</code>`).join(' and ')}`} /></tr>
+            )}
+            {operation.condition && <tr><th>When</th><td set:html={inline(operation.condition)} /></tr>}
+          </tbody>
+        </table>
+        <h3>Input</h3>
+        {input.length === 0 ? <p>No fields. Send <code>{'{}'}</code>.</p> : (
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+            <tbody>
+              {input.map((row) => (
+                <tr>
+                  <td><code>{row.path}</code></td>
+                  <td><code>{row.type}</code></td>
+                  <td>{row.required ? 'Yes' : ''}</td>
+                  <td set:html={inline(row.description)} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <h3>Output</h3>
+        {output.length === 0 ? <p>See the schema below.</p> : (
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Always</th><th>Description</th></tr></thead>
+            <tbody>
+              {output.map((row) => (
+                <tr>
+                  <td><code>{row.path}</code></td>
+                  <td><code>{row.type}</code></td>
+                  <td>{row.required ? 'Yes' : ''}</td>
+                  <td set:html={inline(row.description)} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <details>
+          <summary>JSON Schema of the input and output</summary>
+          <pre data-language="json"><code>{JSON.stringify({ input: operation.input, output: operation.output }, null, 2)}</code></pre>
+        </details>
+      </section>
+    )
+  })}
+</Docs>
+
+<style>
+  section {
+    margin-top: 2.5rem;
+  }
+  .crumb {
+    margin-bottom: 0;
+  }
+  th {
+    text-align: left;
+  }
+</style>

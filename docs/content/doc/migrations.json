@@ -1,0 +1,760 @@
+{
+  "_createdAt": "2026-12-16T19:56:30.249Z",
+  "_id": "migrations",
+  "_type": "doc",
+  "body": [
+    {
+      "_key": "1065057079e8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8b16e42103a4",
+          "_type": "span",
+          "marks": [],
+          "text": "Changing the schema does not change the content already stored. A field you rename or split still holds the old shape in every document until something rewrites it. "
+        },
+        {
+          "_key": "8d1e5727117f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra check"
+        },
+        {
+          "_key": "e050f758f1c1",
+          "_type": "span",
+          "marks": [],
+          "text": " lists the documents that no longer fit. A migration rewrites them."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c36d45628df4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "484a7f30ff09",
+          "_type": "span",
+          "marks": [],
+          "text": "Write one"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "548d19f79dd7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "575d2cd90d69",
+          "_type": "span",
+          "marks": [],
+          "text": "A migration is a file in "
+        },
+        {
+          "_key": "d33f5999b27e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "migrations/"
+        },
+        {
+          "_key": "0890e78d2268",
+          "_type": "span",
+          "marks": [],
+          "text": " beside the config, whose default export is made with "
+        },
+        {
+          "_key": "c79998854ae1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "defineMigration"
+        },
+        {
+          "_key": "521e45aee7ed",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c07d70afd4b1",
+      "_type": "code",
+      "code": "// migrations/2026-12-20-split-name.ts\nimport { defineMigration } from 'vandra'\n\nexport default defineMigration({\n  name: 'split-name',\n  types: ['person'],\n  up(doc) {\n    const [first, ...rest] = String(doc.name ?? '').split(' ')\n    return { ...doc, firstName: first, lastName: rest.join(' '), name: undefined }\n  },\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "27cdea8091f2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "120b90c7b73c",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "up"
+        },
+        {
+          "_key": "c7402310856a-ws0-ws0",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": " gets one copy of a document and returns the whole document."
+        },
+        {
+          "_key": "9f8d599b8624",
+          "_type": "span",
+          "marks": [],
+          "text": " A field set to "
+        },
+        {
+          "_key": "22d948a04fe8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "undefined"
+        },
+        {
+          "_key": "99899c760c7e",
+          "_type": "span",
+          "marks": [],
+          "text": " is removed. System fields are kept from the stored copy whatever "
+        },
+        {
+          "_key": "595826d0e85c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "up"
+        },
+        {
+          "_key": "5a218d554e10",
+          "_type": "span",
+          "marks": [],
+          "text": " returns. Returning "
+        },
+        {
+          "_key": "ccee7afaa338",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "undefined"
+        },
+        {
+          "_key": "6f9ef2f73439",
+          "_type": "span",
+          "marks": [],
+          "text": " leaves the copy as it is, and a copy that comes back unchanged is not written."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5b3b3b47bd94",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7f532702a026",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Published copies and drafts are migrated separately"
+        },
+        {
+          "_key": "0a449b0e30f5",
+          "_type": "span",
+          "marks": [],
+          "text": ", published first. The second argument of "
+        },
+        {
+          "_key": "04faa8e645d2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "up"
+        },
+        {
+          "_key": "0a8be6ec60a9",
+          "_type": "span",
+          "marks": [],
+          "text": " says which: "
+        },
+        {
+          "_key": "b14d40f739e0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ perspective, schema }"
+        },
+        {
+          "_key": "faadd379bee3",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2fda247d2b85",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c3ced477aaa0",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "The name"
+        },
+        {
+          "_key": "a443cc3441a6",
+          "_type": "span",
+          "marks": [],
+          "text": " is lowercase letters, digits, "
+        },
+        {
+          "_key": "68de1d13f7cf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "-"
+        },
+        {
+          "_key": "9f41e6fbc579",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "a915d48ba4a0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_"
+        },
+        {
+          "_key": "c451d0655c15",
+          "_type": "span",
+          "marks": [],
+          "text": ", at most 100 characters. Two migrations of one name are refused, and so is a type that is not in the schema."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a6733a569f2e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a50fb10b5c76",
+          "_type": "span",
+          "marks": [],
+          "text": "Files run in file-name order, so a date prefix sorts them as written. Files starting with "
+        },
+        {
+          "_key": "4fdcb51f33ef",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "."
+        },
+        {
+          "_key": "6a32dcfff03c",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "ca282c1c1a55",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_"
+        },
+        {
+          "_key": "f25963538a35",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "d6ab429b6b1e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".d.ts"
+        },
+        {
+          "_key": "50a18ecdbc3d",
+          "_type": "span",
+          "marks": [],
+          "text": " files and "
+        },
+        {
+          "_key": "8a4ac8a5ba84",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "*.test.*"
+        },
+        {
+          "_key": "0c25b586ed5a",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "6dcd0ed8b713",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "*.spec.*"
+        },
+        {
+          "_key": "dda13e891c24",
+          "_type": "span",
+          "marks": [],
+          "text": " files are skipped, so helpers and tests can live beside them."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "baef36cc297c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4c685778ea82",
+          "_type": "span",
+          "marks": [],
+          "text": "Run it"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "0f2ecd26b3fe",
+      "_type": "code",
+      "code": "vandra migrate --dry-run   # what the pending migrations would change, field by field\nvandra migrate             # run them\nvandra migrate --status    # which have run, and which are pending",
+      "language": "sh"
+    },
+    {
+      "_key": "718ca3bfe8b6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "21314743aec5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--json"
+        },
+        {
+          "_key": "f986395639c8",
+          "_type": "span",
+          "marks": [],
+          "text": " prints the report or the status as JSON, with each changed document before and after."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c9524b4620e4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8e75b4970535",
+          "_type": "span",
+          "marks": [],
+          "text": "Before any migration runs, "
+        },
+        {
+          "_key": "8109f7b639ff",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra migrate"
+        },
+        {
+          "_key": "557141df59ab",
+          "_type": "span",
+          "marks": [],
+          "text": " brings the store's own files up to date when the store has an upgrade step. The file store's moves "
+        },
+        {
+          "_key": "fd6037c8793a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_updatedAt"
+        },
+        {
+          "_key": "177d7effd06b",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "eeeaa5c5274d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_updatedBy"
+        },
+        {
+          "_key": "16926019eb2a",
+          "_type": "span",
+          "marks": [],
+          "text": " out of content files written by earlier versions of Vandra. It runs even when "
+        },
+        {
+          "_key": "4a8298704d84",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "migrations/"
+        },
+        {
+          "_key": "0d6f250d35b4",
+          "_type": "span",
+          "marks": [],
+          "text": " is empty, and "
+        },
+        {
+          "_key": "53b585c87e55",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--dry-run"
+        },
+        {
+          "_key": "ef977a183124",
+          "_type": "span",
+          "marks": [],
+          "text": " lists the files it would rewrite."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2fbfc2744422",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "443c565715a2",
+          "_type": "span",
+          "marks": [],
+          "text": "Every changed copy is validated before anything is written: a published copy must pass complete validation, and a draft structural validation. If any copy would not, or "
+        },
+        {
+          "_key": "05ab9d185835",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "up"
+        },
+        {
+          "_key": "3dffdfffb709",
+          "_type": "span",
+          "marks": [],
+          "text": " throws, the migration writes nothing, lists each failing document with its issues, and the command exits with 1. Migrations before it have been applied, and the ones after it are not tried."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "96a89d67fa5e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c1a67b0df2dc",
+          "_type": "span",
+          "marks": [],
+          "text": "A dry run checks everything and writes nothing, and later migrations in the same run see what earlier ones would have left."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4fc354fc4349",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9deb9fd6a074",
+          "_type": "span",
+          "marks": [],
+          "text": "What is recorded"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "85b77f6e1b58",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a64faa7ff236",
+          "_type": "span",
+          "marks": [],
+          "text": "A migration that ran is recorded as a document with the id "
+        },
+        {
+          "_key": "3cdff88d5509",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra-migration-<name>"
+        },
+        {
+          "_key": "11f6077e62ef",
+          "_type": "span",
+          "marks": [],
+          "text": ", holding when it ran, who ran it and how many copies it changed. It is not a schema type, so no query, tool or Studio list shows it, and it is never run twice. It travels with an export, and in a project whose content is in git it is committed with the content it changed. History records the change as the operation "
+        },
+        {
+          "_key": "69b19e42f982",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "migrate:<name>"
+        },
+        {
+          "_key": "6607daad0388",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ed57b3260d9d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9cc9b5c59c6c",
+          "_type": "span",
+          "marks": [],
+          "text": "The changed copies and the record are one store write, so a store with transactions applies a migration whole or not at all. A draft that was started from a published copy the migration changed is pointed at the new published revision, so publishing it later is not taken for a conflict."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "90764b37cd2d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "00c0bf96799c",
+          "_type": "span",
+          "marks": [],
+          "text": "Things to know"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "2fa34da0f5d8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "107e9004bbcf",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Migrations write through the store, not through operations."
+        },
+        {
+          "_key": "bc05718f1bd0",
+          "_type": "span",
+          "marks": [],
+          "text": " Hooks do not run and webhooks do not fire. If a site needs a rebuild afterwards, start one."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "61e99444eedb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5c0130942991",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "The command does not go through a running "
+        },
+        {
+          "_key": "4028dc906ca8",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "5190eb10760f",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "."
+        },
+        {
+          "_key": "71f9f4c5e3ca",
+          "_type": "span",
+          "marks": [],
+          "text": " A file store's watcher picks the change up. With another store, restart "
+        },
+        {
+          "_key": "6244490b170c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "c0bbeb74eae1",
+          "_type": "span",
+          "marks": [],
+          "text": " after migrating."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "061e5a44a724",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f6bb4059317d",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "From code"
+        },
+        {
+          "_key": "22fd59655350",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "7d0a3f41832b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "runMigrations(core, migrations, { dryRun })"
+        },
+        {
+          "_key": "02f407b5e689",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "d3aba62e7b04",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "migrationStatus(core, migrations)"
+        },
+        {
+          "_key": "09d51cb08251",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "7881cf4b7b64",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/core"
+        },
+        {
+          "_key": "f827e6091526",
+          "_type": "span",
+          "marks": [],
+          "text": " do what the command does."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "migrations",
+  "summary": "Change existing content to fit a changed schema, checked before anything is written, with vandra migrate.",
+  "title": "Migrations"
+}

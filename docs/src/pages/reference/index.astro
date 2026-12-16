@@ -1,0 +1,42 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import { anchorOf, referenceGroups } from '../../lib/reference'
+
+const groups = referenceGroups()
+const total = groups.reduce((sum, group) => sum + group.operations.length, 0)
+---
+
+<Docs title="Operation reference" description="Every operation of core and the first-party plugins, generated from the operation registry." current="reference">
+  <h1>Operation reference</h1>
+  <p class="summary">Every operation of core and the first-party plugins: {total} in all.</p>
+  <p>
+    Every feature of Vandra is an operation in one registry. The HTTP API (<code>POST /v1/op/&lt;name&gt;</code>), the
+    MCP tools, the Studio and <code>vandra/cli</code> all call the same operations, and a server's
+    <code>/v1/openapi.json</code> lists the ones the caller may use. These pages are generated from that registry when
+    the docs are built, so they list what the code registers.
+  </p>
+  <p>
+    A server has the operations of core and of the plugins in its config. An operation that needs a store capability,
+    such as drafts or history, is not registered on a store without it, and says so below.
+  </p>
+  {groups.map((group) => (
+    <section>
+      <h2><a href={`/reference/${group.slug}/`}>{group.title}</a></h2>
+      <p><code>{group.package}</code>. {group.summary}</p>
+      <ul class="operations">
+        {group.operations.map((operation) => (
+          <li>
+            <a href={`/reference/${group.slug}/#${anchorOf(operation.name)}`}><code>{operation.name}</code></a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Docs>
+
+<style>
+  .operations {
+    columns: 2;
+    padding-left: 1.2rem;
+  }
+</style>

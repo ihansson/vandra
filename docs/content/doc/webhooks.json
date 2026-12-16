@@ -1,0 +1,959 @@
+{
+  "_createdAt": "2026-12-16T19:56:40.439Z",
+  "_id": "webhooks",
+  "_type": "doc",
+  "body": [
+    {
+      "_key": "08ad66b95f1f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "84ed2baf5d87",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/webhooks"
+        },
+        {
+          "_key": "3e6c05e9da0b",
+          "_type": "span",
+          "marks": [],
+          "text": " sends an HTTP "
+        },
+        {
+          "_key": "554b240919b6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "POST"
+        },
+        {
+          "_key": "00936a7369bb",
+          "_type": "span",
+          "marks": [],
+          "text": " when documents are created, updated, published, unpublished or deleted. The usual uses are rebuilding a static site after a publish on a hosted server, and telling a search index or a cache that a document changed. In the modes where content is in git, the commit already starts the rebuild, and no webhook is needed."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "52638e0416af",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "29a6dae235eb",
+          "_type": "span",
+          "marks": [],
+          "text": "Set it up"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "4d8410babf61",
+      "_type": "code",
+      "code": "// vandra.config.ts\nimport { webhooks } from '@vandra/webhooks'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    tokenAuth(),\n    webhooks({\n      endpoints: [\n        // A deploy hook's address is its own secret, so it is sent unsigned.\n        { name: 'rebuild', url: process.env.DEPLOY_HOOK_URL!, secret: false, publishedOnly: true },\n        { name: 'search', url: 'https://search.example.com/vandra', secret: process.env.WEBHOOK_SECRET! },\n      ],\n    }),\n  ],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "5c31692b601b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "081e1e636f71",
+          "_type": "span",
+          "marks": [],
+          "text": "Each delivery is written to an outbox before the operation returns, then sent, and retried until the receiver answers with a 2xx status or the retries run out. Retries wait 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours: eight attempts over about 28 hours."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "de9b29efa005",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4331fe67f480",
+          "_type": "span",
+          "marks": [],
+          "text": "The request"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "dab4c2338826",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "303115eeef3d",
+          "_type": "span",
+          "marks": [],
+          "text": "The body has the "
+        },
+        {
+          "_key": "30e4254caee2",
+          "_type": "span",
+          "marks": [
+            "eeaeb1a72919"
+          ],
+          "text": "Standard Webhooks"
+        },
+        {
+          "_key": "31570362313a",
+          "_type": "span",
+          "marks": [],
+          "text": " shape, "
+        },
+        {
+          "_key": "c596bc136876",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ type, timestamp, data }"
+        },
+        {
+          "_key": "4d13638893bd",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "eeaeb1a72919",
+          "_type": "link",
+          "href": "https://www.standardwebhooks.com/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "262758de4129",
+      "_type": "code",
+      "code": "{\n  \"type\": \"document.published\",\n  \"timestamp\": \"2026-12-15T10:00:00.000Z\",\n  \"data\": {\n    \"type\": \"document.published\",\n    \"id\": \"hello\",\n    \"documentType\": \"post\",\n    \"rev\": \"...\",\n    \"operation\": \"documents.publish\",\n    \"actor\": \"github:1\",\n    \"time\": \"2026-12-15T10:00:00.000Z\",\n    \"before\": { \"draft\": { \"...\": \"...\" }, \"published\": null },\n    \"after\": { \"draft\": null, \"published\": { \"...\": \"...\" } }\n  }\n}",
+      "language": "json"
+    },
+    {
+      "_key": "3ba33ad7ed41",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "45b6ab739a67",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "include: 'summary'"
+        },
+        {
+          "_key": "c448de74dbc9",
+          "_type": "span",
+          "marks": [],
+          "text": " leaves out "
+        },
+        {
+          "_key": "5bba85c55641",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "before"
+        },
+        {
+          "_key": "760cbfd577d6",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "b738e9f30c80",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "after"
+        },
+        {
+          "_key": "24d5911e2859",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a90b98460e95",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e4e21e259c11",
+          "_type": "span",
+          "marks": [],
+          "text": "An endpoint with "
+        },
+        {
+          "_key": "75397eb02c7c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "batch"
+        },
+        {
+          "_key": "1637b1cfc879",
+          "_type": "span",
+          "marks": [],
+          "text": " on gets one request for each operation, of the type "
+        },
+        {
+          "_key": "56a3617b061a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.changed"
+        },
+        {
+          "_key": "07b9714b91c2",
+          "_type": "span",
+          "marks": [],
+          "text": ", with a "
+        },
+        {
+          "_key": "d50994915077",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "changes"
+        },
+        {
+          "_key": "bf3b513d82d8",
+          "_type": "span",
+          "marks": [],
+          "text": " list in "
+        },
+        {
+          "_key": "b73e917a96e9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "data"
+        },
+        {
+          "_key": "2ac71c53f19c",
+          "_type": "span",
+          "marks": [],
+          "text": ", however many documents the operation changed. Each entry of "
+        },
+        {
+          "_key": "4988c044065c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "changes"
+        },
+        {
+          "_key": "3fb61d5522fa",
+          "_type": "span",
+          "marks": [],
+          "text": " is what "
+        },
+        {
+          "_key": "fc51a298a849",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "data"
+        },
+        {
+          "_key": "e5ab873587e6",
+          "_type": "span",
+          "marks": [],
+          "text": " holds in a single request. "
+        },
+        {
+          "_key": "8af161994f14",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "batch"
+        },
+        {
+          "_key": "bd4ee4eaa017",
+          "_type": "span",
+          "marks": [],
+          "text": " is on by default for an unsigned endpoint, so publishing twenty documents starts one rebuild."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7a5003e3244f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2da021cc92c3",
+          "_type": "span",
+          "marks": [],
+          "text": "Checking the signature"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "c910fbc84bf0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a0f1ebe0e15f",
+          "_type": "span",
+          "marks": [],
+          "text": "A signed request carries three headers: "
+        },
+        {
+          "_key": "4650e80d37ba",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "webhook-id"
+        },
+        {
+          "_key": "fab746a464aa",
+          "_type": "span",
+          "marks": [],
+          "text": " (the delivery's id, the same on every retry), "
+        },
+        {
+          "_key": "e2084c7c83fa",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "webhook-timestamp"
+        },
+        {
+          "_key": "bb69e503493d",
+          "_type": "span",
+          "marks": [],
+          "text": " (seconds) and "
+        },
+        {
+          "_key": "65fe6c6b40ad",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "webhook-signature"
+        },
+        {
+          "_key": "1b76e25dd6d7",
+          "_type": "span",
+          "marks": [],
+          "text": " ("
+        },
+        {
+          "_key": "edbf6f6381bf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "v1,"
+        },
+        {
+          "_key": "471f97bf8f9f",
+          "_type": "span",
+          "marks": [],
+          "text": " and a base64 HMAC-SHA256 of "
+        },
+        {
+          "_key": "2d3ea9ea4b40",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "<id>.<timestamp>.<body>"
+        },
+        {
+          "_key": "1888f04011fe",
+          "_type": "span",
+          "marks": [],
+          "text": "). Any Standard Webhooks library checks them, and so does "
+        },
+        {
+          "_key": "9f3b19bba370",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/webhooks/verify"
+        },
+        {
+          "_key": "1d266c58efa7",
+          "_type": "span",
+          "marks": [],
+          "text": ", which needs nothing else from Vandra:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e4669961d1ea",
+      "_type": "code",
+      "code": "import { verifyWebhook } from '@vandra/webhooks/verify'\n\nexport async function POST(request: Request) {\n  const { payload } = await verifyWebhook({\n    secret: process.env.WEBHOOK_SECRET!,\n    headers: request.headers,\n    body: await request.text(),\n  })\n  // ...\n}",
+      "language": "ts"
+    },
+    {
+      "_key": "e1201415d192",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "de90cf26feaa",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "generateSecret()"
+        },
+        {
+          "_key": "397dc17e3e49",
+          "_type": "span",
+          "marks": [],
+          "text": " makes a secret starting with "
+        },
+        {
+          "_key": "47e1ecad8100",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "whsec_"
+        },
+        {
+          "_key": "9f397f757876",
+          "_type": "span",
+          "marks": [],
+          "text": ". A plain string of at least 32 characters works too. To rotate a secret, give a list: each one signs."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a2df0bd9152b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "eb7e80c91c2c",
+          "_type": "span",
+          "marks": [],
+          "text": "Endpoint options"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "aadec40a12fa",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "eb6509a5e990",
+          "cells": [
+            "Option",
+            "Default",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "08f5ea2e06de",
+          "cells": [
+            "`name`",
+            "required",
+            "Names the endpoint in the log. Lowercase letters, digits and `-`"
+          ]
+        },
+        {
+          "_key": "17666539f9a6",
+          "cells": [
+            "`url`",
+            "required",
+            "`https://`, or `http://` to localhost"
+          ]
+        },
+        {
+          "_key": "a0ca35474fd3",
+          "cells": [
+            "`secret`",
+            "required",
+            "A secret, a list while rotating, or `false` to send unsigned"
+          ]
+        },
+        {
+          "_key": "9d71e3c574c7",
+          "cells": [
+            "`events`",
+            "all five",
+            "`document.created`, `.updated`, `.published`, `.unpublished`, `.deleted`"
+          ]
+        },
+        {
+          "_key": "ace58a223836",
+          "cells": [
+            "`types`",
+            "the site's own",
+            "Document types to send. Plugin types and `vandra.asset` only when listed"
+          ]
+        },
+        {
+          "_key": "cf173cffa96f",
+          "cells": [
+            "`publishedOnly`",
+            "`false`",
+            "Only changes to the published copy. Right for rebuilds"
+          ]
+        },
+        {
+          "_key": "88e20f27412a",
+          "cells": [
+            "`include`",
+            "`full`",
+            "`full` sends both copies before and after, `summary` the event alone"
+          ]
+        },
+        {
+          "_key": "ecc28e227f6d",
+          "cells": [
+            "`headers`",
+            "none",
+            "Extra request headers"
+          ]
+        },
+        {
+          "_key": "8cc060f9c6f4",
+          "cells": [
+            "`filter`",
+            "none",
+            "`(event) => boolean`, a last say"
+          ]
+        },
+        {
+          "_key": "7dfa71bec4d5",
+          "cells": [
+            "`batch`",
+            "on when unsigned",
+            "One request for each operation in place of one for each changed document"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "9dfbcddc13e6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8aee30855840",
+          "_type": "span",
+          "marks": [],
+          "text": "Plugin options"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a061dcb42b18",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "f771b24f79af",
+          "cells": [
+            "Option",
+            "Default",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "6f09c3fd494a",
+          "cells": [
+            "`outbox`",
+            "`memoryOutbox()`",
+            "Where deliveries wait. `storeOutbox()` keeps them in the site's store"
+          ]
+        },
+        {
+          "_key": "2749b9386cb5",
+          "cells": [
+            "`delivery`",
+            "`inline`",
+            "`inline` sends before the operation returns, `background` after"
+          ]
+        },
+        {
+          "_key": "0b7528b65375",
+          "cells": [
+            "`timeout`",
+            "`5000`",
+            "Milliseconds to wait for a receiver"
+          ]
+        },
+        {
+          "_key": "bbd156d67aaf",
+          "cells": [
+            "`retryDelays`",
+            "see above",
+            "Seconds before each retry"
+          ]
+        },
+        {
+          "_key": "82c7385556fc",
+          "cells": [
+            "`retryTimer`",
+            "`true`",
+            "Retry from a timer in this process"
+          ]
+        },
+        {
+          "_key": "9b2d08ff4daa",
+          "cells": [
+            "`keepDays`",
+            "`7`",
+            "Days to keep delivered and failed deliveries in the log"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "477f8d769a0c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0653f02f2f0e",
+          "_type": "span",
+          "marks": [],
+          "text": "On a serverless host"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "c6ca1f464681",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3ae3fe49403a",
+          "_type": "span",
+          "marks": [],
+          "text": "A timer does not outlive a function call, and memory does not outlive the function. Keep deliveries in the store, which needs the plugin's schema half, and call "
+        },
+        {
+          "_key": "9fac2de02a8f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "webhooks.deliver"
+        },
+        {
+          "_key": "9ba69ceb64b9",
+          "_type": "span",
+          "marks": [],
+          "text": " on a schedule:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b4b7271eb546",
+      "_type": "code",
+      "code": "// vandra.config.ts\nwebhooks({ endpoints, outbox: storeOutbox() })\n\n// schema.ts\nimport { webhooksSchema } from '@vandra/webhooks/schema'\nexport const schema = defineSchema({ types, plugins: [webhooksSchema()] })",
+      "language": "ts"
+    },
+    {
+      "_key": "9d261a7d33a7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3b70c8cf950d",
+          "_type": "span",
+          "marks": [],
+          "text": "With "
+        },
+        {
+          "_key": "d90e744106c0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "delivery: 'background'"
+        },
+        {
+          "_key": "fbdfff8779d9",
+          "_type": "span",
+          "marks": [],
+          "text": ", pass the platform's "
+        },
+        {
+          "_key": "04f8db1b5dfa",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "waitUntil"
+        },
+        {
+          "_key": "92a189a9bdb8",
+          "_type": "span",
+          "marks": [],
+          "text": " to the server so the function stays alive until the request is made: "
+        },
+        {
+          "_key": "290dcb9e05d0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "createHandler(config, { waitUntil })"
+        },
+        {
+          "_key": "1aac595355b8",
+          "_type": "span",
+          "marks": [],
+          "text": " with "
+        },
+        {
+          "_key": "64d30640498b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "waitUntil"
+        },
+        {
+          "_key": "9ceab9a5c39d",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "c5769d278cf3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vercel/functions"
+        },
+        {
+          "_key": "03b3757eb96b",
+          "_type": "span",
+          "marks": [],
+          "text": ", or "
+        },
+        {
+          "_key": "ea84ce731fd2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "handler(request, ctx)"
+        },
+        {
+          "_key": "dde86c66cad8",
+          "_type": "span",
+          "marks": [],
+          "text": " on Cloudflare."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ec1f6a27be53",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6818b82351de",
+          "_type": "span",
+          "marks": [],
+          "text": "Then, from any scheduler with a "
+        },
+        {
+          "_key": "e9cf1a1e48bf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "write"
+        },
+        {
+          "_key": "bf1f2f928405",
+          "_type": "span",
+          "marks": [],
+          "text": " token, such as a Vercel cron job or a GitHub Actions schedule:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "89468a92e73e",
+      "_type": "code",
+      "code": "curl -X POST https://cms.example.com/v1/op/webhooks.deliver \\\n  -H \"authorization: Bearer $VANDRA_TOKEN\" -H 'content-type: application/json' -d '{}'",
+      "language": "sh"
+    },
+    {
+      "_key": "7526615809ba",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8df25bce8c89",
+          "_type": "span",
+          "marks": [],
+          "text": "Operations"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "da48bb0211d2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f12073eae44c",
+          "_type": "span",
+          "marks": [],
+          "text": "All four need the "
+        },
+        {
+          "_key": "f4b4e458c5f5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "webhooks.manage"
+        },
+        {
+          "_key": "d325690fc00a",
+          "_type": "span",
+          "marks": [],
+          "text": " permission, which the default policy gives to people and to "
+        },
+        {
+          "_key": "792deb4e229b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "write"
+        },
+        {
+          "_key": "42bddf369aa6",
+          "_type": "span",
+          "marks": [],
+          "text": " tokens."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "22e1652b8c77",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "2c4f3318520f",
+          "cells": [
+            "Operation",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "cbdad00a62ec",
+          "cells": [
+            "`webhooks.deliver`",
+            "Send what is due: retries, and anything a stopped process left"
+          ]
+        },
+        {
+          "_key": "b1618232297a",
+          "cells": [
+            "`webhooks.deliveries`",
+            "The log, newest first, by `status`, `endpoint` or `documentId`. Bodies are not shown"
+          ]
+        },
+        {
+          "_key": "40362108f183",
+          "cells": [
+            "`webhooks.redeliver`",
+            "Send one again now, with the same id and body"
+          ]
+        },
+        {
+          "_key": "9442f5d2df0a",
+          "cells": [
+            "`webhooks.endpoints`",
+            "Names, hosts, filters and whether each is signed. Never the full address or the secret"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "21ad5818fe3d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0a3d86d6ba63",
+          "_type": "span",
+          "marks": [],
+          "text": "Two publishes a second apart are still two requests: deliveries are not merged across operations. The Studio has no screen for the log yet. Inputs and outputs are in the "
+        },
+        {
+          "_key": "99378766b89f",
+          "_type": "span",
+          "marks": [
+            "3655b6f094fe"
+          ],
+          "text": "operation reference"
+        },
+        {
+          "_key": "8f3d389c2039",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "3655b6f094fe",
+          "_type": "link",
+          "href": "/reference/webhooks/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "webhooks",
+  "summary": "Signed HTTP callbacks when documents change, to rebuild a site or update a search index.",
+  "title": "Webhooks"
+}

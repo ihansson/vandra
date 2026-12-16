@@ -1,0 +1,935 @@
+{
+  "_createdAt": "2026-12-16T19:56:30.218Z",
+  "_id": "conditional-fields",
+  "_type": "doc",
+  "body": [
+    {
+      "_key": "2a052138aba4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "88da911e28f5",
+          "_type": "span",
+          "marks": [],
+          "text": "Conditional fields"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "39087e2ac88b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b0168f104e8f",
+          "_type": "span",
+          "marks": [],
+          "text": "A field can be hidden or read-only in the Studio, always or while a condition holds, and required only while a condition holds:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2a5b713a0f60",
+      "_type": "code",
+      "code": "linkKind: f.enum(['none', 'internal', 'external']).default('none'),\nlinkUrl: f.string().hidden({ linkKind: { ne: 'external' } }).requiredWhen({ linkKind: 'external' }),\nlegacyId: f.string().readOnly(),\nreviewedBy: f.reference('person').readOnly({ $role: { nin: ['admin', 'editor'] } }),",
+      "language": "ts"
+    },
+    {
+      "_key": "9bf39fdc456b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7938ac6e84e9",
+          "_type": "span",
+          "marks": [],
+          "text": "A condition is data, not a function, because the Studio reads the schema manifest and never runs the schema's code. It is written like a query's "
+        },
+        {
+          "_key": "4e14a9016a6c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "where"
+        },
+        {
+          "_key": "d7936cce7536",
+          "_type": "span",
+          "marks": [],
+          "text": " ("
+        },
+        {
+          "_key": "d8878b7a5d35",
+          "_type": "span",
+          "marks": [
+            "938836fddf2d"
+          ],
+          "text": "Reading content"
+        },
+        {
+          "_key": "c1464507ea70",
+          "_type": "span",
+          "marks": [],
+          "text": "), read against the values beside the field: the document's fields for a top-level field, and the enclosing object's, list item's or block's own fields further in."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "938836fddf2d",
+          "_type": "link",
+          "href": "/docs/reading-content/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "33bfa2be028c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cffbd534190e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$document: { ... }"
+        },
+        {
+          "_key": "73a9604e8909",
+          "_type": "span",
+          "marks": [],
+          "text": " tests the document's top-level fields from anywhere."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "85330130f6d1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c21b1550101e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$role"
+        },
+        {
+          "_key": "73618e38b860",
+          "_type": "span",
+          "marks": [],
+          "text": " tests the roles of the person in the Studio: a role name, or "
+        },
+        {
+          "_key": "946c44cbd108",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ in: [...] }"
+        },
+        {
+          "_key": "795ecf82e394",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "f8644d75e625",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ nin: [...] }"
+        },
+        {
+          "_key": "c63a10fcd453",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b21fd7e40fae",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5216c3981de9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$and"
+        },
+        {
+          "_key": "dc2647f2115e",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "85da497439fd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$or"
+        },
+        {
+          "_key": "ebdeff9ace54",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "92ae561e6ce0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$not"
+        },
+        {
+          "_key": "a57b099d81de",
+          "_type": "span",
+          "marks": [],
+          "text": " combine conditions."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "95084b4cbf40",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2dbe54f7a5bb",
+          "_type": "span",
+          "marks": [],
+          "text": "A reference, asset, rich text, union or "
+        },
+        {
+          "_key": "45884a36e812",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "json"
+        },
+        {
+          "_key": "8f542dc6b423",
+          "_type": "span",
+          "marks": [],
+          "text": " field can only be tested with "
+        },
+        {
+          "_key": "17f1afdb179f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "exists"
+        },
+        {
+          "_key": "abd2f53c35f7",
+          "_type": "span",
+          "marks": [],
+          "text": ", and a localised field cannot be tested at all. There is no following a reference."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b2b5bf058595",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3c70888ee876",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "defineType"
+        },
+        {
+          "_key": "ae9390ccf0e6",
+          "_type": "span",
+          "marks": [],
+          "text": " checks every name and operator in a condition, so a typo fails when the schema loads. "
+        },
+        {
+          "_key": "9a10d9e101b5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "matchesCondition(condition, { values, document, roles })"
+        },
+        {
+          "_key": "12ae4bdacb00",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "d4ec683e5e76",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/core"
+        },
+        {
+          "_key": "084b5ccd9ba1",
+          "_type": "span",
+          "marks": [],
+          "text": " is the matcher the Studio and validation both use."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ec6c741b1da9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "eafccba80dec",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "hidden"
+        },
+        {
+          "_key": "b3a23abadcfe-ws0",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": " and "
+        },
+        {
+          "_key": "b9ab1e493466",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "readOnly"
+        },
+        {
+          "_key": "91b9ce899cba-ws2",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": " are hints for the Studio, not access rules."
+        },
+        {
+          "_key": "251984648248",
+          "_type": "span",
+          "marks": [],
+          "text": " The API and agents can still write the field, and hiding a field never clears its value. A hidden field with a problem is shown, marked as hidden, so no problem is ever out of reach. To keep people from changing something, use "
+        },
+        {
+          "_key": "5e0a5b69e7a7",
+          "_type": "span",
+          "marks": [
+            "ac601b754d8a"
+          ],
+          "text": "roles"
+        },
+        {
+          "_key": "e2a3ba29ce4a",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "ac601b754d8a",
+          "_type": "link",
+          "href": "/docs/roles/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "083b8dbf78b9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a801be83df09",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "required()"
+        },
+        {
+          "_key": "bc227931dff2-ws3",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": " cannot be hidden."
+        },
+        {
+          "_key": "fa66897f8f57",
+          "_type": "span",
+          "marks": [],
+          "text": " A required field is typed as always present, so "
+        },
+        {
+          "_key": "93128691a08a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "defineType"
+        },
+        {
+          "_key": "9abe343f181a",
+          "_type": "span",
+          "marks": [],
+          "text": " refuses "
+        },
+        {
+          "_key": "dee2acac03bf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "required()"
+        },
+        {
+          "_key": "fabc1d150da4",
+          "_type": "span",
+          "marks": [],
+          "text": " together with "
+        },
+        {
+          "_key": "0d1bc15e9cf6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "hidden()"
+        },
+        {
+          "_key": "dfa4882572d8",
+          "_type": "span",
+          "marks": [],
+          "text": " and points to "
+        },
+        {
+          "_key": "680a17ae9243",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "requiredWhen()"
+        },
+        {
+          "_key": "71cabb3fa053",
+          "_type": "span",
+          "marks": [],
+          "text": ", which leaves the type optional. "
+        },
+        {
+          "_key": "a1e68e6b13dc",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "requiredWhen"
+        },
+        {
+          "_key": "43e278c74d34",
+          "_type": "span",
+          "marks": [],
+          "text": " cannot test "
+        },
+        {
+          "_key": "1a0ee0862c34",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$role"
+        },
+        {
+          "_key": "d3142bfb4660",
+          "_type": "span",
+          "marks": [],
+          "text": ", because whether a document is valid must not depend on who asks, and it cannot be combined with "
+        },
+        {
+          "_key": "7fc3139a838a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "required()"
+        },
+        {
+          "_key": "8360dd29cc3b",
+          "_type": "span",
+          "marks": [],
+          "text": ". Like "
+        },
+        {
+          "_key": "28f71b154108",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "required()"
+        },
+        {
+          "_key": "2b0533c1559e",
+          "_type": "span",
+          "marks": [],
+          "text": ", it is checked when publishing, not on every save of a draft."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "36bc55f3c0f6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0941e0ba38a4",
+          "_type": "span",
+          "marks": [],
+          "text": "Warnings"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "60d573dbbf5c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7e6556a7e78b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".warn(schema)"
+        },
+        {
+          "_key": "99c213483daf",
+          "_type": "span",
+          "marks": [],
+          "text": " takes a "
+        },
+        {
+          "_key": "d27f81e33c35",
+          "_type": "span",
+          "marks": [
+            "2dc2be67865d"
+          ],
+          "text": "Standard Schema"
+        },
+        {
+          "_key": "c25612896616",
+          "_type": "span",
+          "marks": [],
+          "text": " validator, such as one from Zod, Valibot or ArkType, whose issues are warnings. They never block publishing."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "2dc2be67865d",
+          "_type": "link",
+          "href": "https://standardschema.dev"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "b66063675c86",
+      "_type": "code",
+      "code": "seoTitle: f.string().warn(z.string().max(60, 'Search engines cut titles after 60 characters.')),",
+      "language": "ts"
+    },
+    {
+      "_key": "5802ccf40bcf",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6a32ed6e5a75",
+          "_type": "span",
+          "marks": [],
+          "text": "Warnings are found at the same level as the checks made before publishing, and kept apart from the issues that block it. "
+        },
+        {
+          "_key": "8df5094400c9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.validate"
+        },
+        {
+          "_key": "7e5ccbf69ca2",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "81e1096ab650",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.create"
+        },
+        {
+          "_key": "d93fa5f14ad7",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "76da8ed6cbb4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.patch"
+        },
+        {
+          "_key": "9b083ac4e6e9",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "2b8bdd03758b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.patchMany"
+        },
+        {
+          "_key": "8408a317cbe2",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "2ea841e43ef6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.restore"
+        },
+        {
+          "_key": "4ce4f13f6e5f",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "41d63683235f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.publish"
+        },
+        {
+          "_key": "5b1354574cfe",
+          "_type": "span",
+          "marks": [],
+          "text": " return them as "
+        },
+        {
+          "_key": "0cf36c14333f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "warnings"
+        },
+        {
+          "_key": "71a991ca3a4d",
+          "_type": "span",
+          "marks": [],
+          "text": ", and the Studio shows them in amber beside their field. An agent that fixes issues and retries can ignore them: they never make a document invalid."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "eb3b3fea11c2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "dd18b66c8527",
+          "_type": "span",
+          "marks": [],
+          "text": "Field groups"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "e8833fa528a0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1aa6879fb99d",
+          "_type": "span",
+          "marks": [],
+          "text": "A type's "
+        },
+        {
+          "_key": "babb1848dcec",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "studio.groups"
+        },
+        {
+          "_key": "6a2098aeca1a",
+          "_type": "span",
+          "marks": [],
+          "text": " hint puts its fields in titled sections in the Studio's form. A group is "
+        },
+        {
+          "_key": "287f72720d45",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ name, title?, fields, description?, collapsed? }"
+        },
+        {
+          "_key": "e7245159fde0",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "59ee2e1501b7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "collapsed: true"
+        },
+        {
+          "_key": "a5a5958449f3",
+          "_type": "span",
+          "marks": [],
+          "text": " only sets how the section starts: the editor opens and closes it, and the Studio remembers that in each browser. Fields in no group come last, under \"Other\"."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "23251207d904",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b1b74500ee25",
+          "_type": "span",
+          "marks": [],
+          "text": "Type groups"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "9cb602085bbe",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f7f8392a6c90",
+          "_type": "span",
+          "marks": [],
+          "text": "Type groups arrange the Studio's list of types. They sit on the schema, so the types of plugins can be placed too:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ec2a5918d9f9",
+      "_type": "code",
+      "code": "export const schema = defineSchema({\n  types: [post, author, page, settings],\n  studio: {\n    typeGroups: [\n      { name: 'blog', title: 'Blog', types: ['post', 'author'] },\n      { name: 'site', title: 'Site', types: ['page', 'settings'], collapsed: true },\n    ],\n  },\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "6c8c6423775a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1c10d5b2a535",
+          "_type": "span",
+          "marks": [],
+          "text": "Types in no group follow in schema order. A name that is not a type, or a type in two groups, is a schema error."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1943242adb58",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "df0df7b2e7a8",
+          "_type": "span",
+          "marks": [],
+          "text": "A type with "
+        },
+        {
+          "_key": "71772758dc16",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "studio: { hidden: true }"
+        },
+        {
+          "_key": "29ad8f49494a",
+          "_type": "span",
+          "marks": [],
+          "text": " leaves the Studio's type list and \"Go to\", while its documents still open from references, search and plugin screens. "
+        },
+        {
+          "_key": "79c9f0741256",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "hidden"
+        },
+        {
+          "_key": "b47e02f2b284",
+          "_type": "span",
+          "marks": [],
+          "text": " on a type may be a condition on "
+        },
+        {
+          "_key": "f7f576dc54de",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "$role"
+        },
+        {
+          "_key": "9375b2450e80",
+          "_type": "span",
+          "marks": [],
+          "text": " only, since a type list has no document to read values from."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9e5b6eb5d337",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a1927dcc52fc",
+          "_type": "span",
+          "marks": [],
+          "text": "Group titles and descriptions are plain strings. The Studio's string catalogue can translate them by their place in the schema, such as "
+        },
+        {
+          "_key": "08253feeec27",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schema.page.groups.seo.title"
+        },
+        {
+          "_key": "24bef07a38c1",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "e200e578e9db",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schema.typeGroups.blog.title"
+        },
+        {
+          "_key": "79dea1c7a1e4",
+          "_type": "span",
+          "marks": [],
+          "text": ". See "
+        },
+        {
+          "_key": "e2b89136aac4",
+          "_type": "span",
+          "marks": [
+            "1489453ab945"
+          ],
+          "text": "Setting up the Studio"
+        },
+        {
+          "_key": "691f2a622cf0",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "1489453ab945",
+          "_type": "link",
+          "href": "/docs/studio/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "conditional-fields",
+  "summary": "Hide a field or make it required while another field has a value, warn without blocking publishing, and group types in the Studio.",
+  "title": "Conditional fields, warnings and type groups"
+}

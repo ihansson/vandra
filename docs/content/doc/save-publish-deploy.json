@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-14T20:34:12.004Z",
   "_id": "save-publish-deploy",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:55:04.056Z",
+  "_updatedAt": "2026-12-16T19:57:08.131Z",
   "_updatedBy": "local:ian-hansson",
   "body": [
     {
@@ -451,6 +451,111 @@
         }
       ],
       "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "adf32ad83659",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9d2d3b73cf71",
+          "_type": "span",
+          "marks": [],
+          "text": "Publishing later, or together"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "f3f4f439cfc7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "78e3a91c4a4b",
+          "_type": "span",
+          "marks": [],
+          "text": "On a hosted server, "
+        },
+        {
+          "_key": "126b95a44868",
+          "_type": "span",
+          "marks": [
+            "43ef7bfa7a93"
+          ],
+          "text": "scheduled publishing"
+        },
+        {
+          "_key": "30e8ba6f5fce",
+          "_type": "span",
+          "marks": [],
+          "text": " publishes a draft at a set time, and "
+        },
+        {
+          "_key": "6ac2f0683bff",
+          "_type": "span",
+          "marks": [
+            "b7b3d672423f"
+          ],
+          "text": "releases"
+        },
+        {
+          "_key": "a9c67db9b28c",
+          "_type": "span",
+          "marks": [],
+          "text": " publish a set of drafts together. "
+        },
+        {
+          "_key": "663e46ec7f59",
+          "_type": "span",
+          "marks": [
+            "cbbb38d561e5"
+          ],
+          "text": "Comments"
+        },
+        {
+          "_key": "cd9b12880db8",
+          "_type": "span",
+          "marks": [],
+          "text": " let people discuss a draft in the Studio before it goes out. "
+        },
+        {
+          "_key": "6410ef6d3b1c",
+          "_type": "span",
+          "marks": [
+            "6f59c078af00"
+          ],
+          "text": "Webhooks"
+        },
+        {
+          "_key": "9313587e20b9",
+          "_type": "span",
+          "marks": [],
+          "text": " start a rebuild when something is published."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "43ef7bfa7a93",
+          "_type": "link",
+          "href": "/docs/scheduled-publishing/"
+        },
+        {
+          "_key": "b7b3d672423f",
+          "_type": "link",
+          "href": "/docs/releases/"
+        },
+        {
+          "_key": "cbbb38d561e5",
+          "_type": "link",
+          "href": "/docs/comments/"
+        },
+        {
+          "_key": "6f59c078af00",
+          "_type": "link",
+          "href": "/docs/webhooks/"
+        }
+      ],
       "style": "normal"
     }
   ],

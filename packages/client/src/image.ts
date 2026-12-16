@@ -339,9 +339,9 @@ export interface VandraImageOptions extends ImageAddressOptions {
 }
 
 /**
- * An address on the Vandra transform route, `/plugins/images/<id>`. The
- * route is the `@vandra/images` plugin, which is not released yet; the
- * address's shape is settled here so a site can be written against it.
+ * An address on the Vandra transform route, `/plugins/images/<id>`, which
+ * the `@vandra/images` plugin serves. The plugin takes signed addresses
+ * only: its `imageSigner` adds the token on the server.
  */
 export function vandraImageUrl(frame: ImageFrame, options: VandraImageOptions = {}): string {
   const transform = vandraImageTransform(frame, options)

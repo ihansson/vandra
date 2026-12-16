@@ -231,12 +231,33 @@ importers:
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
+      '@vandra/auth-github':
+        specifier: workspace:*
+        version: link:../packages/auth-github
+      '@vandra/auth-oidc':
+        specifier: workspace:*
+        version: link:../packages/auth-oidc
+      '@vandra/auth-token':
+        specifier: workspace:*
+        version: link:../packages/auth-token
+      '@vandra/comments':
+        specifier: workspace:*
+        version: link:../packages/comments
       '@vandra/connector-testkit':
         specifier: workspace:*
         version: link:../packages/connector-testkit
       '@vandra/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@vandra/images':
+        specifier: workspace:*
+        version: link:../packages/images
+      '@vandra/releases':
+        specifier: workspace:*
+        version: link:../packages/releases
+      '@vandra/schedule':
+        specifier: workspace:*
+        version: link:../packages/schedule
       '@vandra/store-memory':
         specifier: workspace:*
         version: link:../packages/store-memory
@@ -246,6 +267,9 @@ importers:
       '@vandra/ui':
         specifier: workspace:*
         version: link:../packages/ui
+      '@vandra/webhooks':
+        specifier: workspace:*
+        version: link:../packages/webhooks
       react:
         specifier: ^19.3.1
         version: 19.3.1

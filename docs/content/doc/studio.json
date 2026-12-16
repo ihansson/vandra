@@ -1,0 +1,1252 @@
+{
+  "_createdAt": "2026-12-16T19:56:40.394Z",
+  "_id": "studio",
+  "_type": "doc",
+  "body": [
+    {
+      "_key": "117f605b1f2c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "47cc41eaff82",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio is the editing screen. It draws its forms from the schema and does everything through the same operations as the API, so it never needs code of its own for a project's types."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d9a89171e2a1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1bf6ab771783",
+          "_type": "span",
+          "marks": [],
+          "text": "Where it comes from"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "eafc9a2807f3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bd6197af3df6",
+          "_type": "span",
+          "marks": [],
+          "text": "The starters install "
+        },
+        {
+          "_key": "ea7f885b1b9e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/studio"
+        },
+        {
+          "_key": "125c641b7bd5",
+          "_type": "span",
+          "marks": [],
+          "text": " as a development dependency. When it is installed, "
+        },
+        {
+          "_key": "05b20dfa2127",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "9127f9e28d60",
+          "_type": "span",
+          "marks": [],
+          "text": " serves the prebuilt Studio at "
+        },
+        {
+          "_key": "68b657cbe049",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/studio/"
+        },
+        {
+          "_key": "047baf52af4d",
+          "_type": "span",
+          "marks": [],
+          "text": ", and "
+        },
+        {
+          "_key": "c7f97cf50cfe",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/"
+        },
+        {
+          "_key": "91ddf1371878",
+          "_type": "span",
+          "marks": [],
+          "text": " sends the browser there. Without it, "
+        },
+        {
+          "_key": "0c6fb2c0e2fd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/"
+        },
+        {
+          "_key": "0c8ac24dede1",
+          "_type": "span",
+          "marks": [],
+          "text": " shows a short page that says how to add it:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e0d912978cc7",
+      "_type": "code",
+      "code": "npm install --save-dev @vandra/studio",
+      "language": "sh"
+    },
+    {
+      "_key": "1aaea54ea425",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2f03ed2e6b03",
+          "_type": "span",
+          "marks": [],
+          "text": "A project with a "
+        },
+        {
+          "_key": "04556d9af042",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.studio.ts"
+        },
+        {
+          "_key": "1d31dc327ccb",
+          "_type": "span",
+          "marks": [],
+          "text": " (or "
+        },
+        {
+          "_key": "c7a2cfb0a08c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".tsx"
+        },
+        {
+          "_key": "b0c3b548f3c6",
+          "_type": "span",
+          "marks": [],
+          "text": ") beside its config gets a Studio built for it instead, with the plugins, inputs and theme that file names:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4a3a3a593160",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c5d486c37120",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "7146d93624e7",
+          "_type": "span",
+          "marks": [],
+          "text": " builds it with Vite at start and again on every change to the file or anything it imports. An open Studio reloads itself when the new build lands. A build that fails shows its error in a bar across the page, and the page keeps running the last good build."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9d46cdeb99fe",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bcf27f632b50",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra start"
+        },
+        {
+          "_key": "cf64dc62a333",
+          "_type": "span",
+          "marks": [],
+          "text": " builds it once before the server listens."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "07b73d60c9d1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5778821d2f13",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra build"
+        },
+        {
+          "_key": "5e27ba9f3c95",
+          "_type": "span",
+          "marks": [],
+          "text": " writes it to "
+        },
+        {
+          "_key": "9ba6799882fb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "dist/studio"
+        },
+        {
+          "_key": "ea4e065096a3",
+          "_type": "span",
+          "marks": [],
+          "text": ", or the folder "
+        },
+        {
+          "_key": "8c39dd6f7d39",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--out"
+        },
+        {
+          "_key": "3e6cd9707ac6",
+          "_type": "span",
+          "marks": [],
+          "text": " names, for static hosting. The built Studio talks to the server on its own origin unless "
+        },
+        {
+          "_key": "4ed7bfa31a7e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--api <address>"
+        },
+        {
+          "_key": "e0834edd05a6",
+          "_type": "span",
+          "marks": [],
+          "text": " names another. A Studio on another origin than its server needs that server to accept it ("
+        },
+        {
+          "_key": "8c0ee517ef0a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "origins"
+        },
+        {
+          "_key": "735d686e893f",
+          "_type": "span",
+          "marks": [],
+          "text": " in the config) and a sign-in that works across origins."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c63b99720a5c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7662d6f8a72b",
+          "_type": "span",
+          "marks": [],
+          "text": "vandra.studio.ts"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "0c41ff722dc9",
+      "_type": "code",
+      "code": "// vandra.studio.tsx\nimport { defineStudio, defineTheme } from '@vandra/studio'\nimport { scheduleStudio } from '@vandra/schedule/studio'\nimport { ColourSwatch } from './studio/colour-swatch'\n\nexport default defineStudio({\n  plugins: [scheduleStudio()],\n  inputs: { 'acme.colour': ColourSwatch },\n  theme: defineTheme({ accent: '#7c3aed', radius: 'sm', brand: { name: 'Acme' } }),\n  locale: 'sv',\n})",
+      "language": "tsx"
+    },
+    {
+      "_key": "6b0dcea45333",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "edb24aeeaee5",
+          "cells": [
+            "Key",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "40513bb10c2f",
+          "cells": [
+            "`plugins`",
+            "The Studio halves of plugins: views, tools, commands, inputs and slot replacements"
+          ]
+        },
+        {
+          "_key": "04b243dd98ac",
+          "cells": [
+            "`inputs`",
+            "Your own inputs, keyed by the field type's name in the manifest. They win over a plugin's"
+          ]
+        },
+        {
+          "_key": "5928a3e383f6",
+          "cells": [
+            "`theme`",
+            "Colours, radius, density, fonts and brand"
+          ]
+        },
+        {
+          "_key": "8e5546dd138a",
+          "cells": [
+            "`components`",
+            "Replacements for named parts of the Studio"
+          ]
+        },
+        {
+          "_key": "2256d1685f3c",
+          "cells": [
+            "`locale`",
+            "The language of the Studio's own words, dates and numbers"
+          ]
+        },
+        {
+          "_key": "5b40fec030e8",
+          "cells": [
+            "`strings`",
+            "Messages for that language, or rewordings of the English ones"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "3a3e6c317d82",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5c9ce82e4ca4",
+          "_type": "span",
+          "marks": [
+            "a8d3c856a03b"
+          ],
+          "text": "Writing a Studio plugin"
+        },
+        {
+          "_key": "32ec1feadd43",
+          "_type": "span",
+          "marks": [],
+          "text": " covers views, tools and commands, and "
+        },
+        {
+          "_key": "c7d71fc952b8",
+          "_type": "span",
+          "marks": [
+            "facb45c8d7e7"
+          ],
+          "text": "Writing a field type"
+        },
+        {
+          "_key": "6dec30ba4aa4",
+          "_type": "span",
+          "marks": [],
+          "text": " covers inputs."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "a8d3c856a03b",
+          "_type": "link",
+          "href": "/docs/writing-a-studio-plugin/"
+        },
+        {
+          "_key": "facb45c8d7e7",
+          "_type": "link",
+          "href": "/docs/writing-a-field-type/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "d8a6d4a4c1c6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cc189f4b3dff",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "defineStudio"
+        },
+        {
+          "_key": "ea921efee39b",
+          "_type": "span",
+          "marks": [],
+          "text": " checks the file when it loads: a plugin's schema or server half passed by mistake, a slot name that does not exist and a theme it cannot read are errors there, not on screen later."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b62e67f9ac18",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2bb0493b6050",
+          "_type": "span",
+          "marks": [],
+          "text": "Other parts of the Studio are set in the schema, since the server needs them too: field groups, type groups and conditional fields ("
+        },
+        {
+          "_key": "a32e23e9d4f8",
+          "_type": "span",
+          "marks": [
+            "4ec3c952942e"
+          ],
+          "text": "Conditional fields"
+        },
+        {
+          "_key": "4e3bfe659b0c",
+          "_type": "span",
+          "marks": [],
+          "text": "), and the preview pane, which comes from "
+        },
+        {
+          "_key": "450caf6706f6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "preview"
+        },
+        {
+          "_key": "c2de70256bb7",
+          "_type": "span",
+          "marks": [],
+          "text": " in the config ("
+        },
+        {
+          "_key": "ca38b3bebb12",
+          "_type": "span",
+          "marks": [
+            "60153bd6468c"
+          ],
+          "text": "Live preview"
+        },
+        {
+          "_key": "a44e68bcd368",
+          "_type": "span",
+          "marks": [],
+          "text": ")."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "4ec3c952942e",
+          "_type": "link",
+          "href": "/docs/conditional-fields/"
+        },
+        {
+          "_key": "60153bd6468c",
+          "_type": "link",
+          "href": "/docs/live-preview/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "a4d55f77f244",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8bc51ffd46f5",
+          "_type": "span",
+          "marks": [],
+          "text": "Theming"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "651fa5f03f6c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "63491e859d66",
+          "_type": "span",
+          "marks": [],
+          "text": "The default theme has no key colour. Primary buttons, selection, focus rings and links use the text colour, and colour is kept for status and for document state. "
+        },
+        {
+          "_key": "bc4c273aa404",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "defineTheme"
+        },
+        {
+          "_key": "709584af4ec7",
+          "_type": "span",
+          "marks": [],
+          "text": " changes that:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5357a6d79fb2",
+      "_type": "code",
+      "code": "import { defineTheme } from '@vandra/studio'\n\nexport const theme = defineTheme({\n  accent: '#7c3aed',            // adds an accent scale and uses it for primary actions\n  radius: 'sm',                 // none, sm, md or lg\n  density: 'compact',           // how a browser starts; people can still switch\n  scheme: 'system',             // or light or dark; lockScheme: true hides the switch\n  font: 'Inter, system-ui, sans-serif',\n  fontMono: 'ui-monospace, monospace',\n  light: { 'surface-raised': '#ffffff' }, // any colour token, per scheme\n  dark: { bg: 'oklch(0.16 0.004 88)' },\n  brand: { name: 'Acme', logo: '/acme.svg' },\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "5946d6598b42",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9c49284d6c83",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "brand.name"
+        },
+        {
+          "_key": "f9f67e282416",
+          "_type": "span",
+          "marks": [],
+          "text": " becomes the page title, \"Acme Studio\", and the name in the header. "
+        },
+        {
+          "_key": "a51c0b3eefd2",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "brand.logo"
+        },
+        {
+          "_key": "02bf117f89c3",
+          "_type": "span",
+          "marks": [],
+          "text": " is an image address shown on the sign-in screen. Without one, the name's first letter stands in."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5581e4233030",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "718f9a7b519d",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Tokens"
+        },
+        {
+          "_key": "e5fc60dd6b24",
+          "_type": "span",
+          "marks": [],
+          "text": " are CSS custom properties: scales such as "
+        },
+        {
+          "_key": "65c3459a2f17",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-grey-1"
+        },
+        {
+          "_key": "94c2829946c3",
+          "_type": "span",
+          "marks": [],
+          "text": " to "
+        },
+        {
+          "_key": "2bcb18645f1f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-grey-12"
+        },
+        {
+          "_key": "59b8033a67d8",
+          "_type": "span",
+          "marks": [],
+          "text": ", then the semantic tokens the Studio uses ("
+        },
+        {
+          "_key": "460ebcf6948f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-bg"
+        },
+        {
+          "_key": "043312fda45c",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "1140ced7f38b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-surface"
+        },
+        {
+          "_key": "0070cfbece42",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "bdfc497ce6f9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-text"
+        },
+        {
+          "_key": "380e77e802be",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "4d4e37c64807",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-border"
+        },
+        {
+          "_key": "0803a2a73208",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "42a2ea495cbe",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-accent"
+        },
+        {
+          "_key": "8a2dc285f6e0",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "4c863d3f7ac3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-danger"
+        },
+        {
+          "_key": "9574220af31e",
+          "_type": "span",
+          "marks": [],
+          "text": " and the rest), then sizes that change with density. "
+        },
+        {
+          "_key": "e8b285be100e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "light"
+        },
+        {
+          "_key": "97a3655e60ad",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "8e8f89910bdb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "dark"
+        },
+        {
+          "_key": "742f2a3f00cc",
+          "_type": "span",
+          "marks": [],
+          "text": " set semantic colour tokens by name, without the "
+        },
+        {
+          "_key": "5fb4eb2f2e47",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--vs-"
+        },
+        {
+          "_key": "29c04c0f3efc",
+          "_type": "span",
+          "marks": [],
+          "text": " prefix."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "f7715ae778ff",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e094f46308f7",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "defineTheme"
+        },
+        {
+          "_key": "123a69aca47f",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": " refuses a token name it does not know and a colour it cannot read."
+        },
+        {
+          "_key": "0ce3253ecffc",
+          "_type": "span",
+          "marks": [],
+          "text": " In development the Studio warns in the console when a theme's colours fail a contrast check."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "624eaf481c28",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "269cc01e0c01",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Your own CSS wins."
+        },
+        {
+          "_key": "1ee2b72ab885",
+          "_type": "span",
+          "marks": [],
+          "text": " The Studio's styles sit in cascade layers, so a project's own unlayered CSS overrides them without "
+        },
+        {
+          "_key": "4a5b997af96e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "!important"
+        },
+        {
+          "_key": "740a5b5a9ec5",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "6441112a98d1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c31c3b096e11",
+          "_type": "span",
+          "marks": [],
+          "text": "People choose light, dark or the system's scheme, and a compact or comfortable density, from the rail. Each browser keeps its choice."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b99b6a678b6a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6354e46558a8",
+          "_type": "span",
+          "marks": [],
+          "text": "Replacing parts"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "d160a85bf9e2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5f08c0d13e13",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "components"
+        },
+        {
+          "_key": "2500ed6164f3",
+          "_type": "span",
+          "marks": [],
+          "text": " replaces a named part of the Studio. Each replacement gets the part's props and "
+        },
+        {
+          "_key": "a1be138d2cef",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Default"
+        },
+        {
+          "_key": "62f8c49c3b81",
+          "_type": "span",
+          "marks": [],
+          "text": ", the Studio's own component, so it can wrap it rather than rewrite it:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b6240627b6e8",
+      "_type": "code",
+      "code": "export default defineStudio({\n  components: {\n    Login: ({ Default, ...props }) => (\n      <div className=\"acme-login\">\n        <Default {...props} />\n      </div>\n    ),\n  },\n})",
+      "language": "tsx"
+    },
+    {
+      "_key": "805faa188df4",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9bcd908382ef",
+          "_type": "span",
+          "marks": [],
+          "text": "The parts are "
+        },
+        {
+          "_key": "73db6ca8920d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Shell"
+        },
+        {
+          "_key": "89f759cd558c",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "1982204f3e89",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Rail"
+        },
+        {
+          "_key": "e821a66767c7",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "b5fbe3f3a189",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "TypeList"
+        },
+        {
+          "_key": "1e8abb0e6806",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "b29aeeeafd03",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentList"
+        },
+        {
+          "_key": "76445eca5551",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "555c8779f840",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentListItem"
+        },
+        {
+          "_key": "c2bdaa32826f",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "ad74084ab5f5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentHeader"
+        },
+        {
+          "_key": "3cf8c2f80c4e",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "fd06b13ef9ed",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentViews"
+        },
+        {
+          "_key": "04220d2e4d8d",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "2f1921c1aa2a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocumentActions"
+        },
+        {
+          "_key": "230cfcd8c322",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "e685b31e55d6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Login"
+        },
+        {
+          "_key": "7f1331fd37e0",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "0ced0de6df87",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "EmptyState"
+        },
+        {
+          "_key": "20223b7804c2",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "aefd0ec16788",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Form"
+        },
+        {
+          "_key": "52f84110d5d6",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "bf3934bf5cf8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "FieldWrapper"
+        },
+        {
+          "_key": "17341dd4e60e",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "efab32468ef6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "FieldLabel"
+        },
+        {
+          "_key": "3d40f64905c4",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "1bdfb4b844ec",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "BlockItem"
+        },
+        {
+          "_key": "fb67321361c9",
+          "_type": "span",
+          "marks": [],
+          "text": " are accepted and not yet drawn through their slots. "
+        },
+        {
+          "_key": "245bb0843e88",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Rail"
+        },
+        {
+          "_key": "1c2c7a90b3d8",
+          "_type": "span",
+          "marks": [],
+          "text": " gets the rail's items, so a replacement can add, drop or reorder them and draw "
+        },
+        {
+          "_key": "b53f0cf0c90d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Default"
+        },
+        {
+          "_key": "0fdce4a58f27",
+          "_type": "span",
+          "marks": [],
+          "text": ". Plugins can carry replacements too: the project's own win, then later plugins over earlier ones."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "fda9611860ec",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "423cc6dbea0d",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio's language"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "93b3cd2ecb24",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f78c83f37b91",
+          "_type": "span",
+          "marks": [],
+          "text": "Every word the Studio shows comes from a catalogue. English ships with it. Another language needs its messages in "
+        },
+        {
+          "_key": "47290e8a727c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "strings"
+        },
+        {
+          "_key": "3525dd144c70",
+          "_type": "span",
+          "marks": [],
+          "text": ", from the project or a plugin, and any message missing from it falls back to English:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "fc71750a7d24",
+      "_type": "code",
+      "code": "export default defineStudio({\n  locale: 'sv',\n  strings: {\n    sv: {\n      'document.publish': 'Publicera',\n      'list.count': { one: '{count} dokument', other: '{count} dokument' },\n      'schema.typeGroups.blog.title': 'Blogg',\n    },\n  },\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "b75f10bb6671",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "df8255212601",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "studioStrings"
+        },
+        {
+          "_key": "e55aa4004abe",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "9f104b8ec92b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/studio"
+        },
+        {
+          "_key": "c1690ed8a057",
+          "_type": "span",
+          "marks": [],
+          "text": " lists every key with its English. "
+        },
+        {
+          "_key": "3b701c5743db",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ en: { ... } }"
+        },
+        {
+          "_key": "e60ae72c470c",
+          "_type": "span",
+          "marks": [],
+          "text": " rewords the built-in English. Group titles from the schema are translated by their place in it, as above. Messages from the server, such as validation issues, still arrive in English."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "studio",
+  "summary": "Where the Studio comes from, how a project adds plugins and its own inputs, and how to give it your colours, name and language.",
+  "title": "Setting up the Studio"
+}

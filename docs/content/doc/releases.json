@@ -1,0 +1,703 @@
+{
+  "_createdAt": "2026-12-16T19:56:30.269Z",
+  "_id": "releases",
+  "_type": "doc",
+  "body": [
+    {
+      "_key": "8caea90a79e3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ec88c475bdd3",
+          "_type": "span",
+          "marks": [],
+          "text": "A release is a named set of documents whose drafts are previewed together and published together, all or nothing. It suits changes that only make sense as a whole: a new product page with the menu entry and the home page teaser that point to it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d696d1e3affc",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4bfa0d9f3529",
+          "_type": "span",
+          "marks": [],
+          "text": "Each document keeps its one draft, and a document is in at most one open release. A release holds document ids, not copies, so the stores and the document format are the same with or without it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "498b14771427",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ecee35d323ed",
+          "_type": "span",
+          "marks": [],
+          "text": "Set it up"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "cafc9170deea",
+      "_type": "code",
+      "code": "// schema.ts\nimport { releasesSchema } from '@vandra/releases/schema'\nexport const schema = defineSchema({ types: [...], plugins: [releasesSchema()] })\n\n// vandra.config.ts\nimport { releases } from '@vandra/releases'\nimport { schedule } from '@vandra/schedule' // optional: for a timed publish\nexport default defineConfig({ schema, store, plugins: [releases(), schedule()] })\n\n// vandra.studio.ts\nimport { releasesStudio } from '@vandra/releases/studio'\nexport default defineStudio({ plugins: [releasesStudio()] })",
+      "language": "ts"
+    },
+    {
+      "_key": "0cfcafce9189",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ecae99a068df",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "releasesStudio({ types })"
+        },
+        {
+          "_key": "3087629739ae",
+          "_type": "span",
+          "marks": [],
+          "text": " limits the Studio's action and badge to those document types. Publishing at a set time needs "
+        },
+        {
+          "_key": "6ce66543c9f6",
+          "_type": "span",
+          "marks": [
+            "c62be54efbfb",
+            "code"
+          ],
+          "text": "@vandra/schedule"
+        },
+        {
+          "_key": "25f3ff22be22",
+          "_type": "span",
+          "marks": [],
+          "text": " as well (with "
+        },
+        {
+          "_key": "370fb186d3d7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "scheduleSchema()"
+        },
+        {
+          "_key": "7d5d3b02cbc9",
+          "_type": "span",
+          "marks": [],
+          "text": " in the schema); without it a release is published by hand."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "c62be54efbfb",
+          "_type": "link",
+          "href": "/docs/scheduled-publishing/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "3f24c86ece9a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f1d16ec129df",
+          "_type": "span",
+          "marks": [],
+          "text": "Working with a release"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "388535d15b76",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0d1676e9e153",
+          "_type": "span",
+          "marks": [],
+          "text": "Create a release, give it a title and a description, and add documents to it, at most 50. A document already in another open release is refused. Taking a document out leaves its draft as it is."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2aa266c8a334",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4d0c3ad98366",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "releases.check"
+        },
+        {
+          "_key": "e6a14b3cb073",
+          "_type": "span",
+          "marks": [],
+          "text": " says whether the release can be published now: each problem with its document, and drafts that the release's documents reference but that are not in it. "
+        },
+        {
+          "_key": "1d9b00f8b732",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "releases.preview"
+        },
+        {
+          "_key": "43a271b16396",
+          "_type": "span",
+          "marks": [],
+          "text": " returns one preview link that shows every draft in the release. It needs "
+        },
+        {
+          "_key": "85866c1d4063",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "preview"
+        },
+        {
+          "_key": "c557b0e07c8d",
+          "_type": "span",
+          "marks": [],
+          "text": " settings in the config, as for "
+        },
+        {
+          "_key": "4a192899f864",
+          "_type": "span",
+          "marks": [
+            "00fa14da365d"
+          ],
+          "text": "live preview"
+        },
+        {
+          "_key": "bcc0a99f5edf",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "00fa14da365d",
+          "_type": "link",
+          "href": "/docs/live-preview/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "8818679c8fd0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d68876d2fd7b",
+          "_type": "span",
+          "marks": [],
+          "text": "Publishing"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ac7952067be2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "420f6b5f66c1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "releases.publish"
+        },
+        {
+          "_key": "00b50c33e43d",
+          "_type": "span",
+          "marks": [],
+          "text": " publishes every document in the release with one "
+        },
+        {
+          "_key": "8fd9063bab32",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.publish"
+        },
+        {
+          "_key": "249c228333de",
+          "_type": "span",
+          "marks": [],
+          "text": ". On a store with transactions that is all or nothing. On a store without them, a failure part way says which documents went, and the release keeps the error."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "24fb4ba47450",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c35c61ee8aa7",
+          "_type": "span",
+          "marks": [],
+          "text": "While a document is in an open release, it is published with the release or not at all. Publishing it alone, by "
+        },
+        {
+          "_key": "ea0be3a58208",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.publish"
+        },
+        {
+          "_key": "890e4ddcf20a",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "1cf4aff18049",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schedule.publish"
+        },
+        {
+          "_key": "ee11b4f54f53",
+          "_type": "span",
+          "marks": [],
+          "text": ", is refused with "
+        },
+        {
+          "_key": "9a817cf7c0e5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "conflict"
+        },
+        {
+          "_key": "c254f462dde9",
+          "_type": "span",
+          "marks": [],
+          "text": ": the error names the release ("
+        },
+        {
+          "_key": "0079842547df",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "reason: 'in_release'"
+        },
+        {
+          "_key": "643635d9f5a0",
+          "_type": "span",
+          "marks": [],
+          "text": ") and lists its other documents as "
+        },
+        {
+          "_key": "cd10c6640008",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "publishWith"
+        },
+        {
+          "_key": "da5efb397604",
+          "_type": "span",
+          "marks": [],
+          "text": ". The rule is on the server, so an agent over MCP, the CLI and a script meet it as the Studio does. A publish that includes every document of the release, by any route, publishes the release."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e27c03c99125",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "52f5523820ef",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "releases.schedule"
+        },
+        {
+          "_key": "dad9878d009e",
+          "_type": "span",
+          "marks": [],
+          "text": " publishes the release at a set time through "
+        },
+        {
+          "_key": "cd5798105842",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/schedule"
+        },
+        {
+          "_key": "f27840d3edce",
+          "_type": "span",
+          "marks": [],
+          "text": ". A release that could not be published now cannot be scheduled. Once it is, its drafts can still change, as with any schedule, and the drafts are published as they are when the time comes. Publishing a scheduled release by hand before its time cancels the schedule."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "fbc9d4051c2b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e1a6398ab0f3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "releases.archive"
+        },
+        {
+          "_key": "d1dd5911a051",
+          "_type": "span",
+          "marks": [],
+          "text": " gives up an open release (its documents keep their drafts) or puts a published one away."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ca1c16b744d8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "048af4168929",
+          "_type": "span",
+          "marks": [],
+          "text": "Who may do what"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "2394e92e95f0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "199af9021f26",
+          "_type": "span",
+          "marks": [],
+          "text": "Building a release needs "
+        },
+        {
+          "_key": "5c1970b78dd9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.patch"
+        },
+        {
+          "_key": "8d4d2ec7d584",
+          "_type": "span",
+          "marks": [],
+          "text": " on each document put in or taken out, because putting a document in a release limits how it can be published. Publishing, scheduling and checking a release need "
+        },
+        {
+          "_key": "2ea59a6051c4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.publish"
+        },
+        {
+          "_key": "8ebfffe8252d",
+          "_type": "span",
+          "marks": [],
+          "text": " on every document in it. Someone who cannot read a document in a release sees only how many such documents there are, and cannot publish or preview it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d248aaa0ff0a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bb0c7b8ff5d0",
+          "_type": "span",
+          "marks": [],
+          "text": "What a release is"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "7331dbab0f95",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4f76c0489cd3",
+          "_type": "span",
+          "marks": [],
+          "text": "Releases are stored in the site's store as documents of the plugin's own type, "
+        },
+        {
+          "_key": "4d225f8b7da6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "releases.release"
+        },
+        {
+          "_key": "1d8d1770db90",
+          "_type": "span",
+          "marks": [],
+          "text": ". They are not content: they have no drafts or history, and the "
+        },
+        {
+          "_key": "7dfbc74c3ae0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.*"
+        },
+        {
+          "_key": "2454029111a5",
+          "_type": "span",
+          "marks": [],
+          "text": " operations cannot touch them. "
+        },
+        {
+          "_key": "40475d96e102",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra export"
+        },
+        {
+          "_key": "1c81a2315c0d",
+          "_type": "span",
+          "marks": [],
+          "text": " keeps them, since a release in progress is work worth moving with the content. Webhook endpoints that list the type hear of changes to them."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1a52b1422838",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "79faf1f5c399",
+          "_type": "span",
+          "marks": [],
+          "text": "Limits: 50 documents to a release, a title of 200 characters and a description of 2,000."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e09d60457672",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "36b3dfb0c3e1",
+          "_type": "span",
+          "marks": [],
+          "text": "Operations"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "700b2abb5a95",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "b918723c9110",
+          "cells": [
+            "Operation",
+            "Permission",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "d9feadde20e5",
+          "cells": [
+            "`releases.list`",
+            "`documents.readDrafts`",
+            "Current releases soonest first, then published and archived ones"
+          ]
+        },
+        {
+          "_key": "4c70b188be83",
+          "cells": [
+            "`releases.get`",
+            "`documents.readDrafts`",
+            "One release, what publishing does to each document, and what you may do with it"
+          ]
+        },
+        {
+          "_key": "48b7aa7eca29",
+          "cells": [
+            "`releases.check`",
+            "`documents.publish` on every document",
+            "Whether it can be published now"
+          ]
+        },
+        {
+          "_key": "dcc3ed891320",
+          "cells": [
+            "`releases.create`",
+            "`documents.patch` on each document",
+            "Start one, with documents or without"
+          ]
+        },
+        {
+          "_key": "9a293d47222f",
+          "cells": [
+            "`releases.update`",
+            "`documents.patch`",
+            "Change its title or description"
+          ]
+        },
+        {
+          "_key": "bffdc02dc1cd",
+          "cells": [
+            "`releases.add`",
+            "`documents.patch` on each document",
+            "Put documents in it"
+          ]
+        },
+        {
+          "_key": "874dbc0f99a3",
+          "cells": [
+            "`releases.remove`",
+            "`documents.patch` on each document",
+            "Take documents out"
+          ]
+        },
+        {
+          "_key": "30d1a449f195",
+          "cells": [
+            "`releases.preview`",
+            "`documents.preview`",
+            "One preview link for every draft in it"
+          ]
+        },
+        {
+          "_key": "13308dddbd40",
+          "cells": [
+            "`releases.publish`",
+            "`documents.publish` on every document",
+            "Publish them all together"
+          ]
+        },
+        {
+          "_key": "386d3d11eca9",
+          "cells": [
+            "`releases.schedule`",
+            "`documents.publish` on every document, and `schedule`",
+            "Publish it at a set time"
+          ]
+        },
+        {
+          "_key": "0f8596ae3384",
+          "cells": [
+            "`releases.unschedule`",
+            "`documents.publish`",
+            "Take the time off"
+          ]
+        },
+        {
+          "_key": "e3ee4a2faf20",
+          "cells": [
+            "`releases.archive`",
+            "`documents.patch`",
+            "Give an open one up, or put a published one away"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "0cdc30ce0b99",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6cc66adc2150",
+          "_type": "span",
+          "marks": [],
+          "text": "Inputs and outputs are in the "
+        },
+        {
+          "_key": "8a629adfcb78",
+          "_type": "span",
+          "marks": [
+            "35087bc8677e"
+          ],
+          "text": "operation reference"
+        },
+        {
+          "_key": "a7454306cc8c",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "35087bc8677e",
+          "_type": "link",
+          "href": "/reference/releases/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "releases",
+  "summary": "Group drafts under a name, preview them together, and publish them all at once, now or at a set time.",
+  "title": "Releases"
+}

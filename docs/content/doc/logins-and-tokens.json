@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-14T22:35:57.582Z",
   "_id": "logins-and-tokens",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T22:35:57.599Z",
+  "_updatedAt": "2026-12-16T19:57:08.120Z",
   "_updatedBy": "local:ian-hansson",
   "body": [
     {
@@ -52,13 +52,33 @@
       "_type": "block",
       "children": [
         {
-          "_key": "e1a28c2999bc",
+          "_key": "9e5320a7bba8",
           "_type": "span",
           "marks": [],
-          "text": "Without an access plugin, the default policy applies:"
+          "text": "Without an access plugin, the default policy applies. For named roles with rules per document type, see "
+        },
+        {
+          "_key": "090f1e03bf56",
+          "_type": "span",
+          "marks": [
+            "07d3b36a05ef"
+          ],
+          "text": "Roles"
+        },
+        {
+          "_key": "d34b4127e642",
+          "_type": "span",
+          "marks": [],
+          "text": "."
         }
       ],
-      "markDefs": [],
+      "markDefs": [
+        {
+          "_key": "07d3b36a05ef",
+          "_type": "link",
+          "href": "/docs/roles/"
+        }
+      ],
       "style": "normal"
     },
     {
@@ -206,10 +226,24 @@
           "text": "allow"
         },
         {
-          "_key": "23b329dcb493",
+          "_key": "e3f0449a0b20",
           "_type": "span",
           "marks": [],
-          "text": " decides who may sign in: named users, members of an organisation or a team, or people who can push to a repository. Add "
+          "text": " decides who may sign in: named users, members of an organisation or a team, or people who can push to a repository. For Okta, Entra ID, Google and other OpenID Connect providers, see "
+        },
+        {
+          "_key": "828080c2b3bf",
+          "_type": "span",
+          "marks": [
+            "ff61d114304e"
+          ],
+          "text": "Sign in with OpenID Connect"
+        },
+        {
+          "_key": "368473736fb0",
+          "_type": "span",
+          "marks": [],
+          "text": ". Add "
         },
         {
           "_key": "892d2b087713",
@@ -240,7 +274,13 @@
           "text": " to the schema's plugins, so the server can show people's names in history."
         }
       ],
-      "markDefs": [],
+      "markDefs": [
+        {
+          "_key": "ff61d114304e",
+          "_type": "link",
+          "href": "/docs/oidc-sign-in/"
+        }
+      ],
       "style": "normal"
     },
     {

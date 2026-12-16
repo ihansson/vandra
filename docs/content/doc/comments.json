@@ -1,0 +1,426 @@
+{
+  "_createdAt": "2026-12-16T19:56:30.193Z",
+  "_id": "comments",
+  "_type": "doc",
+  "body": [
+    {
+      "_key": "1a990bcbb2bd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "07dd2ed200ef",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/comments"
+        },
+        {
+          "_key": "05e70a970792",
+          "_type": "span",
+          "marks": [],
+          "text": " adds comment threads to documents: on the document as a whole, or on one field of it. Threads have replies, can be resolved and opened again, and can mention the people who work on the document. They are stored in the site's own store, so they need no service of their own, and the Studio shows them beside History and Used by."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "79ebba3916a0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0507a235245d",
+          "_type": "span",
+          "marks": [],
+          "text": "Set it up"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "be3c0cf365d0",
+      "_type": "code",
+      "code": "// schema.ts\nimport { commentsSchema } from '@vandra/comments/schema'\nexport const schema = defineSchema({ types: [...], plugins: [commentsSchema()] })\n\n// vandra.config.ts\nimport { comments } from '@vandra/comments'\nexport default defineConfig({ schema, store, plugins: [comments()] })\n\n// vandra.studio.ts\nimport { commentsStudio } from '@vandra/comments/studio'\nexport default defineStudio({ plugins: [commentsStudio()] })",
+      "language": "ts"
+    },
+    {
+      "_key": "90de9fba5d9c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9f0965037cda",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "commentsStudio({ types })"
+        },
+        {
+          "_key": "722f1f5a5914",
+          "_type": "span",
+          "marks": [],
+          "text": " limits the Studio's comments view, badge and field markers to those document types."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "11daa67f5b33",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "90352060a64f",
+          "_type": "span",
+          "marks": [],
+          "text": "Writing comments"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "0505f8c8ff36",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b176ed641b56",
+          "_type": "span",
+          "marks": [],
+          "text": "A thread starts on the document, or on a field when "
+        },
+        {
+          "_key": "bc0ed5ac7c75",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "comments.add"
+        },
+        {
+          "_key": "66a6d44b0750",
+          "_type": "span",
+          "marks": [],
+          "text": " is given a path such as "
+        },
+        {
+          "_key": "6a5f06eb6f81",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "field: ['body', { _key }]"
+        },
+        {
+          "_key": "0b90e7ed981c",
+          "_type": "span",
+          "marks": [],
+          "text": ". When the field a thread was on is removed, "
+        },
+        {
+          "_key": "0101158a5049",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "comments.list"
+        },
+        {
+          "_key": "223d982fc276",
+          "_type": "span",
+          "marks": [],
+          "text": " says so for that thread."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "f5336dd85623",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cb2ee4b51c0f",
+          "_type": "span",
+          "marks": [],
+          "text": "Text is plain text, at most 5,000 characters. A mention is written "
+        },
+        {
+          "_key": "a6e973eab9ea",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "<@actor id>"
+        },
+        {
+          "_key": "e57dcaee665b",
+          "_type": "span",
+          "marks": [],
+          "text": ", at most 20 to a message, and the Studio shows it as the person's name. A web address written out in full is shown as a link. Nothing else is read as markup."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "81ff705ef54f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "18723d442361",
+          "_type": "span",
+          "marks": [],
+          "text": "Anyone who can read drafts and read the document can list threads, start one and reply. Replying to a resolved thread opens it again. Resolving needs "
+        },
+        {
+          "_key": "b50380afaf0f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.patch"
+        },
+        {
+          "_key": "351bf3bc533d",
+          "_type": "span",
+          "marks": [],
+          "text": " on the document. Only a message's author can edit it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7265a9de5858",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ad0bcd4b1f00",
+          "_type": "span",
+          "marks": [],
+          "text": "Mentions and webhooks"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "4296180fff61",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3a74c110da94",
+          "_type": "span",
+          "marks": [],
+          "text": "A mention sends no email. Each change to a thread is a "
+        },
+        {
+          "_key": "f403547c8206",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "document.created"
+        },
+        {
+          "_key": "1c0cada59ef0",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "b2c2083ee917",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "document.updated"
+        },
+        {
+          "_key": "d88b7590f361",
+          "_type": "span",
+          "marks": [],
+          "text": " event of the type "
+        },
+        {
+          "_key": "d4bdf78e8c0a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "comments.thread"
+        },
+        {
+          "_key": "a8f42b238852",
+          "_type": "span",
+          "marks": [],
+          "text": ", so a "
+        },
+        {
+          "_key": "4507c4f75b61",
+          "_type": "span",
+          "marks": [
+            "cb116785d99a"
+          ],
+          "text": "webhook"
+        },
+        {
+          "_key": "39d2a0f03881",
+          "_type": "span",
+          "marks": [],
+          "text": " endpoint that lists that type receives it. "
+        },
+        {
+          "_key": "722c3eac25b0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "mentionFilter"
+        },
+        {
+          "_key": "e20fbd0a4a16",
+          "_type": "span",
+          "marks": [],
+          "text": " sends only the changes that mention someone new, and "
+        },
+        {
+          "_key": "c76bd7efe9ae",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "newMentions"
+        },
+        {
+          "_key": "0d98cb9c35c3",
+          "_type": "span",
+          "marks": [],
+          "text": " reads who:"
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "cb116785d99a",
+          "_type": "link",
+          "href": "/docs/webhooks/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "fd1ebe6e494b",
+      "_type": "code",
+      "code": "import { mentionFilter, newMentions } from '@vandra/comments'\nwebhooks({ endpoints: [{ name: 'mentions', url, secret, types: ['comments.thread'], filter: mentionFilter }] })\n\n// in the receiver\nfor (const { actor, thread, document, by } of newMentions(event)) notify(actor, ...)",
+      "language": "ts"
+    },
+    {
+      "_key": "0acc34d234b7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "c05e99fdf7c5",
+          "_type": "span",
+          "marks": [],
+          "text": "Operations"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "522e125b52ec",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "5b4550b4fdbc",
+          "cells": [
+            "Operation",
+            "Permission",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "442a415897ab",
+          "cells": [
+            "`comments.list`",
+            "`documents.readDrafts`, and reading the document",
+            "A document's threads, oldest first"
+          ]
+        },
+        {
+          "_key": "28d179c06957",
+          "cells": [
+            "`comments.add`",
+            "`documents.readDrafts`, and reading the document",
+            "Start a thread on the document or on a field"
+          ]
+        },
+        {
+          "_key": "43fb68a783c3",
+          "cells": [
+            "`comments.reply`",
+            "`documents.readDrafts`, and reading the document",
+            "Add a message to a thread"
+          ]
+        },
+        {
+          "_key": "ca742a5014fa",
+          "cells": [
+            "`comments.edit`",
+            "the message's author",
+            "Change the text of your own message"
+          ]
+        },
+        {
+          "_key": "b2e7bda35cb1",
+          "cells": [
+            "`comments.resolve`",
+            "`documents.patch` on the document",
+            "Resolve a thread, or open it again with `resolved: false`"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "cce442d2303c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "be9611ca952b",
+          "_type": "span",
+          "marks": [],
+          "text": "Inputs and outputs are in the "
+        },
+        {
+          "_key": "18b9ad4a6d5c",
+          "_type": "span",
+          "marks": [
+            "1eb6b53aee2e"
+          ],
+          "text": "operation reference"
+        },
+        {
+          "_key": "efcac6db16af",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "1eb6b53aee2e",
+          "_type": "link",
+          "href": "/reference/comments/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "comments",
+  "summary": "Threads on a document or on one of its fields, with replies, resolving and mentions, kept in the site's own store.",
+  "title": "Comments"
+}

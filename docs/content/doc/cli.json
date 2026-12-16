@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-14T20:34:12.011Z",
   "_id": "cli",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:55:16.647Z",
+  "_updatedAt": "2026-12-16T19:57:08.086Z",
   "_updatedBy": "local:ian-hansson",
   "body": [
     {
@@ -106,6 +106,41 @@
             "`vandra import <dir>`",
             "Loads such a folder into the configured store. `--overwrite` to replace documents that already exist"
           ]
+        },
+        {
+          "_key": "8bfeddc5fbd0",
+          "cells": [
+            "`vandra start`",
+            "Starts the hosted server on `0.0.0.0`, behind the config's auth plugins. `PORT`, `HOST` and `VANDRA_PUBLIC_URL`, or `--port`, `--host` and `--url`"
+          ]
+        },
+        {
+          "_key": "bcd2727c38bc",
+          "cells": [
+            "`vandra build`",
+            "Writes the Studio to `dist/studio` for static hosting. `--out` for another folder, `--api` for a server on another origin"
+          ]
+        },
+        {
+          "_key": "572e557a5f57",
+          "cells": [
+            "`vandra token create --name <name> --scope <scope>`",
+            "Makes an API token and prints it once. `vandra token list` and `vandra token revoke <id>` manage them"
+          ]
+        },
+        {
+          "_key": "57cd00fbdfc5",
+          "cells": [
+            "`vandra migrate`",
+            "Runs the pending migrations in `migrations/`. `--dry-run` to see what they would change, `--status` to list what has run"
+          ]
+        },
+        {
+          "_key": "f6631f6eafba",
+          "cells": [
+            "`vandra typegen`",
+            "Writes `vandra.types.d.ts` from the schema. `--check` exits with 1 when it is out of date"
+          ]
         }
       ]
     },
@@ -142,7 +177,7 @@
           "text": "npm run check"
         },
         {
-          "_key": "ec9362cce586",
+          "_key": "2feae61fd015",
           "_type": "span",
           "marks": [],
           "text": " and "
@@ -156,13 +191,113 @@
           "text": "npm run publish"
         },
         {
+          "_key": "61f3a09d20bd",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "b9c271811c40",
+          "_type": "span",
+          "marks": [
+            "fe4550cbacff"
+          ],
+          "text": "Migrations"
+        },
+        {
+          "_key": "3a7c2c22c641",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "414819f7a4e6",
+          "_type": "span",
+          "marks": [
+            "6b9f815f441e"
+          ],
+          "text": "Types for another project"
+        },
+        {
+          "_key": "4fa482e0c454",
+          "_type": "span",
+          "marks": [],
+          "text": " cover "
+        },
+        {
+          "_key": "26f49bf693ae",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "migrate"
+        },
+        {
+          "_key": "5af9e35c0f6e",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "e9336b4d64bf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "typegen"
+        },
+        {
+          "_key": "e1fa10a6fa9b",
+          "_type": "span",
+          "marks": [],
+          "text": ", and "
+        },
+        {
+          "_key": "224494446ee3",
+          "_type": "span",
+          "marks": [
+            "020f802875df"
+          ],
+          "text": "Setting up the Studio"
+        },
+        {
+          "_key": "67c46a6b5967",
+          "_type": "span",
+          "marks": [],
+          "text": " covers "
+        },
+        {
+          "_key": "1b5fffc8706b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "build"
+        },
+        {
           "_key": "60bf6dc51084",
           "_type": "span",
           "marks": [],
           "text": "."
         }
       ],
-      "markDefs": [],
+      "markDefs": [
+        {
+          "_key": "fe4550cbacff",
+          "_type": "link",
+          "href": "/docs/migrations/"
+        },
+        {
+          "_key": "6b9f815f441e",
+          "_type": "link",
+          "href": "/docs/typegen/"
+        },
+        {
+          "_key": "020f802875df",
+          "_type": "link",
+          "href": "/docs/studio/"
+        }
+      ],
       "style": "normal"
     },
     {
@@ -282,10 +417,24 @@
           "text": "check"
         },
         {
-          "_key": "5b17d026e90d",
+          "_key": "745fe403ebfd",
           "_type": "span",
           "marks": [],
-          "text": " found problems or a command failed, "
+          "text": " found problems, a migration could not run, "
+        },
+        {
+          "_key": "9c2026efd16c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "typegen --check"
+        },
+        {
+          "_key": "57984ab0a8ad",
+          "_type": "span",
+          "marks": [],
+          "text": " found a stale file or a command failed, "
         },
         {
           "_key": "e5c8fff3b8d6",

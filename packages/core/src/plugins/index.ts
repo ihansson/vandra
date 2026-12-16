@@ -31,6 +31,8 @@ export {
   type StudioActionDef,
   type StudioBadge,
   type StudioBadgeDef,
+  type StudioCommand,
+  type StudioCommandDef,
   type StudioMessage,
   type StudioPlugin,
   type StudioPluginDef,

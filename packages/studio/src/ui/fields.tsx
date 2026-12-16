@@ -23,6 +23,7 @@ import {
   Select,
   TextArea,
   TextInput,
+  Tooltip,
   useStrings,
   VisuallyHidden,
 } from '@vandra/ui'
@@ -1067,28 +1068,141 @@ function ArrayInput(props: FieldInputProps) {
   )
 }
 
-/** A field localised per field holds one value per locale, each edited on its own. */
+/**
+ * The language that localised fields show. The document editor holds one for
+ * the whole form, so switching it on one field switches every field, and the
+ * palette can switch it too. Without it each field keeps its own.
+ */
+export interface FormLanguage {
+  locale: string
+  setLocale(locale: string): void
+}
+export const FormLanguageContext = createContext<FormLanguage | undefined>(undefined)
+
+/** True when a field of these, at any depth, is localised per field. */
+export function hasLocalizedFields(fields: Record<string, FieldManifest> | undefined): boolean {
+  return Object.values(fields ?? {}).some(
+    (field) =>
+      field.localized === true ||
+      hasLocalizedFields(field.fields) ||
+      hasLocalizedFields(field.members) ||
+      (field.of ? hasLocalizedFields({ of: field.of }) : false),
+  )
+}
+
+/** A language's name in the Studio's own language, such as "German" for `de`; the tag when `Intl` has none. */
+export function languageName(tag: string, uiLocale: string): string {
+  try {
+    return new Intl.DisplayNames([uiLocale], { type: 'language' }).of(tag) ?? tag
+  } catch {
+    return tag
+  }
+}
+
+/** Nothing entered: no value, an empty string, list or object. */
+function isEmptyValue(value: unknown): boolean {
+  if (value === undefined || value === null || value === '') return true
+  if (Array.isArray(value)) return value.length === 0
+  if (isRecord(value)) return Object.keys(value).length === 0
+  return false
+}
+
+/**
+ * A field localised per field holds one value per locale. It shows one
+ * language at a time, with a switch above the input that marks the
+ * languages still empty and those with problems.
+ */
 function LocalizedInput(props: FieldInputProps) {
   const { manifest } = useStudio()
-  const { field, path, value } = props
-  const { localized: _dropped, description: _help, ...plain } = field
+  const strings = useStrings()
+  const t = useT()
+  const shared = useContext(FormLanguageContext)
+  const { field, path, value, issues, name } = props
+  const first = manifest.defaultLocale ?? manifest.locales[0] ?? ''
+  const [own, setOwn] = useState(first)
+  const chosen = shared?.locale ?? own
+  const setLocale = shared?.setLocale ?? setOwn
+  const current = manifest.locales.includes(chosen) ? chosen : first
+  const { localized: _dropped, ...plain } = field
   const map = isRecord(value) ? value : {}
+  const label = props.label ?? fieldLabel(name, field)
+  const ref = useRef<HTMLDivElement>(null)
+  // A problem or a click on the preview can lead into another language: switch to it, then go on into the input.
+  const reach = useRef({ locales: manifest.locales, setLocale })
+  reach.current = { locales: manifest.locales, setLocale }
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const onFocusPath = (event: Event) => {
+      const [locale, ...rest] = (event as CustomEvent<unknown[]>).detail
+      if (typeof locale !== 'string' || !reach.current.locales.includes(locale)) return
+      event.preventDefault()
+      reach.current.setLocale(locale)
+      window.setTimeout(() => {
+        const one = element.querySelector<HTMLElement>('.vs-locale-one')
+        const inner = one?.querySelector<HTMLElement>('[data-focus-path]')
+        const took =
+          inner != null &&
+          rest.length > 0 &&
+          !inner.dispatchEvent(new CustomEvent('vandra:focus-path', { detail: rest, cancelable: true }))
+        if (!took)
+          one
+            ?.querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"], button')
+            ?.focus({ preventScroll: true })
+      }, 30)
+    }
+    element.addEventListener('vandra:focus-path', onFocusPath)
+    return () => element.removeEventListener('vandra:focus-path', onFocusPath)
+  }, [])
   return (
-    <FieldShell props={props} group>
-      <div className="vs-nested vs-locales">
-        {manifest.locales.map((locale) => (
-          <FieldInput
-            {...props}
-            key={locale}
-            name={locale}
-            label={locale}
-            field={plain}
-            path={[...path, locale]}
-            value={map[locale]}
-          />
-        ))}
+    <div className="vs-locale-field" ref={ref} data-focus-path="">
+      {/* biome-ignore lint/a11y/useSemanticElements: a row of toggle buttons, not a fieldset of inputs */}
+      <div className="vs-locale-switch" role="group" aria-label={t('field.locale.switch', { field: label })}>
+        {manifest.locales.map((locale) => {
+          const language = languageName(locale, strings.locale)
+          const problems = issuesUnder(issues, [...path, locale])
+          const empty = isEmptyValue(map[locale])
+          return (
+            <Tooltip key={locale} content={language}>
+              <Button
+                size="sm"
+                variant="quiet"
+                className="vs-locale-tab"
+                aria-pressed={locale === current}
+                onClick={() => setLocale(locale)}
+              >
+                {/* The name starts with the code it shows (WCAG 2.5.3), then says the language and its state. */}
+                {locale.toUpperCase()}
+                <VisuallyHidden>
+                  {' '}
+                  {problems
+                    ? t('field.locale.problems', { language, count: problems })
+                    : empty
+                      ? t('field.locale.empty', { language })
+                      : language}
+                </VisuallyHidden>
+                {problems ? (
+                  <span className="vs-locale-mark vs-locale-problem" aria-hidden="true" />
+                ) : empty ? (
+                  <span className="vs-locale-mark vs-locale-empty" aria-hidden="true" />
+                ) : null}
+              </Button>
+            </Tooltip>
+          )
+        })}
       </div>
-    </FieldShell>
+      <div className="vs-locale-one" lang={current}>
+        <FieldInput
+          {...props}
+          key={current}
+          label={label}
+          field={plain}
+          path={[...path, current]}
+          value={map[current]}
+        />
+      </div>
+      <IssueList issues={issuesAt(issues, path)} />
+    </div>
   )
 }
 

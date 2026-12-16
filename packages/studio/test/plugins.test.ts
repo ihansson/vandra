@@ -7,6 +7,7 @@ import { collectComponents, collectInputs, defineStudio, defineStudioPlugin } fr
 import {
   collectPlugins,
   PluginProvider,
+  runPluginCommand,
   useDocumentActions,
   useDocumentBadges,
   useDocumentViews,
@@ -94,6 +95,42 @@ describe('Studio plugins', () => {
     const twice = defineStudioPlugin({ name: 'other', actions: { later: View } })
     expect(() => defineStudio({ plugins: [plugin, twice] })).toThrow(/both add an action named "later"/)
     for (const key of Object.keys(seen)) delete seen[key]
+  })
+
+  it('collects palette commands, leaves out those needing a permission, and turns a failure into a message', async () => {
+    const calls: string[] = []
+    const plugin = defineStudioPlugin({
+      name: 'one',
+      commands: {
+        hello: { run: () => calls.push('hello') },
+        audit: { scope: 'document', types: ['post'], run: () => calls.push('audit') },
+        tokens: { permission: 'authToken.manage', run: () => {} },
+        broken: {
+          run: async () => {
+            throw new Error('it broke')
+          },
+        },
+      },
+    })
+    const { commands } = collectPlugins(defineStudio({ plugins: [plugin] }))
+    expect(commands.map((command) => [command.key, command.scope, command.plugin])).toEqual([
+      ['hello', 'global', 'one'],
+      ['audit', 'document', 'one'],
+      ['tokens', 'global', 'one'],
+      ['broken', 'global', 'one'],
+    ])
+    const failures: string[] = []
+    const context = {} as Parameters<typeof runPluginCommand>[1]
+    const quiet = console.error
+    console.error = () => {}
+    try {
+      for (const command of commands) runPluginCommand(command, context, (problem) => failures.push(problem))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    } finally {
+      console.error = quiet
+    }
+    expect(calls).toEqual(['hello', 'audit'])
+    expect(failures).toEqual(['it broke'])
   })
 
   it('refuses two plugins that add a view of the same name', () => {

@@ -1530,7 +1530,7 @@ export { createHost, type Host, type HostOptions, LOCAL_ACTOR, type RouteOptions
 export { checkCookieOrigin, requestOrigin } from './origin.js';
 export { AUTH_ROUTE_ROOT, type AuthProvider, CORE_PREFIXES, definePlugin, isServerPlugin, PLUGIN_ROUTE_ROOT, type PluginContext, type PluginDef, type PluginSetupContext, pluginActor, pluginRouteRoots, ROUTE_WILDCARD, type RouteHandler, type ServerPlugin, } from './plugin.js';
 export { type Session, type SessionCookie, type SessionCookieOptions, sessionCookie } from './session.js';
-export { defineStudioPlugin, type StudioAction, type StudioActionDef, type StudioBadge, type StudioBadgeDef, type StudioMessage, type StudioPlugin, type StudioPluginDef, type StudioStrings, type StudioTool, type StudioToolDef, type StudioView, type StudioViewDef, } from './studio.js';
+export { defineStudioPlugin, type StudioAction, type StudioActionDef, type StudioBadge, type StudioBadgeDef, type StudioCommand, type StudioCommandDef, type StudioMessage, type StudioPlugin, type StudioPluginDef, type StudioStrings, type StudioTool, type StudioToolDef, type StudioView, type StudioViewDef, } from './studio.js';
 ```
 
 ## plugins/origin.d.ts
@@ -1672,6 +1672,22 @@ export interface StudioBadgeDef<Component = unknown> {
     component: Component;
     types?: readonly string[];
 }
+export interface StudioCommandDef<Context = unknown> {
+    title?: string;
+    run(context: Context): unknown;
+    scope?: 'global' | 'document';
+    types?: readonly string[];
+    permission?: string;
+    keywords?: readonly string[];
+}
+export interface StudioCommand<Context = unknown> {
+    readonly title: string;
+    readonly run: (context: Context) => unknown;
+    readonly scope: 'global' | 'document';
+    readonly types?: readonly string[];
+    readonly permission?: string;
+    readonly keywords?: readonly string[];
+}
 export interface StudioView<Component = unknown> {
     readonly title: string;
     readonly component: Component;
@@ -1702,28 +1718,30 @@ export type StudioMessage = string | {
     other: string;
 };
 export type StudioStrings = Record<string, Record<string, StudioMessage>>;
-export interface StudioPluginDef<Component = unknown> {
+export interface StudioPluginDef<Component = unknown, CommandContext = unknown> {
     name: string;
     inputs?: Record<string, Component>;
     views?: Record<string, Component | StudioViewDef<Component>>;
     tools?: Record<string, Component | StudioToolDef<Component>>;
     actions?: Record<string, Component | StudioActionDef<Component>>;
     badges?: Record<string, Component | StudioBadgeDef<Component>>;
+    commands?: Record<string, StudioCommandDef<CommandContext>>;
     components?: Record<string, Component>;
     strings?: StudioStrings;
 }
-export interface StudioPlugin<Component = unknown> {
+export interface StudioPlugin<Component = unknown, CommandContext = unknown> {
     readonly name: string;
     readonly inputs: Readonly<Record<string, Component>>;
     readonly views: Readonly<Record<string, StudioView<Component>>>;
     readonly tools: Readonly<Record<string, StudioTool<Component>>>;
     readonly actions: Readonly<Record<string, StudioAction<Component>>>;
     readonly badges: Readonly<Record<string, StudioBadge<Component>>>;
+    readonly commands: Readonly<Record<string, StudioCommand<CommandContext>>>;
     readonly components: Readonly<Record<string, Component>>;
     readonly strings: Readonly<Record<string, Readonly<Record<string, StudioMessage>>>>;
     readonly '~vandra': 'studio-plugin';
 }
-export declare function defineStudioPlugin<Component = unknown>(def: StudioPluginDef<Component>): StudioPlugin<Component>;
+export declare function defineStudioPlugin<Component = unknown, CommandContext = unknown>(def: StudioPluginDef<Component, CommandContext>): StudioPlugin<Component, CommandContext>;
 ```
 
 ## portable-text.d.ts

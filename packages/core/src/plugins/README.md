@@ -2,11 +2,11 @@
 
 Spec section 08 and the configuration part of section 02. A plugin extends Vandra in up to three places, each with its own entry point. The halves of one plugin share a `name`.
 
-| Half   | Made with            | Wired in                    | Holds                                                             |
-| ------ | -------------------- | --------------------------- | ----------------------------------------------------------------- |
-| Schema | `defineSchemaPlugin` | `defineSchema({ plugins })` | Document types. Field types are plain `defineFieldType` functions |
-| Server | `definePlugin`       | `defineConfig({ plugins })` | `auth`, `routes`, `access`, `hooks`, `operations`, `setup`        |
-| Studio | `defineStudioPlugin` | `vandra.studio.ts`          | `inputs`, `views`, `tools`, `actions`, `badges`, `components`     |
+| Half   | Made with            | Wired in                    | Holds                                                                     |
+| ------ | -------------------- | --------------------------- | ------------------------------------------------------------------------- |
+| Schema | `defineSchemaPlugin` | `defineSchema({ plugins })` | Document types. Field types are plain `defineFieldType` functions         |
+| Server | `definePlugin`       | `defineConfig({ plugins })` | `auth`, `routes`, `access`, `hooks`, `operations`, `setup`                |
+| Studio | `defineStudioPlugin` | `vandra.studio.ts`          | `inputs`, `views`, `tools`, `actions`, `badges`, `commands`, `components` |
 
 ```ts
 // vandra.config.ts
@@ -124,3 +124,7 @@ The plugin API was reviewed and frozen at the end of M3. `api.md` in `core`, `se
 37. **`CORE_OPERATIONS` lists every built-in operation by name**, with no code attached, and a type check keeps it equal to the operations core registers. The client builds its namespaces from it and the Studio's `api` offers every one of them, plus `call(name, input)` for plugin operations, so a new built-in operation is added in core alone.
 38. **Studio hints that name a field the type does not have throw** when the schema is defined, as every other schema mistake does.
 39. **`PluginContext.authenticate` stays required.** `testPluginContext()` in `@vandra/connector-testkit` builds a context for a route under test.
+
+### After the freeze
+
+40. **`commands` adds lines to the Studio's command palette.** The API changed on purpose for it, after the freeze. Each is `{ title?, run(context), scope?, types?, permission?, keywords? }`, keyed like views and tools, with the title defaulting to the key as words and the scope to `global`. `types` is only for `scope: 'document'`. What `run` is given is a second type parameter, `StudioPluginDef<Component, CommandContext>`, which `@vandra/studio` fills in as it does the component type, so core stays without React or the Studio's types.

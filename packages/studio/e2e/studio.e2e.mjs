@@ -478,7 +478,8 @@ await check('rich text: a style, a list and a link with its own fields', async (
   await richSaved()
   expect((await get('hello-world')).body[2].listItem, 'bullet', 'list')
   await field('body').getByRole('button', { name: 'Link' }).click()
-  await page.getByRole('dialog').getByLabel(/Href/).fill('/docs')
+  // The link's `href` reads as "Address", and a link with a reference beside it may go to a document instead.
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Address' }).fill('/docs')
   await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click()
   await richSaved()
   const block = (await get('hello-world')).body[2]
@@ -489,6 +490,60 @@ await check('rich text: a style, a list and a link with its own fields', async (
   )
   if (!block.children.at(-1).marks.includes(block.markDefs[0]._key))
     throw new Error('the span does not carry the link')
+  // Pointing the same link at a document drops the address.
+  await editable().locator('.vs-rich-annotation').last().click()
+  await field('body').getByRole('button', { name: 'Link' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit link' })
+  await dialog.getByRole('radio', { name: 'Document' }).click()
+  await dialog.getByRole('button', { name: 'Choose' }).click()
+  await page
+    .getByRole('dialog', { name: /^Choose/ })
+    .getByRole('button', { name: /Sign up/ })
+    .click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await richSaved()
+  const [def] = (await get('hello-world')).body[2].markDefs
+  if (def.href !== undefined || typeof def.document?._ref !== 'string')
+    throw new Error(`the link should hold a document and no address, got ${JSON.stringify(def)}`)
+})
+
+await check('rich text: undo and redo buttons, and full screen', async () => {
+  const before = (await get('hello-world')).body.length
+  await editable().click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Undo me')
+  await richSaved()
+  expect((await get('hello-world')).body.length, before + 1, 'typed a paragraph')
+  // Undo until the paragraph is gone: the editor groups typing into steps of its own.
+  for (let tries = 0; tries < 5 && (await get('hello-world')).body.length > before; tries++) {
+    await field('body').getByRole('button', { name: 'Undo' }).click()
+    await richSaved()
+  }
+  expect((await get('hello-world')).body.length, before, 'undone')
+  await field('body').getByRole('button', { name: 'Redo' }).click()
+  await richSaved()
+  if ((await get('hello-world')).body.length <= before)
+    throw new Error('redo did not bring the paragraph back')
+  for (let tries = 0; tries < 5 && (await get('hello-world')).body.length > before; tries++) {
+    await field('body').getByRole('button', { name: 'Undo' }).click()
+    await richSaved()
+  }
+
+  await field('body').getByRole('button', { name: 'Full screen' }).click()
+  const full = page.getByRole('dialog', { name: 'Body' })
+  await full.waitFor()
+  const box = await full.boundingBox()
+  const viewport = page.viewportSize()
+  if (!box || box.width < viewport.width - 1 || box.height < viewport.height - 1)
+    throw new Error('full screen does not cover the window')
+  // The rest of the page cannot be reached while it is open.
+  if (!(await page.evaluate(() => document.querySelector('.vs-doc-head')?.closest('[inert]') !== null)))
+    throw new Error('the page behind full screen is not inert')
+  await page.keyboard.press('Escape')
+  await full.waitFor({ state: 'detached' })
+  if (await page.evaluate(() => document.querySelector('[inert]') !== null))
+    throw new Error('something stayed inert after full screen closed')
 })
 
 await check('rich text: a custom block is inserted and edited with the generated form', async () => {
@@ -529,6 +584,26 @@ await check('the palette never puts a destructive command first', async () => {
   const at = (word) => all.findIndex((text) => text.startsWith(word))
   if (at('Unpublish') < at('Show history')) throw new Error(`order: ${all.join(' / ')}`)
   await page.keyboard.press('Escape')
+})
+
+await check('the palette opens the document as JSON, draft and published', async () => {
+  const live = (await get('hello-world', 'published')).title
+  await field('title').locator('input').fill('Inspect me')
+  await saved()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox').fill('inspect json')
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Document JSON' })
+  await dialog.getByRole('region', { name: 'The document as JSON' }).waitFor()
+  const read = async () => JSON.parse((await dialog.locator('pre').textContent()) ?? '')
+  expect((await read()).title, 'Inspect me', 'draft')
+  await dialog.getByRole('tab', { name: 'Published' }).click()
+  await page.waitForFunction(() => !document.querySelector('.vs-json')?.textContent?.includes('Inspect me'))
+  expect((await read()).title, live, 'published')
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'detached' })
+  await field('title').locator('input').fill(live)
+  await saved()
 })
 
 await check('a draft typed back to the published copy is not a change', async () => {
@@ -764,7 +839,11 @@ await check('a document is unpublished and deleted', async () => {
 await check('a singleton opens straight away, with one input per language', async () => {
   await go('/type/settings')
   await page.waitForSelector('.vs-form')
-  await field('siteName').getByLabel('de').fill('Beispielseite')
+  // One language at a time, with a switch above the input.
+  const german = field('siteName').getByRole('button', { name: 'DE German', exact: true })
+  await german.click()
+  expect(await german.getAttribute('aria-pressed'), 'true', 'German chosen')
+  await field('siteName').getByRole('textbox', { name: 'Site name' }).fill('Beispielseite')
   await field('visitorsPerMonth').getByRole('textbox').fill('1200')
   await field('launch').locator('input').fill('2027-01-15')
   await field('related').getByRole('button', { name: 'Add reference' }).click()
@@ -1314,6 +1393,8 @@ await check('Cmd or Ctrl + Alt + P publishes, and the palette shows the shortcut
   await field('role').locator('input').fill('Chief editor')
   await saved()
   await page.keyboard.press('ControlOrMeta+k')
+  // Typed only once the search has focus, or the first letter can land before the palette is open.
+  await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'combobox')
   await page.keyboard.type('Publish')
   const row = page.getByRole('option', { name: /^Publish/ })
   expect((await row.locator('kbd').textContent())?.endsWith('P'), true, 'shortcut shown')

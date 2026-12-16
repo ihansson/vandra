@@ -512,6 +512,42 @@ describe('defineStudioPlugin', () => {
       'components.Rail must be a component',
     )
   })
+
+  it('gives palette commands a title and a scope, and checks them', () => {
+    const run = () => {}
+    const plugin = defineStudioPlugin({
+      name: 'seo',
+      commands: {
+        'copy-link': { run },
+        audit: { title: 'Run an audit', run, scope: 'document', types: ['post'], keywords: ['check'] },
+        tokens: { run, permission: 'authToken.manage' },
+      },
+    })
+    expect(plugin.commands['copy-link']).toEqual({ title: 'Copy link', run, scope: 'global' })
+    expect(plugin.commands.audit).toEqual({
+      title: 'Run an audit',
+      run,
+      scope: 'document',
+      types: ['post'],
+      keywords: ['check'],
+    })
+    expect(plugin.commands.tokens?.permission).toBe('authToken.manage')
+    expect(defineStudioPlugin({ name: 'seo' }).commands).toEqual({})
+    expect(message(() => defineStudioPlugin({ name: 'seo', commands: { 'Copy Link': { run } } }))).toContain(
+      'lowercase words joined by hyphens',
+    )
+    expect(message(() => defineStudioPlugin({ name: 'seo', commands: { audit: {} as never } }))).toContain(
+      'with a run function',
+    )
+    expect(
+      message(() =>
+        defineStudioPlugin({ name: 'seo', commands: { audit: { run, scope: 'page' as never } } }),
+      ),
+    ).toContain('use "global" or "document"')
+    expect(
+      message(() => defineStudioPlugin({ name: 'seo', commands: { audit: { run, types: ['post'] } } })),
+    ).toContain('only a command with scope "document" has')
+  })
 })
 
 describe('what M2 added to the host', () => {

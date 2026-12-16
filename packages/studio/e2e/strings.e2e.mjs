@@ -62,7 +62,12 @@ async function contentWords() {
       else if (value && typeof value === 'object') Object.values(value).forEach(text)
     }
     for (const doc of all.items) text(doc)
-    for (const locale of manifest.locales) add(locale)
+    // A content language is shown by its code and by the name `Intl` gives it in the Studio's language.
+    for (const locale of manifest.locales) {
+      add(locale)
+      add(locale.toUpperCase())
+      add(new Intl.DisplayNames(['en'], { type: 'language' }).of(locale))
+    }
     for (const group of manifest.studio?.typeGroups ?? []) add(group.title ?? humanize(group.name))
     const info = await core.call('system.info', {}, actor)
     add(info.actor.name)

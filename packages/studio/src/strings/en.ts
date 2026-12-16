@@ -53,6 +53,7 @@ export const STUDIO_ENGLISH = {
   'palette.group.appearance': 'Appearance',
   'palette.group.recent': 'Recent',
   'palette.group.document': 'This document',
+  'palette.group.commands': 'Commands',
   'palette.scheme.system': 'Colour scheme: system',
   'palette.scheme.light': 'Colour scheme: light',
   'palette.scheme.dark': 'Colour scheme: dark',
@@ -62,6 +63,7 @@ export const STUDIO_ENGLISH = {
   // Keys, as written in shortcuts
   'keys.ctrl': 'Ctrl',
   'keys.alt': 'Alt',
+  'keys.escape': 'Esc',
 
   // Times
   'time.justNow': 'just now',
@@ -176,6 +178,7 @@ export const STUDIO_ENGLISH = {
   'plugin.action.failed': 'The “{plugin}” plugin’s action “{title}” stopped with an error: {message}',
   'plugin.badge.failed': 'The “{plugin}” plugin’s badge “{title}” stopped with an error: {message}',
   'plugin.noTool': 'No Studio plugin adds a tool named “{key}”.',
+  'plugin.commandFailed': 'The command “{title}” failed: {problem}',
 
   // Signing in
   'login.title': 'Sign in to {title}',
@@ -201,6 +204,7 @@ export const STUDIO_ENGLISH = {
   'common.search': 'Search',
   'common.loading': 'Loading…',
   'common.notSet': 'Not set',
+  'common.close': 'Close',
 
   // The open document
   'document.missing': 'Missing document',
@@ -266,6 +270,16 @@ export const STUDIO_ENGLISH = {
   'document.delete.body': 'Both the draft and the published version are removed.',
   'document.deleted': 'Deleted “{title}”',
   'document.translateTo': 'Translate to {locale}',
+  'document.showLanguage': 'Show fields in {language}',
+  'document.inspect': 'Inspect JSON',
+  'inspect.title': 'Document JSON',
+  'inspect.version': 'Version',
+  'inspect.draft': 'Draft',
+  'inspect.published': 'Published',
+  'inspect.region': 'The document as JSON',
+  'inspect.copy': 'Copy',
+  'inspect.copied': 'JSON copied',
+  'inspect.copyFailed': 'The browser did not allow copying. Select the text and copy it instead.',
   'document.moreActions': 'More actions',
   'document.views': 'Document views',
   'document.view.edit': 'Edit',
@@ -359,6 +373,9 @@ export const STUDIO_ENGLISH = {
 
   'field.required': '(required)',
   'field.hiddenWithProblem': 'Hidden in this form, and shown because it has a problem.',
+  'field.locale.switch': 'Language of {field}',
+  'field.locale.empty': '{language}, empty',
+  'field.locale.problems': { one: '{language}, {count} problem', other: '{language}, {count} problems' },
   'field.json.invalid': 'This is not valid JSON, so it has not been saved.',
   'field.union.kind': 'Kind',
   'field.list.item': 'Item {number}',
@@ -412,6 +429,13 @@ export const STUDIO_ENGLISH = {
   'richText.apply.add': 'Add',
   'richText.apply.save': 'Save',
   'richText.block.remove': 'Remove {kindLower}',
+  'richText.undo': 'Undo',
+  'richText.redo': 'Redo',
+  'richText.fullScreen': 'Full screen',
+  'richText.fullScreen.close': 'Close full screen',
+  'richText.link.to': 'Link to',
+  'richText.link.address': 'Address',
+  'richText.link.document': 'Document',
   'richText.tabHint': 'In a list, Tab and Shift+Tab change the indent. Press Escape, then Tab, to move on.',
   'richText.broken':
     'A change in this field could not be saved ({problem}). Reload the page to carry on from the last saved version.',

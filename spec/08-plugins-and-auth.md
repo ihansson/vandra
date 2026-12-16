@@ -10,7 +10,7 @@ Each place a plugin extends has its own entry point and is wired in its own file
 | --- | --- | --- | --- |
 | Schema | `vandra-plugin-x/schema` | `schema.ts` | Field types and document types. No server code |
 | Server | `vandra-plugin-x` | `vandra.config.ts` | Auth, access rules, hooks, operations. May read secrets |
-| Studio | `vandra-plugin-x/studio` | `vandra.studio.ts` | React components: inputs, views, tools |
+| Studio | `vandra-plugin-x/studio` | `vandra.studio.ts` | React components: inputs, views, tools; palette commands |
 
 Most plugins have one or two halves. A login provider is server-only. A colour picker is schema plus Studio. If a server half needs a schema half that is missing from `schema.ts`, the server stops at startup with an error that names the import to add.
 
@@ -186,7 +186,7 @@ export default defineStudio({
 
 The Studio matches custom inputs to fields by the field type name in the manifest, so it never imports `schema.ts` or `vandra.config.ts`. A field whose custom input is missing falls back to the input for the core type it is built from.
 
-- **A Studio plugin adds inputs, document views, tools, document actions, header badges and overrides of named slots.** Core defines the contract without React, and `@vandra/studio` fills in the component type. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's. A tool or an action may name the permission it needs (`permission: 'authToken.manage'`); the Studio does not offer it to anyone who does not hold it, and for an action whose permission is a document operation's, such as `documents.publish`, not on a document the access rules would refuse.
+- **A Studio plugin adds inputs, document views, tools, document actions, header badges, palette commands and overrides of named slots.** Core defines the contract without React, and `@vandra/studio` fills in the component type and what a command's `run` is given. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's. A tool or an action may name the permission it needs (`permission: 'authToken.manage'`); the Studio does not offer it to anyone who does not hold it, and for an action whose permission is a document operation's, such as `documents.publish`, not on a document the access rules would refuse.
 - **The project's components run on the Studio's copy of React**, by an alias in the build, so there is one React on the page. The generated entry file is written under `node_modules/.vandra/`, and the project's own inputs are matched before a plugin's.
 - **Vite and its React plugin are dependencies of `@vandra/studio`.** A project that adds `vandra.studio.ts` installs nothing more. The cost is that every project installs Vite, used or not.
 - **A Studio hint in the schema that names a field the type does not have is a schema error**, like any other ([section 04](04-schema-and-type-inference.md)).

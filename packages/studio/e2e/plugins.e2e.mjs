@@ -57,6 +57,7 @@ const page = await browser.newPage({ colorScheme: 'light' })
 page.setDefaultTimeout(8000)
 const problems = []
 page.on('pageerror', (error) => problems.push(String(error)))
+page.on('console', (m) => process.env.DEBUG_E2E && console.log('console:', m.text()))
 let failed = false
 try {
   await page.goto(`${origin}/studio/`)
@@ -92,6 +93,45 @@ try {
   await page.getByRole('tab', { name: 'Edit', exact: true }).click()
   await page.waitForSelector('[data-field="title"] input')
   console.log('✓ a plugin view is a tab under the document title, and reads the document')
+
+  const palette = async (query) => {
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('combobox').fill(query)
+    // Clicked by name: Enter would run the first match, such as a view whose document title holds the same words.
+    await page.getByRole('option', { name: new RegExp(`^${query}`) }).click()
+  }
+  const toast = (text) =>
+    page
+      .waitForFunction(
+        (want) => [...document.querySelectorAll('.vs-toast')].some((t) => t.textContent?.includes(want)),
+        text,
+      )
+      .catch(async () => {
+        const shown = await page.evaluate(() =>
+          [...document.querySelectorAll('.vs-toast')].map((t) => t.textContent),
+        )
+        throw new Error(`no toast "${text}"; shown: ${JSON.stringify(shown)}`)
+      })
+  await palette('Count words')
+  await toast('3 words in the title')
+  await palette('Say hello')
+  await toast('Hello from notes')
+  await palette('Break on purpose')
+  await toast('The command “Break on purpose” failed: it broke')
+  await page.getByRole('link', { name: 'Stats' }).click()
+  await page.waitForSelector('[data-testid="stats-tool"]')
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox').fill('Count words')
+  if ((await page.getByRole('option', { name: /Count words/ }).count()) !== 0)
+    throw new Error('a document command is offered with no document open')
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Content', exact: true }).click()
+  await page.getByRole('link', { name: /^Note\b/ }).click()
+  await page.getByRole('link', { name: /Three little words/ }).click()
+  await page.waitForSelector('[data-field="title"] input')
+  console.log(
+    '✓ plugin commands are in the palette, a document one only with its document open, and a failure is a toast',
+  )
 
   const file = join(projectDir, 'studio', 'WordCount.tsx')
   const source = await readFile(file, 'utf8')

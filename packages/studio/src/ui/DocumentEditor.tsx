@@ -41,8 +41,10 @@ import {
 } from '../model.js'
 import {
   type DocumentActionEntry,
+  runPluginCommand,
   useDocumentActions,
   useDocumentBadges,
+  useDocumentCommands,
   useDocumentViews,
 } from '../plugins.js'
 import { DocumentSession, type SessionState } from '../session.js'
@@ -57,8 +59,9 @@ import {
 import { englishStrings, type Translate, translator, useT } from '../strings/index.js'
 import { isPublishShortcut, shortcutText, useCommands } from './commands.js'
 import { formatTime, PendingContext, relativeTime, useLoad, useNow, useStudio } from './context.js'
-import { FieldSet, WarningsContext } from './fields.js'
+import { FieldSet, FormLanguageContext, hasLocalizedFields, languageName, WarningsContext } from './fields.js'
 import { Compare, ConflictScreen, HistoryView, useActorLabel } from './history.js'
+import { JsonInspector } from './inspector.js'
 import { type BuiltinView, docRoute, fieldRoute } from './navigation.js'
 import { PreviewPane, UsedByView, usePreviewLink, useUsedBy } from './panels.js'
 import { AssetThumb, formatSize } from './pickers.js'
@@ -276,6 +279,11 @@ function LoadedDocument({
   const pluginActions = useDocumentActions(type.name)
   const pluginBadges = useDocumentBadges(type.name)
   const [openAction, setOpenAction] = useState<DocumentActionEntry>()
+  const pluginCommands = useDocumentCommands(type.name)
+  const [inspecting, setInspecting] = useState(false)
+  // One language for every localised field of the form, so a translator moves through them in it.
+  const [formLocale, setFormLocale] = useState(manifest.defaultLocale ?? manifest.locales[0] ?? '')
+  const formLanguage = useMemo(() => ({ locale: formLocale, setLocale: setFormLocale }), [formLocale])
   const pluginView = view.startsWith('view/')
     ? pluginViews.find((entry) => `view/${entry.key}` === view)
     : undefined
@@ -621,7 +629,13 @@ function LoadedDocument({
   const documentIdOrNew = () => session.documentId as string
 
   // The open document's actions and views, in the command palette.
+  const languageChoices =
+    manifest.locales.length > 1 && hasLocalizedFields(fields)
+      ? manifest.locales.filter((locale) => locale !== formLocale)
+      : []
   const commandKey = JSON.stringify([
+    languageChoices,
+    pluginCommands.map((entry) => [entry.plugin, entry.key, entry.title]),
     doc._id,
     title,
     actions.map((action) => [action.id, action.disabled]),
@@ -652,6 +666,55 @@ function LoadedDocument({
           group: t('palette.group.document'),
           run: () => choose(entry.value),
         })),
+      ...languageChoices.map((locale) => {
+        const language = languageName(locale, strings.locale)
+        return {
+          id: `language:${locale}`,
+          label: t('document.showLanguage', { language }),
+          hint: title,
+          group: t('palette.group.document'),
+          icon: icons.Language,
+          keywords: [locale],
+          run: () => {
+            setFormLocale(locale)
+            if (shown !== 'edit') choose('edit')
+          },
+        }
+      }),
+      ...pluginCommands.map((entry) => ({
+        id: `plugin:${entry.plugin}:${entry.key}`,
+        label: entry.title,
+        hint: title,
+        group: t('palette.group.document'),
+        icon: icons.Command,
+        ...(entry.keywords ? { keywords: [...entry.keywords] } : {}),
+        run: () =>
+          runPluginCommand(
+            entry,
+            {
+              manifest,
+              capabilities,
+              api,
+              navigate,
+              strings,
+              notify: (message, tone) => toast({ title: message, ...(tone ? { tone } : {}) }),
+              ...(state.isNew ? {} : { documentId: doc._id }),
+              schemaType: type,
+              document: session.getState().doc ?? doc,
+            },
+            (problem) =>
+              toast({ title: t('plugin.commandFailed', { title: entry.title, problem }), tone: 'danger' }),
+          ),
+      })),
+      {
+        id: 'inspect',
+        label: t('document.inspect'),
+        hint: title,
+        group: t('palette.group.document'),
+        icon: icons.Braces,
+        keywords: ['json', 'raw', 'source'],
+        run: () => setInspecting(true),
+      },
       ...(preview
         ? [
             {
@@ -835,35 +898,37 @@ function LoadedDocument({
         {type.description ? <p className="vs-doc-description">{type.description}</p> : null}
         <PendingContext.Provider value={session}>
           <WarningsContext.Provider value={warnings}>
-            <Slot
-              name="Form"
-              Default={Form}
-              props={{
-                document: doc,
-                type,
-                readOnly: conflict,
-                sections: formSections(type, fields, issues, t, (path, written) =>
-                  schemaText(strings, path, written),
-                ).map((section) => ({
-                  ...section,
-                  content: (
-                    <FieldSet
-                      top
-                      fields={Object.fromEntries(
-                        section.fields.flatMap((name) => (fields[name] ? [[name, fields[name]]] : [])),
-                      )}
-                      path={[]}
-                      value={doc}
-                      doc={doc}
-                      onChange={(steps) => session.change(steps)}
-                      issues={issues}
-                      readOnly={conflict}
-                      epoch={state.epoch}
-                    />
-                  ),
-                })),
-              }}
-            />
+            <FormLanguageContext.Provider value={formLanguage}>
+              <Slot
+                name="Form"
+                Default={Form}
+                props={{
+                  document: doc,
+                  type,
+                  readOnly: conflict,
+                  sections: formSections(type, fields, issues, t, (path, written) =>
+                    schemaText(strings, path, written),
+                  ).map((section) => ({
+                    ...section,
+                    content: (
+                      <FieldSet
+                        top
+                        fields={Object.fromEntries(
+                          section.fields.flatMap((name) => (fields[name] ? [[name, fields[name]]] : [])),
+                        )}
+                        path={[]}
+                        value={doc}
+                        doc={doc}
+                        onChange={(steps) => session.change(steps)}
+                        issues={issues}
+                        readOnly={conflict}
+                        epoch={state.epoch}
+                      />
+                    ),
+                  })),
+                }}
+              />
+            </FormLanguageContext.Provider>
           </WarningsContext.Provider>
         </PendingContext.Provider>
       </>
@@ -872,6 +937,7 @@ function LoadedDocument({
   return (
     <article className="vs-editor" data-document={doc._id || 'new'}>
       {header}
+      {inspecting ? <JsonInspector document={doc} onClose={() => setInspecting(false)} /> : null}
       <Slot
         name="DocumentViews"
         Default={DocumentViews}

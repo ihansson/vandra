@@ -132,6 +132,14 @@ export default defineStudio({
       name: 'editorial',
       views: { 'word-count': { title: 'Words', component: WordCount, types: ['post'] } },
       tools: { stats: Stats },
+      commands: {
+        'copy-id': {
+          title: 'Copy the document id',
+          scope: 'document',
+          run: ({ documentId, notify }) =>
+            navigator.clipboard.writeText(documentId ?? '').then(() => notify('Copied', 'ok')),
+        },
+      },
     }),
   ],
 })
@@ -140,6 +148,7 @@ export default defineStudio({
 - **A view is a tab under a document's title**, beside Edit, at `#/doc/<id>/view/<key>`. It gets the document as the editor sees it (the draft, else the published version), the published version, the type from the manifest, the operations (`api`) and `navigate`. `api` has every built-in operation, typed, such as `api['documents.translations']` for `@vandra/i18n`, and `api.call(name, input)` for a plugin's own operations. `types` limits it to some document types.
 - **A tool is a screen of its own** with a button on the rail, at `#/tool/<key>`. Everything after that in the address is the tool's: it gets it as `route` and changes it with `navigateTool`.
 - **Plugin components get what they need as props**, so a plugin package does not have to import `@vandra/studio`, and each is drawn inside an error boundary: one that throws shows its error in its own place and the rest of the Studio keeps working.
+- **A command is a line in the command palette.** `run` gets a `StudioCommandContext`: the manifest, capabilities, `api`, `navigate`, `strings` and `notify(message, tone)` for a toast. One with `scope: 'document'` is listed under the open document's commands, only while a document (of `types`, if given) is open, and also gets `documentId`, `schemaType` and `document`. A command that names a `permission` is left out for anyone without it. When `run` throws or its promise rejects, the Studio shows the error in a toast and logs it.
 - **The rail and the view tabs read `useStudioTools` and `useDocumentViews`**, as a replacement `Rail` or `DocumentViews` slot can.
 
 ## Words and languages
@@ -183,7 +192,6 @@ pnpm --filter @vandra/studio shots      # the design review screenshots, light a
 
 ## Not here yet
 
-- **Commands from plugins** for the command palette. The Studio registers its own actions as commands (`useCommands` in `src/ui/commands.ts`); core's Studio plugin contract has no `commands` yet.
 - **Deleting a document that is still referenced** is refused with core's message. There is no "delete anyway".
 - **Server messages in the Studio's language.** Validation issues and errors from core and the HTTP layer are shown in English, as they arrive.
 - **A language per person**, and right-to-left layout.
@@ -335,6 +343,13 @@ These are the settled decisions that matter inside this package. What Vandra pro
 138. **Plugins add document actions and header badges** (`actions` and `badges` in `defineStudioPlugin`), the first being scheduled publishing. An action is an entry in the More menu and the palette, after the Studio's own and before what removes, labelled by its title (a plugin message key or words). Its component draws its own dialog, so a plugin decides its own buttons; it gets `close()` and `done(message?)`, and `done` reads the document again and shows the message as a toast.
 139. **An action goes through the permissions filter like the Studio's own**: one naming a permission the person does not hold is left out, and one naming a document operation's permission (`documents.publish`) also follows `system.permissions` for that document. What was typed is saved before its dialog opens, so it works on the saved document.
 140. **A badge sits beside the state in the header** and is drawn in an error boundary like every plugin part. It gets `version`, which changes whenever the Studio wrote something, so a badge that loads its own data, such as a schedule, loads it again.
+141. **Rich text has a full screen mode**, a toggle at the end of its toolbar. It is the same editor drawn over the whole window, so nothing is remounted and the caret stays where it was; it is a modal dialog named by the field, and everything else on the page is `inert` until it closes. The text sits in a column of about 46 rem. Escape closes it from inside the editor (otherwise Escape then Tab still leaves the editor), and the field scrolls back into view.
+142. **Undo and redo are buttons on the toolbar**, beside full screen, with the editor's own shortcuts in their tooltips (⌘Z and ⇧⌘Z on a Mac, Ctrl+Z and Ctrl+Y elsewhere). They are always enabled: the editor does not say whether it has anything to undo, and pressing one with nothing to undo does nothing.
+143. **An annotation's `href` is labelled "Address"** unless the schema gives it a `studio.title`. A link that has a reference field beside `href` gets a "Link to" choice, Address or Document, and shows only the chosen field; switching drops the other value, so a link never holds both. Core's default link (`href` alone) is unchanged, so linking to documents is something a schema opts into.
+144. **A localised field shows one language at a time.** A row of language codes sits at the end of the label line, one toggle button each; a hollow ring marks a language still empty and a red dot one with problems, and each button's name says so after the code (WCAG 2.5.3). The input carries the language as `lang`. A problem or a click on the preview in another language switches to it and goes on into the input.
+145. **The language is one choice for the whole form**, held by the document editor, so a translator switching to German sees every localised field in German. It starts on the default locale each time a document opens, and the palette has "Show fields in …" for each other language. Outside a document (such as a dialog) each field keeps its own choice.
+146. **The document's JSON is a palette command**, "Inspect JSON", not a column or a menu entry. It opens a dialog with the document as stored, tabs for Draft and Published when they differ, and Copy. The text is a focusable region, so it scrolls by keyboard.
+147. **Plugin commands are listed after the Studio's own** of the same kind: global ones under "Commands" after "Go to", document ones under "This document" before the commands that take the document down or away, so Enter on a fresh palette never runs a plugin's command either. Their palette ids carry the plugin's name, so two plugins may use the same key.
 
 ## Known rough edges
 

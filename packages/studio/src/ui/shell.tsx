@@ -45,7 +45,7 @@ import {
 } from 'react'
 import { readCollapsed, schemaText, typeSections, typeShown, writeCollapsed } from '../conditions.js'
 import { ASSET_TYPE, documentTitle, findType, humanize, typeLabel, typeValues } from '../model.js'
-import { useStudioTools } from '../plugins.js'
+import { runPluginCommand, useGlobalCommands, useStudioTools } from '../plugins.js'
 import { type RailItem, Slot, type StudioSlotProps } from '../slots.js'
 import { useT } from '../strings/index.js'
 import { CommandContext, CommandRegistry, shortcutText } from './commands.js'
@@ -140,6 +140,9 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
   )
   const hasAssets = manifest.types.some((type) => type.name === ASSET_TYPE)
   const tools = useStudioTools()
+  const globalCommands = useGlobalCommands()
+  const toast = useToast()
+  const strings = useStrings()
   const drafts = useDraftCount()
   const registry = useMemo(() => new CommandRegistry(), [])
   const shellRef = useRef<HTMLDivElement>(null)
@@ -271,6 +274,28 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
       run: () => navigate(`/tool/${encodeURIComponent(entry.key)}`),
     })),
   ]
+  // Commands plugins add, for anywhere in the Studio.
+  const pluginCommands: Command[] = globalCommands.map((entry) => ({
+    id: `plugin:${entry.plugin}:${entry.key}`,
+    label: entry.title,
+    group: t('palette.group.commands'),
+    icon: icons.Command,
+    ...(entry.keywords ? { keywords: [...entry.keywords] } : {}),
+    run: () =>
+      runPluginCommand(
+        entry,
+        {
+          manifest,
+          capabilities,
+          api,
+          navigate,
+          strings,
+          notify: (message, tone) => toast({ title: message, ...(tone ? { tone } : {}) }),
+        },
+        (problem) =>
+          toast({ title: t('plugin.commandFailed', { title: entry.title, problem }), tone: 'danger' }),
+      ),
+  }))
   const creating: Command[] = types
     .filter((type) => !type.singleton)
     .map((type) => ({
@@ -336,6 +361,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
     ...documentCommands,
     ...found,
     ...navigation,
+    ...pluginCommands,
     ...creating,
     ...appearance,
     ...recentCommands.filter((command) => !foundIds.has(command.id.slice('recent:'.length))),

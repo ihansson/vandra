@@ -16,7 +16,11 @@ import {
 import { memoryStore } from '@vandra/store-memory'
 import type { StudioAdapter } from '../src/adapter.js'
 
-const link = f.object({ href: f.string().required().describe('A path such as /pricing, or a full address.') })
+// A link goes to an address or, with the reference beside it, to a document on the site.
+const link = f.object({
+  href: f.string().describe('A path such as /pricing, or a full address.'),
+  document: f.reference(['post', 'page']),
+})
 const callToAction = f.object({
   label: f.string().required(),
   page: f.reference('page').describe('Where the button leads.'),

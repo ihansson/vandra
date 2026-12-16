@@ -24,7 +24,7 @@ import {
 } from '@vandra/ui'
 import { defineTheme, isTheme, type Theme, type ThemeInput } from '@vandra/ui/theme'
 import type { ComponentType } from 'react'
-import { collectPlugins } from './plugins.js'
+import { collectPlugins, type StudioCommandContext } from './plugins.js'
 import { checkComponents, type StudioComponents } from './slots.js'
 import { ENGLISH, type StudioCatalogue } from './strings/index.js'
 import type { FieldInputProps } from './ui/fields.js'
@@ -35,14 +35,16 @@ export { defineTheme, type Theme, type ThemeInput }
 export type StudioInput = ComponentType<FieldInputProps & { strings: Strings }>
 
 /** The Studio half of a plugin, with React filled in as the component type. */
-export type StudioPlugin = CoreStudioPlugin<ComponentType<any>>
+export type StudioPlugin = CoreStudioPlugin<ComponentType<any>, StudioCommandContext>
 
 /**
  * Define a Studio plugin: core's `defineStudioPlugin` with React components.
  * A project can use it in `vandra.studio.ts` for views and tools of its own.
  */
-export function defineStudioPlugin(def: StudioPluginDef<ComponentType<any>>): StudioPlugin {
-  return defineCoreStudioPlugin<ComponentType<any>>(def)
+export function defineStudioPlugin(
+  def: StudioPluginDef<ComponentType<any>, StudioCommandContext>,
+): StudioPlugin {
+  return defineCoreStudioPlugin<ComponentType<any>, StudioCommandContext>(def)
 }
 
 export interface StudioConfig {

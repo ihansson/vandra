@@ -14,6 +14,27 @@ const notes = defineStudioPlugin({
   name: 'notes',
   views: { 'word-count': WordCount },
   tools: { stats: { title: 'Stats', component: Stats } },
+  commands: {
+    'say-hello': { title: 'Say hello', run: ({ notify }) => notify('Hello from notes') },
+    'count-words': {
+      scope: 'document',
+      types: ['note'],
+      run: ({ document, notify }) =>
+        notify(
+          `${
+            String(document?.title ?? '')
+              .split(/\s+/)
+              .filter(Boolean).length
+          } words in the title`,
+        ),
+    },
+    broken: {
+      title: 'Break on purpose',
+      run: async () => {
+        throw new Error('it broke')
+      },
+    },
+  },
   components: { Shell },
 })
 

@@ -134,6 +134,18 @@ export const icons = {
   ),
   PanelLeft: make('PanelLeft', '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6 2.5v11"/>'),
   Split: make('Split', '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M8 2.5v11"/>'),
+  Undo: make('Undo', '<path d="M5.5 4L2.5 7l3 3"/><path d="M2.5 7h7a3.5 3.5 0 0 1 0 7H7"/>'),
+  Redo: make('Redo', '<path d="M10.5 4l3 3-3 3"/><path d="M13.5 7h-7a3.5 3.5 0 0 0 0 7H9"/>'),
+  Expand: make('Expand', '<path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/>'),
+  Shrink: make('Shrink', '<path d="M13.5 6.5h-4v-4M9.5 6.5L14 2M2.5 9.5h4v4M6.5 9.5L2 14"/>'),
+  Braces: make(
+    'Braces',
+    '<path d="M5.5 2.5H5A1.5 1.5 0 0 0 3.5 4v2.25L2.5 8l1 1.75V12A1.5 1.5 0 0 0 5 13.5h.5M10.5 2.5h.5A1.5 1.5 0 0 1 12.5 4v2.25l1 1.75-1 1.75V12a1.5 1.5 0 0 1-1.5 1.5h-.5"/>',
+  ),
+  Language: make(
+    'Language',
+    '<path d="M2 3.5h7M5.5 2v1.5M3.5 3.5c.5 2.5 2.5 4.5 5 5.5M7.5 3.5C7 6 5 8 2.5 9M8.5 14l2.75-6.5L14 14M9.5 12h3.5"/>',
+  ),
 } as const
 
 export type IconName = keyof typeof icons

@@ -147,6 +147,7 @@ import { type StudioPlugin as CoreStudioPlugin, type StudioPluginDef } from '@va
 import { type Catalogue, type Strings } from '@vandra/ui';
 import { defineTheme, type Theme, type ThemeInput } from '@vandra/ui/theme';
 import type { ComponentType } from 'react';
+import { type StudioCommandContext } from './plugins.js';
 import { type StudioComponents } from './slots.js';
 import { type StudioCatalogue } from './strings/index.js';
 import type { FieldInputProps } from './ui/fields.js';
@@ -154,8 +155,8 @@ export { defineTheme, type Theme, type ThemeInput };
 export type StudioInput = ComponentType<FieldInputProps & {
     strings: Strings;
 }>;
-export type StudioPlugin = CoreStudioPlugin<ComponentType<any>>;
-export declare function defineStudioPlugin(def: StudioPluginDef<ComponentType<any>>): StudioPlugin;
+export type StudioPlugin = CoreStudioPlugin<ComponentType<any>, StudioCommandContext>;
+export declare function defineStudioPlugin(def: StudioPluginDef<ComponentType<any>, StudioCommandContext>): StudioPlugin;
 export interface StudioConfig {
     plugins?: readonly StudioPlugin[];
     inputs?: Record<string, StudioInput>;
@@ -225,7 +226,7 @@ export { defineStudio, defineStudioPlugin, defineTheme, type StudioConfig, type 
 export { actorLabel, type Difference, diffDocuments, operationLabel } from './history.js';
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js';
 export { mountStudio } from './mount.js';
-export { type DocumentActionEntry, type DocumentActionProps, type DocumentBadgeEntry, type DocumentBadgeProps, type DocumentViewEntry, type DocumentViewProps, type PluginRegistry, type ToolEntry, type ToolProps, useDocumentActions, useDocumentBadges, useDocumentViews, useStudioTools, } from './plugins.js';
+export { type CommandEntry, type DocumentActionEntry, type DocumentActionProps, type DocumentBadgeEntry, type DocumentBadgeProps, type DocumentViewEntry, type DocumentViewProps, type PluginRegistry, type StudioCommandContext, type ToolEntry, type ToolProps, useDocumentActions, useDocumentBadges, useDocumentViews, useStudioTools, } from './plugins.js';
 export { type ConflictChoice, DocumentSession, type SessionConflict, type SessionEditor, type SessionOptions, type SessionState, } from './session.js';
 export { type BlockItemActions, type BlockItemDrag, type DocumentAction, type DocumentEditorPresence, type DocumentHeaderState, type DocumentViewItem, type FormSection, type RailItem, SLOT_NAMES, type SlotName, type SlotOverride, type StudioComponents, type StudioSlotProps, } from './slots.js';
 export { type StudioCatalogue, type StudioStringKey, studioStrings, } from './strings/index.js';
@@ -338,6 +339,27 @@ export interface DocumentBadgeEntry {
     component: ComponentType<DocumentBadgeProps>;
     types?: readonly string[];
 }
+export interface StudioCommandContext {
+    manifest: SchemaManifest;
+    capabilities: StoreCapabilities;
+    api: StudioApi;
+    navigate(route: string): void;
+    notify(message: string, tone?: 'neutral' | 'ok' | 'warn' | 'danger'): void;
+    strings: Strings;
+    documentId?: string;
+    schemaType?: TypeManifest;
+    document?: Doc;
+}
+export interface CommandEntry {
+    key: string;
+    title: string;
+    plugin: string;
+    run(context: StudioCommandContext): unknown;
+    scope: 'global' | 'document';
+    types?: readonly string[];
+    permission?: string;
+    keywords?: readonly string[];
+}
 export interface DocumentViewEntry {
     key: string;
     title: string;
@@ -358,6 +380,7 @@ export interface PluginRegistry {
     tools: readonly ToolEntry[];
     actions: readonly DocumentActionEntry[];
     badges: readonly DocumentBadgeEntry[];
+    commands: readonly CommandEntry[];
 }
 export declare function collectPlugins(config: StudioConfig | undefined): PluginRegistry;
 export declare function PluginProvider({ config, permissions, children, }: {
@@ -369,6 +392,9 @@ export declare function useDocumentViews(type: string): readonly DocumentViewEnt
 export declare function useStudioTools(): readonly ToolEntry[];
 export declare function useDocumentActions(type: string): readonly DocumentActionEntry[];
 export declare function useDocumentBadges(type: string): readonly DocumentBadgeEntry[];
+export declare function useGlobalCommands(): readonly CommandEntry[];
+export declare function useDocumentCommands(type: string): readonly CommandEntry[];
+export declare function runPluginCommand(command: CommandEntry, context: StudioCommandContext, failed: (problem: string) => void): void;
 ```
 
 ## serve.d.ts
@@ -769,6 +795,7 @@ export declare const studioStrings: {
     readonly 'palette.group.appearance': 'Appearance';
     readonly 'palette.group.recent': 'Recent';
     readonly 'palette.group.document': 'This document';
+    readonly 'palette.group.commands': 'Commands';
     readonly 'palette.scheme.system': 'Colour scheme: system';
     readonly 'palette.scheme.light': 'Colour scheme: light';
     readonly 'palette.scheme.dark': 'Colour scheme: dark';
@@ -776,6 +803,7 @@ export declare const studioStrings: {
     readonly 'palette.density.comfortable': 'Density: comfortable';
     readonly 'keys.ctrl': 'Ctrl';
     readonly 'keys.alt': 'Alt';
+    readonly 'keys.escape': 'Esc';
     readonly 'time.justNow': 'just now';
     readonly 'time.minutesAgo': '{count} min ago';
     readonly 'time.hoursAgo': '{count} h ago';
@@ -909,6 +937,7 @@ export declare const studioStrings: {
     readonly 'plugin.action.failed': 'The “{plugin}” plugin’s action “{title}” stopped with an error: {message}';
     readonly 'plugin.badge.failed': 'The “{plugin}” plugin’s badge “{title}” stopped with an error: {message}';
     readonly 'plugin.noTool': 'No Studio plugin adds a tool named “{key}”.';
+    readonly 'plugin.commandFailed': 'The command “{title}” failed: {problem}';
     readonly 'login.title': 'Sign in to {title}';
     readonly 'login.intro': {
         readonly one: 'Sign in to edit content.';
@@ -932,6 +961,7 @@ export declare const studioStrings: {
     readonly 'common.search': 'Search';
     readonly 'common.loading': 'Loading…';
     readonly 'common.notSet': 'Not set';
+    readonly 'common.close': 'Close';
     readonly 'document.missing': 'Missing document';
     readonly 'document.untitled': 'Untitled';
     readonly 'document.asset': 'Asset';
@@ -1000,6 +1030,16 @@ export declare const studioStrings: {
     readonly 'document.delete.body': 'Both the draft and the published version are removed.';
     readonly 'document.deleted': 'Deleted “{title}”';
     readonly 'document.translateTo': 'Translate to {locale}';
+    readonly 'document.showLanguage': 'Show fields in {language}';
+    readonly 'document.inspect': 'Inspect JSON';
+    readonly 'inspect.title': 'Document JSON';
+    readonly 'inspect.version': 'Version';
+    readonly 'inspect.draft': 'Draft';
+    readonly 'inspect.published': 'Published';
+    readonly 'inspect.region': 'The document as JSON';
+    readonly 'inspect.copy': 'Copy';
+    readonly 'inspect.copied': 'JSON copied';
+    readonly 'inspect.copyFailed': 'The browser did not allow copying. Select the text and copy it instead.';
     readonly 'document.moreActions': 'More actions';
     readonly 'document.views': 'Document views';
     readonly 'document.view.edit': 'Edit';
@@ -1082,6 +1122,12 @@ export declare const studioStrings: {
     };
     readonly 'field.required': '(required)';
     readonly 'field.hiddenWithProblem': 'Hidden in this form, and shown because it has a problem.';
+    readonly 'field.locale.switch': 'Language of {field}';
+    readonly 'field.locale.empty': '{language}, empty';
+    readonly 'field.locale.problems': {
+        readonly one: '{language}, {count} problem';
+        readonly other: '{language}, {count} problems';
+    };
     readonly 'field.json.invalid': 'This is not valid JSON, so it has not been saved.';
     readonly 'field.union.kind': 'Kind';
     readonly 'field.list.item': 'Item {number}';
@@ -1133,6 +1179,13 @@ export declare const studioStrings: {
     readonly 'richText.apply.add': 'Add';
     readonly 'richText.apply.save': 'Save';
     readonly 'richText.block.remove': 'Remove {kindLower}';
+    readonly 'richText.undo': 'Undo';
+    readonly 'richText.redo': 'Redo';
+    readonly 'richText.fullScreen': 'Full screen';
+    readonly 'richText.fullScreen.close': 'Close full screen';
+    readonly 'richText.link.to': 'Link to';
+    readonly 'richText.link.address': 'Address';
+    readonly 'richText.link.document': 'Document';
     readonly 'richText.tabHint': 'In a list, Tab and Shift+Tab change the indent. Press Escape, then Tab, to move on.';
     readonly 'richText.broken': 'A change in this field could not be saved ({problem}). Reload the page to carry on from the last saved version.';
     readonly 'history.op.create': 'Created';
@@ -1296,6 +1349,13 @@ export declare function FieldSet({ fields, path, value, doc, onChange, issues, r
 export declare function pairHalves(half: readonly boolean[]): Array<'half' | 'full'>;
 export declare const isMac: () => boolean;
 export declare function BlockItem({ item, index, kind, summary, problems, open, onToggle, actions, drag, insert, children, }: StudioSlotProps['BlockItem']): import("react").JSX.Element;
+export interface FormLanguage {
+    locale: string;
+    setLocale(locale: string): void;
+}
+export declare const FormLanguageContext: import("react").Context<FormLanguage | undefined>;
+export declare function hasLocalizedFields(fields: Record<string, FieldManifest> | undefined): boolean;
+export declare function languageName(tag: string, uiLocale: string): string;
 export declare function FieldInput(props: FieldInputProps): import("react").JSX.Element;
 ```
 

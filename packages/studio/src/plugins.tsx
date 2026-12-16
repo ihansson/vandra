@@ -1,7 +1,7 @@
 /**
  * What Studio plugins add beside inputs: document views, tools, document
- * actions, header badges and slot overrides, collected once from the config
- * and handed to the screens.
+ * actions, header badges, palette commands and slot overrides, collected
+ * once from the config and handed to the screens.
  *
  * A view is a tab under a document's title, beside Edit and History, at
  * `#/doc/<id>/view/<key>`. A tool is a screen of its own with a button on
@@ -105,6 +105,40 @@ export interface DocumentBadgeEntry {
   types?: readonly string[]
 }
 
+/**
+ * What a plugin command's `run` is given. A document command also gets the
+ * open document. What `run` returns may be a promise; if it throws or
+ * rejects, the Studio shows the error in a toast.
+ */
+export interface StudioCommandContext {
+  manifest: SchemaManifest
+  capabilities: StoreCapabilities
+  api: StudioApi
+  /** Go to a Studio address, such as `/doc/<id>`. */
+  navigate(route: string): void
+  /** Show a short message in a toast. */
+  notify(message: string, tone?: 'neutral' | 'ok' | 'warn' | 'danger'): void
+  strings: Strings
+  /** For a command with scope `document`: the open document's id. */
+  documentId?: string
+  /** For a command with scope `document`: its type from the schema manifest. */
+  schemaType?: TypeManifest
+  /** For a command with scope `document`: the document as an editor sees it, the draft when there is one. */
+  document?: Doc
+}
+
+export interface CommandEntry {
+  /** The key the plugin gave it. */
+  key: string
+  title: string
+  plugin: string
+  run(context: StudioCommandContext): unknown
+  scope: 'global' | 'document'
+  types?: readonly string[]
+  permission?: string
+  keywords?: readonly string[]
+}
+
 export interface DocumentViewEntry {
   /** The key in the address, `#/doc/<id>/view/<key>`. */
   key: string
@@ -132,6 +166,7 @@ export interface PluginRegistry {
   tools: readonly ToolEntry[]
   actions: readonly DocumentActionEntry[]
   badges: readonly DocumentBadgeEntry[]
+  commands: readonly CommandEntry[]
 }
 
 /**
@@ -143,6 +178,7 @@ export function collectPlugins(config: StudioConfig | undefined): PluginRegistry
   const tools: ToolEntry[] = []
   const actions: DocumentActionEntry[] = []
   const badges: DocumentBadgeEntry[] = []
+  const commands: CommandEntry[] = []
   const owner = {
     view: new Map<string, string>(),
     tool: new Map<string, string>(),
@@ -199,11 +235,29 @@ export function collectPlugins(config: StudioConfig | undefined): PluginRegistry
         ...(badge.types ? { types: badge.types } : {}),
       })
     }
+    // A command's address in the palette carries the plugin's name, so two plugins never collide.
+    for (const [key, command] of Object.entries(plugin.commands ?? {}))
+      commands.push({
+        key,
+        title: command.title,
+        plugin: plugin.name,
+        run: command.run,
+        scope: command.scope,
+        ...(command.types ? { types: command.types } : {}),
+        ...(command.permission ? { permission: command.permission } : {}),
+        ...(command.keywords ? { keywords: command.keywords } : {}),
+      })
   }
-  return { views, tools, actions, badges }
+  return { views, tools, actions, badges, commands }
 }
 
-const PluginContext = createContext<PluginRegistry>({ views: [], tools: [], actions: [], badges: [] })
+const PluginContext = createContext<PluginRegistry>({
+  views: [],
+  tools: [],
+  actions: [],
+  badges: [],
+  commands: [],
+})
 
 export function PluginProvider({
   config,
@@ -223,6 +277,9 @@ export function PluginProvider({
             ...all,
             tools: all.tools.filter((tool) => !tool.permission || permissions.has(tool.permission)),
             actions: all.actions.filter((action) => !action.permission || permissions.has(action.permission)),
+            commands: all.commands.filter(
+              (command) => !command.permission || permissions.has(command.permission),
+            ),
           }
         : all,
     [all, permissions],
@@ -271,4 +328,45 @@ export function useDocumentActions(type: string): readonly DocumentActionEntry[]
 export function useDocumentBadges(type: string): readonly DocumentBadgeEntry[] {
   const { badges } = useContext(PluginContext)
   return useMemo(() => badges.filter((badge) => !badge.types || badge.types.includes(type)), [badges, type])
+}
+
+/** The commands plugins add to the palette everywhere, in plugin order. */
+export function useGlobalCommands(): readonly CommandEntry[] {
+  const { commands } = useContext(PluginContext)
+  return useTitles(useMemo(() => commands.filter((command) => command.scope === 'global'), [commands]))
+}
+
+/** The commands plugins add to the palette while a document of this type is open. */
+export function useDocumentCommands(type: string): readonly CommandEntry[] {
+  const { commands } = useContext(PluginContext)
+  return useTitles(
+    useMemo(
+      () =>
+        commands.filter(
+          (command) => command.scope === 'document' && (!command.types || command.types.includes(type)),
+        ),
+      [commands, type],
+    ),
+  )
+}
+
+/**
+ * Run a plugin command. A throw or a rejection becomes a toast that names
+ * the command, so a broken plugin never takes the palette down with it.
+ */
+export function runPluginCommand(
+  command: CommandEntry,
+  context: StudioCommandContext,
+  failed: (problem: string) => void,
+): void {
+  const fail = (error: unknown) => {
+    console.error(`Studio plugin "${command.plugin}": the command "${command.key}" failed.`, error)
+    failed(error instanceof Error ? error.message : String(error))
+  }
+  try {
+    const result = command.run(context)
+    if (result instanceof Promise) result.catch(fail)
+  } catch (error) {
+    fail(error)
+  }
 }

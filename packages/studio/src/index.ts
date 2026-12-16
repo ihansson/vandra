@@ -35,6 +35,7 @@ export { actorLabel, type Difference, diffDocuments, operationLabel } from './hi
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js'
 export { mountStudio } from './mount.js'
 export {
+  type CommandEntry,
   type DocumentActionEntry,
   type DocumentActionProps,
   type DocumentBadgeEntry,
@@ -42,6 +43,7 @@ export {
   type DocumentViewEntry,
   type DocumentViewProps,
   type PluginRegistry,
+  type StudioCommandContext,
   type ToolEntry,
   type ToolProps,
   useDocumentActions,

@@ -291,6 +291,13 @@ for (const combo of COMBOS) {
     await axe('delete dialog')
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({ state: 'detached' })
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('combobox').fill('inspect json')
+    await page.keyboard.press('Enter')
+    await page.getByRole('region', { name: 'The document as JSON' }).waitFor()
+    await axe('JSON inspector')
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
   })
 
   await check(`axe, ${tag}: pickers and field dialogs`, async () => {
@@ -334,8 +341,16 @@ for (const combo of COMBOS) {
     await field('body').getByRole('button', { name: 'Link' }).click()
     await page.getByRole('dialog').waitFor()
     await axe('link dialog')
+    await page.getByRole('dialog').getByRole('radio', { name: 'Document' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Choose' }).waitFor()
+    await axe('link dialog, to a document')
     await page.keyboard.press('Escape')
     await closed()
+    await field('body').getByRole('button', { name: 'Full screen' }).click()
+    await page.getByRole('dialog', { name: 'Body' }).waitFor()
+    await axe('rich text full screen')
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog', { name: 'Body' }).waitFor({ state: 'detached' })
     await field('publishedAt')
       .getByRole('button', { name: /^Choose a date for/ })
       .click()
@@ -466,6 +481,26 @@ await check('keyboard only: find a document from the palette and edit it', async
     () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
   )
   await focusKept('publishing')
+})
+
+await check('keyboard only: rich text opens full screen and closes on Escape', async () => {
+  await tabTo('Full screen')
+  await page.keyboard.press('Enter')
+  await page.getByRole('dialog', { name: 'Body' }).waitFor()
+  await page.waitForFunction(() => document.activeElement?.closest('.vs-rich-full'))
+  // Nothing behind it takes focus while it is open.
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    const outside = await page.evaluate(
+      () => document.activeElement !== document.body && !document.activeElement?.closest('.vs-rich-full'),
+    )
+    if (outside) throw new Error(`Tab reached ${await focused()} behind full screen`)
+  }
+  await tabTo('Close full screen', { limit: 20 })
+  await page.keyboard.press('Enter')
+  await page.getByRole('dialog', { name: 'Body' }).waitFor({ state: 'detached' })
+  await page.waitForFunction(() => document.activeElement?.closest('[data-field="body"]'))
+  await focusKept('closing full screen')
 })
 
 await check('keyboard only: a dialog keeps focus inside and gives it back on Escape', async () => {

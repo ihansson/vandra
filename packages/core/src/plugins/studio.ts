@@ -62,6 +62,38 @@ export interface StudioBadgeDef<Component = unknown> {
   types?: readonly string[]
 }
 
+/**
+ * A command in the Studio's command palette. `run` is given what the Studio
+ * knows at that moment (its operations, a way to navigate, the open document
+ * for a document command), as the Studio defines it. Core leaves its shape
+ * to the Studio, as it does a component's.
+ */
+export interface StudioCommandDef<Context = unknown> {
+  /** The palette's label. A message name of the plugin's is shown translated. Defaults to the key, written as words. */
+  title?: string
+  run(context: Context): unknown
+  /**
+   * `global` (the default) is offered everywhere; `document` only while a
+   * document is open, under that document's commands.
+   */
+  scope?: 'global' | 'document'
+  /** For a document command: only documents of these types get it. Every type when left out. */
+  types?: readonly string[]
+  /** The permission the command needs. The Studio leaves it out of the palette for anyone who does not hold it. */
+  permission?: string
+  /** More words the palette's search should find it by. */
+  keywords?: readonly string[]
+}
+
+export interface StudioCommand<Context = unknown> {
+  readonly title: string
+  readonly run: (context: Context) => unknown
+  readonly scope: 'global' | 'document'
+  readonly types?: readonly string[]
+  readonly permission?: string
+  readonly keywords?: readonly string[]
+}
+
 export interface StudioView<Component = unknown> {
   readonly title: string
   readonly component: Component
@@ -97,7 +129,7 @@ export type StudioMessage =
 /** Messages keyed by locale, then by name. */
 export type StudioStrings = Record<string, Record<string, StudioMessage>>
 
-export interface StudioPluginDef<Component = unknown> {
+export interface StudioPluginDef<Component = unknown, CommandContext = unknown> {
   /** The same name as the plugin's other halves. */
   name: string
   /** Custom inputs, keyed by the field type name in the manifest, such as `seo.group`. */
@@ -110,6 +142,8 @@ export interface StudioPluginDef<Component = unknown> {
   actions?: Record<string, Component | StudioActionDef<Component>>
   /** Badges in the document header, beside the document's state. Keyed by a name the plugin picks. */
   badges?: Record<string, Component | StudioBadgeDef<Component>>
+  /** Commands for the palette, keyed by a name the plugin picks. */
+  commands?: Record<string, StudioCommandDef<CommandContext>>
   /**
    * Replacements for named parts of the Studio, keyed by slot name. The
    * Studio checks the names. A project's own replacement wins over a
@@ -127,13 +161,14 @@ export interface StudioPluginDef<Component = unknown> {
   strings?: StudioStrings
 }
 
-export interface StudioPlugin<Component = unknown> {
+export interface StudioPlugin<Component = unknown, CommandContext = unknown> {
   readonly name: string
   readonly inputs: Readonly<Record<string, Component>>
   readonly views: Readonly<Record<string, StudioView<Component>>>
   readonly tools: Readonly<Record<string, StudioTool<Component>>>
   readonly actions: Readonly<Record<string, StudioAction<Component>>>
   readonly badges: Readonly<Record<string, StudioBadge<Component>>>
+  readonly commands: Readonly<Record<string, StudioCommand<CommandContext>>>
   readonly components: Readonly<Record<string, Component>>
   readonly strings: Readonly<Record<string, Readonly<Record<string, StudioMessage>>>>
   readonly '~vandra': 'studio-plugin'
@@ -176,9 +211,9 @@ function entry<Def extends { title?: string; component: unknown }>(
 }
 
 /** Define the Studio half of a plugin. */
-export function defineStudioPlugin<Component = unknown>(
-  def: StudioPluginDef<Component>,
-): StudioPlugin<Component> {
+export function defineStudioPlugin<Component = unknown, CommandContext = unknown>(
+  def: StudioPluginDef<Component, CommandContext>,
+): StudioPlugin<Component, CommandContext> {
   if (typeof def.name !== 'string' || !PLUGIN_NAME_PATTERN.test(def.name))
     throw new VandraError(
       'invalid_schema',
@@ -240,6 +275,48 @@ export function defineStudioPlugin<Component = unknown>(
       ...(badge.types ? { types: Object.freeze([...badge.types]) } : {}),
     })
   }
+  const commands: Record<string, StudioCommand<CommandContext>> = {}
+  for (const [key, command] of Object.entries(def.commands ?? {})) {
+    if (!KEY_PATTERN.test(key))
+      fail(
+        def.name,
+        `the command "${key}" needs a key of lowercase words joined by hyphens, such as "copy-link".`,
+      )
+    if (typeof command !== 'object' || command === null || typeof command.run !== 'function')
+      fail(def.name, `the command "${key}" must be an object with a run function.`)
+    if (command.title !== undefined && (typeof command.title !== 'string' || command.title.trim() === ''))
+      fail(def.name, `the command "${key}" has an empty title.`)
+    if (command.scope !== undefined && command.scope !== 'global' && command.scope !== 'document')
+      fail(def.name, `the command "${key}" has scope "${String(command.scope)}"; use "global" or "document".`)
+    if (
+      command.types !== undefined &&
+      (command.scope !== 'document' ||
+        !Array.isArray(command.types) ||
+        command.types.some((type) => typeof type !== 'string'))
+    )
+      fail(
+        def.name,
+        `the command "${key}" lists types, which only a command with scope "document" has, as an array of type names.`,
+      )
+    if (
+      command.permission !== undefined &&
+      (typeof command.permission !== 'string' || !command.permission.trim())
+    )
+      fail(def.name, `the command "${key}" names its permission as a string, such as "authToken.manage".`)
+    if (
+      command.keywords !== undefined &&
+      (!Array.isArray(command.keywords) || command.keywords.some((word) => typeof word !== 'string'))
+    )
+      fail(def.name, `the command "${key}" lists its keywords as an array of strings.`)
+    commands[key] = Object.freeze({
+      title: command.title ?? words(key),
+      run: command.run,
+      scope: command.scope ?? 'global',
+      ...(command.types ? { types: Object.freeze([...command.types]) } : {}),
+      ...(command.permission ? { permission: command.permission } : {}),
+      ...(command.keywords ? { keywords: Object.freeze([...command.keywords]) } : {}),
+    })
+  }
   for (const [slot, component] of Object.entries(def.components ?? {}))
     if (!isComponent(component)) fail(def.name, `components.${slot} must be a component.`)
 
@@ -252,6 +329,7 @@ export function defineStudioPlugin<Component = unknown>(
     tools: Object.freeze(tools),
     actions: Object.freeze(actions),
     badges: Object.freeze(badges),
+    commands: Object.freeze(commands),
     components: Object.freeze({ ...def.components }),
     strings,
     '~vandra': 'studio-plugin' as const,

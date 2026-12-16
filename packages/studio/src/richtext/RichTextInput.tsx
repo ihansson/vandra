@@ -27,11 +27,14 @@ import { applyAll } from '@portabletext/patches'
 import { applyPatchSteps, type FieldManifest } from '@vandra/core'
 import {
   Button,
+  cx,
   Dialog,
+  Field,
   IconButton,
   type IconComponent,
   icons,
   Menu,
+  RadioGroup,
   Select,
   Toolbar as ToolRow,
   VisuallyHidden,
@@ -46,7 +49,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { expectFrom, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
+import { expectFrom, fieldLabel, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
 import { type StudioStringKey, type Translate, useT } from '../strings/index.js'
 import { PendingContext } from '../ui/context.js'
 import { blankValue, type FieldInputProps, FieldSet, isMac } from '../ui/fields.js'
@@ -281,11 +284,14 @@ function ValueDialog({
   props,
   issues,
   applyLabel,
+  annotation,
   onApply,
   onRemove,
   onClose,
 }: {
   title: string
+  /** An annotation's fields: an `href` reads as "Address", and a link may go to a document instead. */
+  annotation?: boolean
   fields: Record<string, FieldManifest>
   initial: Obj
   props: FieldInputProps
@@ -298,6 +304,21 @@ function ValueDialog({
   const [value, setValue] = useState<Obj>(initial)
   const formId = useId()
   const t = useT()
+  const link = annotation ? linkTargets(fields) : undefined
+  const [target, setTarget] = useState<'address' | 'document'>(() =>
+    link && initial[link.document] !== undefined && initial[link.address] === undefined
+      ? 'document'
+      : 'address',
+  )
+  // A link goes to an address or to a document, so only the chosen one's field is shown and kept.
+  const hide = link ? (target === 'address' ? link.document : link.address) : undefined
+  const shown = annotation
+    ? Object.fromEntries(
+        Object.entries(fields)
+          .filter(([name]) => name !== hide)
+          .map(([name, field]) => [name, name === 'href' ? addressField(field, t) : field]),
+      )
+    : fields
   return (
     <Dialog
       open
@@ -328,8 +349,25 @@ function ValueDialog({
           onApply(value)
         }}
       >
+        {link ? (
+          <Field label={t('richText.link.to')} className="vs-rt-link-to">
+            <RadioGroup
+              value={target}
+              onChange={(next) => {
+                const chosen = next === 'document' ? 'document' : 'address'
+                const other = chosen === 'address' ? link.document : link.address
+                setTarget(chosen)
+                setValue(({ [other]: _dropped, ...rest }) => rest)
+              }}
+              options={[
+                { value: 'address', label: t('richText.link.address') },
+                { value: 'document', label: t('richText.link.document') },
+              ]}
+            />
+          </Field>
+        ) : null}
         <FieldSet
-          fields={fields}
+          fields={shown}
           path={[]}
           value={value}
           doc={value}
@@ -341,6 +379,24 @@ function ValueDialog({
       </form>
     </Dialog>
   )
+}
+
+/**
+ * A link that may go to an address or to a document: an `href` string beside
+ * a reference field. The core default link has `href` alone.
+ */
+function linkTargets(
+  fields: Record<string, FieldManifest>,
+): { address: string; document: string } | undefined {
+  if (fields.href?.kind !== 'string') return undefined
+  const document = Object.entries(fields).find(([, field]) => field.kind === 'reference')?.[0]
+  return document ? { address: 'href', document } : undefined
+}
+
+/** `href` is labelled "Address" unless the schema gives it a title of its own. */
+function addressField(field: FieldManifest, t: Translate): FieldManifest {
+  if (field.kind !== 'string' || typeof field.studio?.title === 'string') return field
+  return { ...field, studio: { ...field.studio, title: t('richText.link.address') } }
 }
 
 /** The user fields of a stored value: everything but `_key` and `_type`. */
@@ -387,6 +443,7 @@ function AnnotationButton({
           fields={fields}
           initial={active ? ownFields(active) : blankValue(fields)}
           props={props}
+          annotation
           applyLabel={active ? t('richText.apply.save') : t('richText.apply.add')}
           onClose={close}
           {...(active
@@ -414,7 +471,23 @@ function AnnotationButton({
   )
 }
 
-function Toolbar({ config, send, props }: { config: RichTextConfig; send: Send; props: FieldInputProps }) {
+/** The editor's own shortcuts for undo and redo (from `@portabletext/keyboard-shortcuts`). */
+const historyShortcut = (t: Translate, which: 'undo' | 'redo') =>
+  isMac() ? (which === 'undo' ? '⌘Z' : '⇧⌘Z') : `${t('keys.ctrl')}+${which === 'undo' ? 'Z' : 'Y'}`
+
+function Toolbar({
+  config,
+  send,
+  props,
+  full,
+  onFull,
+}: {
+  config: RichTextConfig
+  send: Send
+  props: FieldInputProps
+  full: boolean
+  onFull(full: boolean): void
+}) {
   const editor = useEditor()
   const style = useEditorSelector(editor, getActiveStyle)
   const t = useT()
@@ -486,6 +559,32 @@ function Toolbar({ config, send, props }: { config: RichTextConfig; send: Send; 
           </Button>
         ))
       )}
+      <span className={cx('vs-rt-gap', !blocks.length && 'vs-rt-push')} aria-hidden="true" />
+      <IconButton
+        size="sm"
+        icon={icons.Undo}
+        label={t('richText.undo')}
+        shortcut={historyShortcut(t, 'undo')}
+        className="vs-rt-tool"
+        onClick={() => send({ type: 'history.undo' })}
+      />
+      <IconButton
+        size="sm"
+        icon={icons.Redo}
+        label={t('richText.redo')}
+        shortcut={historyShortcut(t, 'redo')}
+        className="vs-rt-tool"
+        onClick={() => send({ type: 'history.redo' })}
+      />
+      <IconButton
+        size="sm"
+        icon={full ? icons.Shrink : icons.Expand}
+        label={full ? t('richText.fullScreen.close') : t('richText.fullScreen')}
+        {...(full ? { shortcut: t('keys.escape') } : {})}
+        className="vs-rt-tool"
+        aria-pressed={full}
+        onClick={() => onFull(!full)}
+      />
     </ToolRow>
   )
 }
@@ -561,8 +660,34 @@ function Editor(props: FieldInputProps) {
   const richRef = useRef<HTMLDivElement>(null)
   // Tab moves on from the editor (WCAG 2.1.2): only in a list item does it indent, and Escape then Tab always moves on.
   const leaving = useRef(false)
+  // Full screen covers the window with this one field; everything else is inert until it closes.
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    const element = richRef.current
+    if (!full || !element) return
+    const restore = isolate(element)
+    return () => {
+      restore()
+      // Back in the form, the field is where the person left it.
+      element.scrollIntoView({ block: 'nearest' })
+    }
+  }, [full])
+  const label = props.label ?? fieldLabel(props.name, field)
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!(event.target instanceof HTMLElement) || !event.target.matches('[data-pt-editor]')) return
+    if (!(event.target instanceof HTMLElement)) return
+    if (
+      full &&
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      richRef.current?.contains(event.target)
+    ) {
+      event.preventDefault()
+      event.stopPropagation()
+      setFull(false)
+      sendRef.current({ type: 'focus' })
+      return
+    }
+    if (!event.target.matches('[data-pt-editor]')) return
     if (event.key === 'Escape') {
       leaving.current = true
       return
@@ -611,12 +736,29 @@ function Editor(props: FieldInputProps) {
         }}
       />
       <NodePlugin nodes={nodes} />
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: only listens, to let Tab leave the editor */}
-      <div className="vs-rich" data-focus-path="" ref={richRef} onKeyDownCapture={onKeyDownCapture}>
-        {readOnly ? null : <Toolbar config={config} send={(event) => sendRef.current(event)} props={props} />}
+      <div
+        className={cx('vs-rich', full && 'vs-rich-full')}
+        data-focus-path=""
+        ref={richRef}
+        onKeyDownCapture={onKeyDownCapture}
+        {...(full ? { role: 'dialog', 'aria-modal': true, 'aria-label': label } : {})}
+      >
+        {full ? <p className="vs-rich-full-title">{label}</p> : null}
+        {readOnly ? null : (
+          <Toolbar
+            config={config}
+            send={(event) => sendRef.current(event)}
+            props={props}
+            full={full}
+            onFull={(next) => {
+              setFull(next)
+              sendRef.current({ type: 'focus' })
+            }}
+          />
+        )}
         <PortableTextEditable
           className="vs-rich-editable"
-          aria-label={props.label ?? humanize(props.name)}
+          aria-label={label}
           aria-describedby={readOnly ? undefined : hintId}
         />
         {readOnly ? null : <VisuallyHidden id={hintId}>{t('richText.tabHint')}</VisuallyHidden>}
@@ -637,6 +779,24 @@ function Editor(props: FieldInputProps) {
       ) : null}
     </EditorProvider>
   )
+}
+
+/**
+ * Make everything on the page but `element` inert: at each level from it up
+ * to the body, its siblings. Returns a function that puts back what it
+ * changed. Overlays opened later (menus, dialogs) sit outside and still work.
+ */
+function isolate(element: HTMLElement): () => void {
+  const changed: HTMLElement[] = []
+  for (let at: HTMLElement | null = element; at && at !== document.body; at = at.parentElement)
+    for (const sibling of at.parentElement?.children ?? [])
+      if (sibling !== at && sibling instanceof HTMLElement && !sibling.inert) {
+        sibling.inert = true
+        changed.push(sibling)
+      }
+  return () => {
+    for (const sibling of changed) sibling.inert = false
+  }
 }
 
 /** Makes the editor's `send` reachable from the block renderers, which are built outside its context. */

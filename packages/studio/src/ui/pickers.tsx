@@ -82,7 +82,7 @@ export function AssetThumb({
   return (
     <span className={cx('vs-thumb', className)}>
       {source && image ? (
-        <img src={source} alt="" onError={() => setFailed(true)} />
+        <img src={source} alt="" loading="lazy" onError={() => setFailed(true)} />
       ) : image ? (
         <icons.Image />
       ) : (

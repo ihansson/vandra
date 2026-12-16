@@ -62,7 +62,10 @@ export function tokenState(token: TokenInfo, now: number): TokenState {
   return token.expiresAt && Date.parse(token.expiresAt) <= now ? 'expired' : 'active'
 }
 
-const day = (iso: string) => iso.slice(0, 10)
+/** Writes a date for people. The Studio passes its locale's; outside one it is the ISO day. */
+export type DateWriter = (iso: string) => string
+
+const isoDay: DateWriter = (iso) => iso.slice(0, 10)
 
 /** The screen's words, in English. A Studio translates them under the same keys. */
 export const AUTH_TOKEN_ENGLISH = {
@@ -73,7 +76,10 @@ export const AUTH_TOKEN_ENGLISH = {
   'auth-token.missing':
     'This server keeps no API tokens. Add tokenAuth() from @vandra/auth-token to the config and tokenSchema() to the schema.',
   'auth-token.column.token': 'Token',
-  'auth-token.column.scope': 'May',
+  'auth-token.column.scope': 'Scope',
+  'auth-token.scopeName.read': 'Read',
+  'auth-token.scopeName.draft': 'Draft',
+  'auth-token.scopeName.write': 'Write',
   'auth-token.column.state': 'State',
   'auth-token.column.created': 'Made',
   'auth-token.column.actions': 'Actions',
@@ -89,7 +95,7 @@ export const AUTH_TOKEN_ENGLISH = {
   'auth-token.scope.read': 'It reads published content.',
   'auth-token.scope.draft': 'It reads and writes drafts.',
   'auth-token.scope.write': 'It publishes, unpublishes and deletes.',
-  'auth-token.scopeSummary': 'A {scope} token: {help}',
+  'auth-token.scopeSummary': '{scope}: {help}',
   'auth-token.expiry.never': 'Never expires',
   'auth-token.expiry.days': { one: '{count} day', other: '{count} days' },
   'auth-token.expiry.year': 'A year',
@@ -128,8 +134,13 @@ export const english: Say = (key, values = {}) => {
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole))
 }
 
-/** A token's state in words, such as "Expires 2027-01-14". */
-export function describeState(token: TokenInfo, now: number, say: Say = english): string {
+/** A token's state in words, such as "Expires 14 Jan 2027". */
+export function describeState(
+  token: TokenInfo,
+  now: number,
+  say: Say = english,
+  day: DateWriter = isoDay,
+): string {
   const state = tokenState(token, now)
   if (state === 'revoked') return say('auth-token.state.revoked', { date: day(token.revokedAt!) })
   if (state === 'expired') return say('auth-token.state.expired', { date: day(token.expiresAt!) })
@@ -144,6 +155,26 @@ export function problemOf(error: unknown, say: Say = english): string {
   const message = error instanceof Error ? error.message : String(error)
   if (code === 'not_found' && message.includes('operation named')) return say('auth-token.missing')
   return message
+}
+
+/**
+ * Names for the people who made the tokens, from the `actors.resolve`
+ * operation. Never rejects: a name is decoration, and an id nobody knows is
+ * shown as it is.
+ */
+export async function resolveNames(api: TokensApi, ids: readonly string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>()
+  const wanted = [...new Set(ids)].slice(0, 100)
+  if (wanted.length === 0) return names
+  try {
+    const { actors } = (await api.call('actors.resolve', { ids: wanted })) as {
+      actors?: { id: string; name?: string }[]
+    }
+    for (const actor of actors ?? []) if (actor?.name) names.set(actor.id, actor.name)
+  } catch {
+    // No such operation, or no right to read names: ids it is.
+  }
+  return names
 }
 
 /** How long a new token lasts, as the form offers it. */

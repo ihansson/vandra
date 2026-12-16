@@ -854,12 +854,46 @@ await check('a change by someone else to another field merges', async () => {
   expect([doc.name, doc.role], ['Ada Lovelace, Countess', 'Editor in chief'], 'merged')
 })
 
-await check('the drafts screen publishes everything that is ready', async () => {
+await check('the drafts screen publishes what is chosen, then everything that is ready', async () => {
   await go('/drafts')
-  await page.waitForSelector('.vs-table tbody tr')
-  await page.getByRole('button', { name: /Publish \d+ ready/ }).click()
-  await page.waitForFunction(() => document.querySelectorAll('.vs-table tbody tr').length === 1)
-  expect(await page.locator('.vs-table tbody a').textContent(), 'A second post', 'the incomplete draft stays')
+  await page.waitForSelector('[data-testid="drafts"] li')
+  const ready = await page.locator('[data-testid="drafts"] li [role="checkbox"]').count()
+  if (ready > 1) {
+    await page.locator('[data-testid="drafts"] li [role="checkbox"]').first().click()
+    await page.getByRole('button', { name: /^Publish 1 selected$/ }).waitFor()
+    await page.getByTestId('selection-bar').getByText('1 selected').waitFor()
+  }
+  expect(
+    (await page.getByTestId('drafts-held').textContent()).includes('1 draft has problems'),
+    true,
+    'says why one is left out',
+  )
+  await page.getByRole('button', { name: /Publish \d+ (ready|selected)/ }).click()
+  if (ready > 1) {
+    await page.waitForFunction(
+      (count) => document.querySelectorAll('[data-testid="drafts"] li').length === count,
+      ready,
+    )
+    await page.getByRole('button', { name: /Publish \d+ ready/ }).click()
+  }
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="drafts"] li').length === 1)
+  expect(
+    await page.locator('[data-testid="drafts"] li .vs-row-title').textContent(),
+    'A second post',
+    'the incomplete draft stays',
+  )
+  expect(
+    await page.getByRole('button', { name: /^Publish/ }).count(),
+    0,
+    'no publish button with nothing ready',
+  )
+  expect(
+    (await page.getByTestId('drafts-held').textContent()).startsWith(
+      'Nothing is ready to publish: 1 draft has problems',
+    ),
+    true,
+    'says why nothing is ready',
+  )
   expect((await get('settings', 'published')).siteName.de, 'Beispielseite', 'published settings')
 })
 
@@ -895,6 +929,43 @@ await check('a file is uploaded, measured in the browser and stays unpublished u
   const direct = await page.evaluate(() => window.__directUploads)
   expect(direct.length, 1, 'direct uploads')
   expect(direct[0].startsWith(asset.hash.slice('sha256:'.length)), true, 'keyed by the hash')
+})
+
+await check('the media library sorts, filters to files not used, and deletes the chosen ones', async () => {
+  await go('/media')
+  await page.waitForSelector('.vs-media li')
+  await page.getByLabel('Sort by').click()
+  await page.getByRole('option', { name: 'Name A to Z' }).click()
+  await page.waitForFunction(() => document.querySelector('.vs-media-name')?.textContent === 'desk.svg')
+  const all = (await call('documents.query', { from: 'vandra.asset', perspective: 'draft', limit: 50 })).items
+  const unused = []
+  for (const asset of all)
+    if ((await call('documents.usedBy', { id: asset._id })).items.length === 0) unused.push(asset.filename)
+  await page.getByLabel('Use', { exact: true }).click()
+  await page.getByRole('option', { name: 'Not used' }).click()
+  await page.waitForFunction(
+    (count) =>
+      document.querySelectorAll('.vs-media li').length === count &&
+      !document.querySelector('.vs-media[aria-busy]'),
+    unused.length,
+  )
+  const names = await page.locator('.vs-media-name').allTextContents()
+  expect(names, [...unused].sort(), 'not used')
+  await page.getByRole('checkbox', { name: 'Select dot.png' }).click()
+  await page.getByTestId('selection-bar').getByText('1 selected').waitFor()
+  await page.getByTestId('selection-bar').getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('dialog', { name: 'Delete 1 file?' }).waitFor()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await page.waitForFunction(
+    (count) => document.querySelectorAll('.vs-media li').length === count - 1,
+    unused.length,
+  )
+  const gone = await call('documents.query', {
+    from: 'vandra.asset',
+    perspective: 'draft',
+    where: { filename: 'dot.png' },
+  })
+  expect(gone.items.length, 0, 'dot.png deleted')
 })
 
 await check(

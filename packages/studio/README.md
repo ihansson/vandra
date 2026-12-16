@@ -319,6 +319,11 @@ These are the settled decisions that matter inside this package. What Vandra pro
 123. **Tool screens are centred at 60 rem**, as the document is at its own width, rather than filling. A full-width table reads worse than a centred one on a wide screen, and the main button stays near the content.
 124. **Duplicate creates the copy with `documents.create`**, from the draft as it is, leaving out system fields and every field with `unique()`, in the same language; it needs `documents.create`. The copy is a new document, with a translation key of its own.
 125. **Publish is Cmd/Ctrl + Alt + P**, matched on `event.code` because Alt changes the character on a Mac. It is the shortcut Sanity uses, and Cmd + Shift + P is the browser's private window in some. It runs the publish action only when it is enabled, and does nothing on a store without drafts. `DocumentAction.shortcut` carries the text shown in the button's tooltip, the More menu and the palette.
+126. **"Not used" asks `documents.usedBy` for each file shown**, six at a time, rather than reading the asset's `_status`. An unpublished asset is one no published document uses, but a published one can lose its last use later, and a draft's use still counts. Two hundred files is two hundred small reads; a `where` on references would be cheaper and can replace it once the query language has one.
+127. **Media delete is `documents.delete` once per file, without `force`.** A file that a document uses is refused by the server and kept, and the toast counts those apart from the deleted ones. The file stays in the asset store, as after any delete; it is no longer served.
+128. **Selection is kept to what is on screen.** A search, filter or sort that hides a chosen row drops it from the selection, so an action never reaches a row the person cannot see.
+129. **The unpublished changes screen publishes the chosen drafts in one `documents.publish` call**, like publishing all of them, so documents that must go live together still do. Only drafts without problems can be chosen, and the boxes appear only when two or more are ready. The Publish button needs `documents.publish` and is gone when nothing is ready.
+130. **Media thumbnails load the file, not the small preview**, at their larger size, with `loading="lazy"`. The blurred preview stays while the file loads.
 
 ## Known rough edges
 

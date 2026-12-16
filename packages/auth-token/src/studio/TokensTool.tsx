@@ -20,15 +20,17 @@ import {
   type Tone,
   useStrings,
 } from '@vandra/ui'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SCOPES, type TokenScope } from '../schema.js'
 import {
   AUTH_TOKEN_ENGLISH,
   createToken,
+  type DateWriter,
   describeState,
   expiryOptions,
   listTokens,
   problemOf,
+  resolveNames,
   revokeToken,
   type Say,
   type TokenInfo,
@@ -55,22 +57,34 @@ const CSS = `
 
 const TONE: Record<TokenState, Tone> = { active: 'ok', expired: 'warn', revoked: 'neutral' }
 
-/** The Studio's strings in its locale, with this plugin's English under them. */
+/** The Studio's strings in its locale, with this plugin's English under them, and its way of writing a date. */
 function useSay(): Say {
   return useStrings(AUTH_TOKEN_ENGLISH).t
 }
+
+function useDay(): DateWriter {
+  const strings = useStrings(AUTH_TOKEN_ENGLISH)
+  return useMemo(() => (iso: string) => strings.date(iso, { dateStyle: 'medium' }), [strings])
+}
+
+/** A scope as people read it: "Read", "Draft", "Write". */
+const scopeName = (scope: TokenScope, say: Say) => say(`auth-token.scopeName.${scope}`)
 
 /** The table of tokens. Revoked ones stay listed, since history still names them. */
 export function TokenTable({
   tokens,
   now,
+  names,
   onRevoke,
 }: {
   tokens: readonly TokenInfo[]
   now: number
+  /** People's names by actor id. An id without one is shown as it is. */
+  names?: ReadonlyMap<string, string>
   onRevoke?: (token: TokenInfo) => void
 }) {
   const say = useSay()
+  const day = useDay()
   return (
     <DataTable
       rows={[...tokens]}
@@ -92,7 +106,7 @@ export function TokenTable({
           header: say('auth-token.column.scope'),
           cell: (token) => (
             <Stack gap={1}>
-              <span>{token.scope}</span>
+              <span>{scopeName(token.scope, say)}</span>
               <span className="vat-muted">
                 {token.types?.length
                   ? say('auth-token.typesOnly', { types: token.types.join(', ') })
@@ -108,7 +122,7 @@ export function TokenTable({
             const state = tokenState(token, now)
             return (
               <Badge tone={TONE[state]} data-state={state}>
-                {describeState(token, now, say)}
+                {describeState(token, now, say, day)}
               </Badge>
             )
           },
@@ -119,8 +133,13 @@ export function TokenTable({
           cell: (token) => (
             <span className="vat-muted">
               {token.createdAt && token.createdBy
-                ? say('auth-token.madeBy', { date: token.createdAt.slice(0, 10), person: token.createdBy })
-                : (token.createdAt?.slice(0, 10) ?? '')}
+                ? say('auth-token.madeBy', {
+                    date: day(token.createdAt),
+                    person: names?.get(token.createdBy) ?? token.createdBy,
+                  })
+                : token.createdAt
+                  ? day(token.createdAt)
+                  : ''}
             </span>
           ),
         },
@@ -131,7 +150,7 @@ export function TokenTable({
             onRevoke && !token.revokedAt ? (
               <Button
                 size="sm"
-                variant="danger"
+                variant="quiet"
                 aria-label={say('auth-token.revokeNamed', { name: token.name })}
                 onClick={() => onRevoke(token)}
               >
@@ -187,6 +206,7 @@ export function CreatedToken({
 export function TokensTool({ api, manifest }: TokensToolProps) {
   const say = useSay()
   const [tokens, setTokens] = useState<TokenInfo[] | undefined>()
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map())
   const [problem, setProblem] = useState<string | undefined>()
   const [created, setCreated] = useState<{ token: string; name: string } | undefined>()
   const [copied, setCopied] = useState(false)
@@ -200,9 +220,12 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
 
   const load = useCallback(async () => {
     try {
-      setTokens(await listTokens(api))
+      const listed = await listTokens(api)
+      setTokens(listed)
       setNow(Date.now())
       setProblem(undefined)
+      const makers = listed.flatMap((token) => (token.createdBy ? [token.createdBy] : []))
+      void resolveNames(api, makers).then(setNames)
     } catch (error) {
       setProblem(problemOf(error, say))
     }
@@ -298,7 +321,7 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
                 aria-label={say('auth-token.column.scope')}
                 value={scope}
                 onChange={(value) => value && setScope(value as TokenScope)}
-                options={SCOPES.map((one) => ({ value: one, label: one }))}
+                options={SCOPES.map((one) => ({ value: one, label: scopeName(one, say) }))}
               />
             </Field>
             <Field label={say('auth-token.lasts')}>
@@ -312,7 +335,7 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
           </Inline>
           <p className="vat-muted">
             {say('auth-token.scopeSummary', {
-              scope,
+              scope: scopeName(scope, say),
               help: SCOPES.slice(0, SCOPES.indexOf(scope) + 1)
                 .map((one) => say(`auth-token.scope.${one}`))
                 .join(' '),
@@ -354,7 +377,7 @@ export function TokensTool({ api, manifest }: TokensToolProps) {
       ) : tokens.length === 0 ? (
         <EmptyState title={say('auth-token.empty')}>{say('auth-token.emptyHelp')}</EmptyState>
       ) : (
-        <TokenTable tokens={tokens} now={now} onRevoke={setRevoking} />
+        <TokenTable tokens={tokens} now={now} names={names} onRevoke={setRevoking} />
       )}
 
       <Dialog

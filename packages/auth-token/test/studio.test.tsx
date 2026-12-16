@@ -12,6 +12,7 @@ import {
   createToken,
   describeState,
   listTokens,
+  resolveNames,
   revokeToken,
   type TokenInfo,
   type TokensToolProps,
@@ -107,6 +108,7 @@ describe('the token screen', () => {
       createElement(TokenTable, {
         now,
         onRevoke() {},
+        names: new Map([['github:1', 'Ian Hansson']]),
         tokens: [
           {
             id: 'build',
@@ -123,9 +125,26 @@ describe('the token screen', () => {
     expect(html).toContain('Build server')
     expect(html).toContain('post only')
     expect(html).toContain('every type')
-    expect(html).toContain('Revoked 2026-12-10')
+    expect(html).toContain('Revoked Dec 10, 2026')
+    expect(html).toContain('Dec 1, 2026 by Ian Hansson')
+    expect(html).toContain('>Read<')
     expect(html.match(/<button/g)).toHaveLength(1)
     expect(html).toContain('aria-label="Revoke Build server"')
+  })
+
+  it('names the people who made tokens, and keeps the id when nobody can', async () => {
+    const api = {
+      call: async (_name: string, input?: unknown) => ({
+        actors: (input as { ids: string[] }).ids
+          .filter((id) => id === 'local:ian')
+          .map((id) => ({ id, name: 'Ian' })),
+      }),
+    }
+    expect(await resolveNames(api, ['local:ian', 'github:9', 'local:ian'])).toEqual(
+      new Map([['local:ian', 'Ian']]),
+    )
+    const failing = { call: async () => Promise.reject(new Error('not_found')) }
+    expect(await resolveNames(failing, ['local:ian'])).toEqual(new Map())
   })
 
   it('shows a new token once, and says so', () => {

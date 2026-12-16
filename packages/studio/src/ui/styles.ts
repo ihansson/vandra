@@ -350,15 +350,36 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 /* The media library. */
 .vs-media-screen { display: flex; flex-direction: column; gap: var(--vs-space-3); min-height: 100%; border-radius: var(--vs-radius-md); }
 .vs-media-tools { display: flex; gap: var(--vs-space-2); align-items: center; flex-wrap: wrap; }
-.vs-media-tools > .vs-input { flex: 1 1 14rem; max-width: 24rem; }
-.vs-media-tools > .vs-select { width: auto; min-width: 9rem; }
-.vs-media { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--vs-space-2); }
+.vs-media-tools > .vs-input:not(.vs-select) { flex: 1 1 14rem; max-width: 24rem; }
+.vs-media-tools > .vs-select { flex: none; width: auto; min-width: 8rem; }
+.vs-media { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--vs-space-3); }
+.vs-media > li { position: relative; min-width: 0; }
 .vs-media-card { display: flex; flex-direction: column; gap: 2px; padding: var(--vs-space-1); border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md);
-  background: var(--vs-surface); text-decoration: none; color: var(--vs-text); }
+  background: var(--vs-surface); text-decoration: none; color: var(--vs-text); height: 100%; }
 .vs-media-card:hover { background: var(--vs-hover); }
-.vs-media-card .vs-thumb { width: 100%; height: 7rem; margin-bottom: var(--vs-space-1); border-radius: var(--vs-radius-sm); }
+.vs-media-chosen .vs-media-card { background: var(--vs-selected); border-color: var(--vs-border-strong); }
+.vs-media-card .vs-thumb { width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: var(--vs-space-1); border-radius: var(--vs-radius-sm); background: var(--vs-surface-sunken); }
+.vs-media-card .vs-thumb img { object-fit: contain; }
+.vs-media-card .vs-thumb .vs-icon-svg { width: 1.75rem; height: 1.75rem; color: var(--vs-text-muted); }
 .vs-media-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 .vs-media-meta { color: var(--vs-text-muted); font-size: var(--vs-text-xs); padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The box to choose a file shows on hover, on focus, and once anything is chosen. */
+.vs-media-check { position: absolute; top: calc(var(--vs-space-1) + 6px); left: calc(var(--vs-space-1) + 6px); display: inline-flex;
+  padding: 4px; border-radius: var(--vs-radius-sm); background: var(--vs-surface); box-shadow: 0 0 0 1px var(--vs-border); opacity: 0; }
+.vs-media > li:hover .vs-media-check, .vs-media-check:focus-within, .vs-media-choosing .vs-media-check { opacity: 1; }
+@media (hover: none) { .vs-media-check { opacity: 1; } }
+
+/* Choosing several rows or files. */
+.vs-select-bar { display: flex; align-items: center; gap: var(--vs-space-3); min-height: 2rem; padding: 0 var(--vs-space-2);
+  border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); font-size: var(--vs-text-sm); }
+.vs-select-actions { display: flex; align-items: center; gap: var(--vs-space-1); margin-inline-start: auto; }
+.vs-pick-row { display: flex; align-items: center; gap: var(--vs-space-1); padding-inline-start: var(--vs-space-2); }
+.vs-pick-row > .vs-list-row { flex: 1; min-width: 0; }
+.vs-pick-gap { width: 16px; flex: none; }
+.vs-drafts { list-style: none; margin: 0; padding: 0; border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); overflow: hidden; }
+.vs-drafts > li + li { border-top: 1px solid var(--vs-border); }
+.vs-drafts-screen { display: flex; flex-direction: column; gap: var(--vs-space-3); }
+.vs-drafts-screen .vs-screen-head { margin-bottom: 0; }
 
 /* The preview. */
 .vs-preview { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--vs-surface); container-type: inline-size; }

@@ -771,10 +771,32 @@ export declare const studioStrings: {
         readonly one: 'Publish {count} ready draft';
         readonly other: 'Publish {count} ready drafts';
     };
-    readonly 'drafts.column.document': 'Document';
-    readonly 'drafts.column.type': 'Type';
-    readonly 'drafts.column.status': 'Status';
-    readonly 'drafts.none': 'Everything is published.';
+    readonly 'drafts.publishSelected': {
+        readonly one: 'Publish {count} selected';
+        readonly other: 'Publish {count} selected';
+    };
+    readonly 'drafts.selection': 'Choose drafts to publish';
+    readonly 'drafts.hasProblems': 'has problems, not ready';
+    readonly 'drafts.noneReady': {
+        readonly one: 'Nothing is ready to publish: {count} draft has problems. Open it to see what is missing.';
+        readonly other: 'Nothing is ready to publish: {count} drafts have problems. Open them to see what is missing.';
+    };
+    readonly 'drafts.someHeld': {
+        readonly one: '{count} draft has problems and is left out until they are fixed.';
+        readonly other: '{count} drafts have problems and are left out until they are fixed.';
+    };
+    readonly 'drafts.none': 'Everything is published';
+    readonly 'drafts.none.hint': 'Changes you make are listed here until they are published.';
+    readonly 'select.all': {
+        readonly one: 'Select {count}';
+        readonly other: 'Select all {count}';
+    };
+    readonly 'select.count': {
+        readonly one: '{count} selected';
+        readonly other: '{count} selected';
+    };
+    readonly 'select.one': 'Select {name}';
+    readonly 'select.clear': 'Clear selection';
     readonly 'media.uploaded': {
         readonly one: 'Uploaded {count} file';
         readonly other: 'Uploaded {count} files';
@@ -790,7 +812,31 @@ export declare const studioStrings: {
     readonly 'media.kind.all': 'All files';
     readonly 'media.kind.image': 'Images';
     readonly 'media.kind.other': 'Other files';
-    readonly 'media.notUsed': 'not yet used';
+    readonly 'media.notUsed': 'not used';
+    readonly 'media.use': 'Use';
+    readonly 'media.use.all': 'Used or not';
+    readonly 'media.use.unused': 'Not used';
+    readonly 'media.sort.newest': 'Newest first';
+    readonly 'media.sort.oldest': 'Oldest first';
+    readonly 'media.sort.name': 'Name A to Z';
+    readonly 'media.sort.largest': 'Largest first';
+    readonly 'media.selection': 'Choose files';
+    readonly 'media.delete': 'Delete';
+    readonly 'media.confirmDelete': {
+        readonly one: 'Delete {count} file?';
+        readonly other: 'Delete {count} files?';
+    };
+    readonly 'media.confirmDelete.help': 'They leave the library and are no longer served, and that cannot be undone here. A file that a document uses is kept.';
+    readonly 'media.deleted': {
+        readonly one: 'Deleted {count} file';
+        readonly other: 'Deleted {count} files';
+    };
+    readonly 'media.keptUsed': {
+        readonly one: '{count} file is used by a document and was kept';
+        readonly other: '{count} files are used by documents and were kept';
+    };
+    readonly 'media.allUsed': 'Every file is used';
+    readonly 'media.allUsed.hint': 'Each file here is used by at least one document.';
     readonly 'media.nothingMatches': 'Nothing matches';
     readonly 'media.nothingMatches.hint': 'Try another search or kind.';
     readonly 'media.empty': 'No files yet';

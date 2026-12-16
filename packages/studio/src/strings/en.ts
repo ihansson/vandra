@@ -111,10 +111,25 @@ export const STUDIO_ENGLISH = {
   'drafts.help':
     'Drafts are saved as you type and are not live. Publishing makes them the published versions.',
   'drafts.publishReady': { one: 'Publish {count} ready draft', other: 'Publish {count} ready drafts' },
-  'drafts.column.document': 'Document',
-  'drafts.column.type': 'Type',
-  'drafts.column.status': 'Status',
-  'drafts.none': 'Everything is published.',
+  'drafts.publishSelected': { one: 'Publish {count} selected', other: 'Publish {count} selected' },
+  'drafts.selection': 'Choose drafts to publish',
+  'drafts.hasProblems': 'has problems, not ready',
+  'drafts.noneReady': {
+    one: 'Nothing is ready to publish: {count} draft has problems. Open it to see what is missing.',
+    other: 'Nothing is ready to publish: {count} drafts have problems. Open them to see what is missing.',
+  },
+  'drafts.someHeld': {
+    one: '{count} draft has problems and is left out until they are fixed.',
+    other: '{count} drafts have problems and are left out until they are fixed.',
+  },
+  'drafts.none': 'Everything is published',
+  'drafts.none.hint': 'Changes you make are listed here until they are published.',
+
+  // Choosing several rows
+  'select.all': { one: 'Select {count}', other: 'Select all {count}' },
+  'select.count': { one: '{count} selected', other: '{count} selected' },
+  'select.one': 'Select {name}',
+  'select.clear': 'Clear selection',
 
   // Media
   'media.uploaded': { one: 'Uploaded {count} file', other: 'Uploaded {count} files' },
@@ -129,7 +144,26 @@ export const STUDIO_ENGLISH = {
   'media.kind.all': 'All files',
   'media.kind.image': 'Images',
   'media.kind.other': 'Other files',
-  'media.notUsed': 'not yet used',
+  'media.notUsed': 'not used',
+  'media.use': 'Use',
+  'media.use.all': 'Used or not',
+  'media.use.unused': 'Not used',
+  'media.sort.newest': 'Newest first',
+  'media.sort.oldest': 'Oldest first',
+  'media.sort.name': 'Name A to Z',
+  'media.sort.largest': 'Largest first',
+  'media.selection': 'Choose files',
+  'media.delete': 'Delete',
+  'media.confirmDelete': { one: 'Delete {count} file?', other: 'Delete {count} files?' },
+  'media.confirmDelete.help':
+    'They leave the library and are no longer served, and that cannot be undone here. A file that a document uses is kept.',
+  'media.deleted': { one: 'Deleted {count} file', other: 'Deleted {count} files' },
+  'media.keptUsed': {
+    one: '{count} file is used by a document and was kept',
+    other: '{count} files are used by documents and were kept',
+  },
+  'media.allUsed': 'Every file is used',
+  'media.allUsed.hint': 'Each file here is used by at least one document.',
   'media.nothingMatches': 'Nothing matches',
   'media.nothingMatches.hint': 'Try another search or kind.',
   'media.empty': 'No files yet',

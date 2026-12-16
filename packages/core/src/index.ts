@@ -43,6 +43,8 @@ export {
   type FieldsRecord,
   f,
   type JsonValue,
+  LINK_SCHEMES,
+  linkHref,
   type ObjectField,
   type RichTextOptions,
   type ScalarKind,

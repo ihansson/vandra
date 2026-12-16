@@ -9,7 +9,7 @@
  * so a schema can also write its own, with more fields, under the same names.
  * Nothing here needs the Markdown converter.
  */
-import { type AnyField, f } from '../schema/fields.js'
+import { type AnyField, f, linkHref } from '../schema/fields.js'
 
 /** The names the Markdown mapping looks for among a field's blocks. */
 export const MARKDOWN_BLOCK_NAMES = {
@@ -62,7 +62,7 @@ const table = f.object(
 const defaultCell = f.richText({
   styles: ['normal'],
   lists: [],
-  annotations: { link: f.object({ href: f.string().required() }) },
+  annotations: { link: f.object({ href: f.string().required().validate(linkHref()) }) },
 })
 
 /**

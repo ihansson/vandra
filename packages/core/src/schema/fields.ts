@@ -288,6 +288,40 @@ export interface RichTextOptions<B extends UnionMembers, A extends UnionMembers>
   blocks?: B
 }
 
+/** The schemes a link may use unless `linkHref` is told otherwise. */
+export const LINK_SCHEMES: readonly string[] = ['http', 'https', 'mailto', 'tel']
+
+/**
+ * A validator for the address of a link. An address with no scheme (a path,
+ * a fragment, a bare host) passes. One with a scheme passes only when the
+ * scheme is listed, so content never carries `javascript:` or `data:` to the
+ * sites that render it. The default link annotation uses it. Give your own
+ * annotation the same check with `f.string().validate(linkHref())`.
+ */
+export function linkHref(options: { schemes?: readonly string[] } = {}): StandardSchemaV1<string> {
+  const schemes = (options.schemes ?? LINK_SCHEMES).map((scheme) => scheme.toLowerCase())
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'vandra',
+      validate(value) {
+        if (typeof value !== 'string') return { value: value as string }
+        // A browser ignores spaces and control characters when it looks for the scheme.
+        // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are the point
+        const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(value.replace(/[\u0000-\u0020]/g, ''))?.[1]
+        if (scheme === undefined || schemes.includes(scheme.toLowerCase())) return { value }
+        return {
+          issues: [
+            {
+              message: `A link cannot start with "${scheme}:". Use ${schemes.map((s) => `${s}:`).join(', ')} or a path on the site.`,
+            },
+          ],
+        }
+      },
+    },
+  }
+}
+
 /** The annotations a rich text field allows when it names none: a link with an `href`. */
 export type DefaultAnnotations = {
   link: Field<'object', { href: Field<'string', string, true> }>
@@ -298,7 +332,7 @@ export type DefaultAnnotations = {
  * object with a required string `href`. Markdown writes it as an ordinary link.
  */
 export function defaultAnnotations(): DefaultAnnotations {
-  return { link: f.object({ href: f.string().required() }) }
+  return { link: f.object({ href: f.string().required().validate(linkHref()) }) }
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   defineType,
   f,
   type LookupTarget,
+  linkHref,
   type StandardSchemaV1,
   type StoredDocument,
   storeLookups,
@@ -748,5 +749,38 @@ describe('storeLookups', () => {
     expect(await isTaken!(base)).toBe(true)
     expect(await isTaken!({ ...base, excludeId: 'p1' })).toBe(false)
     expect(await isTaken!({ ...base, scope: { _locale: 'de' } })).toBe(false)
+  })
+})
+
+describe('link addresses', () => {
+  const check = (value: unknown) => linkHref()['~standard'].validate(value) as { issues?: unknown[] }
+  it('refuses schemes that run script or carry data', () => {
+    for (const href of [
+      'javascript:alert(1)',
+      'JaVaScRiPt:alert(1)',
+      ' java\tscript:alert(1)',
+      'data:text/html,x',
+      'vbscript:x',
+    ])
+      expect([href, check(href).issues?.length]).toEqual([href, 1])
+  })
+  it('lets ordinary addresses, paths and fragments through', () => {
+    for (const href of [
+      'https://example.com/a?b=c',
+      'http://example.com',
+      'mailto:a@example.com',
+      'tel:+4612345',
+      '/pricing',
+      '#top',
+      'example.com/x',
+      '../up',
+      '?q=a:b',
+    ])
+      expect([href, check(href).issues]).toEqual([href, undefined])
+  })
+  it('takes other schemes when told to', () => {
+    const wide = linkHref({ schemes: ['https', 'sms'] })['~standard']
+    expect((wide.validate('sms:+4612345') as { issues?: unknown[] }).issues).toBeUndefined()
+    expect((wide.validate('http://example.com') as { issues?: unknown[] }).issues).toHaveLength(1)
   })
 })

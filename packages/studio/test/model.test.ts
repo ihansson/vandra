@@ -174,6 +174,26 @@ describe('labels', () => {
     expect(documentTitle(manifest, { _type: 'post', slug: 'a' })).toBe('Untitled')
     expect(documentTitle(manifest, { _type: 'site', name: { de: 'Seite', en: 'Site' } })).toBe('Site')
   })
+
+  it('a singleton with no title field is titled by its type', () => {
+    const manifest: SchemaManifest = {
+      manifestVersion: 1,
+      locales: [],
+      plugins: [],
+      types: [
+        {
+          name: 'siteStyle',
+          localized: false,
+          singleton: true,
+          fields: { accent: { kind: 'string' }, radius: { kind: 'number' } },
+        },
+        { name: 'settings', localized: false, singleton: true, fields: { title: { kind: 'string' } } },
+      ],
+    }
+    expect(documentTitle(manifest, { _type: 'siteStyle', accent: '#c00' })).toBe('Site style')
+    expect(documentTitle(manifest, { _type: 'settings' })).toBe('Settings')
+    expect(documentTitle(manifest, { _type: 'settings', title: 'Northfold' })).toBe('Northfold')
+  })
 })
 
 describe('the rich text schema from the manifest', () => {

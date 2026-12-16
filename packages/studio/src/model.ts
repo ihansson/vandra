@@ -56,12 +56,18 @@ export function findType(manifest: SchemaManifest, name: string): TypeManifest |
   return manifest.types.find((type) => type.name === name)
 }
 
-/** The field shown as a document's title: the `studio.title` hint, else the first string field. */
+/**
+ * The field shown as a document's title: the `studio.title` hint, else a
+ * field named like a title, else the first string field. A singleton
+ * skips the last guess: its type's label names it better than whatever
+ * string field happens to come first.
+ */
 export function titleField(type: TypeManifest): string | undefined {
   const hint = type.studio?.title
   if (typeof hint === 'string' && type.fields[hint]) return hint
   for (const name of ['title', 'name', 'label', 'heading', 'filename'])
     if (type.fields[name]?.kind === 'string') return name
+  if (type.singleton) return undefined
   return Object.entries(type.fields).find(([, field]) => field.kind === 'string')?.[0]
 }
 
@@ -86,7 +92,9 @@ export function documentTitle(
   if (!doc) return t('document.missing')
   const type = findType(manifest, String(doc._type))
   const name = type ? titleField(type) : undefined
-  return (name ? plainText(doc[name], manifest) : undefined) ?? t('document.untitled')
+  const text = name ? plainText(doc[name], manifest) : undefined
+  // A singleton is the one document of its type, so the type names it.
+  return text ?? (type?.singleton ? typeLabel(type) : t('document.untitled'))
 }
 
 /** A one-line summary of an object or block, for collapsed list items. */

@@ -4,7 +4,7 @@
  * `documents.publish` operation, as the Studio and MCP do.
  */
 import type { Actor, Host } from '@vandra/core'
-import { describeError, Failed, type Io, isVandraErrorLike, plural, UsageError } from '../io.js'
+import { describeError, describePath, Failed, type Io, isVandraErrorLike, plural, UsageError } from '../io.js'
 
 export interface PublishOptions {
   ids: string[]
@@ -76,7 +76,7 @@ function blockedBy(error: unknown): Skipped[] | null {
   if (error.code === 'validation' && Array.isArray(details.documents))
     return (details.documents as FailedDocument[]).map(({ id, issues }) => {
       const first = issues[0]
-      const at = Array.isArray(first?.path) && first.path.length ? ` at ${first.path.join('.')}` : ''
+      const at = Array.isArray(first?.path) && first.path.length ? ` at ${describePath(first.path)}` : ''
       const more = issues.length > 1 ? ` (and ${issues.length - 1} more)` : ''
       return { id, reason: `${first?.message ?? 'does not pass validation'}${at}${more}` }
     })

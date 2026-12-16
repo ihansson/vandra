@@ -4,7 +4,7 @@
  * unpublished drafts. Exits non-zero when it finds errors, so it can gate CI.
  */
 import { type AnyConfig, type CheckProblem, type CheckProblemKind, checkStore } from '@vandra/core'
-import { describeError, Failed, type Io, plural } from '../io.js'
+import { describeError, describePath, Failed, type Io, plural } from '../io.js'
 import type { Project } from '../project.js'
 
 /** The kinds of problem core's `checkStore` reports, the same as `system.check`. */
@@ -70,7 +70,7 @@ export async function runCheck(config: AnyConfig, options: { fix?: boolean } = {
 function where(problem: Problem): string {
   const name = problem.type && problem.id ? `${problem.type}/${problem.id}` : (problem.id ?? '')
   const draft = problem.perspective === 'draft' ? ' (draft)' : ''
-  const at = problem.path?.length ? ` at ${problem.path.join('.')}` : ''
+  const at = problem.path?.length ? ` at ${describePath(problem.path)}` : ''
   return name ? `${name}${draft}${at}: ` : ''
 }
 

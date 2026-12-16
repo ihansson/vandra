@@ -15,6 +15,7 @@ export const schema = defineSchema({
         title: f.string().required(),
         author: f.reference('person'),
         cover: f.asset(),
+        links: f.array(f.object({ label: f.string().required() })),
       },
     }),
     defineType({ name: 'person', fields: { name: f.string().required() } }),

@@ -136,6 +136,22 @@ describe('vandra check', () => {
     expect(text.text).toContain('Errors (')
     expect(text.text).toContain('content/person/hello.json')
   })
+
+  it('names a list item in a path by its key, not as [object Object]', async () => {
+    const project = await fsProject()
+    const { host } = await seed(project.config())
+    await host.close()
+    await writeJson(path.join(project.dir, 'content', 'post/listed.json'), {
+      _id: 'listed',
+      _type: 'post',
+      title: 'Listed',
+      links: [{ _key: 'k1', _type: 'object' }],
+    })
+    const io = captureIo()
+    expect(await main(['check'], { io, cwd: project.dir, importModule: project.importModule })).toBe(1)
+    expect(io.text).toContain('post/listed at links[k1].label')
+    expect(io.text).not.toContain('[object Object]')
+  })
 })
 
 describe('vandra publish', () => {

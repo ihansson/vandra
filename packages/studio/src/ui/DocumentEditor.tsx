@@ -19,6 +19,7 @@ import {
   Menu,
   Skeleton,
   Tabs,
+  Tooltip,
   useStrings,
   useToast,
   VisuallyHidden,
@@ -48,7 +49,7 @@ import {
   type StudioSlotProps,
 } from '../slots.js'
 import { englishStrings, type Translate, translator, useT } from '../strings/index.js'
-import { useCommands } from './commands.js'
+import { isPublishShortcut, shortcutText, useCommands } from './commands.js'
 import { formatTime, PendingContext, relativeTime, useLoad, useNow, useStudio } from './context.js'
 import { FieldSet, WarningsContext } from './fields.js'
 import { Compare, ConflictScreen, HistoryView } from './history.js'
@@ -343,7 +344,7 @@ function LoadedDocument({
     const value = session.revision
     return value !== undefined ? { ifRev: value } : {}
   }
-  const publish = async () => {
+  const publish = async (done = t('document.published')) => {
     // A new document is created first, which says what is left to fill in.
     setBusy(true)
     await session.flush()
@@ -363,9 +364,27 @@ function LoadedDocument({
     await act(
       () => api['documents.publish']({ documents: [{ id: documentId(), ...rev() }] }),
       undefined,
-      t('document.published'),
+      done,
     )
   }
+  // A copy starts as a new draft of its own. Values that must be unique are left out, for the editor to give.
+  const duplicate = () =>
+    act(
+      async () => {
+        const source = session.getState().doc ?? doc
+        const copy = Object.fromEntries(
+          Object.entries(source).filter(([name]) => !name.startsWith('_') && !type.fields[name]?.unique),
+        )
+        const result = await api['documents.create']({
+          type: type.name,
+          ...(typeof source._locale === 'string' ? { locale: source._locale } : {}),
+          document: copy,
+        })
+        navigate(docRoute(result.document._id))
+      },
+      () => {},
+      t('document.duplicated'),
+    )
   // Unpublishing takes the document off the live site, so it asks first.
   const unpublish = () =>
     setConfirming({
@@ -436,22 +455,45 @@ function LoadedDocument({
   const otherIssues = failureIssues.filter((issue) => issue.id && issue.id !== doc._id)
 
   const title = isAsset ? String(doc.filename ?? t('document.asset')) : documentTitle(manifest, doc, t)
+  // A file goes live with the document that uses it, so it says where it is used, not whether it is published.
   const headerStatus: DocumentHeaderState['status'] = state.isNew
     ? 'new'
-    : !capabilities.drafts
-      ? 'live'
-      : state.hasDraft
-        ? state.hasPublished
-          ? 'changed'
-          : 'draft'
-        : 'published'
+    : isAsset
+      ? 'file'
+      : !capabilities.drafts
+        ? 'live'
+        : state.hasDraft
+          ? state.hasPublished
+            ? 'changed'
+            : 'draft'
+          : 'published'
   const status =
-    headerStatus === 'new' || headerStatus === 'live'
-      ? t(`document.state.${headerStatus}`)
-      : t(`ui.state.${headerStatus}`)
+    headerStatus === 'file'
+      ? !usedBy.data
+        ? ''
+        : usedBy.data.items.length === 0
+          ? t('document.file.unused')
+          : usedBy.data.more
+            ? t('document.file.usedByMany', { count: usedBy.data.items.length })
+            : t('document.file.usedBy', { count: usedBy.data.items.length })
+      : headerStatus === 'new' || headerStatus === 'live'
+        ? t(`document.state.${headerStatus}`)
+        : t(`ui.state.${headerStatus}`)
+  const publishKeys = shortcutText('P', { alt: true, ctrl: t('keys.ctrl'), altName: t('keys.alt') })
 
   const actions: DocumentAction[] = []
-  if (!capabilities.drafts)
+  if (isAsset) {
+    // Changes to a file in use wait in a draft like any document's; "Apply" is the word for making them current.
+    if (capabilities.drafts && state.hasDraft && state.hasPublished && may('publish'))
+      actions.push({
+        id: 'publish',
+        label: t('document.file.apply'),
+        primary: true,
+        disabled: busy || conflict,
+        shortcut: publishKeys,
+        run: () => void publish(t('document.file.applied')),
+      })
+  } else if (!capabilities.drafts)
     actions.push({
       id: 'save',
       label: state.isNew ? t('document.create') : t('document.save'),
@@ -465,6 +507,7 @@ function LoadedDocument({
       label: t('document.publish'),
       primary: true,
       disabled: busy || conflict || (!state.hasDraft && !state.isNew && state.save === 'saved'),
+      shortcut: publishKeys,
       run: () => void publish(),
     })
   if (!state.isNew) {
@@ -477,9 +520,22 @@ function LoadedDocument({
           disabled: busy,
           run: () => void translate(locale),
         })
-    if (capabilities.drafts && state.hasDraft && may('discardDraft'))
-      actions.push({ id: 'discard', label: t('document.discard'), disabled: busy, run: discard })
-    if (capabilities.drafts && state.hasPublished && may('unpublish'))
+    if (!isAsset && !(type.singleton && !type.localized) && permissions.has('documents.create'))
+      actions.push({
+        id: 'duplicate',
+        label: t('document.duplicate'),
+        disabled: busy || conflict,
+        run: () => void duplicate(),
+      })
+    // A file never published goes away with Delete; one in use keeps its published version.
+    if (capabilities.drafts && state.hasDraft && may('discardDraft') && !(isAsset && !state.hasPublished))
+      actions.push({
+        id: 'discard',
+        label: isAsset ? t('document.file.discard') : t('document.discard'),
+        disabled: busy,
+        run: discard,
+      })
+    if (capabilities.drafts && state.hasPublished && may('unpublish') && !isAsset)
       actions.push({
         id: 'unpublish',
         label: t('document.unpublish'),
@@ -538,6 +594,7 @@ function LoadedDocument({
     hint: title,
     group: t('palette.group.document'),
     ...(action.danger ? { icon: icons.Warning } : {}),
+    ...(action.shortcut ? { shortcut: action.shortcut } : {}),
     run: action.run,
   })
   const ready = actions.filter((action) => !action.disabled)
@@ -568,6 +625,20 @@ function LoadedDocument({
     ],
     commandKey,
   )
+
+  // Cmd (Ctrl) + Alt + P publishes from anywhere in the Studio while this document is open.
+  const publishAction = actions.find((action) => action.id === 'publish')
+  const runPublish = useRef<(() => void) | undefined>(undefined)
+  runPublish.current = publishAction && !publishAction.disabled ? publishAction.run : undefined
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!isPublishShortcut(event) || event.isComposing) return
+      event.preventDefault()
+      runPublish.current?.()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   // A field asked for in the address, such as by a click on the preview page.
   const fieldKey = field ? JSON.stringify(field) : ''
@@ -1231,9 +1302,17 @@ export function DocumentActions({ actions }: StudioSlotProps['DocumentActions'])
   return (
     <>
       {primary ? (
-        <Button variant="primary" disabled={primary.disabled} onClick={primary.run}>
-          {primary.label}
-        </Button>
+        primary.shortcut ? (
+          <Tooltip content={primary.label} shortcut={primary.shortcut}>
+            <Button variant="primary" disabled={primary.disabled} onClick={primary.run}>
+              {primary.label}
+            </Button>
+          </Tooltip>
+        ) : (
+          <Button variant="primary" disabled={primary.disabled} onClick={primary.run}>
+            {primary.label}
+          </Button>
+        )
       ) : null}
       {rest.length ? (
         <Menu
@@ -1241,6 +1320,7 @@ export function DocumentActions({ actions }: StudioSlotProps['DocumentActions'])
           items={rest.map((action) => ({
             label: action.label,
             onSelect: action.run,
+            ...(action.shortcut ? { shortcut: action.shortcut } : {}),
             ...(action.disabled ? { disabled: true } : {}),
             ...(action.danger ? { danger: true } : {}),
           }))}

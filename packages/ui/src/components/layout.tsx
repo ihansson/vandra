@@ -16,7 +16,8 @@ import {
 } from 'react'
 import { type IconComponent, icons } from '../icons.js'
 import { useStrings } from '../strings.js'
-import { Count, cx } from './basic.js'
+import { Count, cx, PaneSlotContext, type PaneSlotControl } from './basic.js'
+import { Tooltip } from './overlays.js'
 
 export interface TabItem {
   value: string
@@ -84,7 +85,10 @@ export function Tabs({ value, onChange, items, children, label, className }: Tab
 
 export interface SidePane {
   id: string
+  /** Lowercase, for "Resize {pane}", "Hide {pane}" and "Show {pane}". */
   label: string
+  /** Written down the strip a hidden pane leaves, such as "Types". Defaults to `label`. */
+  title?: string
   content: ReactNode
   /** Starting width in px. */
   size?: number
@@ -122,13 +126,16 @@ function loadLayout(key: string | undefined): Partial<PaneLayout> {
 /**
  * Side panes and a main region, left to right, as the Studio lays out
  * types, documents and the document. Each side pane resizes by dragging
- * its edge and collapses to nothing; sizes are remembered per browser.
- * `split` adds a second main region (the preview) that shares the main
- * width while it is on.
+ * its edge, and hides with the Hide button a `Pane` inside it gets in its
+ * header; a hidden pane leaves a narrow strip with its name, which shows
+ * it again. Sizes and hidden panes are remembered per browser. `split`
+ * adds a second main region (the preview) that shares the main width while
+ * it is on.
  *
  * Keyboard: each edge is a focusable separator. Left and Right resize it
- * by 16 px (Shift: 64 px), Enter collapses or restores the pane, Home and
- * End go to its minimum and maximum.
+ * by 16 px (Shift: 64 px), Enter hides or shows the pane, Home and End go
+ * to its minimum and maximum. Hiding with the button moves focus to the
+ * strip, and showing from the strip moves it back to the Hide button.
  */
 export function PaneGroup({ side, children, split, storageKey, className }: PaneGroupProps) {
   const { t } = useStrings()
@@ -161,6 +168,44 @@ export function PaneGroup({ side, children, split, storageKey, className }: Pane
     }))
   }, [])
 
+  // Where focus goes after a pane was hidden or shown by its button: the control that replaced the one pressed.
+  const handles = useRef(
+    new Map<string, { hide: HTMLButtonElement | null; show: HTMLButtonElement | null }>(),
+  )
+  const moveFocus = useRef<{ id: string; to: 'hide' | 'show' }>(undefined)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after the hidden panes changed, when the new control is drawn
+  useEffect(() => {
+    const wanted = moveFocus.current
+    if (!wanted) return
+    moveFocus.current = undefined
+    handles.current.get(wanted.id)?.[wanted.to]?.focus()
+  }, [layout.collapsed])
+  const handle = (id: string) => {
+    let entry = handles.current.get(id)
+    if (!entry) {
+      entry = { hide: null, show: null }
+      handles.current.set(id, entry)
+    }
+    return entry
+  }
+  const controls = useRef(new Map<string, PaneSlotControl>())
+  const control = (pane: SidePane): PaneSlotControl => {
+    const known = controls.current.get(pane.id)
+    if (known && known.label === pane.label) return known
+    const made: PaneSlotControl = {
+      label: pane.label,
+      hide: () => {
+        moveFocus.current = { id: pane.id, to: 'show' }
+        toggle(pane.id)
+      },
+      hideRef: (element) => {
+        handle(pane.id).hide = element
+      },
+    }
+    controls.current.set(pane.id, made)
+    return made
+  }
+
   const mainRef = useRef<HTMLDivElement>(null)
   return (
     <div className={cx('vs-pane-group', className)}>
@@ -172,11 +217,33 @@ export function PaneGroup({ side, children, split, storageKey, className }: Pane
             key={pane.id}
             className="vs-pane-slot"
             data-collapsed={collapsed || undefined}
-            style={{ width: collapsed ? 0 : size }}
+            style={collapsed ? undefined : { width: size }}
           >
             <div className="vs-pane-slot-inner" hidden={collapsed}>
-              {pane.content}
+              <PaneSlotContext.Provider value={control(pane)}>{pane.content}</PaneSlotContext.Provider>
             </div>
+            {collapsed ? (
+              <Tooltip content={t('ui.showPane', { pane: pane.label })} side="right">
+                <button
+                  type="button"
+                  className="vs-pane-strip"
+                  aria-expanded={false}
+                  aria-label={t('ui.showPane', { pane: pane.label })}
+                  ref={(element) => {
+                    handle(pane.id).show = element
+                  }}
+                  onClick={() => {
+                    moveFocus.current = { id: pane.id, to: 'hide' }
+                    toggle(pane.id)
+                  }}
+                >
+                  <icons.PanelLeft />
+                  <span className="vs-pane-strip-title" aria-hidden="true">
+                    {pane.title ?? pane.label}
+                  </span>
+                </button>
+              </Tooltip>
+            ) : null}
             <Splitter
               label={t('ui.resizePane', { pane: pane.label })}
               value={collapsed ? 0 : size}

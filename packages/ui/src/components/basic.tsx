@@ -7,9 +7,12 @@ import {
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
   type CSSProperties,
+  createContext,
   forwardRef,
   type HTMLAttributes,
   type ReactNode,
+  type Ref,
+  useContext,
 } from 'react'
 import { type IconComponent, icons } from '../icons.js'
 import { useStrings } from '../strings.js'
@@ -464,6 +467,20 @@ export function ListRow({
   )
 }
 
+/**
+ * Set by a `PaneGroup` around each of its side panes: how the pane inside
+ * hides itself. A `Pane` drawn there adds a Hide button to its header.
+ */
+export interface PaneSlotControl {
+  /** Lowercase, for "Hide {pane}". */
+  label: string
+  hide(): void
+  /** The Hide button, so focus can come back to it when the pane is shown again. */
+  hideRef: Ref<HTMLButtonElement>
+}
+
+export const PaneSlotContext = createContext<PaneSlotControl | null>(null)
+
 /** A region with a header row and a scrolling body, the unit of the Studio's layout. */
 export function Pane({
   title,
@@ -473,12 +490,28 @@ export function Pane({
   label,
   ...rest
 }: Omit<HTMLAttributes<HTMLElement>, 'title'> & { title?: ReactNode; actions?: ReactNode; label?: string }) {
+  const slot = useContext(PaneSlotContext)
+  const { t } = useStrings()
   return (
     <section className={cx('vs-pane', className)} aria-label={label} {...rest}>
-      {title || actions ? (
+      {title || actions || slot ? (
         <header className="vs-pane-head">
           <div className="vs-pane-title">{title}</div>
-          {actions ? <div className="vs-pane-actions">{actions}</div> : null}
+          {actions || slot ? (
+            <div className="vs-pane-actions">
+              {actions}
+              {slot ? (
+                <IconButton
+                  ref={slot.hideRef}
+                  icon={icons.PanelLeft}
+                  label={t('ui.hidePane', { pane: slot.label })}
+                  aria-expanded={true}
+                  onClick={slot.hide}
+                  className="vs-pane-hide"
+                />
+              ) : null}
+            </div>
+          ) : null}
         </header>
       ) : null}
       <div className="vs-pane-body">{children}</div>

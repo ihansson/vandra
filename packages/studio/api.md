@@ -462,9 +462,10 @@ export interface DocumentAction {
     disabled?: boolean;
     primary?: boolean;
     danger?: boolean;
+    shortcut?: string;
 }
 export interface DocumentHeaderState {
-    status: 'new' | 'draft' | 'changed' | 'published' | 'live';
+    status: 'new' | 'draft' | 'changed' | 'published' | 'live' | 'file';
     statusText: string;
     saveText: string;
     saveFailed: boolean;
@@ -528,6 +529,8 @@ export interface StudioSlotProps {
         state?: 'draft' | 'changed' | 'published';
         selected: boolean;
         href: string;
+        translations?: Doc[];
+        thumbnail?: Doc | null;
     };
     DocumentHeader: {
         document: Doc;
@@ -635,6 +638,8 @@ export declare const studioStrings: {
     readonly 'ui.date.notDate': 'Not a date. Write it like {example}.';
     readonly 'ui.date.notTime': 'Not a time. Write it like {example}.';
     readonly 'ui.resizePane': 'Resize {pane}';
+    readonly 'ui.hidePane': 'Hide {pane}';
+    readonly 'ui.showPane': 'Show {pane}';
     readonly 'ui.resizePreview': 'Resize preview';
     readonly 'ui.palette': 'Command palette';
     readonly 'ui.palette.placeholder': 'Type a command or search';
@@ -678,8 +683,17 @@ export declare const studioStrings: {
     readonly 'shell.types': 'Types';
     readonly 'shell.pane.types': 'types';
     readonly 'shell.pane.documents': 'documents';
+    readonly 'shell.pane.list': '{typeLower} list';
+    readonly 'shell.pane.media': 'media';
+    readonly 'shell.pane.files': 'files';
+    readonly 'shell.files': 'Files';
+    readonly 'shell.singleton': 'The only one of its type';
     readonly 'shell.types.none': 'The schema has no document types yet.';
     readonly 'shell.types.other': 'Other types';
+    readonly 'shell.types.count': {
+        readonly one: '{count} document';
+        readonly other: '{count} documents';
+    };
     readonly 'shell.noType': 'The schema has no type named “{name}”.';
     readonly 'shell.nothingHere': 'There is nothing at this address.';
     readonly 'shell.chooseDocument': 'Choose a {typeLower} document, or start a new one';
@@ -730,7 +744,9 @@ export declare const studioStrings: {
     readonly 'list.all': 'All';
     readonly 'list.yes': 'Yes';
     readonly 'list.no': 'No';
-    readonly 'list.newLanguage': 'Language of new documents';
+    readonly 'list.newIn': 'Start it in';
+    readonly 'list.languages': 'In {have}. Not yet in {missing}';
+    readonly 'list.languages.all': 'In every language: {have}';
     readonly 'list.clearFilters': 'Clear filters';
     readonly 'list.nothingMatches': 'Nothing matches.';
     readonly 'list.empty': 'No {typeLower} documents yet';
@@ -738,6 +754,14 @@ export declare const studioStrings: {
     readonly 'list.count': {
         readonly one: '{count} document';
         readonly other: '{count} documents';
+    };
+    readonly 'list.count.versions': {
+        readonly one: '{count} language version';
+        readonly other: '{count} language versions';
+    };
+    readonly 'list.count.files': {
+        readonly one: '{count} file';
+        readonly other: '{count} files';
     };
     readonly 'list.showMore': 'Show more';
     readonly 'list.incomplete': 'incomplete';
@@ -770,6 +794,7 @@ export declare const studioStrings: {
     readonly 'media.nothingMatches': 'Nothing matches';
     readonly 'media.nothingMatches.hint': 'Try another search or kind.';
     readonly 'media.empty': 'No files yet';
+    readonly 'media.all': 'All files';
     readonly 'media.empty.hint': 'Uploaded images and files are listed here, and can be used in any asset field.';
     readonly 'plugin.tool.failed': 'The “{plugin}” plugin’s tool “{title}” stopped with an error: {message}';
     readonly 'plugin.view.failed': 'The “{plugin}” plugin’s view “{title}” stopped with an error: {message}';
@@ -837,6 +862,17 @@ export declare const studioStrings: {
         readonly one: 'Show the problem';
         readonly other: 'Show the first problem';
     };
+    readonly 'document.duplicate': 'Duplicate';
+    readonly 'document.duplicated': 'Duplicated. This is the copy.';
+    readonly 'document.file.usedBy': {
+        readonly one: 'Used in {count} document';
+        readonly other: 'Used in {count} documents';
+    };
+    readonly 'document.file.usedByMany': 'Used in {count} or more documents';
+    readonly 'document.file.unused': 'Not used yet';
+    readonly 'document.file.apply': 'Apply changes';
+    readonly 'document.file.applied': 'Changes applied';
+    readonly 'document.file.discard': 'Discard changes';
     readonly 'document.discard': 'Discard draft';
     readonly 'document.discard.title': 'Discard this draft?';
     readonly 'document.discard.neverPublished': 'This document was never published, so discarding the draft removes it.';

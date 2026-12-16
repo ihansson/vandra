@@ -72,12 +72,14 @@ export interface DocumentAction {
   /** The document's main action, drawn as the primary button. At most one. */
   primary?: boolean
   danger?: boolean
+  /** Its keyboard shortcut as shown, such as `⌘⌥P`, in the button's tooltip, the menu and the palette. */
+  shortcut?: string
 }
 
 /** What the document header says about the open document. */
 export interface DocumentHeaderState {
-  /** `new` before the first save; `live` on a store without drafts. */
-  status: 'new' | 'draft' | 'changed' | 'published' | 'live'
+  /** `new` before the first save; `live` on a store without drafts; `file` for an uploaded file, which has no publish state of its own. */
+  status: 'new' | 'draft' | 'changed' | 'published' | 'live' | 'file'
   /** The words for `status`, such as "Published, with unpublished changes". */
   statusText: string
   /** Such as "Saved", "Saving…" or "Not saved". */
@@ -148,13 +150,26 @@ export interface StudioSlotProps {
   TypeList: { types: TypeManifest[]; current?: string }
   /** The second pane: the documents of one type. `selected` is the open document's id. */
   DocumentList: { type: TypeManifest; selected?: string }
-  /** One row of the document list. `state` is left out on a store without drafts. */
+  /**
+   * One row of the document list. `state` is left out on a store without
+   * drafts, and for files. For a type localised per document a row is one
+   * document in every language: `document` is the version in the default
+   * language (else the first listed), `translations` every version listed.
+   */
   DocumentListItem: {
     document: Doc
     type: TypeManifest
     state?: 'draft' | 'changed' | 'published'
     selected: boolean
     href: string
+    /** The language versions of the document in this row, in the schema's order of locales. */
+    translations?: Doc[]
+    /**
+     * For a type with an image field: the file it shows, as stored (with its
+     * tiny preview), or `null` when the document has none. Left out for a
+     * type with no image field.
+     */
+    thumbnail?: Doc | null
   }
   /** The top of the open document: back control, type, title, state and the actions. */
   DocumentHeader: {

@@ -110,7 +110,7 @@ export const STYLES = /* css */ `
 .vs-skeleton-tabs { display: flex; gap: var(--vs-space-4); align-items: center; height: var(--vs-control-h); padding: 0 var(--vs-pane-pad); border-bottom: 1px solid var(--vs-border); }
 .vs-problems .vs-rows, .vs-used-by .vs-rows { border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); overflow: hidden; }
 .vs-screen { overflow: auto; padding: var(--vs-space-4) var(--vs-pane-pad); }
-.vs-screen > * { max-width: 60rem; }
+.vs-screen > * { max-width: 60rem; margin-inline: auto; }
 .vs-screen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--vs-space-4); flex-wrap: wrap; margin-bottom: var(--vs-space-3); }
 .vs-screen-head h1 { font-size: var(--vs-text-xl); }
 /* The login screen: one card in the middle of the window, in either scheme. */
@@ -247,6 +247,11 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
   border: 1px solid var(--vs-border); border-radius: var(--vs-radius-sm); overflow: hidden; background: var(--vs-bg); color: var(--vs-text-muted); }
 .vs-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .vs-asset-thumb { width: 4rem; height: 4rem; }
+.vs-row-thumb { width: 2rem; height: 2rem; }
+.vs-row-langs { display: inline-flex; gap: 2px; }
+.vs-row-lang { padding: 0 3px; border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-sm); font-size: 11px; line-height: 15px;
+  font-family: var(--vs-font-mono); color: var(--vs-text-muted); }
+.vs-row-lang[data-missing] { border-style: dashed; border-color: var(--vs-border); text-decoration: line-through; }
 .vs-asset-summary { display: flex; gap: var(--vs-space-3); align-items: center; }
 .vs-asset-summary .vs-thumb { width: 6rem; height: 6rem; }
 

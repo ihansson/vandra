@@ -72,6 +72,8 @@ export const uiStrings = {
   'ui.date.notDate': 'Not a date. Write it like {example}.',
   'ui.date.notTime': 'Not a time. Write it like {example}.',
   'ui.resizePane': 'Resize {pane}',
+  'ui.hidePane': 'Hide {pane}',
+  'ui.showPane': 'Show {pane}',
   'ui.resizePreview': 'Resize preview',
   'ui.palette': 'Command palette',
   'ui.palette.placeholder': 'Type a command or search',

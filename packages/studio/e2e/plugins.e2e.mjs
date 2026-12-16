@@ -78,7 +78,7 @@ try {
   console.log('✓ a plugin tool is on the rail, gets the manifest, and owns the address below it')
 
   await page.getByRole('link', { name: 'Content', exact: true }).click()
-  await page.getByRole('link', { name: 'Note', exact: true }).click()
+  await page.getByRole('link', { name: /^Note\b/ }).click()
   await page.getByRole('button', { name: 'New note' }).click()
   await page.locator('[data-field="title"] input').pressSequentially('Three little words', { delay: 10 })
   await page.waitForFunction(() => window.location.hash.startsWith('#/doc/'))

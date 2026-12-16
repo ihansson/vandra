@@ -15,6 +15,7 @@ import {
   ButtonLink,
   type Command,
   CommandPalette,
+  Count,
   IconButton,
   icons,
   ListRow,
@@ -47,8 +48,8 @@ import { ASSET_TYPE, documentTitle, findType, humanize, typeLabel, typeValues } 
 import { useStudioTools } from '../plugins.js'
 import { type RailItem, Slot, type StudioSlotProps } from '../slots.js'
 import { useT } from '../strings/index.js'
-import { CommandContext, CommandRegistry } from './commands.js'
-import { useStudio } from './context.js'
+import { CommandContext, CommandRegistry, shortcutText } from './commands.js'
+import { useLoad, useStudio } from './context.js'
 import { DocumentEditor, LoadingDocument } from './DocumentEditor.js'
 import { focusTargetIn, useFocusKeeper } from './focus.js'
 import { DocumentListItem, DocumentListPane, type Row } from './list.js'
@@ -457,7 +458,6 @@ export const PaletteContext = createContext<() => void>(noop)
 
 export function Rail({ title, items }: StudioSlotProps['Rail']) {
   const openPalette = useContext(PaletteContext)
-  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
   const t = useT()
   return (
     <nav className="vs-rail" aria-label={t('shell.tools')}>
@@ -496,7 +496,7 @@ export function Rail({ title, items }: StudioSlotProps['Rail']) {
         <IconButton
           icon={icons.Search}
           label={t('ui.palette')}
-          shortcut={mac ? '⌘K' : `${t('keys.ctrl')} K`}
+          shortcut={shortcutText('K', { ctrl: t('keys.ctrl'), altName: t('keys.alt') })}
           onClick={() => openPalette()}
         />
         <AccountMenu />
@@ -606,10 +606,41 @@ function letterGlyph(title: string): ComponentType {
   return glyph
 }
 
+/** Above this many types the type list shows no counts: one count query per type is too many. */
+export const TYPE_COUNT_LIMIT = 50
+
+/**
+ * How many documents each type has, counted by the server and none read. A
+ * type localised per document counts its documents in the default
+ * language; a singleton is not counted.
+ */
+function useTypeCounts(types: TypeManifest[]) {
+  const { api, manifest, version } = useStudio()
+  const counted = types.length <= TYPE_COUNT_LIMIT ? types.filter((type) => !type.singleton) : []
+  return useLoad(async () => {
+    const answers = await Promise.all(
+      counted.map((type) =>
+        api['documents.query']({
+          from: type.name,
+          perspective: 'draft',
+          limit: 0,
+          count: true,
+          ...(type.localized && manifest.defaultLocale ? { where: { _locale: manifest.defaultLocale } } : {}),
+        }).then(
+          (result) => result.count,
+          () => undefined,
+        ),
+      ),
+    )
+    return new Map(counted.map((type, at) => [type.name, answers[at]]))
+  }, [counted.map((type) => type.name).join(','), version])
+}
+
 export function TypeList({ types, current }: StudioSlotProps['TypeList']) {
   const t = useT()
   const strings = useStrings()
   const { manifest } = useStudio()
+  const counts = useTypeCounts(types).data
   const sections = typeSections(manifest, types)
   // Groups start as the schema says, then stay as the editor leaves them in this browser.
   const [closed, setClosed] = useState<Record<string, boolean>>(() =>
@@ -626,11 +657,28 @@ export function TypeList({ types, current }: StudioSlotProps['TypeList']) {
   }
   const rows = (list: TypeManifest[], label: string) => (
     <ul className="vs-rows" aria-label={label}>
-      {list.map((type) => (
-        <li key={type.name}>
-          <ListRow href={`#/type/${type.name}`} selected={type.name === current} title={typeLabel(type)} />
-        </li>
-      ))}
+      {list.map((type) => {
+        const count = counts?.get(type.name)
+        return (
+          <li key={type.name}>
+            <ListRow
+              href={`#/type/${type.name}`}
+              selected={type.name === current}
+              title={typeLabel(type)}
+              {...(count !== undefined
+                ? {
+                    trailing: (
+                      <>
+                        <Count aria-hidden="true">{strings.number(count)}</Count>
+                        <span className="vs-visually-hidden">{t('shell.types.count', { count })}</span>
+                      </>
+                    ),
+                  }
+                : {})}
+            />
+          </li>
+        )
+      })}
     </ul>
   )
   return (
@@ -697,7 +745,10 @@ function Content({
         : undefined
   lastType.current = typeName
   const type = typeName ? findType(manifest, typeName) : undefined
-  const listed = type && type.name !== ASSET_TYPE && !(type.singleton && !type.localized) ? type : undefined
+  // A file opened from Media keeps Media around it: a way back to all files, and the files beside it.
+  const isFile = type?.name === ASSET_TYPE
+  const single = type?.singleton && !type.localized ? type : undefined
+  const listed = type && !single ? type : undefined
 
   const home = types[0]
   useEffect(() => {
@@ -750,19 +801,24 @@ function Content({
   else if (route.kind === 'home') main = types.length === 0 ? <Missing text={t('shell.types.none')} /> : null
   else main = <Missing text={t('shell.nothingHere')} />
 
-  const typesPane = (
+  const typesPane = isFile ? (
+    <MediaNavigation />
+  ) : (
     <Slot name="TypeList" Default={TypeList} props={{ types, ...(typeName ? { current: typeName } : {}) }} />
   )
   const splitShown = route.kind === 'doc' || route.kind === 'new' || route.kind === 'type' ? split : undefined
   // The preview and the documents list do not both fit beside a form under about 1200 px: the preview wins.
+  // A singleton has no list, but keeps the pane, so its form sits where every other document's does.
   const listPane =
-    listed && !(splitShown && shortOfRoom) ? (
+    splitShown && shortOfRoom ? null : listed ? (
       <Slot
         key={listed.name}
         name="DocumentList"
         Default={DocumentListPane}
         props={{ type: listed, ...(route.kind === 'doc' ? { selected: route.id } : {}) }}
       />
+    ) : single ? (
+      <SingletonPane type={single} />
     ) : null
   const document = (
     // Only listens, to tell a reference link from other moves. Links answer Enter with a click, heard here too.
@@ -782,9 +838,9 @@ function Content({
                 size="sm"
                 variant="quiet"
                 icon={icons.ChevronLeft}
-                href={listed ? `#/type/${listed.name}` : '#/'}
+                href={isFile ? '#/media' : listed ? `#/type/${listed.name}` : '#/'}
               >
-                {listed ? typeLabel(listed) : t('shell.content')}
+                {isFile ? t('shell.media') : listed ? typeLabel(listed) : t('shell.content')}
               </ButtonLink>
             </div>
           ) : null}
@@ -792,7 +848,7 @@ function Content({
           {split ? <div className="vs-narrow-split">{split}</div> : null}
         </div>
       )
-    if (listPane)
+    if (listPane && listed)
       return (
         <div className="vs-narrow">
           <div className="vs-narrow-back">
@@ -810,12 +866,26 @@ function Content({
     <PaneGroup
       storageKey="vandra.studio.panes"
       side={[
-        { id: 'types', label: t('shell.pane.types'), content: typesPane, size: 180, min: 120, max: 360 },
+        {
+          id: 'types',
+          label: isFile ? t('shell.pane.media') : t('shell.pane.types'),
+          title: isFile ? t('shell.media') : t('shell.types'),
+          content: typesPane,
+          size: 180,
+          min: 120,
+          max: 360,
+        },
         ...(listPane
           ? [
               {
                 id: 'documents',
-                label: t('shell.pane.documents'),
+                // The strip's visible title is part of its name (WCAG 2.5.3): "Post" in "Show post list".
+                label: isFile
+                  ? t('shell.pane.files')
+                  : type
+                    ? t('shell.pane.list', typeValues(type))
+                    : t('shell.pane.documents'),
+                title: isFile ? t('shell.files') : type ? typeLabel(type) : t('shell.pane.documents'),
                 content: listPane,
                 size: 300,
                 min: 200,
@@ -828,6 +898,35 @@ function Content({
     >
       {document}
     </PaneGroup>
+  )
+}
+
+/** Beside a file opened from Media: the way back to all files. */
+function MediaNavigation() {
+  const t = useT()
+  return (
+    <Pane className="vs-types" label={t('shell.media')} title={t('shell.media')}>
+      <ul className="vs-rows" aria-label={t('shell.media')}>
+        <li>
+          <ListRow href="#/media" leading={<icons.ChevronLeft />} title={t('media.all')} />
+        </li>
+      </ul>
+    </Pane>
+  )
+}
+
+/** Where a singleton's list would be: the one document, chosen. */
+function SingletonPane({ type }: { type: TypeManifest }) {
+  const t = useT()
+  const label = typeLabel(type)
+  return (
+    <Pane className="vs-documents" label={t('list.label', typeValues(type))} title={label}>
+      <ul className="vs-rows" aria-label={label}>
+        <li>
+          <ListRow href={`#/type/${type.name}`} selected title={label} meta={t('shell.singleton')} />
+        </li>
+      </ul>
+    </Pane>
   )
 }
 

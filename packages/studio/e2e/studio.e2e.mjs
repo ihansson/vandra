@@ -125,6 +125,37 @@ await check('the list shows, searches and counts', async () => {
     throw new Error('the filter button does not say a filter is on')
 })
 
+await check('search, filter and sort stay as they were left for each type, for the session', async () => {
+  await page.getByLabel('Search').fill('hello')
+  await page.waitForTimeout(400)
+  await go('/type/person')
+  await page.waitForSelector(rows)
+  expect(await page.getByLabel('Search').inputValue(), '', 'another type starts afresh')
+  await go('/type/post')
+  await page.waitForFunction((r) => document.querySelectorAll(r).length === 1, rows)
+  expect(await page.getByLabel('Search').inputValue(), 'hello', 'the search is kept')
+  if (!(await page.getByRole('button', { name: 'Filter and sort, 1 filter on' }).count()))
+    throw new Error('the filter is not kept')
+  await page.reload()
+  await page.waitForSelector(rows)
+  expect(await page.getByLabel('Search').inputValue(), 'hello', 'kept over a reload')
+  await page.getByLabel('Search').fill('')
+  await page.getByRole('button', { name: /Filter and sort/ }).click()
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await page.keyboard.press('Escape')
+  await page.waitForFunction((r) => document.querySelectorAll(r).length === 2, rows)
+})
+
+await check('search waits until typing rests', async () => {
+  await page.waitForSelector(rows)
+  await page.getByLabel('Search').pressSequentially('second', { delay: 20 })
+  // Typed faster than the delay: the list has not searched yet.
+  expect(await page.locator(rows).count(), 2, 'rows while typing')
+  await page.waitForFunction((r) => document.querySelectorAll(r).length === 1, rows)
+  await page.getByLabel('Search').fill('')
+  await page.waitForFunction((r) => document.querySelectorAll(r).length === 2, rows)
+})
+
 await check('the list sorts and shows more', async () => {
   await go('/type/person')
   await page.waitForSelector(rows)
@@ -1106,7 +1137,7 @@ await check('restoring an old version makes it the draft and leaves the live cop
 await check('on a narrow screen one region shows at a time, with a way back', async () => {
   await page.setViewportSize({ width: 390, height: 800 })
   await go('/')
-  await page.getByRole('link', { name: 'Post', exact: true }).click()
+  await page.getByRole('link', { name: /^Post\b/ }).click()
   await page.waitForSelector(rows)
   expect(await page.locator('.vs-types').count(), 0, 'no types pane beside the list')
   await page.locator(rows).filter({ hasText: 'A second post' }).click()
@@ -1115,6 +1146,110 @@ await check('on a narrow screen one region shows at a time, with a way back', as
   await page.locator('.vs-narrow-back a').click()
   await page.waitForSelector(rows)
   await page.setViewportSize({ width: 1200, height: 900 })
+})
+
+await check('a side pane hides with its button and shows again from the strip it leaves', async () => {
+  await go('/type/post')
+  await page.waitForSelector(rows)
+  await page.getByRole('button', { name: 'Hide types' }).click()
+  await page.locator('.vs-types').waitFor({ state: 'hidden' })
+  const strip = page.getByRole('button', { name: 'Show types' })
+  expect(await strip.evaluate((el) => el === document.activeElement), true, 'focus on the strip')
+  expect(await strip.getAttribute('aria-expanded'), 'false', 'the strip says the pane is hidden')
+  await strip.click()
+  await page.locator('.vs-types').waitFor()
+  expect(
+    await page.getByRole('button', { name: 'Hide types' }).evaluate((el) => el === document.activeElement),
+    true,
+    'focus back on Hide',
+  )
+})
+
+await check('a localised type asks for the language at the plus button', async () => {
+  await go('/type/page')
+  await page.waitForSelector(rows)
+  await page.getByRole('button', { name: 'New page' }).click()
+  await page.getByRole('menuitem', { name: 'German' }).click()
+  await page.waitForFunction(() => window.location.hash.startsWith('#/new/page/de/'))
+  await page.waitForSelector('.vs-form')
+})
+
+await check('the language versions of one document share a row', async () => {
+  // An earlier check may have made the German version already.
+  const made = (await get('home-de'))
+    ? undefined
+    : await call('documents.createTranslation', { id: 'home', locale: 'de' })
+  await go('/type/person')
+  await go('/type/page')
+  await page.waitForSelector(rows)
+  expect(await page.locator(rows).count(), 2, 'one row per document')
+  const home = page.locator(rows).filter({ hasText: 'Home' })
+  expect(await home.locator('.vs-row-lang:not([data-missing])').allTextContents(), ['en', 'de'], 'languages')
+  expect(await page.textContent('[data-testid="count"]'), '2 documents', 'count')
+  if (made) await call('documents.delete', { id: made.document._id })
+})
+
+await check('rows show their image, and each type its count', async () => {
+  await go('/type/post')
+  await page.waitForSelector(`${rows} .vs-row-thumb img`)
+  const post = page.locator('.vs-types a', { hasText: 'Post' })
+  expect(await post.locator('.vs-count').textContent(), '2', 'post count')
+  expect(
+    await page.locator('.vs-types a', { hasText: 'Settings' }).locator('.vs-count').count(),
+    0,
+    'no count for a singleton',
+  )
+})
+
+await check('a singleton and a file keep the document column where other documents are', async () => {
+  await go('/doc/hello-world')
+  await page.waitForSelector('.vs-form')
+  const where = () => page.locator('.vs-document-region').evaluate((el) => el.getBoundingClientRect().left)
+  const post = await where()
+  await go('/type/settings')
+  await page.waitForSelector('.vs-form')
+  expect(await where(), post, 'settings')
+  await go('/media')
+  await page.locator('.vs-media-grid a, .vs-media a').first().click()
+  await page.waitForSelector('.vs-form')
+  expect(await where(), post, 'a file')
+})
+
+await check('a file opened from Media keeps Media around it, and says where it is used', async () => {
+  expect(await page.getByRole('button', { name: 'Publish' }).count(), 0, 'no Publish')
+  expect(/^(Used in|Not used)/.test(await status()), true, `status says where it is used: ${await status()}`)
+  await page.getByRole('link', { name: 'All files' }).click()
+  await page.waitForFunction(() => window.location.hash === '#/media')
+})
+
+await check('Duplicate starts a draft copy, without the values that must be unique', async () => {
+  await go('/doc/hello-world')
+  await page.waitForSelector('.vs-form')
+  const source = await get('hello-world')
+  await more('Duplicate')
+  await page.waitForFunction(() => /^#\/doc\/(?!hello-world$)/.test(window.location.hash))
+  await page.locator('.vs-toast', { hasText: 'Duplicated' }).waitFor()
+  const id = await page.evaluate(() => decodeURIComponent(window.location.hash.slice('#/doc/'.length)))
+  const copy = await get(id)
+  expect(copy.title, source.title, 'title copied')
+  expect(copy.slug, undefined, 'slug left out')
+  expect(await get(id, 'published'), null, 'not published')
+  await call('documents.delete', { id })
+})
+
+await check('Cmd or Ctrl + Alt + P publishes, and the palette shows the shortcut', async () => {
+  await go('/doc/ada')
+  await page.waitForSelector('.vs-form')
+  await field('role').locator('input').fill('Chief editor')
+  await saved()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('Publish')
+  const row = page.getByRole('option', { name: /^Publish/ })
+  expect((await row.locator('kbd').textContent())?.endsWith('P'), true, 'shortcut shown')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('ControlOrMeta+Alt+KeyP')
+  await page.getByRole('dialog', { name: 'Published', exact: true }).waitFor()
+  expect((await get('ada', 'published')).role, 'Chief editor', 'published')
 })
 
 await open('/doc/grace', '?drafts=off')

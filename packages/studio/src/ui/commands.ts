@@ -54,3 +54,32 @@ export function useCommands(commands: Command[], key: string): void {
   }, [registry, owner, key])
   useEffect(() => () => registry.set(owner, []), [registry, owner])
 }
+
+/** The platform's way of writing shortcuts: Mac symbols, else key names. */
+export const isMac = (): boolean =>
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+
+/**
+ * A shortcut of Cmd (Ctrl elsewhere), maybe Alt, and one key, as it is
+ * shown: `⌘⌥P` on a Mac, `Ctrl Alt P` elsewhere, with the key names from
+ * the Studio's strings.
+ */
+export function shortcutText(
+  key: string,
+  options: { alt?: boolean; ctrl: string; altName: string },
+  mac = isMac(),
+): string {
+  if (mac) return `⌘${options.alt ? '⌥' : ''}${key}`
+  return [options.ctrl, ...(options.alt ? [options.altName] : []), key].join(' ')
+}
+
+/** Cmd (Ctrl elsewhere) and Alt and P: publish the open document. Read by key position, since Alt changes the letter. */
+export function isPublishShortcut(event: {
+  metaKey: boolean
+  ctrlKey: boolean
+  altKey: boolean
+  shiftKey: boolean
+  code: string
+}): boolean {
+  return (event.metaKey || event.ctrlKey) && event.altKey && !event.shiftKey && event.code === 'KeyP'
+}

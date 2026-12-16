@@ -146,7 +146,14 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-pane-body { flex: 1; min-height: 0; overflow: auto; }
 .vs-pane-group { display: flex; height: 100%; min-height: 0; }
 .vs-pane-slot { position: relative; flex: none; display: flex; min-width: 0; border-right: 1px solid var(--vs-border); }
-.vs-pane-slot[data-collapsed] { border-right-width: 0; }
+.vs-pane-slot[data-collapsed] { width: auto; }
+.vs-pane-slot-inner[hidden] { display: none; }
+.vs-pane-strip { display: flex; flex-direction: column; align-items: center; gap: var(--vs-space-2); width: calc(var(--vs-control-h) + var(--vs-space-1));
+  padding: var(--vs-space-2) 0; border: 0; background: var(--vs-surface); color: var(--vs-text-muted); cursor: pointer; font: inherit; }
+.vs-pane-strip:hover { background: var(--vs-hover); color: var(--vs-text); }
+.vs-pane-strip:focus-visible { outline: var(--vs-focus-width) solid var(--vs-focus); outline-offset: calc(-1 * var(--vs-focus-width)); }
+.vs-pane-strip > svg { flex: none; transform: scaleX(-1); }
+.vs-pane-strip-title { writing-mode: vertical-rl; font-size: var(--vs-text-sm); white-space: nowrap; overflow: hidden; }
 .vs-pane-slot-inner { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .vs-pane-main { flex: 1; min-width: 0; display: flex; position: relative; }
 .vs-pane-main-part { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; overflow: auto; }

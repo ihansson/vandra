@@ -89,6 +89,19 @@ function textOf(value: unknown, out: string[]): void {
 
 const SEARCH_BATCH = 200
 
+/** The plain query behind an aggregate one: every matching document, in no set order. */
+function documentsOf(query: Query): Query {
+  const {
+    aggregate: _aggregate,
+    orderBy: _orderBy,
+    limit: _limit,
+    offset: _offset,
+    cursor: _cursor,
+    ...rest
+  } = query
+  return rest
+}
+
 function selectFor(plan: QueryPlan, type: string): SelectForm | true | undefined {
   const select = plan.query.select
   if (!plan.multi || select === undefined) return select ?? true
@@ -257,13 +270,22 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
         pushed.where = pushed.where ? { $and: [pushed.where, access] } : access
       }
       if (plan.status) pushed.where = { ...pushed.where, _status: plan.status }
-      const result = await store.query(pushed)
+      if (plan.aggregate && store.capabilities.aggregate) {
+        const result = await store.query(pushed)
+        if (result !== Unsupported && Array.isArray(result.groups)) {
+          const response: QueryResponse = { items: result.groups }
+          if (result.cursor !== undefined) response.cursor = result.cursor
+          return response
+        }
+      }
+      // A store that cannot group is asked for the documents, and core groups them.
+      const result = await store.query(plan.aggregate ? documentsOf(pushed) : pushed)
       if (result !== Unsupported) {
         source = new StoreSource(store, perspective, fallback)
         docs = result.documents
         total = result.count
         cursor = result.cursor
-        if (plan.perspective === 'draft') await source.load(docs.map((doc) => doc._id))
+        if (plan.perspective === 'draft' && !plan.aggregate) await source.load(docs.map((doc) => doc._id))
       }
     }
 
@@ -283,6 +305,7 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
         }
         docs.push(...list)
       }
+      if (plan.aggregate) return plan.aggregate.run(docs)
       if (query.search !== undefined) docs = await search(docs, plan, perspective, source, !narrowed)
       total = docs.length
       docs.sort(order.compare)
@@ -294,6 +317,8 @@ export function createQueryEngine(options: QueryEngineOptions): QueryEngine {
         if (last) cursor = order.cursorAfter(last)
       }
     }
+
+    if (plan.aggregate) return plan.aggregate.run(docs)
 
     const shaper = new Shaper({
       schema,

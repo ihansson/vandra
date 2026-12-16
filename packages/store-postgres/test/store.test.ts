@@ -37,6 +37,7 @@ describe('postgresStore', () => {
       watch: false,
       version: true,
       concurrentWriters: true,
+      aggregate: true,
     })
     await store.close()
   })

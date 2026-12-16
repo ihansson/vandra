@@ -91,6 +91,17 @@ How the engine decides the cases the query language leaves to it. These are sett
 21. **A store that runs queries is told the schema, and asked less.** The engine calls the store's optional `bind({ schema })` when it is created. It pushes a query only for the types the filter fits, so a store never judges that, and answers at once when none do. It keeps a list with `includeFallback` on a document-localised type when the read rule is a filter, because versions are picked among readable documents before the filter applies.
 22. **A store with `referencing` answers for reference edges.** `engine.referencing` asks it, once for each perspective, and does not build the index to guard a delete or to answer `documents.usedBy`.
 
+Aggregates (spec section 05, "Aggregates"), added before 1.0:
+
+23. **`aggregate` is one more key in the JSON form, and `QUERY_FORM_VERSION` stays 1.** The change only adds, so every query that was valid still means the same. The rows come back as `items`, so the HTTP routes, the operation and the client need no new shape.
+24. **A row is `{ group, count, sum?, avg?, min?, max? }`**, with the keys under `group`, so a field called `count` or `sum` cannot collide with a figure. `orderBy` names paths into that row (`count`, `group.<field>`, `sum.<field>`), which is also what the typed builder's `orderBy` accepts.
+25. **Grouping is by a type's own top-level fields**: string, number, boolean, date, datetime, enum and single reference (by the id), plus `_createdAt` and `_updatedAt`. Dates and datetimes also by `year`, `month` or `day`, cut from the stored string, which for a datetime is UTC. Localised fields, lists, objects, nested fields and a referenced document's fields are left out; each could be added later without changing what exists.
+26. **A key or a figure reads a value only when it has the field's JSON type**, the rule filters already follow. Anything else is the `null` key and is left out of figures. A date part is taken only from a string at least as long as the part.
+27. **`sum` over no values is `0`, and `avg`, `min` and `max` are `null`.** Without `groupBy` there is always one row, as SQL gives, so "how many" never has to handle an empty list.
+28. **Groups are paged by an offset cursor** tied to the groups and the order, written the same by core and the SQL stores, so a cursor from either side works on the other. `limit` defaults to 1000 groups, which a "per day" query over three years fits in.
+29. **The typed builder's `.aggregate()` returns a separate `AggregateBuilder`** with `orderBy`, `limit`, `offset`, `cursor` and `page`. It drops whatever `select`, order and paging the query builder had, since they describe documents. It is refused at compile time on a query over several types.
+30. **A store opts in with the optional capability `aggregate`** and answers with `groups`. A store with `query` but not `aggregate` is asked for the matching documents, without order or paging, and core groups them. A store without `query` is grouped from the lean index, which already holds every value a key or figure reads, so no document is read whole.
+
 ## Field conditions, warnings and type groups
 
 What these promise is in [section 04](../../spec/04-schema-and-type-inference.md). The choices made inside the package:

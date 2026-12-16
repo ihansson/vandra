@@ -38,6 +38,7 @@ Points that keep the interface small:
 - A store deals in whole documents. Field-level patches, conflict detection, validation and access rules are all applied by core, which then issues a `replace` with `ifRev`. A store never needs to understand the schema or a patch.
 - `ReadOptions` and each mutation carry the perspective (`published` or `draft`) for stores that declare drafts.
 - In the draft perspective a pushed-down filter may carry `_status` (`draft` or `published`) at its top level. It is not a stored field: it keeps the documents that have, or do not have, a draft copy. A store that cannot apply it answers `Unsupported`.
+- A query with `aggregate` ([section 05](05-queries.md#aggregates)) reaches `query` only when the store declares `aggregate`. The store answers with `groups`, the rows already ordered and paged, and an empty `documents`, or with `Unsupported`. A store with `query` but without `aggregate` is asked for the matching documents instead, and core groups them. `aggregate` is optional in `StoreCapabilities`, so a store written before it needs no change.
 - `query` may return `Unsupported` for a specific query it cannot translate. Core then answers that query with its own engine. A SQL store can therefore ship with partial pushdown and improve over time.
 - Access filters and locale rules arrive already merged into the query, so a store that can execute the query enforces them for free.
 - A store that translates queries can ask for the schema by implementing `bind`. It must still work without the call, answering `Unsupported` where it cannot tell what a filter means. Core only names types the filter fits, and keeps for itself a list with `includeFallback` on a document-localised type when the caller's read rule is a filter.
@@ -56,6 +57,7 @@ Points that keep the interface small:
 | `watch` (change notifications) | Studio looks again when its window gets focus. The change feed and live preview hear only of writes made through the same server ([section 09](09-content-lifecycle.md)) |
 | `version` | `ETag` values are computed from results instead of short-circuiting |
 | `concurrentWriters` | The store must be run as a single writing process. See below |
+| `aggregate` (group and count inside the store, optional) | Core groups the documents `query` or its index returns |
 
 Conflict handling does not appear in this table because it needs nothing from the store beyond `ifRev`. See [section 09](09-content-lifecycle.md).
 
@@ -140,6 +142,7 @@ SQLite adds an FTS5 table for search, and Postgres a `tsvector` column.
 - **Nothing is translated loosely.** Each test is typed in SQL the way the fallback engine types it in JavaScript, so a document left over from an older schema filters and orders the same in SQL as in the engine.
 - **Search matches whole words by prefix, with no stemming and no stop words**, the same in both SQL stores and in every language. Core's basic search matches by substring, so the two differ for a term in the middle of a word.
 - **Postgres keeps documents as `jsonb`, uses `pg` as its driver, and gives `id` and `type` the `C` collation**, so ordering by id is by code point as in every other store.
+- **Aggregates are one `GROUP BY`.** A key or a figure reads a value only when it has the field's JSON type, as in core. Sums and averages are computed in double precision (`TOTAL` in SQLite, `float8` in Postgres), so a sum of fractions can differ from core's in the last digits. Counts, sums of whole numbers, least and greatest agree exactly.
 - **History is thinned** as [section 09](09-content-lifecycle.md) describes: the newest 100 revisions of each document, then one an hour for 30 days, unless the `history` option says otherwise.
 
 `refs` records the perspective of the referring document, so a draft that changes its author does not disturb reverse lookups or delete protection for the published copy. User schema changes never alter tables. Field indexes for faster filtering are an optional optimisation the connector derives from the schema manifest.

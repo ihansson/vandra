@@ -4,9 +4,10 @@
  * supplies the executor: the HTTP client, or core in-process.
  */
 import type { Perspective } from '../document.js'
-import type { DefaultContext, LocaleOf, OutputContext, TypeName } from '../schema/infer.js'
+import type { DefaultContext, IsUnion, LocaleOf, OutputContext, TypeName } from '../schema/infer.js'
 import type { AnySchema } from '../schema/schema.js'
 import type {
+  AggregateForm,
   LocaleForm,
   OrderByForm,
   Query,
@@ -16,6 +17,9 @@ import type {
   WhereForm,
 } from './form.js'
 import type {
+  AggregateOrderKey,
+  AggregateResultRow,
+  AggregateSpec,
   CheckSelect,
   DeepPartial,
   QueryRow,
@@ -171,6 +175,29 @@ export class QueryBuilder<
     return structuredClone(this.#query)
   }
 
+  /**
+   * Count and sum the matching documents, by group or over all of them,
+   * instead of returning them. One type only. Drops any `select`, order and
+   * paging set so far: order and page the groups on the result.
+   */
+  aggregate<const A extends AggregateSpec<S, N>>(
+    spec: IsUnion<N> extends true ? never : A,
+  ): AggregateBuilder<AggregateResultRow<S, N, A>, AggregateOrderKey<A>> {
+    const {
+      select: _select,
+      orderBy: _orderBy,
+      limit: _limit,
+      offset: _offset,
+      cursor: _cursor,
+      count: _count,
+      raw: _raw,
+      stega: _stega,
+      richText: _richText,
+      ...rest
+    } = this.#query
+    return new AggregateBuilder(this.#execute, { ...rest, aggregate: toJson(spec) as AggregateForm })
+  }
+
   /** Run the query and return rows with the cursor and, if asked for, the total count. */
   async page(options: { count?: boolean } = {}): Promise<QueryPage<BuilderRow<S, N, Sel, C, P>>> {
     const query = options.count ? { ...this.#query, count: true } : this.#query
@@ -204,6 +231,70 @@ export class QueryBuilder<
   ): Promise<R1 | R2> {
     return this.#execute(this.#query)
       .then((response) => response.items as Array<BuilderRow<S, N, Sel, C, P>>)
+      .then(onfulfilled, onrejected)
+  }
+}
+
+/**
+ * An aggregate query being built: the groups and figures of `.aggregate()`.
+ * Immutable like the query builder. Awaiting it returns the rows.
+ */
+export class AggregateBuilder<Row, Key extends string> implements PromiseLike<Row[]> {
+  readonly #execute: QueryExecutor
+  readonly #query: Query
+
+  constructor(execute: QueryExecutor, query: Query) {
+    this.#execute = execute
+    this.#query = query
+  }
+
+  #next(change: Partial<Query>): AggregateBuilder<Row, Key> {
+    return new AggregateBuilder(this.#execute, { ...this.#query, ...change })
+  }
+
+  /**
+   * Order the groups by `count`, a grouped field as `group.<field>`, or a
+   * measure such as `sum.<field>`. Several calls add tie-breakers. Groups
+   * otherwise come in the order of their keys.
+   */
+  orderBy(key: Key, direction: 'asc' | 'desc' = 'asc'): AggregateBuilder<Row, Key> {
+    return this.#next({ orderBy: [...(this.#query.orderBy ?? []), { field: key, direction }] })
+  }
+
+  /** How many groups a page holds. 1000 unless set. */
+  limit(count: number): AggregateBuilder<Row, Key> {
+    return this.#next({ limit: count })
+  }
+
+  offset(count: number): AggregateBuilder<Row, Key> {
+    const { cursor: _cursor, ...rest } = this.#query
+    return new AggregateBuilder(this.#execute, { ...rest, offset: count })
+  }
+
+  /** Continue from the cursor of a previous page. */
+  cursor(cursor: string): AggregateBuilder<Row, Key> {
+    const { offset: _offset, ...rest } = this.#query
+    return new AggregateBuilder(this.#execute, { ...rest, cursor })
+  }
+
+  /** The JSON query form this builder stands for. */
+  toJSON(): Query {
+    return structuredClone(this.#query)
+  }
+
+  /** Run the query and return the rows with the cursor of the next page, if there is one. */
+  async page(): Promise<{ items: Row[]; cursor?: string }> {
+    const { items, cursor } = await this.#execute(this.#query)
+    return cursor === undefined ? { items: items as Row[] } : { items: items as Row[], cursor }
+  }
+
+  // biome-ignore lint/suspicious/noThenProperty: a query is awaitable by design
+  then<R1 = Row[], R2 = never>(
+    onfulfilled?: ((rows: Row[]) => R1 | PromiseLike<R1>) | null,
+    onrejected?: ((reason: unknown) => R2 | PromiseLike<R2>) | null,
+  ): Promise<R1 | R2> {
+    return this.#execute(this.#query)
+      .then((response) => response.items as Row[])
       .then(onfulfilled, onrejected)
   }
 }

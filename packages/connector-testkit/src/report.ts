@@ -32,6 +32,7 @@ const DESCRIPTIONS: Record<keyof StoreCapabilities, string> = {
   watch: 'Change notifications',
   version: 'Cheap version token',
   concurrentWriters: 'Safe to write from several processes',
+  aggregate: 'Groups and counts inside the store',
 }
 
 /**

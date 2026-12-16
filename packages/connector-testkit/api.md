@@ -62,6 +62,8 @@ export declare const KIT_SCHEMA: import("@vandra/core").SchemaFrom<readonly [imp
     readonly rank: import("@vandra/core").Field<"number", number, false, false, false>;
     readonly n: import("@vandra/core").Field<"number", number, false, false, false>;
     readonly tags: import("@vandra/core").Field<"array", import("@vandra/core").Field<"string", string, false, false, false>, false, false, false>;
+    readonly category: import("@vandra/core").Field<"string", string, false, false, false>;
+    readonly at: import("@vandra/core").Field<"datetime", string, false, false, false>;
 }, boolean, boolean>, import("@vandra/core").TypeDef<"page", {
     readonly title: import("@vandra/core").Field<"string", string, false, false, false>;
     readonly rank: import("@vandra/core").Field<"number", number, false, false, false>;
@@ -140,7 +142,8 @@ export interface StoreCheck {
     applies?: (capabilities: StoreCapabilities) => boolean;
     run(store: DocumentStore, env: CheckEnv): Promise<void>;
 }
-export declare const CAPABILITY_NAMES: readonly ["query", "transactions", "drafts", "history", "search", "watch", "version", "concurrentWriters"];
+export declare const CAPABILITY_NAMES: readonly ["query", "transactions", "drafts", "history", "search", "watch", "version", "concurrentWriters", "aggregate"];
+export declare const OPTIONAL_CAPABILITIES: ReadonlySet<keyof StoreCapabilities>;
 export declare const CAPABILITY_METHODS: {
     readonly query: 'query';
     readonly history: 'history';

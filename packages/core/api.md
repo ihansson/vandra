@@ -108,12 +108,53 @@ export declare function stableStringify(value: unknown, indent?: number): string
 export declare function contentRev(doc: Record<string, unknown>): string;
 ```
 
+## engine/aggregate.d.ts
+
+```ts
+import type { StoredDocument } from '../document.js';
+import { type AggregateForm, type AggregateMeasure, type AggregateRow, type DatePart, type GroupByForm, type GroupValue, type OrderByForm } from '../query/form.js';
+import type { AnySchema } from '../schema/schema.js';
+type KeyKind = 'string' | 'number' | 'boolean' | 'reference';
+export declare const DATE_PART_LENGTH: Readonly<Record<DatePart, number>>;
+export interface GroupKey {
+    field: string;
+    kind: KeyKind;
+    by?: DatePart;
+}
+export interface AggregatePlan {
+    form: AggregateForm;
+    keys: readonly GroupKey[];
+    measures: ReadonlyArray<{
+        measure: AggregateMeasure;
+        field: string;
+    }>;
+    order: OrderByForm[];
+    limit: number;
+    start: number;
+    run(docs: readonly StoredDocument[]): {
+        items: AggregateRow[];
+        cursor?: string;
+    };
+}
+export declare function groupValue(key: GroupKey, doc: StoredDocument): GroupValue;
+export declare function aggregateCursor(signature: string, start: number): string;
+export declare function aggregateSignature(groupBy: readonly GroupByForm[], order: readonly OrderByForm[]): string;
+export declare function compileAggregate(schema: AnySchema, type: string, input: {
+    aggregate: unknown;
+    orderBy: unknown;
+    limit: number | undefined;
+    offset: number | undefined;
+    cursor: unknown;
+}): AggregatePlan;
+```
+
 ## engine/check.d.ts
 
 ```ts
 import type { Perspective } from '../document.js';
 import { type Query, type ReferencedByForm } from '../query/form.js';
 import type { AnySchema } from '../schema/schema.js';
+import { type AggregatePlan } from './aggregate.js';
 import { type LocaleContext } from './locale.js';
 import { type CompiledOrder } from './order.js';
 import { type CompiledWhere } from './where.js';
@@ -129,6 +170,7 @@ export interface QueryPlan {
     order: CompiledOrder;
     locale: LocaleContext | undefined;
     perspective: Perspective;
+    aggregate: AggregatePlan | undefined;
 }
 export interface ReferencedByPlan {
     where: CompiledWhere | undefined;
@@ -183,6 +225,7 @@ export declare function createQueryEngine(options: QueryEngineOptions): QueryEng
 ## engine/index.d.ts
 
 ```ts
+export { aggregateCursor, aggregateSignature, DATE_PART_LENGTH } from './aggregate.js';
 export { type CheckOptions, checkQuery } from './check.js';
 export { createQueryEngine, type ExecuteOptions, type QueryEngine, type QueryEngineOptions, type ReadRule, } from './engine.js';
 export type { IndexOptions } from './source.js';
@@ -376,7 +419,7 @@ export * from './portable-text.js';
 export * from './query/builder.js';
 export * from './query/encode.js';
 export * from './query/form.js';
-export type { CheckSelect, DeepPartial, QueryRow, ReferencedBy, ReferencedByOptions, ReferenceFieldsTo, SelectHint, SortableField, Where, } from './query/typed.js';
+export type { AggregateOrderKey, AggregateResultRow, AggregateSpec, CheckSelect, DateField, DeepPartial, GroupableField, NumberField, QueryRow, ReferencedBy, ReferencedByOptions, ReferenceFieldsTo, SelectHint, SortableField, Where, } from './query/typed.js';
 export * from './rich-text/index.js';
 export { type Condition, type ConditionScope, matchesCondition, type RoleCondition, } from './schema/condition.js';
 export { type AnyField, type ArrayItemField, type AssetFieldOptions, type DefaultAnnotations, defaultAnnotations, defineFieldType, Field, type FieldDef, type FieldKind, type FieldOptions, type FieldsRecord, f, type JsonValue, LINK_SCHEMES, linkHref, type ObjectField, type RichTextOptions, type ScalarKind, type StandardSchemaResult, type StandardSchemaV1, type UnionMembers, type UniqueOptions, } from './schema/fields.js';
@@ -1800,10 +1843,10 @@ export declare const DEFAULT_RICH_TEXT_DECORATORS: readonly ['strong', 'em', 'co
 
 ```ts
 import type { Perspective } from '../document.js';
-import type { DefaultContext, LocaleOf, OutputContext, TypeName } from '../schema/infer.js';
+import type { DefaultContext, IsUnion, LocaleOf, OutputContext, TypeName } from '../schema/infer.js';
 import type { AnySchema } from '../schema/schema.js';
 import type { LocaleForm, Query, QueryResponse } from './form.js';
-import type { CheckSelect, DeepPartial, QueryRow, ReferencedBy, ReferencedByOptions, SelectHint, SortableField, Where } from './typed.js';
+import type { AggregateOrderKey, AggregateResultRow, AggregateSpec, CheckSelect, DeepPartial, QueryRow, ReferencedBy, ReferencedByOptions, SelectHint, SortableField, Where } from './typed.js';
 export type QueryExecutor = (query: Query) => Promise<QueryResponse>;
 export interface LocaleOptions<S extends AnySchema> {
     fallback?: readonly LocaleOf<S>[] | false;
@@ -1839,6 +1882,7 @@ export declare class QueryBuilder<S extends AnySchema, N extends TypeName<S>, Se
     }, P>;
     partial(): QueryBuilder<S, N, Sel, C, true>;
     toJSON(): Query;
+    aggregate<const A extends AggregateSpec<S, N>>(spec: IsUnion<N> extends true ? never : A): AggregateBuilder<AggregateResultRow<S, N, A>, AggregateOrderKey<A>>;
     page(options?: {
         count?: boolean;
     }): Promise<QueryPage<BuilderRow<S, N, Sel, C, P>>>;
@@ -1846,6 +1890,20 @@ export declare class QueryBuilder<S extends AnySchema, N extends TypeName<S>, Se
     byId(id: string): Promise<BuilderRow<S, N, Sel, C, P> | null>;
     count(): Promise<number>;
     then<R1 = Array<BuilderRow<S, N, Sel, C, P>>, R2 = never>(onfulfilled?: ((rows: Array<BuilderRow<S, N, Sel, C, P>>) => R1 | PromiseLike<R1>) | null, onrejected?: ((reason: unknown) => R2 | PromiseLike<R2>) | null): Promise<R1 | R2>;
+}
+export declare class AggregateBuilder<Row, Key extends string> implements PromiseLike<Row[]> {
+    #private;
+    constructor(execute: QueryExecutor, query: Query);
+    orderBy(key: Key, direction?: 'asc' | 'desc'): AggregateBuilder<Row, Key>;
+    limit(count: number): AggregateBuilder<Row, Key>;
+    offset(count: number): AggregateBuilder<Row, Key>;
+    cursor(cursor: string): AggregateBuilder<Row, Key>;
+    toJSON(): Query;
+    page(): Promise<{
+        items: Row[];
+        cursor?: string;
+    }>;
+    then<R1 = Row[], R2 = never>(onfulfilled?: ((rows: Row[]) => R1 | PromiseLike<R1>) | null, onrejected?: ((reason: unknown) => R2 | PromiseLike<R2>) | null): Promise<R1 | R2>;
 }
 export interface QueryDefaults {
     locale?: LocaleForm;
@@ -1919,6 +1977,32 @@ export interface LocaleForm {
     fallback?: string[] | false;
     includeFallback?: boolean;
 }
+export type DatePart = 'year' | 'month' | 'day';
+export declare const DATE_PARTS: readonly ['year', 'month', 'day'];
+export type GroupByEntry = string | GroupByForm;
+export interface GroupByForm {
+    field: string;
+    by?: DatePart;
+}
+export interface AggregateForm {
+    groupBy?: GroupByEntry[];
+    sum?: string[];
+    avg?: string[];
+    min?: string[];
+    max?: string[];
+}
+export declare const AGGREGATE_MEASURES: readonly ['sum', 'avg', 'min', 'max'];
+export type AggregateMeasure = (typeof AGGREGATE_MEASURES)[number];
+export declare const AGGREGATE_DEFAULT_LIMIT = 1000;
+export type GroupValue = string | number | boolean | null;
+export interface AggregateRow {
+    group: Record<string, GroupValue>;
+    count: number;
+    sum?: Record<string, number>;
+    avg?: Record<string, number | null>;
+    min?: Record<string, number | null>;
+    max?: Record<string, number | null>;
+}
 export interface Query {
     from: string | string[];
     where?: WhereForm;
@@ -1934,6 +2018,7 @@ export interface Query {
     raw?: boolean;
     richText?: 'markdown';
     stega?: boolean;
+    aggregate?: AggregateForm;
 }
 export interface QueryResponse<Row = unknown> {
     items: Row[];
@@ -1953,6 +2038,7 @@ import type { SystemFields } from '../document.js';
 import type { PortableTextBlock } from '../portable-text.js';
 import type { DocSystemFields, FieldsOf, IsLocalizedType, IsPresent, IsUnion, LocaleOf, MemberFields, OutputContext, Simplify, TypeName, WholeDoc, WholeFields, WholeUnion, WholeValue } from '../schema/infer.js';
 import type { AnySchema } from '../schema/schema.js';
+import type { DatePart } from './form.js';
 type KeyField = {
     _key: string;
 };
@@ -2031,6 +2117,72 @@ export type SortableField<S extends AnySchema, N extends TypeName<S>> = {
         '~kind': 'string' | 'number' | 'boolean' | 'datetime' | 'date' | 'enum';
     } ? K : never;
 }[keyof FieldsOf<S, N>] | '_id' | '_createdAt' | '_updatedAt';
+type PlainFieldOf<S extends AnySchema, N extends TypeName<S>, Kinds> = {
+    [K in keyof FieldsOf<S, N>]: FieldsOf<S, N>[K] extends {
+        '~kind': Kinds;
+        '~loc': false;
+    } ? K : never;
+}[keyof FieldsOf<S, N>] & string;
+type SystemDate = '_createdAt' | '_updatedAt';
+export type GroupableField<S extends AnySchema, N extends TypeName<S>> = PlainFieldOf<S, N, 'string' | 'number' | 'boolean' | 'datetime' | 'date' | 'enum' | 'reference'> | SystemDate;
+export type DateField<S extends AnySchema, N extends TypeName<S>> = PlainFieldOf<S, N, 'datetime' | 'date'> | SystemDate;
+export type NumberField<S extends AnySchema, N extends TypeName<S>> = PlainFieldOf<S, N, 'number'>;
+export interface AggregateSpec<S extends AnySchema, N extends TypeName<S>> {
+    groupBy?: ReadonlyArray<GroupableField<S, N> | {
+        field: DateField<S, N>;
+        by: DatePart;
+    }>;
+    sum?: ReadonlyArray<NumberField<S, N>>;
+    avg?: ReadonlyArray<NumberField<S, N>>;
+    min?: ReadonlyArray<NumberField<S, N>>;
+    max?: ReadonlyArray<NumberField<S, N>>;
+}
+type GroupName<E> = E extends string ? E : E extends {
+    field: infer F extends string;
+} ? F : never;
+type GroupKeyValue<S extends AnySchema, N extends TypeName<S>, E> = E extends {
+    by: DatePart;
+} ? E extends {
+    field: infer F;
+} ? string | (F extends SystemDate ? never : NullUnlessRequired<FieldsOf<S, N>[F & keyof FieldsOf<S, N>]>) : never : E extends SystemDate ? string : E extends keyof FieldsOf<S, N> ? FieldGroupValue<FieldsOf<S, N>[E]> | NullUnlessRequired<FieldsOf<S, N>[E]> : never;
+type NullUnlessRequired<Fd> = Fd extends {
+    '~req': true;
+} ? never : null;
+type FieldGroupValue<Fd> = Fd extends {
+    '~kind': 'reference' | 'datetime' | 'date';
+} ? string : Fd extends {
+    '~t': infer T;
+} ? T : never;
+type Entries<A> = A extends {
+    groupBy: ReadonlyArray<infer E>;
+} ? E : never;
+type Listed<A, M extends string> = A extends {
+    [K in M]: ReadonlyArray<infer F extends string>;
+} ? F : never;
+type MeasureRows<A> = (Listed<A, 'sum'> extends never ? {} : {
+    sum: {
+        [F in Listed<A, 'sum'>]: number;
+    };
+}) & (Listed<A, 'avg'> extends never ? {} : {
+    avg: {
+        [F in Listed<A, 'avg'>]: number | null;
+    };
+}) & (Listed<A, 'min'> extends never ? {} : {
+    min: {
+        [F in Listed<A, 'min'>]: number | null;
+    };
+}) & (Listed<A, 'max'> extends never ? {} : {
+    max: {
+        [F in Listed<A, 'max'>]: number | null;
+    };
+});
+export type AggregateResultRow<S extends AnySchema, N extends TypeName<S>, A> = Simplify<{
+    group: Simplify<{
+        [E in Entries<A> as GroupName<E>]: GroupKeyValue<S, N, E>;
+    }>;
+    count: number;
+} & MeasureRows<A>>;
+export type AggregateOrderKey<A> = 'count' | `group.${GroupName<Entries<A>>}` | `sum.${Listed<A, 'sum'>}` | `avg.${Listed<A, 'avg'>}` | `min.${Listed<A, 'min'>}` | `max.${Listed<A, 'max'>}`;
 declare const REFERENCED_BY: unique symbol;
 export interface ReferencedByOptions {
     where?: Record<string, unknown>;
@@ -2824,7 +2976,7 @@ export declare function stegaClean<T>(value: T): T;
 import type { Perspective, StoredDocument } from './document.js';
 import type { ErrorCode } from './errors.js';
 import type { PatchStep } from './patch.js';
-import type { Query } from './query/form.js';
+import type { AggregateRow, Query } from './query/form.js';
 import type { AnySchema } from './schema/schema.js';
 export declare const STORE_API_VERSION = 1;
 export interface StoreCapabilities {
@@ -2836,6 +2988,7 @@ export interface StoreCapabilities {
     watch: boolean;
     version: boolean;
     concurrentWriters: boolean;
+    aggregate?: boolean;
 }
 export declare const NO_CAPABILITIES: StoreCapabilities;
 export interface ReadOptions {
@@ -2884,6 +3037,7 @@ export interface StoreQueryResult {
     documents: StoredDocument[];
     count?: number;
     cursor?: string;
+    groups?: AggregateRow[];
 }
 export interface HistoryEntry {
     id: string;

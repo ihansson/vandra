@@ -87,7 +87,7 @@ function json(schema: unknown, description: string): Schema {
 }
 
 const QUERY_DESCRIPTION =
-  'A query in the JSON form (spec section 05): `from`, `where`, `select`, `order`, `limit`, `offset`, `perspective` and `locale`.'
+  'A query in the JSON form (spec section 05): `from`, `where`, `select`, `orderBy`, `limit`, `offset`, `cursor`, `perspective` and `locale`, or `aggregate` for counts and figures by group.'
 
 /** The OpenAPI 3.1 document for this server and this caller. */
 export function openApiDocument(options: OpenApiOptions): Schema {

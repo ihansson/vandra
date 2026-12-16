@@ -14,6 +14,7 @@ import {
 } from '../query/form.js'
 import type { AnyField, FieldDef } from '../schema/fields.js'
 import type { AnySchema } from '../schema/schema.js'
+import { type AggregatePlan, compileAggregate } from './aggregate.js'
 import { checkLocale, type LocaleContext } from './locale.js'
 import { type CompiledOrder, compileOrder } from './order.js'
 import { bad, isObj, isReferenceField, type Obj, own, SYSTEM_FIELDS, typeOf } from './util.js'
@@ -39,7 +40,11 @@ const QUERY_KEYS = new Set([
   'raw',
   'richText',
   'stega',
+  'aggregate',
 ])
+
+/** Keys that shape or count documents, which an aggregate query does not return. */
+const NOT_WITH_AGGREGATE = ['select', 'search', 'count', 'raw', 'richText', 'stega'] as const
 
 const REFERENCED_BY_KEYS = new Set(['type', 'field', 'where', 'select', 'orderBy', 'limit', 'count'])
 
@@ -58,6 +63,8 @@ export interface QueryPlan {
   order: CompiledOrder
   locale: LocaleContext | undefined
   perspective: Perspective
+  /** Set for an aggregate query, whose `orderBy` and paging are the groups'. */
+  aggregate: AggregatePlan | undefined
 }
 
 interface SelectContext {
@@ -297,7 +304,13 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
     whereRaw = Object.keys(rest).length > 0 ? rest : undefined
   }
   const where = whereRaw === undefined ? undefined : compileWhereForTypes(schema, types, whereRaw, { locale })
-  const order = compileOrder(schema, types, raw.orderBy, { locale })
+  const aggregating = raw.aggregate !== undefined
+  if (aggregating) {
+    if (multi) bad('An aggregate query reads one type.', ['from'])
+    for (const key of NOT_WITH_AGGREGATE)
+      if (raw[key] !== undefined) bad(`"${key}" cannot be used with "aggregate".`, [key])
+  }
+  const order = compileOrder(schema, types, aggregating ? undefined : raw.orderBy, { locale })
   if (raw.select !== undefined)
     checkDocSelect(
       { schema, locale, maxDepth: opts.maxDepth ?? DEFAULT_SELECT_DEPTH },
@@ -312,8 +325,17 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
   if (raw.cursor !== undefined) {
     if (typeof raw.cursor !== 'string' || raw.cursor === '') bad('"cursor" must be a string.', ['cursor'])
     if (offset !== undefined) bad('Use "cursor" or "offset", not both.', ['cursor'])
-    order.after(raw.cursor, ['cursor'])
+    if (!aggregating) order.after(raw.cursor, ['cursor'])
   }
+  const aggregate = aggregating
+    ? compileAggregate(schema, types[0]!, {
+        aggregate: raw.aggregate,
+        orderBy: raw.orderBy,
+        limit,
+        offset,
+        cursor: raw.cursor,
+      })
+    : undefined
   if (raw.search !== undefined && typeof raw.search !== 'string')
     bad('"search" must be a string.', ['search'])
   flag(raw.count, 'count', ['count'])
@@ -328,7 +350,9 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
   if (status) query.where = { ...query.where, _status: status }
   if (raw.select !== undefined) query.select = raw.select as SelectForm
   if (order.form.length > 0) query.orderBy = order.form
+  if (aggregate && aggregate.order.length > 0) query.orderBy = aggregate.order
   if (limit !== undefined) query.limit = limit
+  if (aggregate) query.limit = aggregate.limit
   if (offset !== undefined) query.offset = offset
   if (raw.cursor !== undefined) query.cursor = raw.cursor as string
   if (raw.locale !== undefined) query.locale = raw.locale as NonNullable<Query['locale']>
@@ -338,8 +362,9 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
   if (raw.raw !== undefined) query.raw = raw.raw as boolean
   if (raw.richText !== undefined) query.richText = 'markdown'
   if (raw.stega === true) query.stega = true
+  if (aggregate) query.aggregate = aggregate.form
 
-  return { query, types, multi, where, status, order, locale, perspective }
+  return { query, types, multi, where, status, order, locale, perspective, aggregate }
 }
 
 /**

@@ -97,6 +97,14 @@ for (const [mode, make] of Object.entries(modes))
       const german = await reader.from('post').locale('de').select({ summary: true }).first()
       expect(german).toEqual({ summary: 'Hallo' })
       expect(await reader.from('post').count()).toBe(1)
+      const perMonth = await reader
+        .from('post')
+        .aggregate({ groupBy: [{ field: 'publishedAt', by: 'month' }, 'author'] })
+        .orderBy('count', 'desc')
+      expect(perMonth).toEqual([{ group: { publishedAt: '2026-11', author: 'ada' }, count: 1 }])
+      expect(await open.german.from('person').aggregate({}).page()).toEqual({
+        items: [{ group: {}, count: 1 }],
+      })
       expect(await reader.from('post').byId('nope')).toBeNull()
 
       const current = await reader.documents.get({ id: 'hello' })

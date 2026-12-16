@@ -50,6 +50,7 @@ describe('sqliteStore', () => {
       watch: false,
       version: true,
       concurrentWriters: false,
+      aggregate: true,
     })
   })
 

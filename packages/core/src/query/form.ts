@@ -102,6 +102,59 @@ export interface LocaleForm {
   includeFallback?: boolean
 }
 
+/** A part of a date to group by. Datetimes are cut in UTC, as they are stored. */
+export type DatePart = 'year' | 'month' | 'day'
+
+export const DATE_PARTS = ['year', 'month', 'day'] as const
+
+/**
+ * One key to group by. A field name, or `{ field, by }` to group a date or
+ * datetime field by its year (`2026`), month (`2026-03`) or day (`2026-03-14`).
+ */
+export type GroupByEntry = string | GroupByForm
+
+export interface GroupByForm {
+  field: string
+  by?: DatePart
+}
+
+/**
+ * Counts and figures over the matching documents of one type, by group or
+ * over the whole set (spec section 05, "Aggregates"). Every row carries
+ * `count`. The other keys list number fields.
+ */
+export interface AggregateForm {
+  /** Top-level scalar fields, single references, `_createdAt` or `_updatedAt`. Omit for one row over everything. */
+  groupBy?: GroupByEntry[]
+  sum?: string[]
+  avg?: string[]
+  min?: string[]
+  max?: string[]
+}
+
+export const AGGREGATE_MEASURES = ['sum', 'avg', 'min', 'max'] as const
+export type AggregateMeasure = (typeof AGGREGATE_MEASURES)[number]
+
+/** How many groups one page holds when the query gives no `limit`. */
+export const AGGREGATE_DEFAULT_LIMIT = 1000
+
+/** A group key: a scalar, a reference's id, a date part, or `null` where the field has no value of its kind. */
+export type GroupValue = string | number | boolean | null
+
+/**
+ * One row of an aggregate query. `group` holds one key per `groupBy` entry,
+ * named by its field. `sum` is 0 over no values, and `avg`, `min` and `max`
+ * are `null`.
+ */
+export interface AggregateRow {
+  group: Record<string, GroupValue>
+  count: number
+  sum?: Record<string, number>
+  avg?: Record<string, number | null>
+  min?: Record<string, number | null>
+  max?: Record<string, number | null>
+}
+
 export interface Query {
   from: string | string[]
   where?: WhereForm
@@ -133,6 +186,13 @@ export interface Query {
    * only: a marked string no longer equals the stored one.
    */
   stega?: boolean
+  /**
+   * Return counts and figures by group instead of documents: `items` are
+   * `AggregateRow`s. One type only, and no `select`, `search`, `count`,
+   * `raw`, `richText` or `stega`. `orderBy` then names `count`, a grouped
+   * field, or a measure such as `sum.words`, and `limit` counts groups.
+   */
+  aggregate?: AggregateForm
 }
 
 /** What a query returns on every surface. */

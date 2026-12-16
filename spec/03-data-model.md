@@ -33,7 +33,7 @@ The cost of a pure document store is weak relationships. Vandra pays that cost d
 
 SQL stores implement these with an index table of reference edges. File stores fall back to an in-memory index built by core. The user-facing behaviour is the same.
 
-Anything beyond this, such as aggregations across many types or ad hoc joins on non-reference fields, is out of scope.
+Counts and figures over the documents of one type, grouped by its own fields, are part of the query form ([section 05](05-queries.md#aggregates)). Anything beyond this, such as aggregations across many types, grouping by a referenced document's fields, or ad hoc joins on non-reference fields, is out of scope.
 
 ## Document shape
 

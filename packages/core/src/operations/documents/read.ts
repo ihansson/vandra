@@ -51,6 +51,43 @@ const queryInput = s.custom<Query>({
         enum: ['markdown'],
         description: 'Return selected rich text fields as Markdown strings, as stored.',
       },
+      aggregate: {
+        type: 'object',
+        description:
+          'Return counts and figures instead of documents: items become { group, count, sum?, avg?, min?, max? }. One type in from, and no select, search, count, raw or richText. orderBy then names count, group.<field> or a measure such as sum.<field>, and limit counts groups (1000 unless given).',
+        properties: {
+          groupBy: {
+            type: 'array',
+            description:
+              'Top-level string, number, boolean, date, datetime, enum or single reference fields, or _createdAt and _updatedAt. A date or datetime can be { field, by } with by year, month or day, in UTC. Omit for one row over every match.',
+            items: {
+              anyOf: [
+                { type: 'string' },
+                {
+                  type: 'object',
+                  properties: {
+                    field: { type: 'string' },
+                    by: { type: 'string', enum: ['year', 'month', 'day'] },
+                  },
+                  required: ['field'],
+                },
+              ],
+            },
+          },
+          sum: { type: 'array', items: { type: 'string' }, description: 'Number fields to add up.' },
+          avg: { type: 'array', items: { type: 'string' }, description: 'Number fields to average.' },
+          min: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Number fields to take the least of.',
+          },
+          max: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Number fields to take the greatest of.',
+          },
+        },
+      },
     },
     required: ['from'],
   },
@@ -63,7 +100,7 @@ const queryInput = s.custom<Query>({
 export const query = defineOperation({
   name: 'documents.query',
   description:
-    'Run a query in the JSON query form: filter, sort, page and select fields across one or more document types, following references. Returns { items, count?, cursor? }.',
+    'Run a query in the JSON query form: filter, sort, page and select fields across one or more document types, following references, or with aggregate count and sum the matches of one type by group, such as posts per month. Returns { items, count?, cursor? }.',
   input: queryInput,
   output: s.custom<QueryResponse>({
     jsonSchema: {

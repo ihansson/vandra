@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-14T20:34:12.006Z",
   "_id": "reading-content",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:55:04.056Z",
+  "_updatedAt": "2026-12-16T18:00:00.000Z",
   "_updatedBy": "local:ian-hansson",
   "body": [
     {
@@ -436,6 +436,244 @@
           "_type": "span",
           "marks": [],
           "text": "A field name that does not exist is a compile error, not an empty result."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e10dd8a89594",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4271e6a08ae7",
+          "_type": "span",
+          "marks": [],
+          "text": "Counting by group"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "185147a7e472",
+      "_type": "code",
+      "code": "const perMonth = await vandra\n  .from('post')\n  .aggregate({ groupBy: [{ field: 'publishedAt', by: 'month' }], avg: ['rating'] })\n  .orderBy('group.publishedAt', 'desc')\n// Array<{ group: { publishedAt: string | null }; count: number; avg: { rating: number | null } }>\n// [{ group: { publishedAt: '2026-03' }, count: 4, avg: { rating: 4.5 } }, ...]",
+      "language": "ts"
+    },
+    {
+      "_key": "ad2e0bc24c1c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8c173095dd58",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "aggregate"
+        },
+        {
+          "_key": "e23eabd62a58",
+          "_type": "span",
+          "marks": [],
+          "text": " returns counts instead of documents, for an archive page or a tag cloud. "
+        },
+        {
+          "_key": "9e5b67352ce2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "groupBy"
+        },
+        {
+          "_key": "1db3d55affb0",
+          "_type": "span",
+          "marks": [],
+          "text": " takes fields of the type, and a date or datetime by "
+        },
+        {
+          "_key": "98cc1016085c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "year"
+        },
+        {
+          "_key": "299c4000a947",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "0beb6e68c044",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "month"
+        },
+        {
+          "_key": "6ba1cc1bdd45",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "721b1b22238d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "day"
+        },
+        {
+          "_key": "dc0fb9367037",
+          "_type": "span",
+          "marks": [],
+          "text": ", in UTC. "
+        },
+        {
+          "_key": "b330c89aa00c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "sum"
+        },
+        {
+          "_key": "f50fcc925d5d",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "f6732752795e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "avg"
+        },
+        {
+          "_key": "79230e760d89",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "b03a723a5335",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "min"
+        },
+        {
+          "_key": "28fcb76fd600",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "e35b0b3013b3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "max"
+        },
+        {
+          "_key": "c3cefc7a8751",
+          "_type": "span",
+          "marks": [],
+          "text": " take number fields. Leave out "
+        },
+        {
+          "_key": "370cae0bb5a2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "groupBy"
+        },
+        {
+          "_key": "30b0d3e67aba",
+          "_type": "span",
+          "marks": [],
+          "text": " for one row over every match."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d5a82c5ca009",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "703f602d4d68",
+          "_type": "span",
+          "marks": [],
+          "text": "Filters, the locale and drafts apply first, as in any query. Order the groups by "
+        },
+        {
+          "_key": "3dafbab88d37",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "count"
+        },
+        {
+          "_key": "5e8fb57c7ec2",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "2ddf1353ad63",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "group.<field>"
+        },
+        {
+          "_key": "cf047682a5a6",
+          "_type": "span",
+          "marks": [],
+          "text": " or a figure such as "
+        },
+        {
+          "_key": "041a93cf1e00",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "avg.rating"
+        },
+        {
+          "_key": "28b66c598821",
+          "_type": "span",
+          "marks": [],
+          "text": ". Documents without a value for a field are grouped under "
+        },
+        {
+          "_key": "def4a1861349",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "null"
+        },
+        {
+          "_key": "66130d4c4cd6",
+          "_type": "span",
+          "marks": [],
+          "text": ", last."
         }
       ],
       "markDefs": [],

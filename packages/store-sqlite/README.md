@@ -44,6 +44,7 @@ With `path` the store uses Node's built-in `node:sqlite`, which needs Node 22.13
 | `watch`             | Change notifications                      | No                          |
 | `version`           | Cheap version token                       | Yes                         |
 | `concurrentWriters` | Safe to write from several processes      | No                          |
+| `aggregate`         | Groups and counts inside the store        | Yes                         |
 
 ## One writing process
 

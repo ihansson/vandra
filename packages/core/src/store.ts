@@ -8,7 +8,7 @@
 import type { Perspective, StoredDocument } from './document.js'
 import type { ErrorCode } from './errors.js'
 import type { PatchStep } from './patch.js'
-import type { Query } from './query/form.js'
+import type { AggregateRow, Query } from './query/form.js'
 import type { AnySchema } from './schema/schema.js'
 
 export const STORE_API_VERSION = 1
@@ -28,6 +28,12 @@ export interface StoreCapabilities {
   version: boolean
   /** Safe to write from several processes at once. */
   concurrentWriters: boolean
+  /**
+   * Answers a query with `aggregate` through `query`, returning `groups`.
+   * Optional: without it core asks `query` for the matching documents and
+   * groups them itself.
+   */
+  aggregate?: boolean
 }
 
 export const NO_CAPABILITIES: StoreCapabilities = Object.freeze({
@@ -126,6 +132,11 @@ export interface StoreQueryResult {
   /** Required when the query asked for `count`. */
   count?: number
   cursor?: string
+  /**
+   * Capability `aggregate`: the answer to a query with `aggregate`, ordered
+   * and paged, with `documents` empty. Without it core answers the query.
+   */
+  groups?: AggregateRow[]
 }
 
 export interface HistoryEntry {

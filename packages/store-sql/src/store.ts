@@ -21,7 +21,7 @@ import {
 } from '@vandra/core'
 import { type Dialect, dialectOf, pgQuery, type TableNames } from './dialect.js'
 import type { Row, SqlDriver, SqlExecutor } from './driver.js'
-import { searchTokens, translate, Untranslatable, visible } from './query.js'
+import { searchTokens, translate, translateAggregate, Untranslatable, visible } from './query.js'
 import { join, list, raw, type Sql, sql } from './sql.js'
 
 export interface SqlStoreOptions {
@@ -161,6 +161,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     watch: false,
     version: true,
     concurrentWriters: options.concurrentWriters,
+    aggregate: true,
   })
   const T = {
     documents: raw(names.documents),
@@ -449,6 +450,22 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
 
     async query(q: Query): Promise<StoreQueryResult | Unsupported> {
       const { driver, d } = await db()
+      if (q.aggregate !== undefined) {
+        let aggregate: ReturnType<typeof translateAggregate>
+        try {
+          aggregate = translateAggregate(d, names, schema, q, { search: searching })
+        } catch (error) {
+          if (error instanceof Untranslatable) return Unsupported
+          throw error
+        }
+        const rows = await all(driver, aggregate.rows)
+        const result: StoreQueryResult = {
+          documents: [],
+          groups: rows.slice(0, aggregate.limit).map(aggregate.read),
+        }
+        if (rows.length > aggregate.limit) result.cursor = aggregate.cursorAfter()
+        return result
+      }
       let translated: ReturnType<typeof translate>
       try {
         translated = translate(d, names, schema, q, { search: searching })

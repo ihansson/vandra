@@ -90,3 +90,19 @@ How the engine decides the cases the query language leaves to it. These are sett
 20. **A document that has left the store since it was indexed** is returned without its left-out fields until the index hears of the change.
 21. **A store that runs queries is told the schema, and asked less.** The engine calls the store's optional `bind({ schema })` when it is created. It pushes a query only for the types the filter fits, so a store never judges that, and answers at once when none do. It keeps a list with `includeFallback` on a document-localised type when the read rule is a filter, because versions are picked among readable documents before the filter applies.
 22. **A store with `referencing` answers for reference edges.** `engine.referencing` asks it, once for each perspective, and does not build the index to guard a delete or to answer `documents.usedBy`.
+
+## Field conditions, warnings and type groups
+
+What these promise is in [section 04](../../spec/04-schema-and-type-inference.md). The choices made inside the package:
+
+1. **A condition object is operators when every key is an operator name**, and a nested condition on an object field's own fields otherwise. `defineType` checks the condition against the field kinds, so `matchesCondition` needs no schema. An object field whose own fields are called `eq`, `exists` and so on can only be tested field by field through `$and`.
+2. **Operators behave as in a query.** `ne` and `nin` hold for an absent field, comparisons need the same type on both sides, and `contains` is a substring test on strings and a membership test on lists of scalars.
+3. **Datetime and date operands must already be in the stored form** (`YYYY-MM-DDTHH:mm:ss.sssZ`, `YYYY-MM-DD`). `defineType` refuses anything else rather than normalising, because a field's definition is never rewritten.
+4. **A condition cannot test a localised field**, since it has one value per locale and the condition would have to name one. Fields of a document-localised type are plain and can be tested.
+5. **`$role` with no roles given tests against none**, so `{ $role: 'admin' }` is false and `{ $role: { nin: ['admin'] } }` is true.
+6. **`requiredWhen` is evaluated during the walk with the values beside the field**, so it works inside objects, list items, union members and blocks. `validateValue` on its own has no siblings and never applies it; document validation does.
+7. **A `requiredWhen` issue has rule `required`**, with a message that says the requirement comes from the values beside the field, so agents and the Studio need no new rule.
+8. **Warnings have rule `custom` and level `complete`**, and are never checked below the complete level. A warning validator that throws is reported as a warning, not an issue.
+9. **`ValidationResult.warnings` is always present**, an empty list when there are none. Code that builds a `ValidationResult` by hand has to add it.
+10. **`documents.publish` returns warnings with the id of their document**, the same shape a publish failure uses for issues. `assets.upload` does not return warnings: asset documents rarely carry `.warn()` and its output is shared with uploads that reuse a file.
+11. **A type's `studio.hidden` may only test `$role`**, because there is no document to read field values from in a type list.

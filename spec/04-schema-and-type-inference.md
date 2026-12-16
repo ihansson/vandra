@@ -105,12 +105,32 @@ No command was run and no file was written to get these types. Editing `schema.t
 | `.localized()` | Each locale's value is validated on its own. `.required()` applies to the default locale only | `{ [locale]?: T }`, collapsed to one value by a locale query. See [section 05](05-queries.md) for when that value can be missing |
 | `.min()`, `.max()`, `.validate(schema)` | As named | None |
 | `.weak()` on a reference | Exempt from integrity checks | Resolves to `T \| null` in queries |
+| `.requiredWhen(condition)` | Must be present to publish while the condition holds | None. The value may be absent, so the type stays optional |
+| `.warn(schema)` | A Standard Schema validator whose issues are warnings: reported at the complete level, never blocking | None |
+| `.hidden(condition?)`, `.readOnly(condition?)` | None. Studio hints, see below | None |
 
 ### Uniqueness scope
 
 `unique()` on a document-localised type is scoped to the locale, so `/en/about` and `/de/about` can share the slug `about`. Any other scope is stated explicitly: `f.string().unique({ scope: ['section'] })` makes the value unique among documents with the same `section`.
 
 Core checks uniqueness with a query before the write. On stores without transactions that check can race under concurrent writers, and the connector capability table says so.
+
+### Conditional fields
+
+A field can be hidden or read-only in the Studio, always or while a condition holds, and required only while a condition holds:
+
+```ts
+linkKind: f.enum(['none', 'internal', 'external']).default('none'),
+linkUrl: f.string().hidden({ linkKind: { ne: 'external' } }).requiredWhen({ linkKind: 'external' }),
+legacyId: f.string().readOnly(),
+reviewedBy: f.reference('person').readOnly({ $role: { nin: ['admin', 'editor'] } }),
+```
+
+**A condition is data, not a function**, because the Studio reads the manifest and never imports the schema. It is the query form's filter ([section 05](05-queries.md)) read against the values beside the field: the document's fields for a top-level field, and the enclosing object's, list item's or block's own fields further in. `$document: { ... }` reaches the top level from anywhere. `$role` tests the caller's roles as `system.permissions` reports them: a role name, or `{ in: [...] }` or `{ nin: [...] }`. `$and`, `$or` and `$not` combine. There is no reference traversal: a reference, asset, rich text, union or `json` field can only be tested with `exists`, and a localised field cannot be tested at all. `defineType` checks every name and operator in a condition, at any depth, and `matchesCondition(condition, { values, document, roles })`, exported from core, is the one matcher the Studio and validation both use.
+
+**`hidden` and `readOnly` are presentation hints, not access rules.** They are stored as `studio.hidden` and `studio.readOnly`, the API and agents can still write the field, and hiding never clears a stored value. A hidden field with a problem is shown, marked as hidden, so no problem is ever out of reach. Per-field access belongs to a role plugin.
+
+**`required()` cannot be hidden.** A required field promises `T` in the inferred type, so `defineType` refuses `required()` together with `hidden()` and points to `requiredWhen()`, which leaves the type optional. `requiredWhen` cannot test `$role`, because whether a document is valid must not depend on who asks, and it cannot be combined with `required()`.
 
 ## Singletons
 
@@ -135,6 +155,12 @@ There are two validation levels, and they map onto the draft and published state
 
 An editor can therefore save a half-written draft, but can never publish one.
 
+**Warnings** come from `.warn(schema)` and never block. They are found at the complete level, kept apart from issues in `ValidationResult.warnings`, and returned as `warnings` by `documents.validate`, `documents.create`, `documents.patch`, `documents.patchMany`, `documents.restore` and `documents.publish`. `ok`, `incomplete` and `publishable` ignore them, so "`issues` is what is left before publishing" stays true for an agent that fixes and retries.
+
+```ts
+seoTitle: f.string().warn(z.string().max(60, 'Search engines cut titles after 60 characters.')),
+```
+
 Custom validators accept any Standard Schema compatible library (Zod, Valibot, ArkType), so users are not asked to learn a new validation DSL:
 
 ```ts
@@ -148,6 +174,13 @@ slug: f.string().required().validate(z.string().regex(/^[a-z0-9-]+$/)),
 Every type and field takes a `description`. It appears as help text in the Studio and as tool and parameter documentation for AI agents, so one sentence written once serves both.
 
 Studio presentation hints (field groups, a preview title, a list ordering) live in an optional `studio` key on types and fields. They are plain data, are ignored by everything except the Studio, and have no effect on types. `defineType` checks them all the same: a hint (`title`, `subtitle`, `groups`, `columns`, `orderBy`, `orderings`) that names a field the type does not have is a schema error.
+
+- **Field groups** are `{ name, title?, fields, description?, collapsed? }`. `collapsed: true` only sets how the section starts. The editor opens and closes it, and the Studio keeps that per browser.
+- **Type groups** sit on the schema, so that plugin types can be placed too: `defineSchema({ studio: { typeGroups: [{ name, title?, types, collapsed? }] } })`. Ungrouped types follow in schema order. A name that is not a type, or a type in two groups, is a schema error. The manifest carries them under an optional top-level `studio` key.
+- **`studio.hidden` on a type** is `true` or a condition on `$role` only. The type leaves the Studio's type list and "Go to"; its documents still open from references, search and plugin screens.
+- **Group titles and descriptions are plain strings.** The Studio's string catalogue translates them by schema path, such as `page.groups.seo.title` or `typeGroups.blog.title`, so the schema's shape does not change for translation.
+
+The manifest also gains `requiredWhen` and `customWarnings: true` on fields. All of these are additive: `manifestVersion` stays 1.
 
 ## Limits to be honest about
 

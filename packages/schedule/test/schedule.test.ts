@@ -2,10 +2,12 @@ import {
   type AccessPolicy,
   type Actor,
   createHost,
+  defineOperation,
   definePlugin,
   defineSchema,
   defineType,
   f,
+  s,
 } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 import { describe, expect, it } from 'vitest'
@@ -328,5 +330,51 @@ describe('schedule.list and schedule.cancel', () => {
         { mode: 'local' },
       ),
     ).toThrow(/scheduleSchema/)
+  })
+})
+
+describe('a revoked API token', () => {
+  it("takes its waiting schedules with it, and leaves everyone else's", async () => {
+    let now = START
+    const revoke = defineOperation({
+      name: 'authToken.revoke',
+      description: 'Stands in for the token plugin.',
+      input: s.object({ id: s.string() }),
+      output: s.object({}),
+      permission: 'authToken.manage',
+      mutates: true,
+      run: async () => ({}),
+    })
+    const host = createHost(
+      {
+        schema,
+        store: memoryStore({ capabilities: { drafts: true } }),
+        plugins: [
+          schedule({ timer: false, now: () => now }),
+          definePlugin({ name: 'auth-token', prefix: 'authToken', operations: [revoke] }),
+        ],
+      },
+      { mode: 'local', now: () => now },
+    )
+    const call = <T = any>(name: string, input: unknown, actor: Actor) =>
+      host.core.call(name, input, { actor }) as Promise<T>
+    const agent: Actor = { id: 'token:abc', kind: 'agent', claims: { scope: 'write' } }
+    const at = new Date(now + 60 * 60_000).toISOString()
+    for (const id of ['one', 'two'])
+      await call('documents.create', { type: 'post', id, document: { title: id } }, ada)
+    await call('schedule.publish', { documents: ['one'], at }, agent)
+    await call('schedule.publish', { documents: ['two'], at }, ada)
+
+    await call('authToken.revoke', { id: 'other' }, ada)
+    expect((await call('schedule.list', {}, ada)).schedules).toHaveLength(2)
+    await call('authToken.revoke', { id: 'abc' }, ada)
+    const left = (await call('schedule.list', {}, ada)).schedules
+    expect(left.map((one: { documents: string[] }) => one.documents)).toEqual([['two']])
+
+    now += 60 * 60_000
+    await call('schedule.run', {}, cron)
+    const get = (id: string) => call('documents.get', { id, perspective: 'published' }, ada)
+    expect((await get('one')).document).toBeNull()
+    expect((await get('two')).document).not.toBeNull()
   })
 })

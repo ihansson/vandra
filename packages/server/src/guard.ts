@@ -50,6 +50,12 @@ function ownOrigin(request: Request): string {
 export interface OriginPolicy {
   /** Origins listed in the config. */
   origins: readonly string[]
+  /**
+   * False on a server where an `Authorization` header signs nobody in, which
+   * is a local server: it trusts whoever reaches it, so the header is no
+   * sign that the caller is not a browser page. Default true.
+   */
+  authorization?: boolean
 }
 
 /** Whether a cross-origin caller from `origin` is allowed. The server's own origin always is. */
@@ -91,9 +97,10 @@ export function preflight(request: Request, policy: OriginPolicy): Response {
  * The Origin rules for a request that changes something or reads with the
  * caller's rights, when the credentials could have been attached by the
  * browser rather than by the caller: a cookie, or no credentials at all on a
- * local server, which trusts whoever reaches it. A request carrying an
- * `Authorization` header is exempt, because a browser never adds one by
- * itself.
+ * local server, which trusts whoever reaches it. A request that carries an
+ * `Authorization` header and no cookie is exempt on a server that checks that
+ * header, because a browser never adds one by itself and the header is then
+ * the only thing the request can be signed in by.
  *
  * A request with an `Origin` must come from an allowed origin. A request with
  * a cookie must carry an `Origin`, which every browser sends on these methods.
@@ -102,7 +109,8 @@ export function preflight(request: Request, policy: OriginPolicy): Response {
  * person at the keyboard.
  */
 export function checkOrigin(request: Request, policy: OriginPolicy): void {
-  if (request.headers.has('authorization')) return
+  const byHeader = request.headers.has('authorization') && !request.headers.has('cookie')
+  if (byHeader && policy.authorization !== false) return
   const origin = request.headers.get('origin')
   if (origin !== null && !originAllowed(request, origin, policy))
     throw new HttpError(403, 'forbidden', `Requests from the origin "${origin}" are not allowed.`)

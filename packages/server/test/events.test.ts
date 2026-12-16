@@ -1,6 +1,7 @@
 import { defineConfig } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 import { describe, expect, it } from 'vitest'
+import { MAX_STREAMS_PER_ACTOR } from '../src/events.js'
 import { createHandler } from '../src/index.js'
 import { EDITOR_TOKEN, LOCAL, makeConfig, post, schema, testAuth } from './fixtures.js'
 
@@ -34,6 +35,20 @@ async function events(response: Response, name: string, count: number, during: (
 }
 
 describe('GET /v1/events', () => {
+  it('holds only so many streams open for one caller, and frees a place when one closes', async () => {
+    const handler = createHandler(makeConfig(), { mode: 'local', ...quiet })
+    const open: Response[] = []
+    for (let n = 0; n < MAX_STREAMS_PER_ACTOR; n++)
+      open.push(await handler(new Request(`${LOCAL}/v1/events`)))
+    expect(open.every((response) => response.status === 200)).toBe(true)
+    const over = await handler(new Request(`${LOCAL}/v1/events`))
+    expect([over.status, over.headers.get('retry-after')]).toEqual([429, '5'])
+    await open[0]!.body!.cancel()
+    const again = await handler(new Request(`${LOCAL}/v1/events`))
+    expect(again.status).toBe(200)
+    for (const response of [...open.slice(1), again]) await response.body!.cancel()
+  })
+
   it('sends the ids of documents changed through the server, gathered into one event', async () => {
     const handler = createHandler(makeConfig(), { mode: 'local', ...quiet })
     const response = await handler(new Request(`${LOCAL}/v1/events`))

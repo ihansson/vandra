@@ -543,11 +543,28 @@ export function schedule(options: ScheduleOptions = {}): ServerPlugin {
   })
 
   const self = `system:${PLUGIN_NAME}`
+  // `@vandra/auth-token`'s names, written out so that this plugin does not depend on it.
+  const TOKEN_REVOKE = 'authToken.revoke'
+  const TOKEN_ACTOR_PREFIX = 'token:'
   return definePlugin({
     name: PLUGIN_NAME,
     prefix: PREFIX,
     schema: { import: SCHEMA_IMPORT },
     operations: [setOperation('publish'), setOperation('unpublish'), list, cancel, run],
+    hooks: {
+      name: PLUGIN_NAME,
+      // A schedule runs as whoever set it. When that was an API token and the
+      // token is revoked, what it left waiting is cancelled with it. A person
+      // who loses a role is not seen from here, which the README says.
+      operations: [TOKEN_REVOKE],
+      async after(call) {
+        const id = (call.input as { id?: unknown } | null)?.id
+        if (typeof id !== 'string') return
+        for (const { entry, rev } of await entries.all())
+          if (entry.status === 'scheduled' && entry.actor.id === `${TOKEN_ACTOR_PREFIX}${id}`)
+            await entries.remove(entry.id, rev)
+      },
+    },
     setup(context) {
       core = context.core
       void rearm().catch(() => {})

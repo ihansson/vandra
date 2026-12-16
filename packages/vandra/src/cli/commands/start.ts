@@ -103,6 +103,11 @@ export async function startHosted(project: Project, io: Io, options: StartOption
       : '  Reading  private: every read needs a login.',
   )
 
+  if (!publicUrl)
+    io.err(
+      '  Address  VANDRA_PUBLIC_URL is not set. Behind a proxy or a load balancer, set it to the address people use, or sign-in and requests from the Studio are refused.',
+    )
+
   return {
     url: server.url,
     studio: mount !== null,

@@ -288,6 +288,21 @@ describe('request rules', () => {
     )
     expect(withToken.status).toBe(200)
     expect(withToken.headers.get('access-control-allow-origin')).toBeNull()
+
+    // The header exempts a request only where it is what signs the caller in:
+    // not on a local server, and not beside a cookie.
+    const localWithHeader = await handler(
+      post(`${LOCAL}/v1/op/system.info`, {}, { Origin: 'https://evil.example', ...editorHeaders }),
+    )
+    expect(localWithHeader.status).toBe(403)
+    const withCookie = await token(
+      post(
+        `${LOCAL}/v1/op/system.info`,
+        {},
+        { Origin: 'https://evil.example', Cookie: 'session=x', ...editorHeaders },
+      ),
+    )
+    expect(withCookie.status).toBe(403)
   })
 
   it('needs an Origin on requests that carry a cookie', async () => {

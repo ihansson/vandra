@@ -25,13 +25,19 @@ const V4_BLOCKED: ReadonlyArray<readonly [string, number]> = [
  * IPv6 ranges likewise. `::/96` covers `::`, `::1` and the deprecated
  * IPv4-compatible form, and `64:ff9b::/96` is NAT64, which can reach IPv4
  * addresses behind it. IPv4-mapped addresses (`::ffff:0:0/96`) are checked
- * as the IPv4 address they hold.
+ * as the IPv4 address they hold. 6to4 (`2002::/16`), Teredo (`2001::/32`) and
+ * IPv4-translated addresses (`::ffff:0:0:0/96`) wrap an IPv4 address too, on
+ * the rare host that routes them, and no asset lives behind one, so they are
+ * refused whole.
  */
 const V6_BLOCKED: ReadonlyArray<readonly [string, number]> = [
   ['::', 96],
   ['64:ff9b::', 96],
   ['64:ff9b:1::', 48],
+  ['::ffff:0:0:0', 96],
   ['100::', 64],
+  ['2001::', 32],
+  ['2002::', 16],
   ['2001:db8::', 32],
   ['fc00::', 7],
   ['fe80::', 10],

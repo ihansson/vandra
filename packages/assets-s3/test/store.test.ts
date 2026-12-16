@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
-import { type Actor, createCore, defineSchema, defineType, f } from '@vandra/core'
+import { type Actor, createCore, defineSchema, defineType, f, isVandraError } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { type S3AssetsOptions, s3Assets } from '../src/index.js'
+import { type S3AssetsOptions, S3Error, s3Assets } from '../src/index.js'
 import { type FakeS3, startFakeS3 } from './fake-s3.js'
 
 const editor: Actor = { id: 'test:editor', kind: 'person', claims: {} }
@@ -215,7 +215,7 @@ describe('options and errors', () => {
     expect(await s3.get(KEY)).toBeNull()
     expect(asked).toBeGreaterThan(0)
     good = false
-    await expect(s3.get(KEY)).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(s3.get(KEY)).rejects.toMatchObject({ name: 'S3Error', status: 403 })
     good = true
     expect(await s3.get(KEY)).toBeNull()
     await expect(
@@ -223,15 +223,20 @@ describe('options and errors', () => {
     ).rejects.toThrow(/credentials/)
   })
 
-  it('reports what S3 said', async () => {
+  it('reports what S3 said to whoever runs the server, not to the caller', async () => {
     const s3 = store({ credentials: { accessKeyId: 'AKIAFAKEFAKEFAKE', secretAccessKey: 'wrong' } })
-    await expect(s3.get(KEY)).rejects.toMatchObject({
-      code: 'forbidden',
+    const refused = await s3.get(KEY).catch((error: unknown) => error)
+    expect(refused).toBeInstanceOf(S3Error)
+    expect(refused).toMatchObject({
       message: expect.stringContaining('SignatureDoesNotMatch'),
-      details: { status: 403, s3Code: 'SignatureDoesNotMatch', requestId: 'fake-request' },
+      status: 403,
+      s3Code: 'SignatureDoesNotMatch',
+      requestId: 'fake-request',
     })
+    // Not an error with a code, so a server answers "internal" and logs the rest.
+    expect(isVandraError(refused)).toBe(false)
     await expect(store({ bucket: 'nope' }).get(KEY)).rejects.toMatchObject({
-      code: 'not_found',
+      name: 'S3Error',
       message: expect.stringContaining('NoSuchBucket'),
     })
   })

@@ -71,5 +71,9 @@ export async function build(project: Project, io: Io, options: BuildOptions = {}
   io.err(`Studio written to ${shown} in ${result.first.ms} ms.`)
   if (options.api === undefined)
     io.err('It talks to the server on its own origin. Pass --api <address> to point it at another.')
+  // `vandra start` sends these itself. A static host has to be told, and a page cannot set them from a tag.
+  io.err(
+    "Serve it with these headers, so no other site can show it in a frame: Content-Security-Policy: frame-ancestors 'self', X-Frame-Options: SAMEORIGIN, X-Content-Type-Options: nosniff, Referrer-Policy: same-origin.",
+  )
   return outDir
 }

@@ -112,6 +112,14 @@ describe('system.check', () => {
       { id: 'wip', type: 'person', publishable: false },
     ])
     expect((await failure(as(draftToken).call('system.check', {}))).code).toBe('forbidden')
+    // A token limited to some types is told nothing about documents of the others.
+    const limited: Actor = { id: 'token:posts', kind: 'agent', claims: { scope: 'write', types: ['post'] } }
+    const partial = await as(limited).call('system.check', {})
+    expect(partial.drafts).toEqual([])
+    expect([...partial.errors, ...partial.warnings].filter((problem) => problem.type === 'person')).toEqual(
+      [],
+    )
+    expect(partial.documents).toEqual(report.documents)
   })
 
   it('passes a sound store and includes what the store says about itself', async () => {

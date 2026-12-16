@@ -11,6 +11,7 @@
  * so its id is not sent; the page learns of it at its next change or reload.
  */
 import { type Actor, type Core, isVandraError } from '@vandra/core'
+import { HttpError } from './respond.js'
 
 export const EVENTS_PATH = '/v1/events'
 /** How long changes are gathered before they are sent, in milliseconds. */
@@ -18,11 +19,20 @@ const BATCH_MS = 100
 /** A comment line this often keeps proxies from closing a quiet stream. */
 const HEARTBEAT_MS = 25_000
 
+/** How many streams one actor may hold open at once, and how many a server holds in all. */
+export const MAX_STREAMS_PER_ACTOR = 30
+export const MAX_STREAMS = 1000
+
 export interface ChangeFeedOptions {
   core: Core
   actor: Actor
   signal?: AbortSignal
+  /** Overrides `MAX_STREAMS_PER_ACTOR` and `MAX_STREAMS`. */
+  limits?: { perActor?: number; total?: number }
 }
+
+/** The open streams of each core, counted by actor. Every stream runs a query per batch of changes. */
+const open = new WeakMap<Core, Map<string, number>>()
 
 /** The ids among `ids` that `actor` can read, in the draft perspective when it may read drafts. */
 async function readable(core: Core, actor: Actor, ids: string[], draft: boolean): Promise<string[]> {
@@ -54,10 +64,26 @@ async function readsDrafts(core: Core, actor: Actor): Promise<boolean> {
 }
 
 /** The response that streams changes until the client goes away. */
-export async function changeFeed({ core, actor, signal }: ChangeFeedOptions): Promise<Response> {
+export async function changeFeed({ core, actor, signal, limits }: ChangeFeedOptions): Promise<Response> {
   const draft = await readsDrafts(core, actor)
   // Fails with `forbidden` for a caller who may not query at all, before the stream starts.
   await readable(core, actor, ['vandra.events.probe'], draft)
+
+  const counts = open.get(core) ?? new Map<string, number>()
+  open.set(core, counts)
+  let total = 0
+  for (const count of counts.values()) total += count
+  const mine = counts.get(actor.id) ?? 0
+  if (mine >= (limits?.perActor ?? MAX_STREAMS_PER_ACTOR) || total >= (limits?.total ?? MAX_STREAMS))
+    throw new HttpError(429, 'forbidden', 'Too many change feeds are open. Close one and try again.', {
+      headers: { 'Retry-After': '5' },
+    })
+  counts.set(actor.id, mine + 1)
+  const release = () => {
+    const left = (counts.get(actor.id) ?? 1) - 1
+    if (left > 0) counts.set(actor.id, left)
+    else counts.delete(actor.id)
+  }
 
   const encoder = new TextEncoder()
   let stop = () => {}
@@ -90,6 +116,7 @@ export async function changeFeed({ core, actor, signal }: ChangeFeedOptions): Pr
       stop = () => {
         if (closed) return
         closed = true
+        release()
         unsubscribe()
         clearInterval(heartbeat)
         clearTimeout(timer)

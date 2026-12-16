@@ -4,8 +4,10 @@
  * and the drafts waiting to be published. It is what `vandra check` prints,
  * as an operation, so a hosted Studio and a remote agent can ask too.
  *
- * It reads the whole store and applies no read rules, which is why it has a
- * permission of its own.
+ * It reads the whole store, which is why it has a permission of its own. The
+ * operation then leaves out of the report what the caller may not read, so a
+ * token limited to some types learns nothing about the others. `checkStore`
+ * itself, which the CLI calls, reports everything.
  */
 import { assetKeyOf } from '../asset-urls.js'
 import { ASSET_TYPE, type Perspective, type StoredDocument } from '../document.js'
@@ -14,6 +16,7 @@ import type { AnySchema } from '../schema/schema.js'
 import type { AssetStore, DocumentStore } from '../store.js'
 import { type IssuePath, storeLookups, type ValidationIssue, validateDocument } from '../validation/index.js'
 import { defineOperation } from './define.js'
+import { readableIds, workingPerspective } from './documents/shared.js'
 import { s } from './input.js'
 
 /** Running the whole-store check. */
@@ -245,5 +248,23 @@ export const check = defineOperation({
   idempotent: true,
   // The report names drafts and quotes what is wrong with them.
   readsDrafts: true,
-  run: (ctx) => checkStore({ schema: ctx.schema, store: ctx.store, assets: ctx.assets }),
+  async run(ctx) {
+    const report = await checkStore({ schema: ctx.schema, store: ctx.store, assets: ctx.assets })
+    // What the report says about a document is for those who may read the document.
+    const named = [...report.errors, ...report.warnings, ...report.drafts].flatMap((entry) =>
+      entry.id !== undefined && entry.type !== undefined ? [{ _id: entry.id, _type: entry.type }] : [],
+    )
+    const readable = await readableIds(ctx, named as StoredDocument[], workingPerspective(ctx))
+    // A problem with no type is about the store itself, not about one document's content.
+    const mine = <T extends { id?: string; type?: string }>(list: T[]) =>
+      list.filter((entry) => entry.id === undefined || entry.type === undefined || readable.has(entry.id))
+    const errors = mine(report.errors)
+    return {
+      ...report,
+      ok: errors.length === 0,
+      errors,
+      warnings: mine(report.warnings),
+      drafts: mine(report.drafts),
+    }
+  },
 })

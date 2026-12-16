@@ -205,12 +205,12 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
       'An in-process host serves no requests. Create the host with mode "local" or "hosted".',
     )
   const { core } = host
-  const policy: OriginPolicy = { origins: host.config.origins }
+  const policy: OriginPolicy = { origins: host.config.origins, authorization: host.mode !== 'local' }
   // The change feed only reads ids, so the site named in the preview settings may also listen.
   const previewOrigin = host.config.preview?.origin
   const eventsPolicy: OriginPolicy =
     previewOrigin && !policy.origins.includes(previewOrigin)
-      ? { origins: [...policy.origins, previewOrigin] }
+      ? { ...policy, origins: [...policy.origins, previewOrigin] }
       : policy
   const maxBody = options.maxBodySize ?? DEFAULT_MAX_BODY
   // Each request's waitUntil, set where it comes in and read where core is called.

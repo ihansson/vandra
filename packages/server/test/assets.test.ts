@@ -241,6 +241,11 @@ describe('uploads', () => {
       'fe80::1%en0',
       '64:ff9b::a00:1',
       '2001:db8::1',
+      // Tunnels that wrap an IPv4 address: 6to4, Teredo and IPv4-translated.
+      '2002:7f00:1::',
+      '2002:a9fe:a9fe::',
+      '2001:0:4136:e378:8000:63bf:3fff:fdd2',
+      '::ffff:0:7f00:1',
       'not an address',
       '1.2.3',
     ])
@@ -251,6 +256,7 @@ describe('uploads', () => {
       '2606:2800:220:1:248:1893:25c8:1946',
       '::ffff:93.184.216.34',
       '2a00:1450:4001:82a::200e',
+      '2001:4860:4860::8888',
     ])
       expect(isPrivateAddress(address), address).toBe(false)
   })

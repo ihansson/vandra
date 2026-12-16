@@ -82,6 +82,33 @@ export interface S3AssetsOptions {
   extensions?: readonly string[]
   /** The fetch to send requests with. Default the global one. */
   fetch?: typeof globalThis.fetch
+  /**
+   * How long one request to S3 may take, in milliseconds. Default 30 000. A
+   * streamed upload has no limit, since its length is the file's.
+   */
+  timeoutMs?: number
+}
+
+/**
+ * A request to S3 that failed or that S3 refused. It is deliberately not a
+ * `VandraError`: the server answers it as an internal error and logs it, so
+ * the bucket, the key and S3's own words reach whoever runs the server and
+ * not whoever called the API. A refusal by S3 is a fault in the server's
+ * configuration, never the caller's lack of permission.
+ */
+export class S3Error extends Error {
+  override readonly name = 'S3Error'
+  /** The HTTP status S3 answered with, when it answered. */
+  readonly status: number | undefined
+  /** S3's error code, such as `AccessDenied`. */
+  readonly s3Code: string | undefined
+  readonly requestId: string | undefined
+  constructor(message: string, detail: { status?: number; s3Code?: string; requestId?: string } = {}) {
+    super(message)
+    this.status = detail.status
+    this.s3Code = detail.s3Code
+    this.requestId = detail.requestId
+  }
 }
 
 export interface S3AssetStore extends AssetStore {
@@ -298,6 +325,7 @@ export function s3Assets(options: S3AssetsOptions): S3AssetStore {
     invalidOption('s3Assets `endpoint` must be an http or https address.')
   const pathStyle = options.pathStyle ?? options.endpoint !== undefined
   const fetcher = options.fetch ?? globalThis.fetch
+  const timeoutMs = options.timeoutMs ?? 30_000
 
   const bucket = options.bucket
   const prefix = normalizePrefix(options.prefix, 'media/', 'prefix')
@@ -403,37 +431,27 @@ export function s3Assets(options: S3AssetsOptions): S3AssetStore {
       request.body = init.body as BodyInit
       if (!(init.body instanceof Uint8Array)) request.duplex = 'half'
     }
+    // A stream is as long as its file, so only requests of a known size are timed.
+    if (init.body === undefined || init.body instanceof Uint8Array)
+      request.signal = AbortSignal.timeout(timeoutMs)
     try {
       return await fetcher(url, request)
     } catch (error) {
-      throw new VandraError(
-        'internal',
-        `The S3 request ${method} ${url.pathname} failed: ${(error as Error).message}`,
-        {
-          details: { bucket },
-        },
+      throw new S3Error(
+        `The S3 request ${method} ${url.host}${url.pathname} failed: ${(error as Error).message}`,
       )
     }
   }
 
-  async function failure(response: Response, what: string): Promise<VandraError> {
+  async function failure(response: Response, what: string): Promise<S3Error> {
     const text = await response.text().catch(() => '')
     const code = xmlValue(text, 'Code')
     const message = xmlValue(text, 'Message')
     const status = response.status
-    const kind = status === 401 || status === 403 ? 'forbidden' : status === 404 ? 'not_found' : 'internal'
-    return new VandraError(
-      kind,
+    const requestId = response.headers.get('x-amz-request-id')
+    return new S3Error(
       `S3 refused to ${what}: ${status}${code ? ` ${code}` : ''}${message ? `, ${message}` : ''}.`,
-      {
-        details: {
-          status,
-          ...(code ? { s3Code: code } : {}),
-          ...(response.headers.get('x-amz-request-id')
-            ? { requestId: response.headers.get('x-amz-request-id') }
-            : {}),
-        },
-      },
+      { status, ...(code ? { s3Code: code } : {}), ...(requestId ? { requestId } : {}) },
     )
   }
 

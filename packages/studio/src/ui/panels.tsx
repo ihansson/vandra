@@ -90,6 +90,18 @@ function pageOf(url: string): string {
   }
 }
 
+/** `claimed` as a whole address, if it is an http(s) address on `origin`. */
+export function ownAddress(claimed: string, origin: string): string | undefined {
+  let parsed: URL
+  try {
+    parsed = new URL(claimed)
+  } catch {
+    return undefined
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined
+  return parsed.origin === origin ? parsed.href : undefined
+}
+
 /**
  * `address` with the preview token of `link` on it, if it is on the same
  * site: a page reached by the address line or Back shows the draft too. A
@@ -185,7 +197,12 @@ export function PreviewPane({
         (message.kind === 'ready' || message.kind === 'location') &&
         typeof message.url === 'string'
       ) {
-        const at = message.url
+        // The page says where it is, and a page can say anything. Only a web
+        // address on the origin the message came from is believed, so the
+        // address line never shows one site while the frame holds another, and
+        // Back and Reload never load anything but a web page.
+        const at = ownAddress(message.url, event.origin)
+        if (at === undefined) return
         setTrail((was) =>
           pageOf(was.at(-1) ?? '') === pageOf(at) ? [...was.slice(0, -1), at] : [...was, at],
         )

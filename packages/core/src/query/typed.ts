@@ -274,7 +274,9 @@ export type SelectHint<S extends AnySchema, N> =
  */
 type ItemSystemKey = '_key' | '_type'
 
-type FieldsSelectHint<S extends AnySchema, F> = { '*'?: true } & { [K in keyof F]?: FieldSelectHint<S, F[K]> } & {
+type FieldsSelectHint<S extends AnySchema, F> = { '*'?: true } & {
+  [K in keyof F]?: FieldSelectHint<S, F[K]>
+} & {
   [K in ItemSystemKey]?: true
 }
 

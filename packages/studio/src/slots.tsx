@@ -87,6 +87,22 @@ export interface DocumentHeaderState {
   saveFailed: boolean
   /** Everything is saved, so the header can say how long ago the document last changed. */
   saved?: boolean
+  /**
+   * Others who changed the document in the last two minutes, most recent
+   * first, so the header can say "Ben is also editing". Learned from their
+   * writes: someone only reading is not here.
+   */
+  editors?: DocumentEditorPresence[]
+}
+
+/** Someone else editing the open document, as the header shows them. */
+export interface DocumentEditorPresence {
+  id: string
+  /** Their name, from `actors.resolve`, or the id when nothing answers for it. */
+  name: string
+  avatarUrl?: string
+  /** When they last changed the document, as an ISO time. */
+  at: string
 }
 
 type Doc = Record<string, unknown> & { _id: string; _type: string }

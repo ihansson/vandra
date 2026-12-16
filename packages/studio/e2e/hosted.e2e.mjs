@@ -43,6 +43,8 @@ const schema = defineSchema({
 // The login: one button, a session cookie, and back to where the Studio said.
 const session = sessionCookie({ secret: 'a test secret that is long enough to sign', secure: false })
 const ADA = { id: 'test:ada', kind: 'person', name: 'Ada Tester', claims: {} }
+// Another editor, who writes from outside the browser.
+const BEN = { id: 'test:ben', kind: 'person', name: 'Ben Writer', claims: {} }
 let origin = ''
 const testAuth = definePlugin({
   name: 'auth-test',
@@ -65,6 +67,8 @@ const testAuth = definePlugin({
     async authenticate(request) {
       return (await session.read(request)) ? ADA : null
     },
+    resolveActors: (ids) =>
+      [ADA, BEN].filter((actor) => ids.includes(actor.id)).map(({ id, name }) => ({ id, name })),
   },
 })
 
@@ -72,7 +76,7 @@ const testAuth = definePlugin({
 const editorRole = definePlugin({
   name: 'roles-test',
   access: {
-    roles: (actor) => (actor.id === ADA.id ? ['editor'] : []),
+    roles: (actor) => (actor.id === ADA.id || actor.id === BEN.id ? ['editor'] : []),
     // The default rules, except that Ada may not delete.
     permits: (actor, permission) =>
       defaultAccess().permits(actor, permission) &&
@@ -192,8 +196,17 @@ const server = createServer(async (req, res) => {
       operation: operationOf(req.method, url.pathname),
     })
   const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Readable.toWeb(req)
+  // The change feed stays open until the page goes: tell the handler when it does.
+  const gone = new AbortController()
+  res.on('close', () => gone.abort())
   const response = await handler(
-    new Request(`${origin}${req.url}`, { method: req.method, headers: req.headers, body, duplex: 'half' }),
+    new Request(`${origin}${req.url}`, {
+      method: req.method,
+      headers: req.headers,
+      body,
+      duplex: 'half',
+      signal: gone.signal,
+    }),
   )
   const headers = {}
   response.headers.forEach((value, name) => {
@@ -202,6 +215,10 @@ const server = createServer(async (req, res) => {
   const cookies = response.headers.getSetCookie()
   if (cookies.length) headers['set-cookie'] = cookies
   res.writeHead(response.status, headers)
+  if (response.body && headers['content-type']?.startsWith('text/event-stream'))
+    return void Readable.fromWeb(response.body)
+      .on('error', () => res.end())
+      .pipe(res)
   res.end(Buffer.from(await response.arrayBuffer()))
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -352,8 +369,12 @@ await check(
   },
 )
 
-await check('every request the Studio sent is a registered operation', async () => {
-  const unknown = requests.filter((request) => !request.operation || !registered.has(request.operation))
+await check('every request the Studio sent is a registered operation, or the change feed', async () => {
+  const feed = (request) => request.method === 'GET' && request.path === '/v1/events'
+  expect(requests.some(feed), true, 'the change feed was opened')
+  const unknown = requests.filter(
+    (request) => !feed(request) && (!request.operation || !registered.has(request.operation)),
+  )
   expect(unknown, [], 'requests outside the registered operations')
   const used = new Set(requests.map((request) => request.operation))
   for (const name of [
@@ -378,6 +399,24 @@ await check('what the person may not do is not offered: no Delete in More or the
   await page.waitForTimeout(300)
   expect(await page.getByRole('option', { name: /^Delete/ }).count(), 0, 'Delete in the palette')
   await page.keyboard.press('Escape')
+})
+
+await check('a change by someone else arrives by the change feed, with who is also editing', async () => {
+  await page.goto(`${origin}/#/doc/${id}`)
+  await page.waitForSelector('.vs-form')
+  expect(await page.getByTestId('presence').textContent(), '', 'presence before anyone else writes')
+  await core.call(
+    'documents.patch',
+    { id, patch: [{ set: { path: ['title'], value: 'Changed by Ben' } }] },
+    { actor: BEN },
+  )
+  // No focus, no reload: the open document and the list beside it take the change as it arrives.
+  await page.getByTestId('presence').getByText('Ben Writer is also editing').waitFor()
+  await page.waitForFunction(
+    () => document.querySelector('[data-field="title"] input')?.value === 'Changed by Ben',
+  )
+  await page.locator('.vs-row-title', { hasText: 'Changed by Ben' }).first().waitFor()
+  await axe(page, 'the header with someone also editing')
 })
 
 await check('the account menu names the person and their role, and signs out', async () => {

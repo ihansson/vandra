@@ -5,6 +5,7 @@
  */
 import { type HttpTransportOptions, httpTransport } from '@vandra/client'
 import { type StudioAdapter, StudioError, toStudioError } from './adapter.js'
+import { ChangeFeed } from './events.js'
 
 export type HttpAdapterOptions = HttpTransportOptions
 
@@ -18,7 +19,25 @@ export function createHttpAdapter(options: HttpAdapterOptions): StudioAdapter {
       ? path
       : new URL(path.replace(/^\/+/, ''), new URL(base, globalThis.location?.href ?? 'http://localhost/'))
           .href
+  // The change feed goes with the same token, headers and credentials as every call.
+  const feed = new ChangeFeed({
+    url: resolve('v1/events'),
+    async open(url, init) {
+      const headers = new Headers(
+        typeof options.headers === 'function' ? await options.headers() : options.headers,
+      )
+      for (const [name, value] of new Headers(init.headers)) headers.set(name, value)
+      const token = typeof options.token === 'function' ? await options.token() : options.token
+      if (token) headers.set('Authorization', `Bearer ${token}`)
+      return send(url, {
+        ...init,
+        headers,
+        ...(options.credentials ? { credentials: options.credentials } : {}),
+      })
+    },
+  })
   return {
+    watch: (listener) => feed.watch(listener),
     async call(operation, input) {
       try {
         return await transport.call(operation, input)

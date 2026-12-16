@@ -87,7 +87,7 @@ export const STYLES = /* css */ `
   padding: var(--vs-space-3) var(--vs-pane-pad); display: flex; align-items: center; gap: var(--vs-space-3);
   background: var(--vs-bg); }
 .vs-doc-back { flex: none; margin-inline-start: calc(-1 * var(--vs-space-2)); }
-.vs-doc-title { min-width: 0; flex: 1 1 auto; display: flex; align-items: baseline; gap: var(--vs-space-3); }
+.vs-doc-title { min-width: 0; flex: 1 1 auto; overflow: hidden; display: flex; align-items: baseline; gap: var(--vs-space-3); }
 .vs-root .vs-doc-title h1 { margin: 0; min-width: 3rem; font-size: var(--vs-text-lg); line-height: 1.3;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vs-doc-title .vs-status-line { flex: none; flex-wrap: nowrap; margin: 0; gap: var(--vs-space-2); white-space: nowrap; font-size: var(--vs-text-sm); }
@@ -95,8 +95,18 @@ export const STYLES = /* css */ `
 .vs-doc-type::after { content: ''; display: inline-block; width: 1px; height: .8em; margin-inline-start: var(--vs-space-2); background: var(--vs-border); vertical-align: -.05em; }
 .vs-doc-head .vs-actions { flex: none; flex-wrap: nowrap; gap: var(--vs-space-1); }
 .vs-doc-views { position: sticky; top: calc(var(--vs-control-h) + 2 * var(--vs-space-3)); z-index: 2; background: var(--vs-bg); }
+/* Who else is editing: faces and a few quiet words before the actions. Empty, it leaves the line. */
+.vs-doc-presence { flex: none; display: flex; align-items: center; gap: var(--vs-space-2); font-size: var(--vs-text-sm); color: var(--vs-text-muted); white-space: nowrap; }
+.vs-doc-presence:empty { position: absolute; }
+.vs-presence-faces { display: inline-flex; }
+.vs-presence-faces .vs-avatar { box-shadow: 0 0 0 2px var(--vs-bg); font-size: .5625rem; letter-spacing: -.02em; }
+.vs-presence-faces .vs-avatar + .vs-avatar { margin-inline-start: -6px; }
 /* As the document region narrows: the type and the save state go, then the Preview button keeps only its icon. */
-@container (max-width: 44rem) { .vs-doc-type, .vs-doc-save { display: none; } }
+@container (max-width: 44rem) {
+  .vs-doc-type, .vs-doc-save { display: none; }
+  /* The faces stay; the words are still read out and are in the tooltip. */
+  .vs-presence-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @container (max-width: 34rem) {
   .vs-doc-preview .vs-btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .vs-doc-preview { padding-inline: 0; width: var(--vs-control-h); justify-content: center; }

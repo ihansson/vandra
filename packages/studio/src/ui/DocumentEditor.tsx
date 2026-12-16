@@ -8,6 +8,7 @@ import type {
   ValidationIssue,
 } from '@vandra/core'
 import {
+  Avatar,
   Banner,
   Button,
   Count,
@@ -52,7 +53,7 @@ import { englishStrings, type Translate, translator, useT } from '../strings/ind
 import { isPublishShortcut, shortcutText, useCommands } from './commands.js'
 import { formatTime, PendingContext, relativeTime, useLoad, useNow, useStudio } from './context.js'
 import { FieldSet, WarningsContext } from './fields.js'
-import { Compare, ConflictScreen, HistoryView } from './history.js'
+import { Compare, ConflictScreen, HistoryView, useActorLabel } from './history.js'
 import { type BuiltinView, docRoute, fieldRoute } from './navigation.js'
 import { PreviewPane, UsedByView, usePreviewLink, useUsedBy } from './panels.js'
 import { AssetThumb, formatSize } from './pickers.js'
@@ -99,6 +100,7 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: 
         api,
         drafts: capabilities.drafts,
         onWrite: bump,
+        self: studio.self.id,
         warnings: manifest.types.some((entry) => hasWarnings(entry.fields)),
         ...(id !== undefined ? { id } : {}),
         ...(create ? { create } : {}),
@@ -123,16 +125,23 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: 
   }, [session])
 
   // Content changed elsewhere, such as another tab or an agent. Take it when nothing here is unsaved.
+  // Watching starts again for whoever signs in, with the Studio's own, so the feed is theirs.
   const { adapter } = studio
+  const actorId = useSyncExternalStore(signIn.subscribe, () => signIn.getState().actor.id)
   useEffect(() => {
+    void actorId
     const refresh = () => void session.refresh()
     // Without change notifications, coming back to the window is the moment to look again.
     if (!adapter.watch) {
       window.addEventListener('focus', refresh)
       return () => window.removeEventListener('focus', refresh)
     }
-    return adapter.watch(refresh)
-  }, [adapter, session])
+    // Only a change to this document, or one whose documents are not known, is a reason to read again.
+    return adapter.watch((change) => {
+      const open = session.documentId
+      if (open !== undefined && (!change.ids || change.ids.includes(open))) refresh()
+    })
+  }, [adapter, session, actorId])
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -232,6 +241,8 @@ function LoadedDocument({
   const strings = useStrings()
   const t = translator(strings)
   const { api, manifest, capabilities, bump, navigate, signIn } = studio
+  // Names for whoever else is editing, asked once each.
+  const nameOf = useActorLabel(state.editors.map((editor) => editor.id))
   const signedInEpoch = useSyncExternalStore(signIn.subscribe, () => signIn.getState().epoch)
   const signedInAs = useSyncExternalStore(signIn.subscribe, () => signIn.getState().actor)
   const signedInBefore = useSyncExternalStore(signIn.subscribe, () => signIn.getState().previous)
@@ -690,6 +701,15 @@ function LoadedDocument({
           saveText,
           saveFailed: state.save === 'failed',
           saved: state.save === 'saved' && !state.isNew,
+          editors: state.editors.map((editor) => {
+            const avatarUrl = studio.actors.profiles.get(editor.id)?.avatarUrl
+            return {
+              id: editor.id,
+              name: nameOf(editor.id),
+              at: new Date(editor.at).toISOString(),
+              ...(avatarUrl ? { avatarUrl } : {}),
+            }
+          }),
         },
         ...(shell.back ? { back: shell.back } : {}),
         actions: (
@@ -1242,6 +1262,8 @@ export function DocumentHeader({
   // How long ago, kept current while the document stays open; the exact time is its tooltip.
   const now = useNow(updatedAt ? 30_000 : 0)
   const ago = updatedAt && state.saved ? relativeTime(updatedAt, now, strings) : ''
+  const editors = state.editors ?? []
+  const together = presenceText(editors, t)
   return (
     <header className="vs-doc-head">
       {back ? (
@@ -1277,9 +1299,47 @@ export function DocumentHeader({
           ) : null}
         </p>
       </div>
+      {/* Always there, so a screen reader hears when someone starts editing. Empty, it takes no room. */}
+      <div
+        className="vs-doc-presence"
+        role="status"
+        data-testid="presence"
+        title={
+          editors
+            .map((editor) =>
+              t('presence.lastChange', { name: editor.name, time: relativeTime(editor.at, now, strings) }),
+            )
+            .join('\n') || undefined
+        }
+      >
+        {editors.length ? (
+          <>
+            <span className="vs-presence-faces" aria-hidden="true">
+              {editors.slice(0, 3).map((editor) => (
+                <Avatar
+                  key={editor.id}
+                  name={editor.name}
+                  size={20}
+                  {...(editor.avatarUrl ? { src: editor.avatarUrl } : {})}
+                />
+              ))}
+            </span>
+            <span className="vs-presence-text">{together}</span>
+          </>
+        ) : null}
+      </div>
       <div className="vs-actions">{actions}</div>
     </header>
   )
+}
+
+/** "Ben is also editing", "Ben and Cleo are also editing", "Ben and 2 others are also editing". */
+function presenceText(editors: readonly { name: string }[], t: Translate): string {
+  const [first, second] = editors
+  if (!first) return ''
+  if (!second) return t('presence.one', { name: first.name })
+  if (editors.length === 2) return t('presence.two', { first: first.name, second: second.name })
+  return t('presence.more', { name: first.name, count: editors.length - 1 })
 }
 
 export function DocumentViews({ views, current, onChange }: StudioSlotProps['DocumentViews']) {

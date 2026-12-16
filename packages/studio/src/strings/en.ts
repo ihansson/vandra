@@ -216,6 +216,13 @@ export const STUDIO_ENGLISH = {
   'document.save.new': 'Not created yet',
   'document.save.saved': 'Saved',
   'document.lastChanged': 'Last changed {time}',
+  'presence.one': '{name} is also editing',
+  'presence.two': '{first} and {second} are also editing',
+  'presence.more': {
+    one: '{name} and {count} other are also editing',
+    other: '{name} and {count} others are also editing',
+  },
+  'presence.lastChange': '{name}, last changed it {time}',
   'document.create': 'Create',
   'document.save': 'Save',
   'document.publish': 'Publish',

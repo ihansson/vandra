@@ -29,10 +29,13 @@ export declare class ActorNames {
 import { type Actor, type Core, type ErrorCode, type ErrorShape, type Path } from '@vandra/core';
 export interface StudioAdapter {
     call(operation: string, input: unknown): Promise<unknown>;
-    watch?(listener: () => void): () => void;
+    watch?(listener: (change: StudioChange) => void): () => void;
     transfer?(request: UploadRequest, file: Blob): Promise<void>;
     loginUrl?(start: string): string;
     logout?(path: string): Promise<boolean>;
+}
+export interface StudioChange {
+    ids?: string[];
 }
 export interface UploadRequest {
     url: string;
@@ -215,7 +218,7 @@ export declare function createHttpAdapter(options: HttpAdapterOptions): StudioAd
 
 ```ts
 export { ActorNames, type ActorProfile } from './actors.js';
-export { type CoreAdapterOptions, createCoreAdapter, type StudioAdapter, StudioError, toStudioError, type UploadRequest, } from './adapter.js';
+export { type CoreAdapterOptions, createCoreAdapter, type StudioAdapter, type StudioChange, StudioError, toStudioError, type UploadRequest, } from './adapter.js';
 export { createApi, STUDIO_OPERATIONS, type StudioApi, type StudioOperation, } from './api.js';
 export { LOGIN_WINDOW, SIGNED_IN_MESSAGE, type SignedInActor, type SignInState, SignInWatch, } from './auth.js';
 export { defineStudio, defineStudioPlugin, defineTheme, type StudioConfig, type StudioInput, type StudioPlugin, type Theme, type ThemeInput, } from './define.js';
@@ -223,8 +226,8 @@ export { actorLabel, type Difference, diffDocuments, operationLabel } from './hi
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js';
 export { mountStudio } from './mount.js';
 export { type DocumentViewEntry, type DocumentViewProps, type PluginRegistry, type ToolEntry, type ToolProps, useDocumentViews, useStudioTools, } from './plugins.js';
-export { type ConflictChoice, DocumentSession, type SessionConflict, type SessionOptions, type SessionState, } from './session.js';
-export { type BlockItemActions, type BlockItemDrag, type DocumentAction, type DocumentHeaderState, type DocumentViewItem, type FormSection, type RailItem, SLOT_NAMES, type SlotName, type SlotOverride, type StudioComponents, type StudioSlotProps, } from './slots.js';
+export { type ConflictChoice, DocumentSession, type SessionConflict, type SessionEditor, type SessionOptions, type SessionState, } from './session.js';
+export { type BlockItemActions, type BlockItemDrag, type DocumentAction, type DocumentEditorPresence, type DocumentHeaderState, type DocumentViewItem, type FormSection, type RailItem, SLOT_NAMES, type SlotName, type SlotOverride, type StudioComponents, type StudioSlotProps, } from './slots.js';
 export { type StudioCatalogue, type StudioStringKey, studioStrings, } from './strings/index.js';
 export type { FieldInputProps } from './ui/fields.js';
 export { Studio, type StudioProps } from './ui/Studio.js';
@@ -367,7 +370,13 @@ export interface SessionState {
     warnings: ValidationIssue[];
     error?: StudioError;
     epoch: number;
+    editors: SessionEditor[];
 }
+export interface SessionEditor {
+    id: string;
+    at: number;
+}
+export declare const PRESENCE_MS = 120000;
 export interface SessionOptions {
     api: StudioApi;
     id?: string;
@@ -381,6 +390,8 @@ export interface SessionOptions {
     debounceMs?: number;
     onWrite?: () => void;
     onCreated?: (id: string) => void;
+    self?: string;
+    now?: () => number;
 }
 export interface SessionConflict {
     theirs: SessionDocument;
@@ -402,6 +413,8 @@ export declare class DocumentSession {
     private readonly holds;
     private readonly blank;
     private published;
+    private readonly others;
+    private expiry;
     constructor(options: SessionOptions);
     getState: () => SessionState;
     subscribe: (listener: () => void) => (() => void);
@@ -424,6 +437,9 @@ export declare class DocumentSession {
     resolveConflict(choose: (path: Path) => ConflictChoice): Promise<void>;
     reload(): Promise<void>;
     refresh(): Promise<void>;
+    private get now();
+    private noteEditor;
+    private updateEditors;
     dispose(): void;
 }
 export declare function sameContent(a: Record<string, unknown>, b: Record<string, unknown>): boolean;
@@ -470,6 +486,13 @@ export interface DocumentHeaderState {
     saveText: string;
     saveFailed: boolean;
     saved?: boolean;
+    editors?: DocumentEditorPresence[];
+}
+export interface DocumentEditorPresence {
+    id: string;
+    name: string;
+    avatarUrl?: string;
+    at: string;
 }
 type Doc = Record<string, unknown> & {
     _id: string;
@@ -883,6 +906,13 @@ export declare const studioStrings: {
     readonly 'document.save.new': 'Not created yet';
     readonly 'document.save.saved': 'Saved';
     readonly 'document.lastChanged': 'Last changed {time}';
+    readonly 'presence.one': '{name} is also editing';
+    readonly 'presence.two': '{first} and {second} are also editing';
+    readonly 'presence.more': {
+        readonly one: '{name} and {count} other are also editing';
+        readonly other: '{name} and {count} others are also editing';
+    };
+    readonly 'presence.lastChange': '{name}, last changed it {time}';
     readonly 'document.create': 'Create';
     readonly 'document.save': 'Save';
     readonly 'document.publish': 'Publish';

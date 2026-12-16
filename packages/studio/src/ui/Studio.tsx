@@ -129,11 +129,13 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   }, [signedIn])
 
   useEffect(() => {
+    // Watching starts again for whoever signs in, so the change feed is theirs and not the last person's.
+    void actorId
     if (adapter.watch) return adapter.watch(bump)
     // A connector without change notifications is polled (spec section 06): here, whenever the window is returned to.
     window.addEventListener('focus', bump)
     return () => window.removeEventListener('focus', bump)
-  }, [adapter, bump])
+  }, [adapter, bump, actorId])
 
   const value = useMemo<StudioContextValue | null>(
     () =>

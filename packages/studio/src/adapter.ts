@@ -14,10 +14,11 @@ export interface StudioAdapter {
    */
   call(operation: string, input: unknown): Promise<unknown>
   /**
-   * Tells the Studio that content changed elsewhere. Returns the unsubscribe
-   * function. Without it the Studio reads again when its window gets focus.
+   * Tells the Studio that content changed, with the ids of the documents
+   * when they are known. Returns the unsubscribe function. Without it the
+   * Studio reads again when its window gets focus.
    */
-  watch?(listener: () => void): () => void
+  watch?(listener: (change: StudioChange) => void): () => void
   /**
    * Send a file straight to the asset store, to the request that
    * `assets.requestUpload` handed out. Without it the Studio uploads through
@@ -34,6 +35,14 @@ export interface StudioAdapter {
    * whether it answered with success. Without it the Studio offers no Sign out.
    */
   logout?(path: string): Promise<boolean>
+}
+
+/**
+ * Content changed. `ids` names the documents, when known; without it
+ * anything may have changed, as after the change feed was down a while.
+ */
+export interface StudioChange {
+  ids?: string[]
 }
 
 /** Where and how to send a file for a direct upload, from `assets.requestUpload`. */
@@ -108,9 +117,10 @@ export function createCoreAdapter(core: Core, options: CoreAdapterOptions = {}):
     },
   }
   if (options.transfer) adapter.transfer = options.transfer
-  const { store } = core
-  if (store.capabilities.watch && store.watch) {
-    adapter.watch = (listener) => store.watch!(() => listener())
+  // Core hears about its own writes and, on a store that can watch, everyone else's. On one that
+  // cannot, writes made elsewhere would be missed, so the Studio keeps looking on focus instead.
+  if (core.store.capabilities.watch && core.store.watch) {
+    adapter.watch = (listener) => core.changes((ids) => listener({ ids: [...ids] }))
   }
   return adapter
 }

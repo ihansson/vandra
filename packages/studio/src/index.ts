@@ -3,6 +3,7 @@ export {
   type CoreAdapterOptions,
   createCoreAdapter,
   type StudioAdapter,
+  type StudioChange,
   StudioError,
   toStudioError,
   type UploadRequest,
@@ -46,6 +47,7 @@ export {
   type ConflictChoice,
   DocumentSession,
   type SessionConflict,
+  type SessionEditor,
   type SessionOptions,
   type SessionState,
 } from './session.js'
@@ -53,6 +55,7 @@ export {
   type BlockItemActions,
   type BlockItemDrag,
   type DocumentAction,
+  type DocumentEditorPresence,
   type DocumentHeaderState,
   type DocumentViewItem,
   type FormSection,

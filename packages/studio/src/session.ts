@@ -40,7 +40,24 @@ export interface SessionState {
   error?: StudioError
   /** Changes whenever the document is replaced from outside the editor, so inputs that keep their own state start again. */
   epoch: number
+  /**
+   * Others who changed the document lately, most recent first: who wrote
+   * it last, while that was less than `PRESENCE_MS` ago. The cheap half of
+   * presence, learned from writes alone, so someone only reading is not here.
+   */
+  editors: SessionEditor[]
 }
+
+/** Someone else who changed the document lately. */
+export interface SessionEditor {
+  /** Their actor id, as `_updatedBy` holds it. */
+  id: string
+  /** When they last changed it, in milliseconds since 1970. */
+  at: number
+}
+
+/** How long after their last change someone still counts as editing: two minutes. */
+export const PRESENCE_MS = 120_000
 
 export interface SessionOptions {
   api: StudioApi
@@ -59,6 +76,10 @@ export interface SessionOptions {
   /** Called after any successful write, so lists and counts can refresh. */
   onWrite?: () => void
   onCreated?: (id: string) => void
+  /** Who this editor acts as, so its own writes do not count as someone else editing. */
+  self?: string
+  /** The clock, for tests. Defaults to `Date.now`. */
+  now?: () => number
 }
 
 /** A save refused because someone else changed the same part of the document. */
@@ -95,6 +116,9 @@ export class DocumentSession {
   private readonly blank: SessionDocument
   /** The published copy, when there is one, to tell a draft that matches it from a change. */
   private published: SessionDocument | undefined
+  /** Who else changed the document, and when, while that counts as editing. */
+  private readonly others = new Map<string, number>()
+  private expiry: ReturnType<typeof setTimeout> | undefined
 
   constructor(options: SessionOptions) {
     this.options = options
@@ -117,6 +141,7 @@ export class DocumentSession {
       issues: [],
       warnings: [],
       epoch: 0,
+      editors: [],
     }
   }
 
@@ -153,6 +178,7 @@ export class DocumentSession {
         return
       }
       const { _status, _incomplete, ...doc } = working
+      this.noteEditor(working)
       const hasDraft = this.options.drafts && _status === 'draft'
       // A draft may sit on top of a published copy. Only a second read can tell.
       const published = hasDraft
@@ -425,24 +451,65 @@ export class DocumentSession {
   /**
    * Content changed somewhere. Read the document again if it is a change this
    * editor has not seen and nothing here is unsaved. The editor's own saves
-   * arrive here too, and are told apart by the revision.
+   * arrive here too, and are told apart by the revision. Someone else's
+   * change is noted in `editors` even while this editor has unsaved changes.
    */
   async refresh(): Promise<void> {
     while (this.running) await this.running
-    if (this.id === undefined || this.dirty || this.state.save !== 'saved' || this.state.status !== 'ready')
-      return
+    if (this.id === undefined || this.state.status !== 'ready') return
     try {
       const current = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
-      if (this.dirty || this.running) return
       if (current && current._rev === this.rev) return
+      // Who wrote it is worth knowing even when the change cannot be taken yet.
+      if (current) this.noteEditor(current)
+      if (this.dirty || this.running || this.state.save !== 'saved') return
       await this.load()
     } catch {
       // The next save will report whatever is wrong.
     }
   }
 
+  private get now(): number {
+    return (this.options.now ?? Date.now)()
+  }
+
+  /**
+   * Someone wrote this copy. When it was someone else, lately, they count as
+   * editing until `PRESENCE_MS` after it. The server's clock says when; one
+   * ahead of this one counts as now.
+   */
+  private noteEditor(document: StoredDocument): void {
+    const by = document._updatedBy
+    if (!by || by === this.options.self) return
+    const now = this.now
+    const parsed = Date.parse(document._updatedAt)
+    if (Number.isNaN(parsed)) return
+    const at = Math.min(parsed, now)
+    if (now - at >= PRESENCE_MS || (this.others.get(by) ?? 0) >= at) return
+    this.others.set(by, at)
+    this.updateEditors()
+  }
+
+  /** Drop whoever has been quiet too long, and wake up again when the next one is. */
+  private updateEditors(): void {
+    clearTimeout(this.expiry)
+    this.expiry = undefined
+    const now = this.now
+    for (const [id, at] of this.others) if (now - at >= PRESENCE_MS) this.others.delete(id)
+    const editors = [...this.others].map(([id, at]) => ({ id, at })).sort((a, b) => b.at - a.at)
+    const before = this.state.editors
+    if (
+      editors.length !== before.length ||
+      editors.some((e, i) => e.id !== before[i]?.id || e.at !== before[i]?.at)
+    )
+      this.update({ editors })
+    const oldest = editors.at(-1)
+    if (oldest) this.expiry = setTimeout(() => this.updateEditors(), oldest.at + PRESENCE_MS - now + 50)
+  }
+
   /** The editor is going away: send unsent changes now, in the background. */
   dispose(): void {
+    clearTimeout(this.expiry)
     clearTimeout(this.timer)
     if (this.options.drafts && this.pending.length > 0) void this.flush()
   }

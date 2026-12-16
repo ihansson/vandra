@@ -34,6 +34,8 @@ export interface SessionState {
   save: 'saved' | 'unsaved' | 'saving' | 'failed'
   /** What is left before the document can be published. */
   issues: ValidationIssue[]
+  /** Warnings from the schema's `.warn()` validators. They never block. */
+  warnings: ValidationIssue[]
   /** Why loading or the last save failed. A `conflict` stops saving until `reload`. */
   error?: StudioError
   /** Changes whenever the document is replaced from outside the editor, so inputs that keep their own state start again. */
@@ -47,6 +49,11 @@ export interface SessionOptions {
   create?: { type: string; id?: string; locale?: string }
   /** Whether the store keeps drafts. Decides between saving as you go and saving on demand. */
   drafts: boolean
+  /**
+   * The type has `.warn()` validators, so a complete document is checked
+   * once on load too, to find its warnings.
+   */
+  warnings?: boolean
   /** How long to wait after a change before saving. Defaults to 500 ms. */
   debounceMs?: number
   /** Called after any successful write, so lists and counts can refresh. */
@@ -106,6 +113,7 @@ export class DocumentSession {
       hasPublished: false,
       save: 'saved',
       issues: [],
+      warnings: [],
       epoch: 0,
     }
   }
@@ -150,9 +158,12 @@ export class DocumentSession {
         : working
       this.rev = doc._rev
       let issues: ValidationIssue[] = []
-      if (_incomplete) {
+      let warnings: ValidationIssue[] = []
+      if (_incomplete || this.options.warnings) {
         // An empty dry-run patch returns what is left before publishing without writing.
-        issues = (await this.api['documents.patch']({ id: this.id, patch: [], dryRun: true })).issues
+        const checked = await this.api['documents.patch']({ id: this.id, patch: [], dryRun: true })
+        issues = checked.issues
+        warnings = checked.warnings ?? []
       }
       const { error: _dropped, ...rest } = this.state
       this.state = rest
@@ -164,6 +175,7 @@ export class DocumentSession {
         hasPublished: published !== null,
         save: this.idle,
         issues,
+        warnings,
         epoch: this.state.epoch + 1,
       })
     } catch (error) {
@@ -274,6 +286,7 @@ export class DocumentSession {
     try {
       let saved: StoredDocument
       let issues: ValidationIssue[]
+      let warnings: ValidationIssue[]
       let created = false
       if (this.id === undefined) {
         // The first save of a new document creates it with everything typed so far.
@@ -287,6 +300,7 @@ export class DocumentSession {
         })
         saved = result.document
         issues = result.issues
+        warnings = result.warnings ?? []
         this.id = saved._id
         created = true
       } else {
@@ -297,6 +311,7 @@ export class DocumentSession {
         })
         saved = result.document
         issues = result.issues
+        warnings = result.warnings ?? []
       }
       this.sending = []
       this.rev = saved._rev
@@ -311,6 +326,7 @@ export class DocumentSession {
         hasPublished: this.options.drafts ? this.state.hasPublished : true,
         save: this.pending.length > 0 ? 'unsaved' : this.idle,
         issues,
+        warnings,
       })
       if (created) this.options.onCreated?.(saved._id)
       this.options.onWrite?.()

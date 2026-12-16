@@ -12,8 +12,14 @@ export * from './query/builder.js'
 export * from './query/encode.js'
 export * from './query/form.js'
 export type {
+  AggregateOrderKey,
+  AggregateResultRow,
+  AggregateSpec,
   CheckSelect,
+  DateField,
   DeepPartial,
+  GroupableField,
+  NumberField,
   QueryRow,
   ReferencedBy,
   ReferencedByOptions,

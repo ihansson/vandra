@@ -384,8 +384,71 @@ function generator(seed: number) {
       }
     return q
   }
-  return { query, where }
+  /** An aggregate query, on its own types, over the same filters. */
+  const aggregate = (): Query => {
+    const onArticle = r.chance(0.7)
+    const keys = onArticle
+      ? ['title', 'rating', 'featured', 'status', 'author', 'owner', 'publishedAt', 'day', '_createdAt']
+      : ['slug', 'parent', '_updatedAt']
+    const dates = new Set(['publishedAt', 'day', '_createdAt', '_updatedAt'])
+    const groupBy: Array<string | { field: string; by?: 'year' | 'month' | 'day' }> = []
+    for (let n = r.int(3); n > 0; n--) {
+      const field = r.pick(keys)
+      if (groupBy.some((entry) => (typeof entry === 'string' ? entry : entry.field) === field)) continue
+      groupBy.push(
+        dates.has(field) && r.chance(0.7) ? { field, by: r.pick(['year', 'month', 'day'] as const) } : field,
+      )
+    }
+    const form: NonNullable<Query['aggregate']> = groupBy.length > 0 ? { groupBy } : {}
+    const measures = onArticle ? (['sum', 'avg', 'min', 'max'] as const).filter(() => r.chance(0.4)) : []
+    for (const measure of measures) form[measure] = ['rating']
+    const q: Query = { from: onArticle ? 'article' : 'page', aggregate: form }
+    if (r.chance(0.7)) q.where = where(onArticle ? ARTICLE : PAGE)
+    const targets = [
+      'count',
+      ...groupBy.map((entry) => `group.${typeof entry === 'string' ? entry : entry.field}`),
+      ...measures.map((measure) => `${measure}.rating`),
+    ]
+    if (r.chance(0.6)) q.orderBy = [{ field: r.pick(targets), direction: r.pick(['asc', 'desc'] as const) }]
+    if (r.chance(0.4)) q.limit = r.pick([0, 1, 2, 5])
+    if (r.chance(0.5)) {
+      q.perspective = 'draft'
+      if (r.chance(0.3)) q.where = { ...q.where, _status: r.pick(['draft', 'published'] as const) }
+    }
+    if (r.chance(0.4))
+      q.locale = { code: r.pick(LOCALES), ...(r.chance(0.4) ? { includeFallback: true } : {}) }
+    return q
+  }
+  return { query, where, aggregate }
 }
+
+const FIXED_AGGREGATES: Query[] = [
+  { from: 'article', aggregate: {} },
+  { from: 'article', aggregate: { sum: ['rating'], avg: ['rating'], min: ['rating'], max: ['rating'] } },
+  { from: 'article', aggregate: { groupBy: [{ field: 'publishedAt', by: 'month' }] } },
+  { from: 'article', aggregate: { groupBy: [{ field: 'day', by: 'year' }, 'status'], sum: ['rating'] } },
+  {
+    from: 'article',
+    aggregate: { groupBy: ['author'], avg: ['rating'] },
+    orderBy: [{ field: 'avg.rating', direction: 'desc' }],
+    limit: 2,
+  },
+  { from: 'article', aggregate: { groupBy: ['featured', 'title'] }, orderBy: [{ field: 'count' }] },
+  { from: 'article', aggregate: { groupBy: ['rating'] }, perspective: 'draft' },
+  { from: 'article', aggregate: { groupBy: ['status'] }, locale: { code: 'de', includeFallback: true } },
+  {
+    from: 'article',
+    aggregate: { groupBy: [{ field: '_createdAt', by: 'day' }] },
+    where: { _status: 'draft' },
+    perspective: 'draft',
+  },
+  {
+    from: 'page',
+    aggregate: { groupBy: ['parent'] },
+    orderBy: [{ field: 'group.parent', direction: 'desc' }],
+  },
+  { from: 'person', aggregate: { groupBy: ['name'] } },
+]
 
 const FIXED: Query[] = [
   { from: 'article' },
@@ -477,6 +540,7 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
     let store: DocumentStore
     let engine: ReturnType<typeof createQueryEngine>
     let unsupported: Query[] = []
+    let grouped = 0
 
     beforeAll(async () => {
       store = await options.create()
@@ -493,6 +557,7 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
       store.query = async (q) => {
         const answer = await query(q)
         if (answer === Unsupported) unsupported.push(q)
+        else if (answer.groups) grouped++
         return answer
       }
       engine = createQueryEngine({ schema, store })
@@ -541,6 +606,45 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
         expect(unsupported).toEqual([])
       })
     }
+
+    /** Both engines group the same, page by page. Sums of fractions may differ in the last digits, so figures are rounded. */
+    async function sameGroups(q: Query, read: ReadRule | undefined): Promise<void> {
+      const opts = read ? { read } : {}
+      const round = (value: unknown): unknown =>
+        JSON.parse(
+          JSON.stringify(value, (_key, item) =>
+            typeof item === 'number' && !Number.isInteger(item) ? Number(item.toPrecision(12)) : item,
+          ),
+        )
+      let page = q
+      for (let pages = 0; pages < 50; pages++) {
+        const [expected, actual] = await Promise.all([
+          reference.execute(page, opts),
+          engine.execute(page, opts),
+        ])
+        expect(round(actual), JSON.stringify(page)).toEqual(round(expected))
+        if (!expected.cursor) return
+        const { offset: _offset, ...rest } = page
+        page = { ...rest, cursor: expected.cursor }
+      }
+    }
+
+    for (const [label, read] of RULES)
+      it(`groups as core does, with ${label}`, async () => {
+        unsupported = []
+        const make = generator(11 + label.length)
+        const queries = [...FIXED_AGGREGATES]
+        for (let n = Math.ceil((options.generated ?? 300) / 2); n > 0; n--) queries.push(make.aggregate())
+        grouped = 0
+        for (const q of queries) await sameGroups(q, read)
+        // The store grouped them itself, rather than handing core the documents.
+        expect(grouped).toBeGreaterThan(queries.length / 2)
+        // Only a list with fallback versions under a read rule that is a filter is core's to answer.
+        const allowed = (q: Query) =>
+          typeof read?.('article', { perspective: 'published' }) === 'object' && q.locale?.includeFallback
+        expect(unsupported.filter((q) => !allowed(q))).toEqual([])
+        expect(unsupported.every((q) => q.aggregate === undefined || allowed(q))).toBe(true)
+      })
 
     it('hands a filter through a reference back to core, and the answer is still right', async () => {
       unsupported = []

@@ -88,7 +88,14 @@ export const KIT_SCHEMA = defineSchema({
   types: [
     defineType({
       name: 'post',
-      fields: { title: f.string(), rank: f.number(), n: f.number(), tags: f.array(f.string()) },
+      fields: {
+        title: f.string(),
+        rank: f.number(),
+        n: f.number(),
+        tags: f.array(f.string()),
+        category: f.string(),
+        at: f.datetime(),
+      },
     }),
     defineType({ name: 'page', fields: { title: f.string(), rank: f.number() } }),
   ],

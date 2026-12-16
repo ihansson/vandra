@@ -1,4 +1,6 @@
 import {
+  type AggregateRow,
+  createQueryEngine,
   type DocumentStore,
   isDatetime,
   type MutationResult,
@@ -11,7 +13,17 @@ import {
   type WriteResult,
 } from '@vandra/core'
 import { check, equal, fail, rejects } from './assert.js'
-import { collect, content, delay, eventually, ids, makeDoc, richDoc, sortedIds } from './fixtures.js'
+import {
+  collect,
+  content,
+  delay,
+  eventually,
+  ids,
+  KIT_SCHEMA,
+  makeDoc,
+  richDoc,
+  sortedIds,
+} from './fixtures.js'
 
 export interface CheckEnv {
   /** How long to wait for asynchronous effects such as `watch` notifications. */
@@ -36,7 +48,11 @@ export const CAPABILITY_NAMES = [
   'watch',
   'version',
   'concurrentWriters',
+  'aggregate',
 ] as const satisfies ReadonlyArray<keyof StoreCapabilities>
+
+/** Capabilities added after the first store interface, which a store may leave out to mean false. */
+export const OPTIONAL_CAPABILITIES: ReadonlySet<keyof StoreCapabilities> = new Set(['aggregate'])
 
 /** The optional method that each method-backed capability gates. */
 export const CAPABILITY_METHODS = {
@@ -101,7 +117,8 @@ const basics: StoreCheck[] = [
       )
       for (const name of CAPABILITY_NAMES)
         check(
-          typeof store.capabilities[name] === 'boolean',
+          typeof store.capabilities[name] === 'boolean' ||
+            (OPTIONAL_CAPABILITIES.has(name) && store.capabilities[name] === undefined),
           `Capability "${name}" must be declared as a boolean.`,
         )
       const unknown = Object.keys(store.capabilities).filter(
@@ -971,6 +988,154 @@ const queries: StoreCheck[] = [
   },
 ]
 
+// ---------------------------------------------------------------------------
+// Aggregates
+// ---------------------------------------------------------------------------
+
+async function seedAggregates(store: DocumentStore) {
+  const post = (id: string, fields: Record<string, unknown>) => makeDoc(id, 'post', fields)
+  const result = await store.write([
+    {
+      op: 'create',
+      doc: post('a1', { category: 'news', at: '2026-01-05T10:00:00.000Z', rank: 2 }),
+      perspective: 'published',
+    },
+    {
+      op: 'create',
+      doc: post('a2', { category: 'news', at: '2026-01-20T23:59:59.999Z', rank: 4 }),
+      perspective: 'published',
+    },
+    {
+      op: 'create',
+      doc: post('a3', { category: 'tips', at: '2026-02-01T00:00:00.000Z', rank: 3 }),
+      perspective: 'published',
+    },
+    // A value of the wrong type counts as no value, as a key and as a figure.
+    {
+      op: 'create',
+      doc: post('a4', { at: '2025-12-31T23:00:00.000Z', rank: '7' }),
+      perspective: 'published',
+    },
+  ])
+  check(result.ok, `Setup failed: ${JSON.stringify(result.results)}`)
+}
+
+async function seedAggregateDrafts(store: DocumentStore) {
+  const result = await store.write([
+    {
+      op: 'create',
+      doc: makeDoc('a2', 'post', { category: 'news', at: '2026-01-20T23:59:59.999Z', rank: 10 }),
+      perspective: 'draft',
+    },
+    { op: 'create', doc: makeDoc('a5', 'post', { category: 'tips', rank: 1 }), perspective: 'draft' },
+  ])
+  check(result.ok, `Setup failed: ${JSON.stringify(result.results)}`)
+}
+
+const BY_MONTH: Query = {
+  from: 'post',
+  aggregate: { groupBy: [{ field: 'at', by: 'month' }], sum: ['rank'], avg: ['rank'] },
+  perspective: 'published',
+}
+const BY_MONTH_ROWS: AggregateRow[] = [
+  { group: { at: '2025-12' }, count: 1, sum: { rank: 0 }, avg: { rank: null } },
+  { group: { at: '2026-01' }, count: 2, sum: { rank: 6 }, avg: { rank: 3 } },
+  { group: { at: '2026-02' }, count: 1, sum: { rank: 3 }, avg: { rank: 3 } },
+]
+
+const aggregates: StoreCheck[] = [
+  {
+    id: 'aggregate-engine',
+    group: 'aggregate',
+    title: 'counts and sums by group through core, the same on every store',
+    async run(store) {
+      await seedAggregates(store)
+      const engine = createQueryEngine({ schema: KIT_SCHEMA, store })
+      try {
+        const rows = async (q: Query) => (await engine.execute(q)).items
+        equal(await rows(BY_MONTH), BY_MONTH_ROWS, 'Wrong groups by month.')
+        equal(
+          await rows({ from: 'post', aggregate: { groupBy: [{ field: 'at', by: 'year' }] } }),
+          [
+            { group: { at: '2025' }, count: 1 },
+            { group: { at: '2026' }, count: 3 },
+          ],
+          'Wrong groups by year.',
+        )
+        equal(
+          await rows({ from: 'post', where: { rank: { gte: 3 } }, aggregate: {} }),
+          [{ group: {}, count: 2 }],
+          'An aggregate must count only what the filter keeps.',
+        )
+        equal(
+          await rows({ from: 'page', aggregate: {} }),
+          [{ group: {}, count: 0 }],
+          'Wrong count of nothing.',
+        )
+        // Pages of groups, ordered by count and then by key, with documents without a value last.
+        const seen: unknown[] = []
+        let q: Query = {
+          from: 'post',
+          aggregate: { groupBy: ['category'] },
+          orderBy: [{ field: 'count', direction: 'desc' }],
+          limit: 1,
+        }
+        for (let page = 0; page < 5; page++) {
+          const result = await engine.execute(q)
+          seen.push(...result.items)
+          if (!result.cursor) break
+          q = { ...q, cursor: result.cursor }
+        }
+        equal(
+          seen,
+          [
+            { group: { category: 'news' }, count: 2 },
+            { group: { category: 'tips' }, count: 1 },
+            { group: { category: null }, count: 1 },
+          ],
+          'Wrong pages of groups.',
+        )
+        if (store.capabilities.drafts) {
+          await seedAggregateDrafts(store)
+          engine.invalidate()
+          equal(
+            await rows({
+              from: 'post',
+              perspective: 'draft',
+              aggregate: { groupBy: ['category'], min: ['rank'], max: ['rank'] },
+            }),
+            [
+              { group: { category: 'news' }, count: 2, min: { rank: 2 }, max: { rank: 10 } },
+              { group: { category: 'tips' }, count: 2, min: { rank: 1 }, max: { rank: 3 } },
+              { group: { category: null }, count: 1, min: { rank: null }, max: { rank: null } },
+            ],
+            'A draft aggregate must count the draft where one exists, else the published copy.',
+          )
+        }
+      } finally {
+        engine.close()
+      }
+    },
+  },
+  {
+    id: 'aggregate-pushdown',
+    group: 'aggregate',
+    title: 'answers an aggregate with `groups` when it declares `aggregate`',
+    applies: (caps) => caps.query && caps.aggregate === true,
+    async run(store) {
+      await seedAggregates(store)
+      const result = await pushdown(store, { ...BY_MONTH, limit: 2 })
+      if (!result) return
+      check(Array.isArray(result.groups), 'A store that declares `aggregate` must answer with `groups`.')
+      equal(result.documents, [], 'An aggregate answer holds no documents.')
+      equal(result.groups, BY_MONTH_ROWS.slice(0, 2), 'Wrong groups.')
+      check(typeof result.cursor === 'string', 'A page of groups with more after it needs a cursor.')
+      const next = await pushdown(store, { ...BY_MONTH, limit: 2, cursor: result.cursor! })
+      if (next) equal(next.groups, BY_MONTH_ROWS.slice(2), 'Wrong groups on the second page.')
+    },
+  },
+]
+
 /** Every check the kit runs against a document store, in order. */
 export const STORE_CHECKS: readonly StoreCheck[] = [
   ...basics,
@@ -979,4 +1144,5 @@ export const STORE_CHECKS: readonly StoreCheck[] = [
   ...optional,
   ...references,
   ...queries,
+  ...aggregates,
 ]

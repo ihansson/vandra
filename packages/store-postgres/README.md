@@ -40,6 +40,7 @@ Give `url` or `pool`, not both. Beyond the store interface the store has `ready(
 | `watch`             | Change notifications                      | No                          |
 | `version`           | Cheap version token                       | Yes                         |
 | `concurrentWriters` | Safe to write from several processes      | Yes                         |
+| `aggregate`         | Groups and counts inside the store        | Yes                         |
 
 ## Several writers
 

@@ -21,6 +21,7 @@ import type {
   WholeValue,
 } from '../schema/infer.js'
 import type { AnySchema } from '../schema/schema.js'
+import type { DatePart } from './form.js'
 
 type KeyField = { _key: string }
 type SystemKey = keyof SystemFields | '_locale' | '_translationKey'
@@ -131,6 +132,85 @@ export type SortableField<S extends AnySchema, N extends TypeName<S>> =
   | '_id'
   | '_createdAt'
   | '_updatedAt'
+
+// ---------------------------------------------------------------------------
+// Aggregates
+// ---------------------------------------------------------------------------
+
+/** Top-level fields of `N` of these kinds that are not localised. */
+type PlainFieldOf<S extends AnySchema, N extends TypeName<S>, Kinds> = {
+  [K in keyof FieldsOf<S, N>]: FieldsOf<S, N>[K] extends { '~kind': Kinds; '~loc': false } ? K : never
+}[keyof FieldsOf<S, N>] &
+  string
+
+type SystemDate = '_createdAt' | '_updatedAt'
+
+/** Fields an aggregate can group by: scalars, single references and the system timestamps. */
+export type GroupableField<S extends AnySchema, N extends TypeName<S>> =
+  | PlainFieldOf<S, N, 'string' | 'number' | 'boolean' | 'datetime' | 'date' | 'enum' | 'reference'>
+  | SystemDate
+
+/** Fields an aggregate can group by year, month or day. */
+export type DateField<S extends AnySchema, N extends TypeName<S>> =
+  PlainFieldOf<S, N, 'datetime' | 'date'> | SystemDate
+
+/** Fields `sum`, `avg`, `min` and `max` take. */
+export type NumberField<S extends AnySchema, N extends TypeName<S>> = PlainFieldOf<S, N, 'number'>
+
+/** What `.aggregate()` takes: the JSON form's `aggregate`, checked against the schema. */
+export interface AggregateSpec<S extends AnySchema, N extends TypeName<S>> {
+  groupBy?: ReadonlyArray<GroupableField<S, N> | { field: DateField<S, N>; by: DatePart }>
+  sum?: ReadonlyArray<NumberField<S, N>>
+  avg?: ReadonlyArray<NumberField<S, N>>
+  min?: ReadonlyArray<NumberField<S, N>>
+  max?: ReadonlyArray<NumberField<S, N>>
+}
+
+type GroupName<E> = E extends string ? E : E extends { field: infer F extends string } ? F : never
+
+/** A group key's type: what the field holds, a reference's id, or a date part, and `null` unless required. */
+type GroupKeyValue<S extends AnySchema, N extends TypeName<S>, E> = E extends { by: DatePart }
+  ? E extends { field: infer F }
+    ? string | (F extends SystemDate ? never : NullUnlessRequired<FieldsOf<S, N>[F & keyof FieldsOf<S, N>]>)
+    : never
+  : E extends SystemDate
+    ? string
+    : E extends keyof FieldsOf<S, N>
+      ? FieldGroupValue<FieldsOf<S, N>[E]> | NullUnlessRequired<FieldsOf<S, N>[E]>
+      : never
+
+type NullUnlessRequired<Fd> = Fd extends { '~req': true } ? never : null
+
+type FieldGroupValue<Fd> = Fd extends { '~kind': 'reference' | 'datetime' | 'date' }
+  ? string
+  : Fd extends { '~t': infer T }
+    ? T
+    : never
+
+type Entries<A> = A extends { groupBy: ReadonlyArray<infer E> } ? E : never
+type Listed<A, M extends string> = A extends { [K in M]: ReadonlyArray<infer F extends string> } ? F : never
+
+type MeasureRows<A> = (Listed<A, 'sum'> extends never ? {} : { sum: { [F in Listed<A, 'sum'>]: number } }) &
+  (Listed<A, 'avg'> extends never ? {} : { avg: { [F in Listed<A, 'avg'>]: number | null } }) &
+  (Listed<A, 'min'> extends never ? {} : { min: { [F in Listed<A, 'min'>]: number | null } }) &
+  (Listed<A, 'max'> extends never ? {} : { max: { [F in Listed<A, 'max'>]: number | null } })
+
+/** One row of an aggregate query on `N`, from the spec given to `.aggregate()`. */
+export type AggregateResultRow<S extends AnySchema, N extends TypeName<S>, A> = Simplify<
+  {
+    group: Simplify<{ [E in Entries<A> as GroupName<E>]: GroupKeyValue<S, N, E> }>
+    count: number
+  } & MeasureRows<A>
+>
+
+/** What the groups of an aggregate can be ordered by: paths into its rows. */
+export type AggregateOrderKey<A> =
+  | 'count'
+  | `group.${GroupName<Entries<A>>}`
+  | `sum.${Listed<A, 'sum'>}`
+  | `avg.${Listed<A, 'avg'>}`
+  | `min.${Listed<A, 'min'>}`
+  | `max.${Listed<A, 'max'>}`
 
 // ---------------------------------------------------------------------------
 // Reverse references

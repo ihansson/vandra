@@ -297,6 +297,17 @@ async function answers(target: Site): Promise<Record<string, unknown>> {
           .orderBy('_id'),
         one: posts().byId('post-09'),
         missing: posts().byId('post-99'),
+        perMonth: posts()
+          .aggregate({
+            groupBy: [{ field: 'publishedOn', by: 'month' }, 'status'],
+            sum: ['views'],
+            avg: ['views'],
+            max: ['views'],
+          })
+          .orderBy('count', 'desc'),
+        viewsByAuthor: posts()
+          .where({ featured: false })
+          .aggregate({ groupBy: ['author'], min: ['views'] }),
         firstUnicode: posts()
           .select({ _id: true, title: true })
           .where({ title: { contains: 'ünïcödé' } })

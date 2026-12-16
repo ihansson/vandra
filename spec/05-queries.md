@@ -149,6 +149,7 @@ Asset fields inside custom blocks are resolved automatically, as everywhere else
 | Several types at once | `from(['post', 'page'])`, with the result typed as a union on `_type` |
 | Paging | `limit` with `offset` or an opaque `cursor` |
 | Counting | `.count()`, typed as `number` |
+| Aggregates | `.aggregate({ groupBy, sum, avg, min, max })` on one type, typed from the spec. See below |
 | Single document | `.byId(id)` and `.first()`, typed as `T \| null` |
 | Singleton | `vandra.singleton('settings')`, typed as `T \| null`. Takes a locale for localised singletons |
 | Locale | `.locale('de')`, with optional `fallback` and `includeFallback` |
@@ -158,6 +159,63 @@ Asset fields inside custom blocks are resolved automatically, as everywhere else
 Queries read. They never write.
 
 Strings order by UTF-16 code unit in the fallback engine and by code point in the SQL stores. The two differ only between a character outside the Basic Multilingual Plane, such as most emoji, and one from U+E000 to U+FFFF. Paging within one store is consistent either way.
+
+## Aggregates
+
+`.aggregate()` returns counts and figures over the matching documents of one type instead of the documents: by group, or over the whole set. "Posts per month" is the commonest ask, so a date can be grouped by its year, month or day.
+
+```ts
+const perMonth = await vandra
+  .from('post')
+  .where({ status: 'done' })
+  .aggregate({
+    groupBy: [{ field: 'publishedAt', by: 'month' }, 'author'],
+    sum: ['wordCount'],
+    avg: ['rating'],
+  })
+  .orderBy('count', 'desc')
+  .limit(12)
+
+// perMonth: Array<{
+//   group: { publishedAt: string | null; author: string | null }
+//   count: number
+//   sum: { wordCount: number }
+//   avg: { rating: number | null }
+// }>
+// [{ group: { publishedAt: '2026-03', author: 'ada' }, count: 4, sum: { wordCount: 5210 }, avg: { rating: 4.5 } }, ...]
+```
+
+In the JSON form it is one more key, `aggregate`, and the rows come back as `items`:
+
+```json
+{
+  "from": "post",
+  "where": { "status": "done" },
+  "aggregate": {
+    "groupBy": [{ "field": "publishedAt", "by": "month" }, "author"],
+    "sum": ["wordCount"],
+    "avg": ["rating"]
+  },
+  "orderBy": [{ "field": "count", "direction": "desc" }],
+  "limit": 12
+}
+```
+
+The rules:
+
+- **One type.** `from` names one type. Aggregates across types and grouping by a referenced document's fields are out of scope ([section 03](03-data-model.md)).
+- **What can be grouped by:** a top-level field of the type that is a string, number, boolean, date, datetime, enum or single reference, and `_createdAt` and `_updatedAt`. A reference groups by the id it points at. A localised field, a list, an object and a field inside an object cannot be grouped by. A date or datetime can be `{ field, by }` with `by` one of `year`, `month` and `day`, which gives `2026`, `2026-03` and `2026-03-14`. Datetimes are stored in UTC and are cut in UTC. Without `groupBy` there is one row over every match, with `group: {}`, even when nothing matches.
+- **What can be measured:** `sum`, `avg`, `min` and `max` each list top-level number fields that are not localised. `count` is in every row and counts documents.
+- **A row** is `{ group, count, sum?, avg?, min?, max? }`. `group` has one key per `groupBy` entry, named by its field. Under `sum` a field with no values is `0`. Under `avg`, `min` and `max` it is `null`.
+- **Missing and mistyped values.** A key or a figure reads a value only when it has the field's own JSON type. A document whose field is missing or holds something else, such as a string left in a number field by an older schema, falls in the `null` group of that key and is left out of each figure. The typed builder types a key as `T | null` unless the field is required.
+- **Filters, drafts and read rules apply first,** exactly as in a plain query: `where`, `locale` (which versions of a document-localised type are read), `perspective` and `_status`, and the caller's read rules. Nothing a caller cannot read is counted.
+- **Order.** `orderBy` names paths into the row: `count`, `group.<field>`, or a measure the query asks for, such as `sum.wordCount`. Groups with a `null` value sort last in both directions, as in a plain query, and ties go by the group keys in `groupBy` order. Without `orderBy`, groups come in the order of their keys.
+- **Paging.** `limit` counts groups and is 1000 when not given. `offset` and an opaque `cursor` page as in a plain query. A cursor is tied to the groups and the order it was made for.
+- **Not with** `select`, `search`, `count`, `raw`, `richText` or `stega`, which shape or count documents. An aggregate returns none.
+
+The SQL stores run an aggregate as one `GROUP BY` in the database. Every other store, and any query a store hands back, is grouped by core: over its index, which already holds the scalar fields and references that keys and figures read, or over the documents a store with `query` but without `aggregate` returns. The conformance kit checks that both give the same rows. Sums and averages of fractional numbers are computed in double precision on every store, and may differ in their last digits between core and a database.
+
+GraphQL does not expose aggregates yet.
 
 ## Locale
 
@@ -220,7 +278,7 @@ The builder is sugar over a plain JSON structure, which is the actual protocol.
 }
 ```
 
-Two more keys change what comes back rather than what is found: `raw: true` returns asset fields as stored, and `stega: true` ends each string an editor wrote with an invisible marker of its document and field, for a preview page's click to edit ([section 09](09-content-lifecycle.md)). The typed builder's result types are the same with or without `stega`; the client sets it from `createClient({ stega: true })`.
+`aggregate` returns groups instead of documents (see [Aggregates](#aggregates)). Two more keys change what comes back rather than what is found: `raw: true` returns asset fields as stored, and `stega: true` ends each string an editor wrote with an invisible marker of its document and field, for a preview page's click to edit ([section 09](09-content-lifecycle.md)). The typed builder's result types are the same with or without `stega`; the client sets it from `createClient({ stega: true })`.
 
 Three things follow from this. The HTTP and MCP surfaces accept the same JSON, so an agent writes queries the same way the client does. A store connector receives the JSON and translates what it can into SQL or an API call. And the form is language neutral, so a client for another language needs no parser.
 

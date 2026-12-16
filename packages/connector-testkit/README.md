@@ -42,3 +42,5 @@ These are the settled decisions that matter inside this package. What Vandra pro
 3. `url` may return a root-relative path, for stores that serve files from the site itself.
 4. `version` must hold still across reads and change on every successful write. A failed write may or may not change it.
 5. A store using `contentRev` may give an unchanged document the same revision. The kit only requires a new revision when the content changes.
+6. **Aggregates are checked through core's engine on every store**, against fixed rows, so a store without `query` is checked too and every store must give the same answer. A store that declares `aggregate` is also asked directly, and must answer with `groups` or `Unsupported`.
+7. **`aggregate` may be left out of a store's capabilities**, which means false. It came after the first store interface, and a store written before it still passes.

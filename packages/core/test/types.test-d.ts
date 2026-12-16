@@ -399,3 +399,57 @@ void [
   filters,
   wrongSelections,
 ]
+
+// --- Aggregates ------------------------------------------------------------
+
+{
+  const perMonth = await vandra
+    .from('post')
+    .aggregate({
+      groupBy: [{ field: 'publishedAt', by: 'month' }, 'status', 'author', 'slug', '_createdAt'],
+      sum: ['rating'],
+      avg: ['rating'],
+    })
+    .orderBy('sum.rating', 'desc')
+    .orderBy('group.publishedAt')
+    .orderBy('count')
+  expectTypeOf(perMonth).toEqualTypeOf<
+    Array<{
+      group: {
+        publishedAt: string | null
+        status: 'idea' | 'writing' | 'done' | null
+        author: string
+        slug: string
+        _createdAt: string
+      }
+      count: number
+      sum: { rating: number }
+      avg: { rating: number | null }
+    }>
+  >()
+
+  const total = await vandra.from('post').aggregate({ min: ['rating'], max: ['rating'] })
+  expectTypeOf(total).toEqualTypeOf<
+    Array<{ group: {}; count: number; min: { rating: number | null }; max: { rating: number | null } }>
+  >()
+  expectTypeOf(await vandra.from('person').aggregate({}).page()).toEqualTypeOf<{
+    items: Array<{ group: {}; count: number }>
+    cursor?: string
+  }>()
+
+  // @ts-expect-error: a list cannot be grouped by
+  vandra.from('post').aggregate({ groupBy: ['tags'] })
+  // @ts-expect-error: a localised field cannot be grouped by
+  vandra.from('page').aggregate({ groupBy: ['title'] })
+  // @ts-expect-error: only dates have parts
+  vandra.from('post').aggregate({ groupBy: [{ field: 'status', by: 'month' }] })
+  // @ts-expect-error: no such part
+  vandra.from('post').aggregate({ groupBy: [{ field: 'publishedAt', by: 'week' }] })
+  // @ts-expect-error: sums take numbers
+  vandra.from('post').aggregate({ sum: ['title'] })
+  const byStatus = vandra.from('post').aggregate({ groupBy: ['status'] })
+  // @ts-expect-error: the order names something the aggregate does not return
+  byStatus.orderBy('sum.rating')
+  // @ts-expect-error: one type only
+  vandra.from(['post', 'page']).aggregate({})
+}

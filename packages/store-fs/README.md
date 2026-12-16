@@ -57,6 +57,7 @@ Beyond the store interface, the store has `contentDir`, `draftsDir`, `count()` (
 | `watch`             | Change notifications                      | Yes, unless `watch: false`   |
 | `version`           | Cheap version token                       | Yes, unless `watch: false`   |
 | `concurrentWriters` | Safe to write from several processes      | No                           |
+| `aggregate`         | Groups and counts inside the store        | No                           |
 
 Queries are answered by core's engine over its lean index. The benchmark in `benchmarks/store-fs` has the numbers for 10,000 documents.
 

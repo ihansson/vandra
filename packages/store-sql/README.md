@@ -68,6 +68,9 @@ These are the settled decisions that matter inside this package. What Vandra pro
 10. **When two versions of one document share a locale**, which validation forbids, a fallback list picks the one with the smaller id. The engine picks whichever it read first.
 11. **The engine stopped pushing two things**, so that the store never has to guess. It only names types the filter fits. And it keeps a list with `includeFallback` on a document-localised type when the caller's read rule is a filter, because the versions must be picked among readable documents before the filter applies, and a merged filter cannot say which part is which.
 
+12. **Aggregates are one `GROUP BY` over the filtered rows**, with keys and number values typed as filters type them, so a mistyped value is a `null` key and is left out of figures, as in the engine. The order and paging are done in SQL with `LIMIT` and `OFFSET`, one row past the page to know whether there is another. The store declares `aggregate`.
+13. **Sums and averages are in double precision**: `TOTAL` in SQLite, which also never overflows on large integers, and `float8` in Postgres. Core adds in JavaScript, so a sum of fractions can differ from core's in the last digits. Whole numbers agree exactly up to 2^53. The equivalence suite rounds figures to 12 significant digits before comparing.
+
 ## Not here yet
 
 - Field indexes derived from the schema (spec section 06 calls them an optional optimisation). Every filter on content reads the JSON of each candidate row.

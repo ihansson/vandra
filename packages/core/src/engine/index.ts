@@ -1,3 +1,4 @@
+export { aggregateCursor, aggregateSignature, DATE_PART_LENGTH } from './aggregate.js'
 export { type CheckOptions, checkQuery } from './check.js'
 export {
   createQueryEngine,

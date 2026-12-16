@@ -87,6 +87,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 19. **A preview token is an ordinary bearer token over HTTP**: `createClient({ url, token: previewToken, perspective: 'draft' })`. In process it is `createClient({ core, previewToken, perspective: 'draft' })`, one client per request over a core instance the app keeps, since a client made from a `config` builds a whole host. The token is checked on first use, and one that has run out fails every call with `unauthenticated`.
 20. **`client.actors.resolve`, `client.system.check`, `client.documents.preview`, `client.assets.requestUpload` and `client.assets.completeUpload`** are there on every client, like `client.assets`. Whether the server registers them is the server's business.
 21. **`stega: true` is a default, like `perspective`**: it sets `stega` on every query the client builds, singletons included (spec section 09). It does not change result types. `stegaClean` and `stegaSources` are re-exported from core for code that compares a marked string or reads where it came from.
+22. **`.aggregate()` needs nothing from the client.** It is core's typed builder, so a client made any way groups the same, and over HTTP it travels as an ordinary query, cacheable as `GET` in the published perspective.
 
 ## Not here yet
 

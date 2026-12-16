@@ -4,7 +4,23 @@
  * `Untranslatable`, and the store then answers `Unsupported`, so core runs
  * the query itself. A slower right answer always beats a fast wrong one.
  */
-import type { AnySchema, FieldDef, Query, StoredDocument } from '@vandra/core'
+import {
+  AGGREGATE_DEFAULT_LIMIT,
+  AGGREGATE_MEASURES,
+  type AggregateMeasure,
+  type AggregateRow,
+  type AnySchema,
+  aggregateCursor,
+  aggregateSignature,
+  DATE_PART_LENGTH,
+  type DatePart,
+  type FieldDef,
+  type GroupByForm,
+  type GroupValue,
+  type OrderByForm,
+  type Query,
+  type StoredDocument,
+} from '@vandra/core'
 import type { Base, Dialect, Node, TableNames } from './dialect.js'
 import { join, list, raw, type Sql, sql } from './sql.js'
 
@@ -530,13 +546,23 @@ export interface Translated {
   cursorAfter(doc: StoredDocument): string
 }
 
-export function translate(
+/** What every translated query starts from: the visible rows, and the filter on them. */
+interface Filtered {
+  types: string[]
+  /** `WITH v AS (...)`: the rows the perspective shows. */
+  base: Sql
+  /** The condition on a row of `v` under the alias `d`. */
+  filter: Sql
+  locale: { code: string; chain: string[] } | undefined
+}
+
+function filtered(
   d: Dialect,
   names: TableNames,
   schema: AnySchema | undefined,
   q: Query,
   options: { search: boolean },
-): Translated {
+): Filtered {
   const types = [...new Set(typeof q.from === 'string' ? [q.from] : q.from)]
   if (types.length === 0 || types.some((type) => typeof type !== 'string')) no('a query without a type')
   const perspective = q.perspective ?? 'published'
@@ -583,7 +609,17 @@ export function translate(
     else if (q.search.trim() !== '') filters.push(d.FALSE)
   }
   const filter = join(filters, ' AND ')
+  return { types, base: sql`WITH v AS (${visible(names, perspective)})`, filter, locale }
+}
 
+export function translate(
+  d: Dialect,
+  names: TableNames,
+  schema: AnySchema | undefined,
+  q: Query,
+  options: { search: boolean },
+): Translated {
+  const { types, base, filter, locale } = filtered(d, names, schema, q, options)
   if (q.orderBy !== undefined && !Array.isArray(q.orderBy)) no('an order that is not a list')
   const entries = (q.orderBy ?? []).map((entry) => sortEntry(d, schema, types, locale?.chain, entry))
   const signature = JSON.stringify(entries.map(({ field, direction }) => ({ field, direction })))
@@ -609,7 +645,6 @@ export function translate(
   const offset = whole(q.offset, 'an offset')
   if (q.cursor !== undefined && (typeof q.cursor !== 'string' || offset !== undefined)) no('a cursor')
 
-  const base = sql`WITH v AS (${visible(names, perspective)})`
   const inner = sql`SELECT ${join([raw('d.id, d.rev, d.doc'), ...keys], ', ')} FROM v d WHERE ${filter}`
   const paging = raw(
     `${limit !== undefined ? ` LIMIT ${limit + 1}` : offset ? (d.name === 'sqlite' ? ' LIMIT -1' : '') : ''}${offset ? ` OFFSET ${offset}` : ''}`,
@@ -623,5 +658,204 @@ export function translate(
       const k = entries.map((entry) => entry.valueOf(doc) ?? null)
       return toBase64Url(JSON.stringify({ o: signature, k, i: doc._id }))
     },
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Aggregates
+// ---------------------------------------------------------------------------
+
+export interface TranslatedAggregate {
+  /** The page of groups, and one more row when there is a next page. */
+  rows: Sql
+  limit: number
+  /** Turns one row of `rows` into the row core returns. */
+  read(row: Record<string, unknown>): AggregateRow
+  /** The cursor of the page after this one. */
+  cursorAfter(): string
+}
+
+const KEY_BASES: Partial<Record<string, Base>> = { ...BASES, reference: 'str' }
+const DATE_FIELD_KINDS = new Set(['date', 'datetime'])
+const SYSTEM_DATE_COLUMNS: Record<string, string> = { _createdAt: 'created_at', _updatedAt: 'updated_at' }
+
+/** A value read back from the database as a JSON number, or null. */
+function numberOrNull(value: unknown): number | null {
+  return value === null || value === undefined ? null : Number(value)
+}
+
+/**
+ * An aggregate query (spec section 05, "Aggregates") as one `GROUP BY`, with
+ * the meaning core gives it in `packages/core/src/engine/aggregate.ts`: a key
+ * or a measure reads a value only when it has the field's own JSON type.
+ */
+export function translateAggregate(
+  d: Dialect,
+  names: TableNames,
+  schema: AnySchema | undefined,
+  q: Query,
+  options: { search: boolean },
+): TranslatedAggregate {
+  const form = q.aggregate as unknown
+  if (!isObj(form) || !schema) no('an aggregate without the schema')
+  if (q.search !== undefined || q.select !== undefined || q.count) no('an aggregate with documents')
+  const { types, base, filter } = filtered(d, names, schema, q, options)
+  if (types.length !== 1) no('an aggregate over several types')
+  const fields = fieldsOf(schema, types[0]!) ?? {}
+
+  // The keys, each a column of the inner select.
+  const groupBy: GroupByForm[] = []
+  const keys: Array<{ field: string; base: Base; expr: Sql }> = []
+  for (const entry of (form.groupBy as unknown[] | undefined) ?? []) {
+    const item = typeof entry === 'string' ? { field: entry } : entry
+    if (!isObj(item) || typeof item.field !== 'string') no('a group')
+    const name = item.field as string
+    const by = item.by as DatePart | undefined
+    if (by !== undefined && !Object.hasOwn(DATE_PART_LENGTH, by)) no('a date part')
+    let base: Base
+    let expr: Sql
+    let date: boolean
+    if (Object.hasOwn(SYSTEM_DATE_COLUMNS, name)) {
+      base = 'str'
+      expr = d.typed({ column: SYSTEM_DATE_COLUMNS[name]! }, 'str')
+      date = true
+    } else {
+      const def = Object.hasOwn(fields, name) ? fields[name]!.def : undefined
+      const found = def && !def.localized ? KEY_BASES[def.kind] : undefined
+      if (!def || !found) no(`grouping by ${name}`)
+      base = found!
+      expr = d.typed({ path: def!.kind === 'reference' ? [name, '_ref'] : [name] }, base)
+      date = DATE_FIELD_KINDS.has(def!.kind)
+    }
+    if (by !== undefined) {
+      if (!date) no(`grouping ${name} by ${by}`)
+      const length = DATE_PART_LENGTH[by]
+      expr = sql`(CASE WHEN length(${expr}) >= ${raw(String(length))} THEN substr(${expr}, 1, ${raw(String(length))}) END)`
+    }
+    keys.push({ field: name, base, expr })
+    groupBy.push(by === undefined ? { field: name } : { field: name, by })
+  }
+
+  // The measures, over one column per number field.
+  const measured = new Map<string, string>()
+  const measures: Array<{ measure: AggregateMeasure; field: string; alias: string; expr: Sql }> = []
+  for (const measure of AGGREGATE_MEASURES) {
+    const list = form[measure] as unknown
+    if (list === undefined) continue
+    if (!Array.isArray(list)) no(measure)
+    for (const name of list as unknown[]) {
+      if (typeof name !== 'string') no(measure)
+      const def = Object.hasOwn(fields, name as string) ? fields[name as string]!.def : undefined
+      if (def?.kind !== 'number' || def.localized) no(`${measure} of ${String(name)}`)
+      let column = measured.get(name as string)
+      if (!column) {
+        column = `m${measured.size}`
+        measured.set(name as string, column)
+      }
+      const value = raw(`s.${column}`)
+      const pg = d.name === 'postgres'
+      const expr =
+        measure === 'sum'
+          ? pg
+            ? sql`COALESCE(SUM(${value}), 0)::float8`
+            : sql`TOTAL(${value})`
+          : sql`${raw(measure.toUpperCase())}(${value})${raw(pg ? '::float8' : '')}`
+      measures.push({ measure, field: name as string, alias: `a${measures.length}`, expr })
+    }
+  }
+
+  // The order of the groups, then their keys.
+  if (q.orderBy !== undefined && !Array.isArray(q.orderBy)) no('an order that is not a list')
+  const order: OrderByForm[] = []
+  const sorted = (column: string, base: Base) => (base === 'str' ? d.ordered(raw(column)) : raw(column))
+  const by = (expr: Sql, direction: 'asc' | 'desc') =>
+    sql`(${expr} IS NULL), ${expr} ${raw(direction.toUpperCase())}`
+  const orderParts: Sql[] = []
+  for (const entry of q.orderBy ?? []) {
+    if (!isObj(entry) || typeof entry.field !== 'string') no('an order without a field')
+    const direction = entry.direction ?? 'asc'
+    if (direction !== 'asc' && direction !== 'desc') no('an order direction')
+    const target = entry.field
+    const dot = target.indexOf('.')
+    const head = dot < 0 ? target : target.slice(0, dot)
+    const tail = dot < 0 ? '' : target.slice(dot + 1)
+    const key = head === 'group' ? keys.findIndex((k) => k.field === tail) : -1
+    const measure = measures.find((m) => m.measure === head && m.field === tail)
+    if (target === 'count') orderParts.push(by(raw('q.n'), direction))
+    else if (key >= 0) orderParts.push(by(sorted(`q.g${key}`, keys[key]!.base), direction))
+    else if (measure) orderParts.push(by(raw(`q.${measure.alias}`), direction))
+    else no(`ordering an aggregate by ${target}`)
+    order.push({ field: target, direction })
+  }
+  for (const [at, key] of keys.entries()) orderParts.push(by(sorted(`q.g${at}`, key.base), 'asc'))
+
+  const signature = aggregateSignature(groupBy, order)
+  const limit = q.limit ?? AGGREGATE_DEFAULT_LIMIT
+  if (!Number.isInteger(limit) || limit < 0) no('a limit')
+  let start = q.offset ?? 0
+  if (!Number.isInteger(start) || start < 0) no('an offset')
+  if (q.cursor !== undefined) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(fromBase64Url(String(q.cursor)))
+    } catch {
+      no('a cursor this store did not issue')
+    }
+    if (
+      !isObj(parsed) ||
+      parsed.a !== signature ||
+      typeof parsed.n !== 'number' ||
+      !Number.isInteger(parsed.n)
+    )
+      no('a cursor for another aggregate')
+    start = (parsed as Obj).n as number
+  }
+
+  const inner = join(
+    [
+      ...keys.map((key, at) => sql`${key.expr} AS ${raw(`g${at}`)}`),
+      ...[...measured].map(([name, column]) => sql`${d.typed({ path: [name] }, 'num')} AS ${raw(column)}`),
+      raw('1 AS one'),
+    ],
+    ', ',
+  )
+  const groups = keys.map((_key, at) => raw(`s.g${at}`))
+  const outer = join(
+    [
+      ...groups.map((column, at) => sql`${column} AS ${raw(`g${at}`)}`),
+      raw('COUNT(*) AS n'),
+      ...measures.map((m) => sql`${m.expr} AS ${raw(m.alias)}`),
+    ],
+    ', ',
+  )
+  const grouping = groups.length > 0 ? sql` GROUP BY ${join(groups, ', ')}` : raw('')
+  const ordering = orderParts.length > 0 ? sql` ORDER BY ${join(orderParts, ', ')}` : raw('')
+  const paging = raw(` LIMIT ${limit + 1}${start ? ` OFFSET ${start}` : ''}`)
+  return {
+    rows: sql`${base} SELECT * FROM (SELECT ${outer} FROM (SELECT ${inner} FROM v d WHERE ${filter}) s${grouping}) q${ordering}${paging}`,
+    limit,
+    read(row) {
+      const group: Record<string, GroupValue> = {}
+      for (const [at, key] of keys.entries()) {
+        const value = row[`g${at}`]
+        group[key.field] =
+          value === null || value === undefined
+            ? null
+            : key.base === 'num'
+              ? Number(value)
+              : key.base === 'bool'
+                ? Number(value) === 1
+                : String(value)
+      }
+      const out: AggregateRow = { group, count: Number(row.n) }
+      for (const m of measures) {
+        const value = numberOrNull(row[m.alias])
+        out[m.measure] ??= {}
+        const into = out[m.measure] as Record<string, number | null>
+        into[m.field] = m.measure === 'sum' ? (value ?? 0) : value
+      }
+      return out
+    },
+    cursorAfter: () => aggregateCursor(signature, start + limit),
   }
 }

@@ -407,7 +407,8 @@ fieldset.vs-field-set > .vs-field-markers { position: absolute; inset-block-star
 .vs-select-bar { display: flex; align-items: center; gap: var(--vs-space-3); min-height: 2rem; padding: 0 var(--vs-space-2);
   border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); font-size: var(--vs-text-sm); }
 .vs-select-actions { display: flex; align-items: center; gap: var(--vs-space-1); margin-inline-start: auto; }
-.vs-pick-row { display: flex; align-items: center; gap: var(--vs-space-1); padding-inline-start: var(--vs-space-2); }
+/* Also inside .vs-rows, whose items are display: block. */
+.vs-pick-row, .vs-rows > .vs-pick-row { display: flex; align-items: center; gap: var(--vs-space-1); padding-inline-start: var(--vs-space-2); }
 .vs-pick-row > .vs-list-row { flex: 1; min-width: 0; }
 .vs-pick-gap { width: 16px; flex: none; }
 .vs-drafts { list-style: none; margin: 0; padding: 0; border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); overflow: hidden; }

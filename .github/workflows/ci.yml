@@ -59,7 +59,8 @@ jobs:
   # claim rests on this suite.
   studio:
     name: Studio in a browser, with the accessibility suite
-    runs-on: ubuntu-latest
+    # Pinned: the Playwright version in the lockfile has no browser build for a newer Ubuntu yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

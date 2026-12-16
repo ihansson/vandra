@@ -277,6 +277,37 @@ describe('vandra export and import', () => {
     ).toBe(0)
   })
 
+  it('makes the files of published assets public again in an asset store that stages uploads', async () => {
+    const source = await fsProject()
+    const { host, call } = await seed(source.config())
+    const shown = (await call('assets.upload', { filename: 'shown.png', base64: 'iVBORw0KGgo=' })) as {
+      asset: { _id: string; hash: string }
+    }
+    const hidden = (await call('assets.upload', { filename: 'hidden.png', base64: 'R0lGODlhAQAB' })) as {
+      asset: { _id: string; hash: string }
+    }
+    await call('documents.patch', {
+      id: 'hello',
+      patch: [{ set: { path: ['cover'], value: { _ref: shown.asset._id } } }],
+    })
+    await call('documents.patch', {
+      id: 'second',
+      patch: [{ set: { path: ['cover'], value: { _ref: hidden.asset._id } } }],
+    })
+    await call('documents.publish', { documents: [{ id: 'hello' }] })
+    await host.close()
+    const served = async (dir: string) => readdir(path.join(dir, 'public/media')).catch(() => [] as string[])
+    expect(await served(source.dir)).toHaveLength(1)
+
+    const archive = path.join(await tempDir(), 'backup')
+    await runExport(source.config(), archive)
+    const target = await fsProject()
+    const result = await runImport(target.config(), archive)
+    expect(result.assets).toBe(2)
+    // The published asset's file is served, and the draft-only one stays private.
+    expect(await served(target.dir)).toEqual(await served(source.dir))
+  })
+
   it('imports into a store without drafts by leaving the drafts out', async () => {
     const source = await fsProject()
     const { host } = await seed(source.config())

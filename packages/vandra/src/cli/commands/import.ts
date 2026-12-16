@@ -196,6 +196,17 @@ export async function runImport(
     })
     assetCount++
   }
+  // A store that keeps new files private (`staging`) holds every put back until it is published,
+  // as core does when an asset document is published. The archive's published assets were public
+  // where they came from, so their files are made public here too. Draft-only ones stay private.
+  const assets = config.assets
+  if (assets?.capabilities.staging && assets.publish) {
+    const publicKeys = new Set<string>()
+    for (const doc of published)
+      if (doc._type === ASSET_TYPE && typeof doc.hash === 'string')
+        publicKeys.add(assetKey(doc.hash, typeof doc.filename === 'string' ? doc.filename : undefined))
+    for (const key of files) if (publicKeys.has(key)) await assets.publish(key)
+  }
   const missing = [...assetDocs.keys()].filter((key) => !files.includes(key))
   if (missing.length)
     warnings.push(

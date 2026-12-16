@@ -11,7 +11,8 @@
       "!**/content",
       "!packages/vandra/test/typegen/expected.d.ts",
       "!packages/*/api.md",
-      "!.changeset/*.md"
+      "!.changeset/*.md",
+      "!**/CHANGELOG.md"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },

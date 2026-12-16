@@ -188,7 +188,7 @@ This is not in-page editing: text is still edited in the Studio's form. Editing 
 
 ## Publishing events
 
-Every mutating operation emits an event for each document it changed: `document.created`, `document.updated`, `document.published`, `document.unpublished`, `document.deleted`. `committed` hooks receive them once the store has the write ([section 08](08-plugins-and-auth.md)). The webhooks plugin forwards these as HTTP requests, which is how a static site is rebuilt on publish in the database mode. In the git-backed modes the commit to the production branch is the trigger and no webhook is needed.
+Every mutating operation emits an event for each document it changed: `document.created`, `document.updated`, `document.published`, `document.unpublished`, `document.deleted`. `committed` hooks receive them once the store has the write ([section 08](08-plugins-and-auth.md)). The webhooks plugin forwards these as HTTP requests, which is how a static site is rebuilt on publish in the database mode. In mode A the push to the production branch is the trigger and no webhook is needed.
 
 - **A delivery is recorded before it is sent.** The plugin writes each delivery to an outbox before the operation returns, so an acknowledged write does not lose its webhook once the outbox is durable. The default outbox is in memory. `storeOutbox()` keeps deliveries in the site's store.
 - **Delivery is `inline` by default**: the operation waits for the receivers, up to a timeout. It is the only mode that works on a serverless host with no schedule. `background` is for a server that keeps running.

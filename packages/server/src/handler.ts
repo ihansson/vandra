@@ -259,14 +259,23 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
   async function cachedRead(
     request: Request,
     actor: Actor,
-    read: { key: string; draft: boolean; query?: Query; ids?: string[]; run: () => Promise<unknown> },
+    read: {
+      key: string
+      operation: string
+      draft: boolean
+      query?: Query
+      ids?: string[]
+      run: () => Promise<unknown>
+    },
   ): Promise<Response> {
     const headers: Record<string, string> = readHeaders(actor, read.draft)
     const conditional = request.headers.get('if-none-match')
     let tag: string | undefined
     if (!read.draft && core.store.capabilities.version && core.store.version) {
       tag = await versionTag(await core.store.version(), read.key, actor.id)
-      if (matches(conditional, tag))
+      // The shortcut skips the read, and with it the access check, so the
+      // check is made here. A caller who may not read gets the refusal below.
+      if (matches(conditional, tag) && core.operationsFor(actor).some((op) => op.name === read.operation))
         return new Response(null, { status: 304, headers: { ...headers, ETag: tag } })
     }
     const result = await read.run()
@@ -552,6 +561,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
       const actor = await host.authenticate(request)
       return cachedRead(request, actor, {
         key: `query:${q}`,
+        operation: 'documents.query',
         draft: (query as { perspective?: unknown } | null)?.perspective === 'draft',
         query,
         run: () => core.call('documents.query', query, callOptions(request, actor)),
@@ -564,6 +574,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
       const actor = await host.authenticate(request)
       return cachedRead(request, actor, {
         key: `document:${id}`,
+        operation: 'documents.get',
         draft: false,
         ids: [id],
         run: () => core.call('documents.get', { id, perspective: 'published' }, callOptions(request, actor)),

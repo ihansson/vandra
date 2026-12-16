@@ -194,7 +194,6 @@ export async function versionTag(version: string, request: string, actor: string
 /** Whether `If-None-Match` names this tag. Weak comparison, as for `GET`. */
 export function matches(ifNoneMatch: string | null, tag: string): boolean {
   if (!ifNoneMatch) return false
-  if (ifNoneMatch.trim() === '*') return true
   const bare = tag.replace(/^W\//, '')
   return ifNoneMatch.split(',').some((candidate) => candidate.trim().replace(/^W\//, '') === bare)
 }

@@ -226,6 +226,12 @@ describe('access and actors', () => {
     const handler = hosted({ publicRead: false })
     const response = await handler(new Request(`${LOCAL}/v1/documents/ada`))
     expect(response.status).toBe(401)
+    // A conditional request is refused like any other, so nobody outside can watch the tag.
+    for (const path of ['/v1/documents/ada', `/v1/query?q=${encodeQuery({ from: 'post' })}`]) {
+      const conditional = await handler(new Request(`${LOCAL}${path}`, { headers: { 'If-None-Match': '*' } }))
+      expect(conditional.status).toBe(401)
+      expect(conditional.headers.get('etag')).toBeNull()
+    }
   })
 
   it('passes /auth/ paths to the plugin that owns them, for every method', async () => {

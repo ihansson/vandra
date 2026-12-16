@@ -176,6 +176,24 @@ export function enablePreview(options: EnablePreviewOptions = {}): DisablePrevie
     }
     window.addEventListener('message', onMessage)
     cleanups.push(() => window.removeEventListener('message', onMessage))
+    // A client-side router moves without a load: tell the pane's address line.
+    let shown = location.href
+    const moved = () => {
+      if (!fromStudio || location.href === shown) return
+      shown = location.href
+      send(studio, { kind: 'location', url: shown })
+    }
+    const navigation = (window as { navigation?: EventTarget }).navigation
+    if (navigation) {
+      navigation.addEventListener('navigatesuccess', moved)
+      cleanups.push(() => navigation.removeEventListener('navigatesuccess', moved))
+    }
+    window.addEventListener('popstate', moved)
+    window.addEventListener('hashchange', moved)
+    cleanups.push(() => {
+      window.removeEventListener('popstate', moved)
+      window.removeEventListener('hashchange', moved)
+    })
     send(studio, { kind: 'ready', url: location.href })
     const timer = setTimeout(listenToServer, options.handshakeMs ?? 1500)
     cleanups.push(() => clearTimeout(timer))

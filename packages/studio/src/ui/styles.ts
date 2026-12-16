@@ -225,6 +225,9 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 .vs-preview-head { display: flex; justify-content: space-between; align-items: center; gap: var(--vs-space-2);
   height: calc(var(--vs-control-h) + var(--vs-space-2)); padding: 0 var(--vs-space-2) 0 var(--vs-pane-pad); border-bottom: 1px solid var(--vs-border); }
 .vs-preview-actions { display: inline-flex; gap: var(--vs-space-1); }
+.vs-preview-nav { display: flex; align-items: center; gap: var(--vs-space-1); padding: var(--vs-space-1) var(--vs-space-2); border-bottom: 1px solid var(--vs-border); }
+.vs-preview-address { flex: 1; min-width: 0; font-family: var(--vs-font-mono); font-size: var(--vs-text-xs); }
+.vs-preview-hint { margin: 0; padding: var(--vs-space-1) var(--vs-pane-pad); color: var(--vs-text-muted); font-size: var(--vs-text-xs); border-bottom: 1px solid var(--vs-border); }
 .vs-preview > .vs-banner, .vs-preview > .vs-empty-state { margin: var(--vs-space-3) var(--vs-pane-pad); }
 /* A site preview paints its own background; an empty frame takes the raised surface, not a white rectangle in dark mode. */
 .vs-preview-frame { flex: 1; width: 100%; border: 0; background: var(--vs-surface-raised); }

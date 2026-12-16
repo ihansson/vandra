@@ -914,7 +914,10 @@ export function Form({ sections }: StudioSlotProps['Form']) {
 
 /**
  * Scroll to the field at `path`, or the nearest one around it that the form
- * shows, focus its first control and mark it for a moment.
+ * shows, focus its first control and mark it for a moment. An input that can
+ * go further, such as rich text to the block clicked, says so with
+ * `data-focus-path` and is handed the rest of the path in a cancelable
+ * `vandra:focus-path` event; cancelling it means it took the focus.
  */
 function focusPath(path: Path) {
   // After the Edit view has been drawn.
@@ -936,9 +939,16 @@ function focusPath(path: Path) {
     }
     if (!best) return
     best.scrollIntoView({ block: 'center' })
-    best
-      .querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"], button')
-      ?.focus({ preventScroll: true })
+    const inner = best.querySelector<HTMLElement>('[data-focus-path]')
+    const rest = path.slice(depth)
+    const took =
+      inner !== null &&
+      rest.length > 0 &&
+      !inner.dispatchEvent(new CustomEvent('vandra:focus-path', { detail: rest, cancelable: true }))
+    if (!took)
+      best
+        .querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"], button')
+        ?.focus({ preventScroll: true })
     best.classList.remove('vs-form-cell-found')
     void best.offsetWidth
     best.classList.add('vs-form-cell-found')

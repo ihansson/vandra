@@ -530,6 +530,7 @@ function Editor(props: FieldInputProps) {
   const pending = useContext(PendingContext)
   const holdKey = useRef({}).current
   const hintId = useId()
+  const richRef = useRef<HTMLDivElement>(null)
   // Tab moves on from the editor (WCAG 2.1.2): only in a list item does it indent, and Escape then Tab always moves on.
   const leaving = useRef(false)
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -564,6 +565,7 @@ function Editor(props: FieldInputProps) {
       }}
     >
       <Bind sendRef={sendRef} />
+      <FocusFromPath target={richRef} />
       <EventListenerPlugin
         on={(event) => {
           if (event.type === 'patch') pending.hold(holdKey)
@@ -582,7 +584,7 @@ function Editor(props: FieldInputProps) {
       />
       <NodePlugin nodes={nodes} />
       {/* biome-ignore lint/a11y/noStaticElementInteractions: only listens, to let Tab leave the editor */}
-      <div className="vs-rich" onKeyDownCapture={onKeyDownCapture}>
+      <div className="vs-rich" data-focus-path="" ref={richRef} onKeyDownCapture={onKeyDownCapture}>
         {readOnly ? null : <Toolbar config={config} send={(event) => sendRef.current(event)} props={props} />}
         <PortableTextEditable
           className="vs-rich-editable"
@@ -621,6 +623,50 @@ function Bind({ sendRef }: { sendRef: { current: Send } }) {
     editor.send(event as Parameters<typeof editor.send>[0])
     if (event.type !== 'focus') editor.send({ type: 'focus' })
   }
+  return null
+}
+
+/**
+ * A click on a paragraph in the preview names the block and the span (spec
+ * section 09): `[{_key: block}, 'children', {_key: span}, 'text']` under the
+ * field. The caret goes to the start of that span, or of the block, and the
+ * block scrolls into view. A path into a block object, or to a block that is
+ * no longer there, is left to the form, which focuses the field.
+ */
+function FocusFromPath({ target }: { target: { current: HTMLElement | null } }) {
+  const editor = useEditor()
+  useEffect(() => {
+    const element = target.current
+    if (!element) return
+    const onFocusPath = (event: Event) => {
+      const rest = (event as CustomEvent<unknown[]>).detail
+      const keyOf = (segment: unknown) =>
+        typeof segment === 'object' && segment !== null && typeof (segment as Obj)._key === 'string'
+          ? ((segment as Obj)._key as string)
+          : undefined
+      const blockKey = keyOf(rest[0])
+      if (!blockKey) return
+      const block = editor.getSnapshot().context.value.find((entry) => entry._key === blockKey) as
+        | Obj
+        | undefined
+      if (!block || !Array.isArray(block.children)) return
+      const children = block.children as Obj[]
+      const spanKey = rest[1] === 'children' ? keyOf(rest[2]) : undefined
+      const span = children.find((child) => child._key === spanKey) ?? children[0]
+      if (!span || typeof span._key !== 'string') return
+      event.preventDefault()
+      const point = { path: [{ _key: blockKey }, 'children', { _key: span._key }], offset: 0 }
+      editor.send({ type: 'focus' })
+      editor.send({ type: 'select', at: { anchor: point, focus: point } })
+      const path = `[_key==${JSON.stringify(blockKey)}]`
+      const node = [...element.querySelectorAll('[data-pt-block]')].find(
+        (candidate) => candidate.getAttribute('data-pt-path') === path,
+      )
+      ;(node ?? element).scrollIntoView({ block: 'center' })
+    }
+    element.addEventListener('vandra:focus-path', onFocusPath)
+    return () => element.removeEventListener('vandra:focus-path', onFocusPath)
+  }, [editor, target])
   return null
 }
 

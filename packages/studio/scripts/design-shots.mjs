@@ -65,7 +65,10 @@ const SCREENS = [
     '/doc/hello-world',
     async (page) => {
       await page.getByRole('button', { name: 'Preview' }).click()
-      await page.frameLocator('[data-testid="preview"] iframe').locator('h1').waitFor()
+      const heading = page.frameLocator('[data-testid="preview"] iframe').locator('h1')
+      await heading.waitFor()
+      // The demo page runs `@vandra/preview`: the shot shows the click to edit outline and tag.
+      await heading.hover()
     },
   ],
   [

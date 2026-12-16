@@ -4,8 +4,8 @@
  */
 import { type BuiltinOutput, PREVIEW_TOKEN_PREFIX, type StegaSource } from '@vandra/core'
 import { isPageMessage, type PageMessage, PROTOCOL, type StudioMessage } from '@vandra/preview'
-import { Banner, ButtonLink, EmptyState, IconButton, icons, ListRow, Select } from '@vandra/ui'
-import { useEffect, useRef, useState } from 'react'
+import { Banner, ButtonLink, EmptyState, IconButton, icons, ListRow, Select, TextInput } from '@vandra/ui'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { findType, typeLabel } from '../model.js'
 import { type Loaded, useLoad, useStudio } from './context.js'
@@ -79,6 +79,31 @@ function pageOf(url: string): string {
   }
 }
 
+/**
+ * `address` with the preview token of `link` on it, if it is on the same
+ * site: a page reached by the address line or Back shows the draft too. A
+ * token is never sent to another site.
+ */
+function withToken(address: string, link: string): string {
+  const from = new URL(link, window.location.href)
+  const to = new URL(address, from)
+  if (to.origin !== from.origin) return to.href
+  for (const [name, value] of from.searchParams)
+    if (value.startsWith(PREVIEW_TOKEN_PREFIX)) to.searchParams.set(name, value)
+  return to.href
+}
+
+/** What the address line shows: the path on the project's site, the whole address elsewhere. */
+function shownAddress(address: string, link: string): string {
+  try {
+    const site = new URL(link, window.location.href)
+    const page = new URL(pageOf(address), site)
+    return page.origin === site.origin ? `${page.pathname}${page.search}${page.hash}` : page.href
+  } catch {
+    return address
+  }
+}
+
 /** A token with less than this left is renewed by loading the page again. */
 const RENEW_BEFORE_MS = 5 * 60 * 1000
 
@@ -96,6 +121,12 @@ function studioMessage(message: { kind: 'hello' } | { kind: 'changed'; ids: stri
  * changed and updates itself in place, and a click on its text opens the
  * field here (`onEdit`). A page without it is loaded again after each save.
  * A tab opened with "Open in a new tab" is kept up to date the same way.
+ *
+ * The address line under the header moves around the site while click to
+ * edit takes the page's own links (spec section 14). It shows where a
+ * listening page is, which the page reports; Back and Reload load the frame
+ * afresh at an address, with the preview token on it, rather than walking
+ * the browser's history, which the frame shares with the Studio's routes.
  */
 export function PreviewPane({
   link,
@@ -117,6 +148,12 @@ export function PreviewPane({
   const url = 'url' in link ? link.url : undefined
   // The address the frame was loaded with, kept while saves only need a message.
   const [loaded, setLoaded] = useState(url)
+  // An address the frame was sent to from the address line, Back or Reload.
+  const [goTo, setGoTo] = useState<string>()
+  // Where a listening page says it is, and where it has been since the frame loaded, for Back.
+  const [trail, setTrail] = useState<string[]>([])
+  const [address, setAddress] = useState<string>()
+  const hintId = useId()
   const latest = useRef({ onEdit, documentId })
   latest.current = { onEdit, documentId }
 
@@ -131,6 +168,17 @@ export function PreviewPane({
         live.current.add(event.source)
         ;(event.source as Window).postMessage(studioMessage({ kind: 'hello' }), '*')
       } else if (message.kind === 'edit') latest.current.onEdit?.(message.source)
+      if (
+        fromFrame &&
+        (message.kind === 'ready' || message.kind === 'location') &&
+        typeof message.url === 'string'
+      ) {
+        const at = message.url
+        setTrail((was) =>
+          pageOf(was.at(-1) ?? '') === pageOf(at) ? [...was.slice(0, -1), at] : [...was, at],
+        )
+        setAddress(undefined)
+      }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
@@ -154,9 +202,47 @@ export function PreviewPane({
       return
     }
     if (target) live.current.delete(target)
+    // A new token for the same page keeps the frame where it is; a new page goes to it.
+    const here = trail.at(-1)
+    const stay = listening && goTo !== undefined && here !== undefined && pageOf(loaded ?? '') === pageOf(url)
+    load(stay ? withToken(here, url) : undefined, stay ? trail : [])
     setLoaded(url)
-    setReloads((n) => n + 1)
   }, [rev, url])
+
+  /** Loads the frame afresh at `to`, or at the document's page. */
+  function load(to: string | undefined, keep: string[]) {
+    const target = frame.current?.contentWindow
+    if (target) live.current.delete(target)
+    setGoTo(to)
+    setTrail(keep)
+    setAddress(undefined)
+    setReloads((n) => n + 1)
+  }
+  const here = trail.at(-1)
+  const back = () => {
+    const previous = trail.at(-2)
+    if (previous !== undefined && url !== undefined) load(withToken(previous, url), trail.slice(0, -1))
+  }
+  const reload = () => {
+    if (url === undefined) return
+    if (here !== undefined) load(withToken(here, url), trail.slice(0, -1))
+    else {
+      setLoaded(url)
+      load(goTo, [])
+    }
+  }
+  const go = (event: FormEvent) => {
+    event.preventDefault()
+    if (url === undefined || address === undefined) return
+    let to: URL
+    try {
+      to = new URL(address.trim(), new URL(here ?? url, window.location.href))
+    } catch {
+      return
+    }
+    if (to.protocol !== 'http:' && to.protocol !== 'https:') return
+    load(withToken(to.href, url), trail)
+  }
 
   const openTab = () => {
     if (url === undefined) return
@@ -179,15 +265,6 @@ export function PreviewPane({
                 options={WIDTHS}
                 onChange={(next) => setWidth(next ?? 'fill')}
               />
-              <IconButton
-                size="sm"
-                icon={icons.History}
-                label="Load again"
-                onClick={() => {
-                  setLoaded(link.url)
-                  setReloads((n) => n + 1)
-                }}
-              />
               <ButtonLink
                 size="sm"
                 variant="quiet"
@@ -208,11 +285,45 @@ export function PreviewPane({
         </span>
       </header>
       {'url' in link ? (
+        <form className="vs-preview-nav" onSubmit={go}>
+          <IconButton
+            size="sm"
+            icon={icons.ArrowLeft}
+            label="Back"
+            disabled={trail.length < 2}
+            onClick={back}
+          />
+          <IconButton size="sm" icon={icons.Reload} label="Reload" onClick={reload} />
+          <TextInput
+            className="vs-preview-address"
+            aria-label="Page address"
+            aria-describedby={here !== undefined ? hintId : undefined}
+            spellCheck={false}
+            autoComplete="off"
+            enterKeyHint="go"
+            value={address ?? shownAddress(here ?? goTo ?? loaded ?? link.url, link.url)}
+            onChange={(event) => setAddress(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && address !== undefined) {
+                event.preventDefault()
+                setAddress(undefined)
+              }
+            }}
+          />
+        </form>
+      ) : null}
+      {here !== undefined ? (
+        <p id={hintId} className="vs-preview-hint">
+          With click to edit on, a click on text opens its field. Hold Alt to follow a link, or type an
+          address above.
+        </p>
+      ) : null}
+      {'url' in link ? (
         <div className="vs-preview-body">
           <iframe
             ref={frame}
             key={reloads}
-            src={loaded ?? link.url}
+            src={goTo ?? loaded ?? link.url}
             title="Preview of this draft"
             className="vs-preview-frame"
             style={width === 'fill' ? { width: '100%' } : { width: `${width}px`, maxWidth: '100%' }}

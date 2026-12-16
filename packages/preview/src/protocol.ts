@@ -7,6 +7,8 @@
  * Page to Studio:
  * - `ready` once the page listens, and again after each refresh it made.
  * - `edit` when an editor clicks marked text: open this field.
+ * - `location` when the page's address changed without a load, as a
+ *   client-side router does, so the pane's address line can follow it.
  *
  * Studio to page:
  * - `hello` in answer to `ready`, so the page knows the Studio will tell it
@@ -23,6 +25,7 @@ export const PROTOCOL = 1
 export type PageMessage =
   | { vandra: typeof PROTOCOL; from: 'page'; kind: 'ready'; url: string }
   | { vandra: typeof PROTOCOL; from: 'page'; kind: 'edit'; source: StegaSource }
+  | { vandra: typeof PROTOCOL; from: 'page'; kind: 'location'; url: string }
 
 export type StudioMessage =
   | { vandra: typeof PROTOCOL; from: 'studio'; kind: 'hello' }

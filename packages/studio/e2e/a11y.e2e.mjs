@@ -242,6 +242,16 @@ for (const combo of COMBOS) {
       await page.waitForTimeout(300)
       await axe(view)
     }
+    // The preview pane, its address line, and the demo site's click to edit outline and switch.
+    await go('/doc/hello-world')
+    await page.waitForSelector('.vs-form')
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    const heading = page.frameLocator('[data-testid="preview"] iframe').locator('h1')
+    await heading.waitFor()
+    await page.getByRole('textbox', { name: 'Page address' }).waitFor()
+    await heading.hover()
+    await axe('preview with click to edit')
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
     await go('/doc/settings')
     await page.waitForSelector('.vs-form')
     await axe('singleton')

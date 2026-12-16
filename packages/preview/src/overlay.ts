@@ -55,19 +55,37 @@ function writeEnabled(on: boolean): void {
   } catch {}
 }
 
+/*
+ * Ink, not a colour (spec section 14): the overlay draws on the project's own
+ * site, so it carries its own contrast. Every mark is ink with a light halo
+ * around it, which holds on a light page (the ink shows) and on a dark one
+ * (the halo shows), and claims no brand colour of its own.
+ */
+const INK = '#161a22'
+const HALO = 'rgb(255 255 255 / 0.92)'
 const STYLES = `
 :host { all: initial; }
 .box { position: fixed; pointer-events: none; z-index: 2147483646; display: none;
-  outline: 2px solid #2f6fed; outline-offset: 2px; border-radius: 3px; background: rgb(47 111 237 / 0.06); }
-.tag { position: absolute; left: -2px; bottom: calc(100% + 4px); white-space: nowrap;
-  font: 500 11px/1.4 system-ui, sans-serif; color: #fff; background: #2f6fed; padding: 1px 6px; border-radius: 3px; }
+  outline: 2px solid ${INK}; outline-offset: 2px; border-radius: 3px;
+  box-shadow: 0 0 0 4px ${HALO}, 0 0 0 6px ${INK}33; }
+.tag { position: absolute; left: -4px; bottom: calc(100% + 6px); white-space: nowrap;
+  font: 500 11px/1.4 system-ui, sans-serif; color: #fff; background: ${INK}; padding: 1px 6px; border-radius: 3px;
+  box-shadow: 0 0 0 2px ${HALO}; }
 .switch { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647; display: inline-flex; gap: 6px;
-  align-items: center; font: 500 12px/1 system-ui, sans-serif; color: #1d2433; background: #fff;
-  border: 1px solid #c9cfdb; border-radius: 999px; padding: 6px 10px; cursor: pointer;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
-.switch[aria-pressed="true"] { color: #fff; background: #2f6fed; border-color: #2f6fed; }
-.switch:focus-visible { outline: 2px solid #2f6fed; outline-offset: 2px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.8; }
+  align-items: center; font: 500 12px/1 system-ui, sans-serif; color: ${INK}; background: #fff;
+  border: 1px solid ${INK}; border-radius: 999px; padding: 6px 10px; cursor: pointer;
+  box-shadow: 0 0 0 2px ${HALO}, 0 2px 6px rgb(0 0 0 / 0.25); }
+.switch[aria-pressed="true"] { color: #fff; background: ${INK}; }
+.switch:focus-visible { outline: none; box-shadow: 0 0 0 2px ${HALO}, 0 0 0 4px ${INK}, 0 0 0 6px ${HALO}; }
+.dot { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid currentColor; }
+.switch[aria-pressed="true"] .dot { background: currentColor; }
+@media (forced-colors: active) {
+  .box { outline-color: Highlight; box-shadow: none; }
+  .tag { color: HighlightText; background: Highlight; box-shadow: none; }
+  .switch { color: ButtonText; background: ButtonFace; border-color: ButtonText; box-shadow: none; }
+  .switch[aria-pressed="true"] { color: HighlightText; background: Highlight; }
+  .switch:focus-visible { outline: 2px solid ButtonText; outline-offset: 2px; }
+}
 `
 
 export function createOverlay(options: OverlayOptions): Overlay {

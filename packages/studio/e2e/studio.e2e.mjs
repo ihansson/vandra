@@ -652,6 +652,71 @@ await check('the preview pane shows the draft on the site, and follows each save
   await saved()
 })
 
+await check(
+  'click to edit: the overlay is ink, and a click on rich text puts the caret in that block',
+  async () => {
+    await go('/doc/hello-world')
+    await page.waitForSelector('.vs-form')
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    const frame = page.frameLocator('[data-testid="preview"] iframe')
+    const heading = frame.locator('h1')
+    await heading.waitFor()
+    await frame.getByRole('button', { name: /Click to edit: on/ }).waitFor()
+    await heading.hover()
+    const box = await frame.locator('vandra-preview').evaluate((host) => {
+      const box = host.shadowRoot.querySelector('.box')
+      const style = getComputedStyle(box)
+      return {
+        shown: style.display,
+        outline: style.outlineColor,
+        tag: host.shadowRoot.querySelector('.tag').textContent,
+      }
+    })
+    expect(box.shown, 'block', 'the outline shows on hover')
+    expect(box.outline, 'rgb(22, 26, 34)', 'the outline is ink, not a key colour')
+    expect(box.tag, 'post › title', 'the tag names the field')
+    // A click on a span inside the body: the caret lands at its start, in the editor, not on the toolbar.
+    await frame.locator('main span', { hasText: 'full list' }).first().click()
+    await page.waitForFunction(() => {
+      const at = window.getSelection()?.anchorNode
+      return (
+        document.activeElement?.matches('[data-pt-editor]') &&
+        at &&
+        document.activeElement.contains(at) &&
+        at.textContent?.includes('full list')
+      )
+    })
+    await page.getByRole('button', { name: 'Close' }).click()
+  },
+)
+
+await check('the preview pane has an address line with Back and Reload', async () => {
+  await go('/doc/hello-world')
+  await page.waitForSelector('.vs-form')
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  const frame = page.frameLocator('[data-testid="preview"] iframe')
+  await frame.locator('h1').waitFor()
+  const address = page.getByRole('textbox', { name: 'Page address' })
+  await page.waitForFunction(
+    () => document.querySelector('.vs-preview-address')?.value === '/preview.html?slug=hello-world',
+  )
+  const back = page.getByRole('button', { name: 'Back', exact: true })
+  if (!(await back.isDisabled())) throw new Error('Back is offered before the frame went anywhere')
+  await address.fill('?slug=nowhere')
+  await address.press('Enter')
+  await frame.getByText('There is no post at this address.').waitFor()
+  // The token goes with an address on the same site, and is not shown.
+  const src = await page.getAttribute('[data-testid="preview"] iframe', 'src')
+  if (!/slug=nowhere/.test(src) || !/vandra-preview=vpt_/.test(src)) throw new Error(`frame at ${src}`)
+  expect(await address.inputValue(), '/preview.html?slug=nowhere', 'the address line follows the page')
+  await back.click()
+  await frame.locator('h1').waitFor()
+  expect(await address.inputValue(), '/preview.html?slug=hello-world', 'Back returns')
+  await page.getByRole('button', { name: 'Reload', exact: true }).click()
+  await frame.locator('h1').waitFor()
+  await page.getByRole('button', { name: 'Close' }).click()
+})
+
 await check('a conflict shows both versions side by side and keeps a choice per field', async () => {
   await go('/doc/grace')
   await page.waitForSelector('.vs-form')

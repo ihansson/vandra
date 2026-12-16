@@ -147,7 +147,9 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17
+        # The official image, from Amazon's public mirror of Docker Hub: Docker Hub
+        # refused anonymous pulls from the runners on 2026-12-16 and kept main red.
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: vandra
         ports:

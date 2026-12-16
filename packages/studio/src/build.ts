@@ -87,6 +87,8 @@ const STAND_IN_SOURCE = [
   'export const defineTheme = (theme) => theme',
   'export const useDocumentViews = () => []',
   'export const useStudioTools = () => []',
+  'export const useDocumentActions = () => []',
+  'export const useDocumentBadges = () => []',
 ].join('\n')
 
 const REACT_STAND_IN = '\0vandra-react-stand-in'

@@ -6,7 +6,7 @@ Spec section 08 and the configuration part of section 02. A plugin extends Vandr
 | ------ | -------------------- | --------------------------- | ----------------------------------------------------------------- |
 | Schema | `defineSchemaPlugin` | `defineSchema({ plugins })` | Document types. Field types are plain `defineFieldType` functions |
 | Server | `definePlugin`       | `defineConfig({ plugins })` | `auth`, `routes`, `access`, `hooks`, `operations`, `setup`        |
-| Studio | `defineStudioPlugin` | `vandra.studio.ts`          | `inputs`, `views`, `tools`, `components`                          |
+| Studio | `defineStudioPlugin` | `vandra.studio.ts`          | `inputs`, `views`, `tools`, `actions`, `badges`, `components`     |
 
 ```ts
 // vandra.config.ts

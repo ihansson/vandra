@@ -1530,7 +1530,7 @@ export { createHost, type Host, type HostOptions, LOCAL_ACTOR, type RouteOptions
 export { checkCookieOrigin, requestOrigin } from './origin.js';
 export { AUTH_ROUTE_ROOT, type AuthProvider, CORE_PREFIXES, definePlugin, isServerPlugin, PLUGIN_ROUTE_ROOT, type PluginContext, type PluginDef, type PluginSetupContext, pluginActor, pluginRouteRoots, ROUTE_WILDCARD, type RouteHandler, type ServerPlugin, } from './plugin.js';
 export { type Session, type SessionCookie, type SessionCookieOptions, sessionCookie } from './session.js';
-export { defineStudioPlugin, type StudioMessage, type StudioPlugin, type StudioPluginDef, type StudioStrings, type StudioTool, type StudioToolDef, type StudioView, type StudioViewDef, } from './studio.js';
+export { defineStudioPlugin, type StudioAction, type StudioActionDef, type StudioBadge, type StudioBadgeDef, type StudioMessage, type StudioPlugin, type StudioPluginDef, type StudioStrings, type StudioTool, type StudioToolDef, type StudioView, type StudioViewDef, } from './studio.js';
 ```
 
 ## plugins/origin.d.ts
@@ -1662,6 +1662,16 @@ export interface StudioToolDef<Component = unknown> {
     icon?: Component;
     permission?: string;
 }
+export interface StudioActionDef<Component = unknown> {
+    title?: string;
+    component: Component;
+    permission?: string;
+    types?: readonly string[];
+}
+export interface StudioBadgeDef<Component = unknown> {
+    component: Component;
+    types?: readonly string[];
+}
 export interface StudioView<Component = unknown> {
     readonly title: string;
     readonly component: Component;
@@ -1672,6 +1682,16 @@ export interface StudioTool<Component = unknown> {
     readonly component: Component;
     readonly icon?: Component;
     readonly permission?: string;
+}
+export interface StudioAction<Component = unknown> {
+    readonly title: string;
+    readonly component: Component;
+    readonly permission?: string;
+    readonly types?: readonly string[];
+}
+export interface StudioBadge<Component = unknown> {
+    readonly component: Component;
+    readonly types?: readonly string[];
 }
 export type StudioMessage = string | {
     zero?: string;
@@ -1687,6 +1707,8 @@ export interface StudioPluginDef<Component = unknown> {
     inputs?: Record<string, Component>;
     views?: Record<string, Component | StudioViewDef<Component>>;
     tools?: Record<string, Component | StudioToolDef<Component>>;
+    actions?: Record<string, Component | StudioActionDef<Component>>;
+    badges?: Record<string, Component | StudioBadgeDef<Component>>;
     components?: Record<string, Component>;
     strings?: StudioStrings;
 }
@@ -1695,6 +1717,8 @@ export interface StudioPlugin<Component = unknown> {
     readonly inputs: Readonly<Record<string, Component>>;
     readonly views: Readonly<Record<string, StudioView<Component>>>;
     readonly tools: Readonly<Record<string, StudioTool<Component>>>;
+    readonly actions: Readonly<Record<string, StudioAction<Component>>>;
+    readonly badges: Readonly<Record<string, StudioBadge<Component>>>;
     readonly components: Readonly<Record<string, Component>>;
     readonly strings: Readonly<Record<string, Readonly<Record<string, StudioMessage>>>>;
     readonly '~vandra': 'studio-plugin';

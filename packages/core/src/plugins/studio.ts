@@ -34,6 +34,34 @@ export interface StudioToolDef<Component = unknown> {
   permission?: string
 }
 
+/**
+ * A document action: an entry in the open document's actions menu and in
+ * the command palette, after the Studio's own. Choosing it draws the
+ * component, which opens a dialog of its own and closes it when done.
+ */
+export interface StudioActionDef<Component = unknown> {
+  /** The menu entry's label. Defaults to the key, written as words. */
+  title?: string
+  component: Component
+  /**
+   * The permission the action needs, such as `documents.publish`. The
+   * Studio leaves the action out for anyone who does not hold it, and, for
+   * a permission of a document operation that `system.permissions` answers
+   * per document, for a document the access rules would refuse. Every
+   * operation the action calls still checks.
+   */
+  permission?: string
+  /** Only documents of these types get the action. Every type when left out. */
+  types?: readonly string[]
+}
+
+/** A badge: a few words beside the document's state in its header, such as when it is scheduled to publish. */
+export interface StudioBadgeDef<Component = unknown> {
+  component: Component
+  /** Only documents of these types get the badge. Every type when left out. */
+  types?: readonly string[]
+}
+
 export interface StudioView<Component = unknown> {
   readonly title: string
   readonly component: Component
@@ -45,6 +73,18 @@ export interface StudioTool<Component = unknown> {
   readonly component: Component
   readonly icon?: Component
   readonly permission?: string
+}
+
+export interface StudioAction<Component = unknown> {
+  readonly title: string
+  readonly component: Component
+  readonly permission?: string
+  readonly types?: readonly string[]
+}
+
+export interface StudioBadge<Component = unknown> {
+  readonly component: Component
+  readonly types?: readonly string[]
 }
 
 /**
@@ -66,6 +106,10 @@ export interface StudioPluginDef<Component = unknown> {
   views?: Record<string, Component | StudioViewDef<Component>>
   /** Top-level Studio screens, on the rail. Keyed by a name the plugin picks. */
   tools?: Record<string, Component | StudioToolDef<Component>>
+  /** Actions on the open document, in its actions menu. Keyed by a name the plugin picks. */
+  actions?: Record<string, Component | StudioActionDef<Component>>
+  /** Badges in the document header, beside the document's state. Keyed by a name the plugin picks. */
+  badges?: Record<string, Component | StudioBadgeDef<Component>>
   /**
    * Replacements for named parts of the Studio, keyed by slot name. The
    * Studio checks the names. A project's own replacement wins over a
@@ -88,6 +132,8 @@ export interface StudioPlugin<Component = unknown> {
   readonly inputs: Readonly<Record<string, Component>>
   readonly views: Readonly<Record<string, StudioView<Component>>>
   readonly tools: Readonly<Record<string, StudioTool<Component>>>
+  readonly actions: Readonly<Record<string, StudioAction<Component>>>
+  readonly badges: Readonly<Record<string, StudioBadge<Component>>>
   readonly components: Readonly<Record<string, Component>>
   readonly strings: Readonly<Record<string, Readonly<Record<string, StudioMessage>>>>
   readonly '~vandra': 'studio-plugin'
@@ -112,7 +158,7 @@ function fail(plugin: string, message: string): never {
 
 function entry<Def extends { title?: string; component: unknown }>(
   plugin: string,
-  kind: 'view' | 'tool',
+  kind: 'view' | 'tool' | 'action' | 'badge',
   key: string,
   value: unknown,
 ): Def & { title: string } {
@@ -148,11 +194,7 @@ export function defineStudioPlugin<Component = unknown>(
   const views: Record<string, StudioView<Component>> = {}
   for (const [key, value] of Object.entries(def.views ?? {})) {
     const view = entry<StudioViewDef<Component>>(def.name, 'view', key, value)
-    if (
-      view.types !== undefined &&
-      (!Array.isArray(view.types) || view.types.some((type) => typeof type !== 'string'))
-    )
-      fail(def.name, `the view "${key}" lists its types as an array of type names.`)
+    checkTypes(def.name, 'view', key, view.types)
     views[key] = Object.freeze({
       title: view.title,
       component: view.component,
@@ -173,6 +215,31 @@ export function defineStudioPlugin<Component = unknown>(
       ...(tool.permission ? { permission: tool.permission } : {}),
     })
   }
+  const actions: Record<string, StudioAction<Component>> = {}
+  for (const [key, value] of Object.entries(def.actions ?? {})) {
+    const action = entry<StudioActionDef<Component>>(def.name, 'action', key, value)
+    checkTypes(def.name, 'action', key, action.types)
+    if (
+      action.permission !== undefined &&
+      (typeof action.permission !== 'string' || !action.permission.trim())
+    )
+      fail(def.name, `the action "${key}" names its permission as a string, such as "documents.publish".`)
+    actions[key] = Object.freeze({
+      title: action.title,
+      component: action.component,
+      ...(action.permission ? { permission: action.permission } : {}),
+      ...(action.types ? { types: Object.freeze([...action.types]) } : {}),
+    })
+  }
+  const badges: Record<string, StudioBadge<Component>> = {}
+  for (const [key, value] of Object.entries(def.badges ?? {})) {
+    const badge = entry<StudioBadgeDef<Component>>(def.name, 'badge', key, value)
+    checkTypes(def.name, 'badge', key, badge.types)
+    badges[key] = Object.freeze({
+      component: badge.component,
+      ...(badge.types ? { types: Object.freeze([...badge.types]) } : {}),
+    })
+  }
   for (const [slot, component] of Object.entries(def.components ?? {}))
     if (!isComponent(component)) fail(def.name, `components.${slot} must be a component.`)
 
@@ -183,10 +250,17 @@ export function defineStudioPlugin<Component = unknown>(
     inputs: Object.freeze({ ...def.inputs }),
     views: Object.freeze(views),
     tools: Object.freeze(tools),
+    actions: Object.freeze(actions),
+    badges: Object.freeze(badges),
     components: Object.freeze({ ...def.components }),
     strings,
     '~vandra': 'studio-plugin' as const,
   })
+}
+
+function checkTypes(plugin: string, kind: string, key: string, types: unknown) {
+  if (types !== undefined && (!Array.isArray(types) || types.some((type) => typeof type !== 'string')))
+    fail(plugin, `the ${kind} "${key}" lists its types as an array of type names.`)
 }
 
 const PLURAL_FORMS = new Set(['zero', 'one', 'two', 'few', 'many', 'other'])

@@ -14,23 +14,24 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 
 `vandra dev` serves the prebuilt Studio at `/studio/` once this package is installed in the project. It finds `@vandra/studio/serve`, which answers requests under that path with the static files from `dist/app`. A project with a `vandra.studio.ts` gets a Studio built for it with Vite instead (see "Studio plugins" below).
 
-| Piece                             | Entry points                                                               | Source                                                  |
-| --------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- |
-| The data layer                    | `StudioAdapter`, `createHttpAdapter`, `createCoreAdapter`, `StudioError`   | `src/adapter.ts`, `src/http.ts`                         |
-| Signing in, and running out       | `SignInWatch`, `LOGIN_WINDOW`                                              | `src/auth.ts`, `src/ui/login.tsx`                       |
-| Uploads                           | `Uploader`, `hashFile`                                                     | `src/upload.ts`                                         |
-| Preview and "used by"             |                                                                            | `src/ui/panels.tsx`                                     |
-| The operations used               | `STUDIO_OPERATIONS`, `createApi`                                           | `src/api.ts`                                            |
-| History, comparisons, actor names | `diffDocuments`, `operationLabel`, `actorLabel`, `ActorNames`              | `src/history.ts`, `src/actors.ts`, `src/ui/history.tsx` |
-| One document being edited         | `DocumentSession`                                                          | `src/session.ts`                                        |
-| Manifest helpers and patch steps  |                                                                            | `src/model.ts`                                          |
-| Forms                             | `FieldInputProps`                                                          | `src/ui/fields.tsx`, `src/ui/pickers.tsx`               |
-| Rich text                         |                                                                            | `src/richtext/`                                         |
-| Screens                           | `Studio`, `mountStudio`                                                    | `src/ui/`                                               |
-| The prebuilt Studio               | `@vandra/studio/serve`: `createStudioServer`                               | `src/bundle/`, `src/serve.ts`                           |
-| A project's Studio build          | `@vandra/studio/build`: `buildStudio`; `@vandra/studio/boot`: `bootStudio` | `src/build.ts`, `src/boot.tsx`                          |
-| Studio config                     | `defineStudio`, `defineStudioPlugin`                                       | `src/define.ts`                                         |
-| Plugin views and tools            | `useDocumentViews`, `useStudioTools`, `DocumentViewProps`, `ToolProps`     | `src/plugins.tsx`, `src/ui/plugin-screens.tsx`          |
+| Piece                             | Entry points                                                                           | Source                                                  |
+| --------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| The data layer                    | `StudioAdapter`, `createHttpAdapter`, `createCoreAdapter`, `StudioError`               | `src/adapter.ts`, `src/http.ts`                         |
+| Signing in, and running out       | `SignInWatch`, `LOGIN_WINDOW`                                                          | `src/auth.ts`, `src/ui/login.tsx`                       |
+| Uploads                           | `Uploader`, `hashFile`                                                                 | `src/upload.ts`                                         |
+| Preview and "used by"             |                                                                                        | `src/ui/panels.tsx`                                     |
+| The operations used               | `STUDIO_OPERATIONS`, `createApi`                                                       | `src/api.ts`                                            |
+| History, comparisons, actor names | `diffDocuments`, `operationLabel`, `actorLabel`, `ActorNames`                          | `src/history.ts`, `src/actors.ts`, `src/ui/history.tsx` |
+| One document being edited         | `DocumentSession`                                                                      | `src/session.ts`                                        |
+| Manifest helpers and patch steps  |                                                                                        | `src/model.ts`                                          |
+| Forms                             | `FieldInputProps`                                                                      | `src/ui/fields.tsx`, `src/ui/pickers.tsx`               |
+| Rich text                         |                                                                                        | `src/richtext/`                                         |
+| Screens                           | `Studio`, `mountStudio`                                                                | `src/ui/`                                               |
+| The prebuilt Studio               | `@vandra/studio/serve`: `createStudioServer`                                           | `src/bundle/`, `src/serve.ts`                           |
+| A project's Studio build          | `@vandra/studio/build`: `buildStudio`; `@vandra/studio/boot`: `bootStudio`             | `src/build.ts`, `src/boot.tsx`                          |
+| Studio config                     | `defineStudio`, `defineStudioPlugin`                                                   | `src/define.ts`                                         |
+| Plugin views and tools            | `useDocumentViews`, `useStudioTools`, `DocumentViewProps`, `ToolProps`                 | `src/plugins.tsx`, `src/ui/plugin-screens.tsx`          |
+| Plugin actions and badges         | `useDocumentActions`, `useDocumentBadges`, `DocumentActionProps`, `DocumentBadgeProps` | `src/plugins.tsx`, `src/ui/DocumentEditor.tsx`          |
 
 ## What it does
 
@@ -331,6 +332,9 @@ These are the settled decisions that matter inside this package. What Vandra pro
 135. **"Also editing" is learned from `_updatedBy` and `_updatedAt`**, with no new operation and no new server state: whoever wrote the document last, other than the Studio's own actor, counts as editing for two minutes after that write (`PRESENCE_MS`). The session reads the document for every change to it, also while something is unsaved, so the person shows even when their change has to wait. A time ahead of this machine's clock counts as now. The other half of presence, who has a document open, needs the server to keep that and is left for later.
 136. **Presence sits between the title and the actions**: up to three 20 px faces, overlapping with a ring in the page colour, then "Ben is also editing" in the muted text size of the status line. No colour: the faces are the neutral avatar, so it reads as information, not as an alarm. The tooltip names each person and when they last changed it. Under 44rem the words are hidden visually and still read out.
 137. **The presence region is always there**, an empty `role="status"` taken out of the row when empty, so a screen reader announces it when someone starts editing. `DocumentHeaderState.editors` carries the names already resolved, for a `DocumentHeader` override.
+138. **Plugins add document actions and header badges** (`actions` and `badges` in `defineStudioPlugin`), the first being scheduled publishing. An action is an entry in the More menu and the palette, after the Studio's own and before what removes, labelled by its title (a plugin message key or words). Its component draws its own dialog, so a plugin decides its own buttons; it gets `close()` and `done(message?)`, and `done` reads the document again and shows the message as a toast.
+139. **An action goes through the permissions filter like the Studio's own**: one naming a permission the person does not hold is left out, and one naming a document operation's permission (`documents.publish`) also follows `system.permissions` for that document. What was typed is saved before its dialog opens, so it works on the saved document.
+140. **A badge sits beside the state in the header** and is drawn in an error boundary like every plugin part. It gets `version`, which changes whenever the Studio wrote something, so a badge that loads its own data, such as a schedule, loads it again.
 
 ## Known rough edges
 

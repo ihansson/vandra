@@ -197,6 +197,8 @@ export interface StudioSlotProps {
     back?: { label: string; onBack(): void }
     /** The `DocumentActions` slot, already drawn. */
     actions: ReactNode
+    /** Plugins' badges, already drawn, for beside the state. Empty when there are none. */
+    badges?: ReactNode
   }
   /** The row of view tabs under the document title. */
   DocumentViews: { views: DocumentViewItem[]; current: string; onChange(value: string): void }

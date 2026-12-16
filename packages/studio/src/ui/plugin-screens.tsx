@@ -1,7 +1,7 @@
 /**
  * A plugin tool's screen at `#/tool/<key>`, and the boundary every plugin
- * component is drawn in (the document views are drawn by the editor, under
- * the document's title). Inside the boundary
+ * component is drawn in (the document views, actions and badges are drawn
+ * by the editor). Inside the boundary
  * so a plugin that throws shows its error in its own place and the rest of
  * the Studio keeps working.
  */
@@ -14,7 +14,7 @@ import { useStudio } from './context.js'
 interface BoundaryProps {
   /** The plugin, and which of its parts this is, to name when it fails. */
   plugin: string
-  kind: 'tool' | 'view'
+  kind: 'tool' | 'view' | 'action' | 'badge'
   title: string
   children: ReactNode
 }

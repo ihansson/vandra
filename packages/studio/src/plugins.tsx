@@ -1,13 +1,16 @@
 /**
- * What Studio plugins add beside inputs: document views, tools and slot
- * overrides, collected once from the config and handed to the screens.
+ * What Studio plugins add beside inputs: document views, tools, document
+ * actions, header badges and slot overrides, collected once from the config
+ * and handed to the screens.
  *
  * A view is a tab under a document's title, beside Edit and History, at
  * `#/doc/<id>/view/<key>`. A tool is a screen of its own with a button on
  * the rail, at `#/tool/<key>`, and everything after that in the address is
  * the tool's own to use. The Studio draws both through `useDocumentViews`
  * and `useStudioTools`, which is also what a replacement `Rail` or
- * `DocumentViews` slot reads.
+ * `DocumentViews` slot reads. An action is an entry in the open document's
+ * actions menu that draws the plugin's own dialog, and a badge is a few
+ * words beside the document's state in its header.
  *
  * Plugin components get what they need as props, so a plugin package does
  * not have to import `@vandra/studio`.
@@ -54,6 +57,54 @@ export interface ToolProps {
   strings: Strings
 }
 
+/** The props of a document action's component, drawn while the action is open. */
+export interface DocumentActionProps {
+  documentId: string
+  schemaType: TypeManifest
+  /** The document as an editor sees it, saved: the draft when there is one, else the published version. */
+  document: Doc
+  manifest: SchemaManifest
+  capabilities: StoreCapabilities
+  api: StudioApi
+  navigate(route: string): void
+  strings: Strings
+  /** Close the action without a change. */
+  close(): void
+  /**
+   * Close the action after it changed something: the Studio reads the
+   * document again, and shows `message` as a toast when there is one.
+   */
+  done(message?: string): void
+}
+
+/** The props of a header badge's component. It draws nothing when it has nothing to say. */
+export interface DocumentBadgeProps {
+  documentId: string
+  schemaType: TypeManifest
+  document: Doc
+  api: StudioApi
+  strings: Strings
+  /** Changes whenever the Studio wrote something, so a badge that loads its own data loads it again. */
+  version: number
+}
+
+export interface DocumentActionEntry {
+  key: string
+  title: string
+  plugin: string
+  component: ComponentType<DocumentActionProps>
+  /** Without it the action is not offered; see `StudioActionDef.permission`. */
+  permission?: string
+  types?: readonly string[]
+}
+
+export interface DocumentBadgeEntry {
+  key: string
+  plugin: string
+  component: ComponentType<DocumentBadgeProps>
+  types?: readonly string[]
+}
+
 export interface DocumentViewEntry {
   /** The key in the address, `#/doc/<id>/view/<key>`. */
   key: string
@@ -79,6 +130,8 @@ export interface ToolEntry {
 export interface PluginRegistry {
   views: readonly DocumentViewEntry[]
   tools: readonly ToolEntry[]
+  actions: readonly DocumentActionEntry[]
+  badges: readonly DocumentBadgeEntry[]
 }
 
 /**
@@ -88,12 +141,19 @@ export interface PluginRegistry {
 export function collectPlugins(config: StudioConfig | undefined): PluginRegistry {
   const views: DocumentViewEntry[] = []
   const tools: ToolEntry[] = []
-  const owner = { view: new Map<string, string>(), tool: new Map<string, string>() }
-  const claim = (kind: 'view' | 'tool', key: string, plugin: string) => {
+  const actions: DocumentActionEntry[] = []
+  const badges: DocumentBadgeEntry[] = []
+  const owner = {
+    view: new Map<string, string>(),
+    tool: new Map<string, string>(),
+    action: new Map<string, string>(),
+    badge: new Map<string, string>(),
+  }
+  const claim = (kind: keyof typeof owner, key: string, plugin: string) => {
     const taken = owner[kind].get(key)
     if (taken)
       throw new Error(
-        `Studio plugins "${taken}" and "${plugin}" both add a ${kind} named "${key}". Each ${kind} needs its own name.`,
+        `Studio plugins "${taken}" and "${plugin}" both add ${kind === 'action' ? 'an' : 'a'} ${kind} named "${key}". Each ${kind} needs its own name.`,
       )
     owner[kind].set(key, plugin)
   }
@@ -119,11 +179,31 @@ export function collectPlugins(config: StudioConfig | undefined): PluginRegistry
         ...(tool.permission ? { permission: tool.permission } : {}),
       })
     }
+    for (const [key, action] of Object.entries(plugin.actions ?? {})) {
+      claim('action', key, plugin.name)
+      actions.push({
+        key,
+        title: action.title,
+        plugin: plugin.name,
+        component: action.component,
+        ...(action.permission ? { permission: action.permission } : {}),
+        ...(action.types ? { types: action.types } : {}),
+      })
+    }
+    for (const [key, badge] of Object.entries(plugin.badges ?? {})) {
+      claim('badge', key, plugin.name)
+      badges.push({
+        key,
+        plugin: plugin.name,
+        component: badge.component,
+        ...(badge.types ? { types: badge.types } : {}),
+      })
+    }
   }
-  return { views, tools }
+  return { views, tools, actions, badges }
 }
 
-const PluginContext = createContext<PluginRegistry>({ views: [], tools: [] })
+const PluginContext = createContext<PluginRegistry>({ views: [], tools: [], actions: [], badges: [] })
 
 export function PluginProvider({
   config,
@@ -131,7 +211,7 @@ export function PluginProvider({
   children,
 }: {
   config: StudioConfig | undefined
-  /** The permissions the person holds, from `system.permissions`. A tool needing another is left out. */
+  /** The permissions the person holds, from `system.permissions`. A tool or action needing another is left out. */
   permissions?: ReadonlySet<string>
   children?: ReactNode
 }) {
@@ -139,7 +219,11 @@ export function PluginProvider({
   const registry = useMemo(
     () =>
       permissions
-        ? { ...all, tools: all.tools.filter((tool) => !tool.permission || permissions.has(tool.permission)) }
+        ? {
+            ...all,
+            tools: all.tools.filter((tool) => !tool.permission || permissions.has(tool.permission)),
+            actions: all.actions.filter((action) => !action.permission || permissions.has(action.permission)),
+          }
         : all,
     [all, permissions],
   )
@@ -169,4 +253,22 @@ export function useDocumentViews(type: string): readonly DocumentViewEntry[] {
 /** The tools plugins put on the rail, in plugin order. */
 export function useStudioTools(): readonly ToolEntry[] {
   return useTitles(useContext(PluginContext).tools)
+}
+
+/**
+ * The actions plugins add to a document of this type, in plugin order. A
+ * permission the person does not hold has already left an action out; the
+ * document's own answer from `system.permissions` is the editor's to apply.
+ */
+export function useDocumentActions(type: string): readonly DocumentActionEntry[] {
+  const { actions } = useContext(PluginContext)
+  return useTitles(
+    useMemo(() => actions.filter((action) => !action.types || action.types.includes(type)), [actions, type]),
+  )
+}
+
+/** The badges plugins add to the header of a document of this type, in plugin order. */
+export function useDocumentBadges(type: string): readonly DocumentBadgeEntry[] {
+  const { badges } = useContext(PluginContext)
+  return useMemo(() => badges.filter((badge) => !badge.types || badge.types.includes(type)), [badges, type])
 }

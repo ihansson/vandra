@@ -4,7 +4,14 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { withBuiltins } from '../src/boot.js'
 import { collectComponents, collectInputs, defineStudio, defineStudioPlugin } from '../src/define.js'
-import { collectPlugins, PluginProvider, useDocumentViews, useStudioTools } from '../src/plugins.js'
+import {
+  collectPlugins,
+  PluginProvider,
+  useDocumentActions,
+  useDocumentBadges,
+  useDocumentViews,
+  useStudioTools,
+} from '../src/plugins.js'
 
 const View = () => null
 const Tool = () => null
@@ -12,9 +19,12 @@ const A = () => null
 const B = () => null
 const C = () => null
 const seen: Record<string, string[]> = {}
+const seenParts: Record<string, string[]> = {}
 function Probe({ type }: { type: TypeManifest['name'] }) {
   seen[type] = useDocumentViews(type).map((view) => view.key)
   seen.tools = useStudioTools().map((tool) => tool.key)
+  seenParts[`${type}:actions`] = useDocumentActions(type).map((action) => `${action.key}:${action.title}`)
+  seenParts[`${type}:badges`] = useDocumentBadges(type).map((badge) => badge.key)
   return null
 }
 
@@ -54,6 +64,36 @@ describe('Studio plugins', () => {
     expect(() =>
       defineStudioPlugin({ name: 'bad', tools: { x: { component: Tool, permission: '' } } }),
     ).toThrow(/permission/)
+  })
+
+  it('collects document actions and badges, leaving out an action whose permission is not held', () => {
+    const plugin = defineStudioPlugin({
+      name: 'sched',
+      actions: {
+        later: { title: 'Publish later', component: View, permission: 'documents.publish', types: ['post'] },
+        copy: View,
+      },
+      badges: { when: { component: View, types: ['post'] } },
+    })
+    const config = defineStudio({ plugins: [plugin] })
+    expect(collectPlugins(config).actions.map((action) => action.key)).toEqual(['later', 'copy'])
+    const render = (type: string, permissions: ReadonlySet<string>) => {
+      renderToString(createElement(PluginProvider, { config, permissions }, createElement(Probe, { type })))
+      return [seenParts[`${type}:actions`], seenParts[`${type}:badges`]]
+    }
+    expect(render('post', new Set(['documents.publish']))).toEqual([
+      ['later:Publish later', 'copy:Copy'],
+      ['when'],
+    ])
+    expect(render('post', new Set())).toEqual([['copy:Copy'], ['when']])
+    expect(render('page', new Set(['documents.publish']))).toEqual([['copy:Copy'], []])
+    expect(() =>
+      defineStudioPlugin({ name: 'bad', actions: { x: { component: View, permission: '' } } }),
+    ).toThrow(/permission/)
+    expect(() => defineStudioPlugin({ name: 'bad', badges: { Bad: View } })).toThrow(/lowercase/)
+    const twice = defineStudioPlugin({ name: 'other', actions: { later: View } })
+    expect(() => defineStudio({ plugins: [plugin, twice] })).toThrow(/both add an action named "later"/)
+    for (const key of Object.keys(seen)) delete seen[key]
   })
 
   it('refuses two plugins that add a view of the same name', () => {

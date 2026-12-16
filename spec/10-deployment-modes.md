@@ -103,7 +103,7 @@ The site and its CMS deploy together, the Studio lives at `/cms`, and server-sid
 | Query at request time | No | Possible, not advised | Yes | Yes |
 | Full text search | Basic | Basic | Yes | By store |
 | Multiple server instances | Not applicable | Yes | Postgres only | By store |
-| Scheduled publishing | Plugin, not yet written | Plugin, not yet written | Plugin, not yet written | Plugin, not yet written |
+| Scheduled publishing | Plugin, while `vandra dev` runs | Plugin, with a cron | Plugin | Plugin |
 | Accounts needed | None | GitHub and a host | A host | The app's own hosting |
 
 "By store" means the answer is whatever the chosen connector declares.

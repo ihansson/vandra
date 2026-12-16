@@ -225,7 +225,7 @@ export { defineStudio, defineStudioPlugin, defineTheme, type StudioConfig, type 
 export { actorLabel, type Difference, diffDocuments, operationLabel } from './history.js';
 export { createHttpAdapter, type HttpAdapterOptions } from './http.js';
 export { mountStudio } from './mount.js';
-export { type DocumentViewEntry, type DocumentViewProps, type PluginRegistry, type ToolEntry, type ToolProps, useDocumentViews, useStudioTools, } from './plugins.js';
+export { type DocumentActionEntry, type DocumentActionProps, type DocumentBadgeEntry, type DocumentBadgeProps, type DocumentViewEntry, type DocumentViewProps, type PluginRegistry, type ToolEntry, type ToolProps, useDocumentActions, useDocumentBadges, useDocumentViews, useStudioTools, } from './plugins.js';
 export { type ConflictChoice, DocumentSession, type SessionConflict, type SessionEditor, type SessionOptions, type SessionState, } from './session.js';
 export { type BlockItemActions, type BlockItemDrag, type DocumentAction, type DocumentEditorPresence, type DocumentHeaderState, type DocumentViewItem, type FormSection, type RailItem, SLOT_NAMES, type SlotName, type SlotOverride, type StudioComponents, type StudioSlotProps, } from './slots.js';
 export { type StudioCatalogue, type StudioStringKey, studioStrings, } from './strings/index.js';
@@ -304,6 +304,40 @@ export interface ToolProps {
     navigate(route: string): void;
     strings: Strings;
 }
+export interface DocumentActionProps {
+    documentId: string;
+    schemaType: TypeManifest;
+    document: Doc;
+    manifest: SchemaManifest;
+    capabilities: StoreCapabilities;
+    api: StudioApi;
+    navigate(route: string): void;
+    strings: Strings;
+    close(): void;
+    done(message?: string): void;
+}
+export interface DocumentBadgeProps {
+    documentId: string;
+    schemaType: TypeManifest;
+    document: Doc;
+    api: StudioApi;
+    strings: Strings;
+    version: number;
+}
+export interface DocumentActionEntry {
+    key: string;
+    title: string;
+    plugin: string;
+    component: ComponentType<DocumentActionProps>;
+    permission?: string;
+    types?: readonly string[];
+}
+export interface DocumentBadgeEntry {
+    key: string;
+    plugin: string;
+    component: ComponentType<DocumentBadgeProps>;
+    types?: readonly string[];
+}
 export interface DocumentViewEntry {
     key: string;
     title: string;
@@ -322,6 +356,8 @@ export interface ToolEntry {
 export interface PluginRegistry {
     views: readonly DocumentViewEntry[];
     tools: readonly ToolEntry[];
+    actions: readonly DocumentActionEntry[];
+    badges: readonly DocumentBadgeEntry[];
 }
 export declare function collectPlugins(config: StudioConfig | undefined): PluginRegistry;
 export declare function PluginProvider({ config, permissions, children, }: {
@@ -331,6 +367,8 @@ export declare function PluginProvider({ config, permissions, children, }: {
 }): import("react").JSX.Element;
 export declare function useDocumentViews(type: string): readonly DocumentViewEntry[];
 export declare function useStudioTools(): readonly ToolEntry[];
+export declare function useDocumentActions(type: string): readonly DocumentActionEntry[];
+export declare function useDocumentBadges(type: string): readonly DocumentBadgeEntry[];
 ```
 
 ## serve.d.ts
@@ -565,6 +603,7 @@ export interface StudioSlotProps {
             onBack(): void;
         };
         actions: ReactNode;
+        badges?: ReactNode;
     };
     DocumentViews: {
         views: DocumentViewItem[];
@@ -867,6 +906,8 @@ export declare const studioStrings: {
     readonly 'media.empty.hint': 'Uploaded images and files are listed here, and can be used in any asset field.';
     readonly 'plugin.tool.failed': 'The “{plugin}” plugin’s tool “{title}” stopped with an error: {message}';
     readonly 'plugin.view.failed': 'The “{plugin}” plugin’s view “{title}” stopped with an error: {message}';
+    readonly 'plugin.action.failed': 'The “{plugin}” plugin’s action “{title}” stopped with an error: {message}';
+    readonly 'plugin.badge.failed': 'The “{plugin}” plugin’s badge “{title}” stopped with an error: {message}';
     readonly 'plugin.noTool': 'No Studio plugin adds a tool named “{key}”.';
     readonly 'login.title': 'Sign in to {title}';
     readonly 'login.intro': {

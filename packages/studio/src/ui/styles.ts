@@ -107,6 +107,8 @@ export const STYLES = /* css */ `
   /* The faces stay; the words are still read out and are in the tooltip. */
   .vs-presence-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+.vs-doc-badges { display: inline-flex; gap: var(--vs-space-2); align-items: center; min-width: 0; }
+.vs-doc-badges:empty { display: none; }
 @container (max-width: 34rem) {
   .vs-doc-preview .vs-btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .vs-doc-preview { padding-inline: 0; width: var(--vs-control-h); justify-content: center; }

@@ -138,6 +138,5 @@ export default defineConfig({
 | Persistence | Store connectors |
 | Binary storage and image transforms | Asset connectors and plugins |
 | Calling a language model | Plugins that bring their own provider |
-| Webhooks, translation workflow UI | First-party plugins |
-| Scheduled publishing | A plugin, not yet written ([section 09](09-content-lifecycle.md)) |
+| Webhooks, translation workflow UI, scheduled publishing | First-party plugins |
 | Rendering content | The user's frontend |

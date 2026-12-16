@@ -59,7 +59,6 @@ Connectors and plugins to add:
 - `@vandra/assets-github`, with size limits, sharing a commit queue with `store-github`.
 - A Vercel Blob asset connector.
 - libSQL and Cloudflare D1 drivers for `@vandra/store-sqlite`.
-- A scheduled publishing plugin ([section 09](09-content-lifecycle.md)).
 - A first-party image plugin for dimensions and previews of uploads not made in the Studio.
 - A verified conformance badge for stores the project runs itself, beside the self-reported one.
 - The on-disk cache of the file store's index, when a static build with many worker processes shows the need.

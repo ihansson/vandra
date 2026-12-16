@@ -173,6 +173,8 @@ export const STUDIO_ENGLISH = {
   // Plugins
   'plugin.tool.failed': 'The “{plugin}” plugin’s tool “{title}” stopped with an error: {message}',
   'plugin.view.failed': 'The “{plugin}” plugin’s view “{title}” stopped with an error: {message}',
+  'plugin.action.failed': 'The “{plugin}” plugin’s action “{title}” stopped with an error: {message}',
+  'plugin.badge.failed': 'The “{plugin}” plugin’s badge “{title}” stopped with an error: {message}',
   'plugin.noTool': 'No Studio plugin adds a tool named “{key}”.',
 
   // Signing in

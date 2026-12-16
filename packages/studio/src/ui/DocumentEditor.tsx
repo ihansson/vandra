@@ -39,7 +39,12 @@ import {
   issuesUnder,
   typeLabel,
 } from '../model.js'
-import { useDocumentViews } from '../plugins.js'
+import {
+  type DocumentActionEntry,
+  useDocumentActions,
+  useDocumentBadges,
+  useDocumentViews,
+} from '../plugins.js'
 import { DocumentSession, type SessionState } from '../session.js'
 import {
   type DocumentAction,
@@ -268,6 +273,9 @@ function LoadedDocument({
   const issues = useMemo(() => indexIssues(state.issues), [state.issues])
   const warnings = useMemo(() => indexIssues(state.warnings), [state.warnings])
   const pluginViews = useDocumentViews(type.name)
+  const pluginActions = useDocumentActions(type.name)
+  const pluginBadges = useDocumentBadges(type.name)
+  const [openAction, setOpenAction] = useState<DocumentActionEntry>()
   const pluginView = view.startsWith('view/')
     ? pluginViews.find((entry) => `view/${entry.key}` === view)
     : undefined
@@ -289,10 +297,9 @@ function LoadedDocument({
       state.isNew ? null : ((await api['system.permissions']({ id: doc._id })).document?.operations ?? null),
     [doc._id, state.isNew, state.hasDraft, state.hasPublished],
   )
-  const may = (operation: string) => {
-    const name = `documents.${operation}`
-    return permissions.has(name) && allowed.data?.[name] !== false
-  }
+  /** Held, and not refused for this document by its own answer, where `system.permissions` gives one. */
+  const holds = (permission: string) => permissions.has(permission) && allowed.data?.[permission] !== false
+  const may = (operation: string) => holds(`documents.${operation}`)
 
   const isAsset = type.name === ASSET_TYPE
   const fields: Record<string, FieldManifest> = { ...type.fields }
@@ -435,6 +442,20 @@ function LoadedDocument({
           t('document.deleted', { title }),
         ),
     })
+  // A plugin's action works on the saved document, so what was typed is saved first.
+  const openPluginAction = async (entry: DocumentActionEntry) => {
+    setBusy(true)
+    await session.flush()
+    setBusy(false)
+    if (session.getState().save === 'failed') return
+    setOpenAction(entry)
+  }
+  const pluginActionDone = (message?: string) => {
+    setOpenAction(undefined)
+    bump()
+    void session.reload()
+    if (message) toast({ title: message, tone: 'ok' })
+  }
   const translate = (locale: string) =>
     act(
       async () => {
@@ -538,6 +559,16 @@ function LoadedDocument({
         disabled: busy || conflict,
         run: () => void duplicate(),
       })
+    // Plugins' actions, such as scheduling, after the Studio's own and before what removes. Not on files.
+    if (!isAsset)
+      for (const entry of pluginActions)
+        if (!entry.permission || holds(entry.permission))
+          actions.push({
+            id: `plugin:${entry.key}`,
+            label: entry.title,
+            disabled: busy || conflict,
+            run: () => void openPluginAction(entry),
+          })
     // A file never published goes away with Delete; one in use keeps its published version.
     if (capabilities.drafts && state.hasDraft && may('discardDraft') && !(isAsset && !state.hasPublished))
       actions.push({
@@ -712,6 +743,25 @@ function LoadedDocument({
           }),
         },
         ...(shell.back ? { back: shell.back } : {}),
+        ...(pluginBadges.length && !state.isNew && !isAsset
+          ? {
+              badges: pluginBadges.map((entry) => {
+                const Badge = entry.component
+                return (
+                  <PluginBoundary key={entry.key} plugin={entry.plugin} kind="badge" title={entry.key}>
+                    <Badge
+                      documentId={doc._id}
+                      schemaType={type}
+                      document={doc}
+                      api={api}
+                      strings={strings}
+                      version={studio.version}
+                    />
+                  </PluginBoundary>
+                )
+              }),
+            }
+          : {}),
         actions: (
           <>
             {preview ? (
@@ -936,6 +986,32 @@ function LoadedDocument({
         ) : null}
         {body}
       </div>
+      {openAction
+        ? (() => {
+            const Action = openAction.component
+            return (
+              <PluginBoundary
+                key={openAction.key}
+                plugin={openAction.plugin}
+                kind="action"
+                title={openAction.title}
+              >
+                <Action
+                  documentId={doc._id}
+                  schemaType={type}
+                  document={doc}
+                  manifest={manifest}
+                  capabilities={capabilities}
+                  api={api}
+                  navigate={navigate}
+                  strings={strings}
+                  close={() => setOpenAction(undefined)}
+                  done={pluginActionDone}
+                />
+              </PluginBoundary>
+            )
+          })()
+        : null}
       <Dialog
         open={confirming !== undefined}
         onOpenChange={(open) => {
@@ -1253,6 +1329,7 @@ export function DocumentHeader({
   state,
   back,
   actions,
+  badges,
 }: StudioSlotProps['DocumentHeader']) {
   const dot = STATE_DOT[state.status]
   const strings = useStrings()
@@ -1280,6 +1357,7 @@ export function DocumentHeader({
             {dot ? <span className={`vs-status-dot vs-status-${dot}`} aria-hidden="true" /> : null}
             <span data-testid="status">{state.statusText}</span>
           </span>
+          {badges ? <span className="vs-doc-badges">{badges}</span> : null}
           <span
             className={state.saveFailed ? 'vs-doc-save vs-text-danger' : 'vs-doc-save vs-muted'}
             data-testid="save-state"

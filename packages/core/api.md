@@ -2226,10 +2226,13 @@ export type SelectHint<S extends AnySchema, N> = IsUnion<N> extends true ? {
 } & {
     [alias: string]: unknown;
 };
+type ItemSystemKey = '_key' | '_type';
 type FieldsSelectHint<S extends AnySchema, F> = {
     '*'?: true;
 } & {
     [K in keyof F]?: FieldSelectHint<S, F[K]>;
+} & {
+    [K in ItemSystemKey]?: true;
 };
 type UnionSelectHint<S extends AnySchema, M> = {
     '*'?: true;
@@ -2276,7 +2279,7 @@ type CheckReferencedBy<S extends AnySchema, N, T, F, O, Self> = T extends TypeNa
     };
 };
 type CheckFields<S extends AnySchema, F, V> = V extends true ? true : {
-    [K in keyof V]: K extends '*' ? true : K extends keyof F ? CheckField<S, F[K], V[K]> : never;
+    [K in keyof V]: K extends '*' ? true : K extends keyof F ? CheckField<S, F[K], V[K]> : K extends ItemSystemKey ? true : never;
 };
 type CheckUnion<S extends AnySchema, M, V> = {
     [K in keyof V]: K extends '*' ? true : K extends keyof M ? CheckFields<S, MemberFields<M[K]>, V[K]> : never;

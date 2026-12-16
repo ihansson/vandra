@@ -273,6 +273,7 @@ interface ErrorLike {
 export declare function isVandraErrorLike(value: unknown): value is ErrorLike;
 export declare function describeError(error: unknown): string;
 export declare function plural(count: number, one: string, many?: string): string;
+export declare function describePath(path: readonly unknown[]): string;
 ```
 
 ## cli/project.d.ts

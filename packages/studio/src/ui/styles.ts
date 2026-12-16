@@ -100,6 +100,10 @@ export const STYLES = /* css */ `
 .vs-form-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vs-field-gap) var(--vs-space-4); container-type: inline-size; }
 .vs-form-cell { grid-column: 1 / -1; min-width: 0; }
 .vs-form-cell-half { grid-column: auto; }
+/* A field opened from the preview page is marked for a moment. */
+.vs-form-cell-found { animation: vs-found 1.6s ease-out; border-radius: var(--vs-radius-sm); }
+@keyframes vs-found { from { box-shadow: 0 0 0 3px var(--vs-focus); } to { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .vs-form-cell-found { animation-duration: 0.01s; } }
 @container (max-width: 30rem) { .vs-form-cell-half { grid-column: 1 / -1; } }
 .vs-form-cell > .vs-field { height: 100%; }
 fieldset.vs-field-set { border: 0; margin: 0; padding: 0; min-width: 0; }

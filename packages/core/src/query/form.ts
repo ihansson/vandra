@@ -126,6 +126,13 @@ export interface Query {
    * does not set it, so its row types always describe Portable Text.
    */
   richText?: 'markdown'
+  /**
+   * End each string an editor wrote with an invisible marker naming the
+   * document and field it came from, for a preview page that lets an
+   * editor click through to the Studio (spec section 09). For previews
+   * only: a marked string no longer equals the stored one.
+   */
+  stega?: boolean
 }
 
 /** What a query returns on every surface. */

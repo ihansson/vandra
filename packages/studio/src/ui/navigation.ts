@@ -5,6 +5,7 @@
  * palette lists. Pure apart from the storage helpers, so it is tested
  * without a browser.
  */
+import type { Path } from '@vandra/core'
 
 /** A document view that comes with the Studio. Plugin views are `view/<name>`. */
 export type BuiltinView = 'edit' | 'history' | 'used-by' | 'problems'
@@ -13,8 +14,8 @@ export type Route =
   | { kind: 'home' }
   | { kind: 'type'; type: string }
   | { kind: 'new'; type: string; locale?: string; key: string }
-  | { kind: 'doc'; id: string; view: BuiltinView; plugin?: undefined }
-  | { kind: 'doc'; id: string; view: 'plugin'; plugin: string }
+  | { kind: 'doc'; id: string; view: BuiltinView; plugin?: undefined; field?: Path }
+  | { kind: 'doc'; id: string; view: 'plugin'; plugin: string; field?: undefined }
   | { kind: 'media' }
   | { kind: 'drafts' }
   | { kind: 'tool'; tool: string; rest: string }
@@ -27,6 +28,24 @@ function decode(part: string): string {
     return decodeURIComponent(part)
   } catch {
     return part
+  }
+}
+
+/** A field path written in a route as JSON, as a preview page's click to edit writes it. */
+function fieldOf(part: string): Path | undefined {
+  try {
+    const path: unknown = JSON.parse(part)
+    const ok =
+      Array.isArray(path) &&
+      path.length > 0 &&
+      path.every(
+        (segment) =>
+          typeof segment === 'string' ||
+          (typeof segment === 'object' && segment !== null && typeof segment._key === 'string'),
+      )
+    return ok ? (path as Path) : undefined
+  } catch {
+    return undefined
   }
 }
 
@@ -45,6 +64,12 @@ export function parseRoute(route: string): Route {
       key: `new:${first}:${third ?? ''}`,
     }
   if (section === 'doc' && first) {
+    if (second === 'edit' && third) {
+      const field = fieldOf(third)
+      return field
+        ? { kind: 'doc', id: first, view: 'edit', field }
+        : { kind: 'doc', id: first, view: 'edit' }
+    }
     if (second === undefined || second === '' || second === 'edit')
       return { kind: 'doc', id: first, view: 'edit' }
     if (second === 'view' && third) return { kind: 'doc', id: first, view: 'plugin', plugin: third }
@@ -54,6 +79,11 @@ export function parseRoute(route: string): Route {
   if (section === 'drafts' && parts.length === 0) return { kind: 'drafts' }
   if (section === 'tool' && first) return { kind: 'tool', tool: first, rest: rest.slice(1).join('/') }
   return { kind: 'unknown', route }
+}
+
+/** The route that opens a document at one field. */
+export function fieldRoute(id: string, field: Path): string {
+  return `${docRoute(id)}/edit/${encodeURIComponent(JSON.stringify(field))}`
 }
 
 /** The route of one view of a document. */

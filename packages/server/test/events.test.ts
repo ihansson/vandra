@@ -1,0 +1,98 @@
+import { defineConfig } from '@vandra/core'
+import { memoryStore } from '@vandra/store-memory'
+import { describe, expect, it } from 'vitest'
+import { createHandler } from '../src/index.js'
+import { EDITOR_TOKEN, LOCAL, makeConfig, post, schema, testAuth } from './fixtures.js'
+
+const quiet = { onError: () => {} }
+
+/** Read server-sent events from a response until `count` events of `name` arrived. */
+async function events(response: Response, name: string, count: number, during: () => Promise<void>) {
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  const seen: unknown[] = []
+  let buffer = ''
+  let started = false
+  while (seen.length < count) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += value
+    let end = buffer.indexOf('\n\n')
+    while (end !== -1) {
+      const chunk = buffer.slice(0, end)
+      buffer = buffer.slice(end + 2)
+      const event = /^event: (.*)$/m.exec(chunk)?.[1]
+      const data = /^data: (.*)$/m.exec(chunk)?.[1]
+      if (event === 'ready' && !started) {
+        started = true
+        await during()
+      } else if (event === name && data) seen.push(JSON.parse(data))
+      end = buffer.indexOf('\n\n')
+    }
+  }
+  await reader.cancel()
+  return seen
+}
+
+describe('GET /v1/events', () => {
+  it('sends the ids of documents changed through the server, gathered into one event', async () => {
+    const handler = createHandler(makeConfig(), { mode: 'local', ...quiet })
+    const response = await handler(new Request(`${LOCAL}/v1/events`))
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toContain('text/event-stream')
+    const seen = await events(response, 'change', 1, async () => {
+      const create = (id: string) =>
+        handler(post(`${LOCAL}/v1/op/documents.create`, { type: 'person', id, document: { name: id } }))
+      await Promise.all([create('ada'), create('grace')])
+    })
+    expect(seen).toHaveLength(1)
+    expect((seen[0] as { ids: string[] }).ids.sort()).toEqual(['ada', 'grace'])
+    await handler.close()
+  })
+
+  it('sends a caller only what it can read', async () => {
+    const handler = createHandler(
+      defineConfig({ schema, store: memoryStore(), plugins: [testAuth], publicRead: true }),
+      { mode: 'hosted', ...quiet },
+    )
+    const editor = { Authorization: `Bearer ${EDITOR_TOKEN}` }
+    // Anonymous: published content only, so a new draft is not news.
+    const response = await handler(new Request(`${LOCAL}/v1/events`))
+    expect(response.status).toBe(200)
+    const seen = await events(response, 'change', 1, async () => {
+      await handler(
+        post(
+          `${LOCAL}/v1/op/documents.create`,
+          { type: 'person', id: 'draft', document: { name: 'D' } },
+          editor,
+        ),
+      )
+      await handler(
+        post(
+          `${LOCAL}/v1/op/documents.create`,
+          { type: 'person', id: 'shown', document: { name: 'S' } },
+          editor,
+        ),
+      )
+      await handler(post(`${LOCAL}/v1/op/documents.publish`, { documents: [{ id: 'shown' }] }, editor))
+    })
+    expect(seen).toEqual([{ ids: ['shown'] }])
+    await handler.close()
+  })
+
+  it('lets the site named in the preview settings listen from its origin', async () => {
+    const site = 'http://localhost:3000'
+    const config = defineConfig({
+      ...makeConfig(),
+      preview: { urls: { post: () => '/' }, origin: site },
+    })
+    const handler = createHandler(config, { mode: 'local', ...quiet })
+    const response = await handler(new Request(`${LOCAL}/v1/events`, { headers: { Origin: site } }))
+    expect(response.headers.get('access-control-allow-origin')).toBe(site)
+    await response.body?.cancel()
+    // Everything else still needs the origin in `origins`.
+    const other = await handler(post(`${LOCAL}/v1/op/system.info`, {}, { Origin: site }))
+    expect(other.status).toBe(403)
+    expect(other.headers.get('access-control-allow-origin')).toBeNull()
+    await handler.close()
+  })
+})

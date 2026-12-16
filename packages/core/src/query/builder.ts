@@ -211,6 +211,8 @@ export class QueryBuilder<
 export interface QueryDefaults {
   locale?: LocaleForm
   perspective?: Perspective
+  /** Mark strings with where they came from, for a preview page. */
+  stega?: boolean
 }
 
 export interface QueryApi<S extends AnySchema, C extends OutputContext = DefaultContext> {
@@ -233,6 +235,7 @@ export function createQueryApi<S extends AnySchema, C extends OutputContext = De
       const query: Query = { from: typeof type === 'string' ? type : [...type] }
       if (defaults.locale) query.locale = defaults.locale
       if (defaults.perspective) query.perspective = defaults.perspective
+      if (defaults.stega) query.stega = true
       return new QueryBuilder(execute, query) as any
     },
   }

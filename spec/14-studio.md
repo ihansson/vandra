@@ -31,7 +31,7 @@ Three fixed regions, read left to right, so an editor always sees where they are
 - **Types, documents and the document**, each with a fixed role. The two side panes resize and collapse, by pointer or keyboard, and the sizes are remembered per browser. Under 640 px one region shows at a time with a back control.
 - **One document at a time.** There are no tabs for open documents. A reference opens in place, with a back control, and the browser's back button returns the same way. Recently opened documents are in the command palette, kept per browser and per person, and forgotten when the sign-in ends or someone else signs in.
 - **Document views** are a quiet row of tabs under the title: Edit, History, Used by, Problems, and the views plugins add. A view takes the full width of the document, and each has an address. Problems shows only when there are any, and each problem leads to its field.
-- **Preview** is a button that splits the document region in two. It is the only thing that adds a column, and only while it is on.
+- **Preview** is a button that splits the document region in two. It is the only thing that adds a column, and only while it is on. A page that runs `@vandra/preview` updates in place after each save, and a click on its text opens the field it came from ([section 09](09-content-lifecycle.md)).
 - **There is no status bar.** Save state and draft or published sit beside the title. Conflicts and a lost sign-in are banners.
 - **The command palette**, on Cmd or Ctrl + K, goes to any type, tool or document and runs the open document's actions. Every action the Studio offers is a command, which is also what gives every task a keyboard route.
 
@@ -39,7 +39,7 @@ Three fixed regions, read left to right, so an editor always sees where they are
 
 - **Document lists** per type with search, filter and sort, and state marks that tell a draft never published from a published document with changes.
 - **A form generated from the schema**, with an input for every core field kind, field descriptions as help text, and the issues that block publishing shown beside their field. Field groups from the `studio.groups` hint are sections on one page, not tabs, so every field and every problem stays visible.
-- **Block editing as a list** for arrays and unions: add, reorder, duplicate, remove and edit in place, at any depth. Visual in-page editing is not in 1.0.
+- **Block editing as a list** for arrays and unions: add, reorder, duplicate, remove and edit in place, at any depth. Visual in-page editing is not in 1.0; click to edit on the preview page leads to the field in the form instead.
 - **Rich text** on the Portable Text editor, configured by the styles, lists, decorators, annotations and custom blocks the field allows. Annotations and custom blocks are edited with the same generated form, in a dialog.
 - **References and assets** chosen from a searchable picker. An asset field keeps its own alternative text, crop and focus point for each use.
 - **A media library** with upload by button or by drop. Width, height and a small preview are computed in the browser. Where the asset store signs uploads, the file goes straight to it and never through the Vandra server.

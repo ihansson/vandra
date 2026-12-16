@@ -25,6 +25,7 @@ export type StrictClientLocale<S extends AnySchema> = {
 interface DefaultsOptions<S extends AnySchema> {
     locale?: ClientLocale<S>;
     perspective?: Perspective;
+    stega?: boolean;
 }
 export interface HttpClientOptions<S extends AnySchema> extends HttpTransportOptions, DefaultsOptions<S> {
 }
@@ -106,7 +107,7 @@ export declare function httpTransport(options: HttpTransportOptions): Transport;
 ## index.d.ts
 
 ```ts
-export { referencedBy } from '@vandra/core';
+export { referencedBy, type StegaSource, stegaClean, stegaSources } from '@vandra/core';
 export { type Client, type ClientLocale, type ClientOptions, type ConfigClientOptions, type CoreClientOptions, createClient, type HttpClientOptions, type StrictClientLocale, type TransportClientOptions, } from './client.js';
 export { GET_QUERY_LIMIT, type HttpTransportOptions, httpTransport, UPLOAD_HEADER } from './http.js';
 export { SingletonQuery } from './singleton.js';

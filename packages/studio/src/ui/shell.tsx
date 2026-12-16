@@ -567,6 +567,7 @@ function Content({
         key={created.current.get(route.id) ?? `doc:${route.id}`}
         id={route.id}
         view={route.view === 'plugin' ? `view/${route.plugin}` : route.view}
+        {...(route.field ? { field: route.field } : {})}
       />
     )
   else if (route.kind === 'home')

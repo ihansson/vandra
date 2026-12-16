@@ -12,8 +12,9 @@ const vandra = createClient<Schema>({ url: 'https://cms.example.com', locale: 'd
 // A static build or server-side code: core in-process against the store.
 import config from '../vandra.config'
 const local = createClient({ config })
-// Local preview: the dev server reads drafts as the local user.
-const preview = createClient({ config, actor: 'local', perspective: 'draft' })
+// Local preview: the dev server reads drafts as the local user, with source
+// markers on the text so the page can open a field in the Studio when clicked.
+const preview = createClient({ config, actor: 'local', perspective: 'draft', stega: true })
 
 const posts = await vandra
   .from('post')
@@ -85,6 +86,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 18. **`client.assets` is there on every client.** Whether an asset store is configured is the server's business, and `system.capabilities` reports it.
 19. **A preview token is an ordinary bearer token over HTTP**: `createClient({ url, token: previewToken, perspective: 'draft' })`. In process it is `createClient({ core, previewToken, perspective: 'draft' })`, one client per request over a core instance the app keeps, since a client made from a `config` builds a whole host. The token is checked on first use, and one that has run out fails every call with `unauthenticated`.
 20. **`client.actors.resolve`, `client.system.check`, `client.documents.preview`, `client.assets.requestUpload` and `client.assets.completeUpload`** are there on every client, like `client.assets`. Whether the server registers them is the server's business.
+21. **`stega: true` is a default, like `perspective`**: it sets `stega` on every query the client builds, singletons included (spec section 09). It does not change result types. `stegaClean` and `stegaSources` are re-exported from core for code that compares a marked string or reads where it came from.
 
 ## Not here yet
 

@@ -76,5 +76,6 @@ export {
   walkFields,
 } from './schema/schema.js'
 export * from './schema/type.js'
+export * from './stega/index.js'
 export * from './store.js'
 export * from './validation/index.js'

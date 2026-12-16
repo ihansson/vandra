@@ -52,6 +52,7 @@
     "@vandra/client": "workspace:*",
     "@vandra/core": "workspace:*",
     "@vandra/fields": "workspace:*",
+    "@vandra/preview": "workspace:*",
     "@vandra/ui": "workspace:*",
     "@vitejs/plugin-react": "^6.3.1",
     "react": "^19.3.1",

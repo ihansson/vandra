@@ -53,7 +53,7 @@ Points that keep the interface small:
 | `drafts` (separate draft and published copies) | Publish workflow is off. Every write is live and must pass complete validation |
 | `history` | History view and restore are hidden |
 | `search` | Core offers a basic text match over its index, or search is hidden above a size threshold |
-| `watch` (change notifications) | Studio polls. Live preview refreshes on an interval |
+| `watch` (change notifications) | Studio looks again when its window gets focus. The change feed and live preview hear only of writes made through the same server ([section 09](09-content-lifecycle.md)) |
 | `version` | `ETag` values are computed from results instead of short-circuiting |
 | `concurrentWriters` | The store must be run as a single writing process. See below |
 

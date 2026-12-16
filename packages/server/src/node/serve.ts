@@ -81,7 +81,12 @@ async function sendResponse(res: ServerResponse, response: Response): Promise<vo
   const body = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream)
   await new Promise<void>((resolve, reject) => {
     body.on('error', reject)
-    res.on('close', resolve)
+    res.on('close', () => {
+      // A client that goes away while a stream is still open, such as a
+      // change feed, cancels the stream, so its producer stops.
+      if (!res.writableFinished) body.destroy()
+      resolve()
+    })
     body.pipe(res)
   })
 }

@@ -1,5 +1,12 @@
 /** One document: its generated form, its save state, and the draft and publish controls. */
-import type { FieldManifest, StudioFieldGroup, TypeManifest, ValidationIssue } from '@vandra/core'
+import type {
+  FieldManifest,
+  Path,
+  StegaSource,
+  StudioFieldGroup,
+  TypeManifest,
+  ValidationIssue,
+} from '@vandra/core'
 import {
   Badge,
   Banner,
@@ -42,7 +49,7 @@ import { useCommands } from './commands.js'
 import { formatTime, PendingContext, useLoad, useStudio } from './context.js'
 import { FieldSet } from './fields.js'
 import { Compare, ConflictScreen, HistoryView } from './history.js'
-import { type BuiltinView, docRoute } from './navigation.js'
+import { type BuiltinView, docRoute, fieldRoute } from './navigation.js'
 import { PreviewPane, UsedByView, usePreviewLink, useUsedBy } from './panels.js'
 import { AssetThumb, formatSize } from './pickers.js'
 import { PluginBoundary } from './plugin-screens.js'
@@ -57,6 +64,8 @@ export interface DocumentEditorProps {
   onCreated?(id: string): void
   /** The view to show: `edit`, `history`, `used-by`, `problems` or `view/<name>`. Defaults to `edit`. */
   view?: string
+  /** A field to scroll to and focus once the document is shown, as a preview page's click to edit asks. */
+  field?: Path
 }
 
 type Doc = Record<string, unknown> & { _id: string; _type: string }
@@ -76,7 +85,7 @@ interface ActionFailure {
   compare?: { published: Record<string, unknown>; draft: Record<string, unknown> }
 }
 
-export function DocumentEditor({ id, create, onCreated, view = 'edit' }: DocumentEditorProps) {
+export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: DocumentEditorProps) {
   const studio = useStudio()
   const { api, manifest, capabilities, bump } = studio
   const [session] = useState(
@@ -185,7 +194,16 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit' }: Documen
         <Banner tone="danger">The schema has no type named “{doc._type}”.</Banner>
       </div>
     )
-  return <LoadedDocument session={session} state={state} doc={doc} type={type} view={view} />
+  return (
+    <LoadedDocument
+      session={session}
+      state={state}
+      doc={doc}
+      type={type}
+      view={view}
+      {...(field ? { field } : {})}
+    />
+  )
 }
 
 function LoadedDocument({
@@ -194,12 +212,14 @@ function LoadedDocument({
   doc,
   type,
   view,
+  field,
 }: {
   session: DocumentSession
   state: SessionState
   doc: Doc
   type: TypeManifest
   view: string
+  field?: Path
 }) {
   const studio = useStudio()
   const shell = useShell()
@@ -495,13 +515,39 @@ function LoadedDocument({
     commandKey,
   )
 
+  // A field asked for in the address, such as by a click on the preview page.
+  const fieldKey = field ? JSON.stringify(field) : ''
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `fieldKey` stands for the field
+  useEffect(() => {
+    if (field && view === 'edit') focusPath(field)
+  }, [fieldKey, view])
+
+  // A click on text in the preview opens its field: here, or in its own document.
+  const editFromPreview = (source: StegaSource) => {
+    if (source.id === doc._id) {
+      if (view !== 'edit') choose('edit')
+      focusPath(source.path)
+    } else navigate(source.path.length ? fieldRoute(source.id, source.path) : docRoute(source.id))
+  }
+  const fromPreview = useRef(editFromPreview)
+  fromPreview.current = editFromPreview
+
   // The preview splits the document area while it is on.
   const { setSplit } = shell
   const pane = previewing && preview ? preview : undefined
   const paneKey = pane ? JSON.stringify(pane) : ''
   // biome-ignore lint/correctness/useExhaustiveDependencies: `paneKey` stands for the link
   useEffect(() => {
-    setSplit(pane ? <PreviewPane link={pane} onClose={() => togglePreview(false)} /> : undefined)
+    setSplit(
+      pane ? (
+        <PreviewPane
+          link={pane}
+          documentId={doc._id}
+          onClose={() => togglePreview(false)}
+          onEdit={(source) => fromPreview.current(source)}
+        />
+      ) : undefined,
+    )
   }, [paneKey, setSplit])
   useEffect(() => () => setSplit(undefined), [setSplit])
 
@@ -864,6 +910,39 @@ export function Form({ sections }: StudioSlotProps['Form']) {
       )}
     </div>
   )
+}
+
+/**
+ * Scroll to the field at `path`, or the nearest one around it that the form
+ * shows, focus its first control and mark it for a moment.
+ */
+function focusPath(path: Path) {
+  // After the Edit view has been drawn.
+  window.setTimeout(() => {
+    let best: HTMLElement | undefined
+    let depth = -1
+    for (const cell of document.querySelectorAll<HTMLElement>('.vs-form [data-path]')) {
+      let at: Path
+      try {
+        at = JSON.parse(cell.dataset.path ?? '[]') as Path
+      } catch {
+        continue
+      }
+      if (at.length <= depth || at.length > path.length) continue
+      if (at.every((segment, i) => JSON.stringify(segment) === JSON.stringify(path[i]))) {
+        best = cell
+        depth = at.length
+      }
+    }
+    if (!best) return
+    best.scrollIntoView({ block: 'center' })
+    best
+      .querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"], button')
+      ?.focus({ preventScroll: true })
+    best.classList.remove('vs-form-cell-found')
+    void best.offsetWidth
+    best.classList.add('vs-form-cell-found')
+  }, 50)
 }
 
 /** Scroll to the field an issue is about, and focus its first control. */

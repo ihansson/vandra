@@ -195,6 +195,14 @@ export interface Core {
   operationsFor(actor: Actor): OperationInfo[]
   /** An executor for the typed query builder that runs `documents.query` as this actor. */
   executor(options?: CallOptions): QueryExecutor
+  /**
+   * Hear about changed documents, by id: every write made through this core,
+   * once its operation has finished, and, on a store that can `watch`,
+   * writes made elsewhere too. No permissions are applied; a surface that
+   * passes the ids on filters them for its caller. Returns a function that
+   * stops listening.
+   */
+  changes(listener: (ids: string[]) => void): () => void
   close(): Promise<void>
 }
 
@@ -350,6 +358,28 @@ export function createCore(config: CoreConfig): Core {
       }
   }
 
+  // Who hears about changes (`changes`), and the store's own watcher while anyone does.
+  const listeners = new Set<(ids: string[]) => void>()
+  let unwatchStore: (() => void) | undefined
+  function tell(ids: string[]): void {
+    for (const listener of [...listeners])
+      try {
+        listener(ids)
+      } catch (error) {
+        console.error('A change listener failed', error)
+      }
+  }
+  function changes(listener: (ids: string[]) => void): () => void {
+    listeners.add(listener)
+    if (listeners.size === 1 && capabilities.watch && store.watch)
+      unwatchStore = store.watch((ids) => tell([...ids]))
+    return () => {
+      if (!listeners.delete(listener) || listeners.size > 0) return
+      unwatchStore?.()
+      unwatchStore = undefined
+    }
+  }
+
   async function call(name: string, rawInput: unknown, options: CallOptions = {}): Promise<unknown> {
     const actor = options.actor ?? ANONYMOUS_ACTOR
     const platformWaitUntil = options.waitUntil
@@ -426,6 +456,7 @@ export function createCore(config: CoreConfig): Core {
     const assetToken = typeof previewToken === 'string' ? previewToken : undefined
 
     const events: DocumentEvent[] = []
+    const written = new Set<string>()
     const committedHooks = hooksFor(name).filter((hook) => hook.committed)
     // Both copies of every document this call writes, before and after, kept
     // only when a `committed` hook will be told.
@@ -471,6 +502,10 @@ export function createCore(config: CoreConfig): Core {
         }
         const result = await store.write(mutations, { actor: actor.id, operation: name, ...writeOptions })
         engine.invalidate(ids)
+        if (listeners.size)
+          result.results.forEach((entry, at) => {
+            if (entry.ok) written.add(ids[at]!)
+          })
         // With transactions a failure means nothing was applied.
         if (committedHooks.length && (result.ok || !capabilities.transactions))
           result.results.forEach((entry, at) => {
@@ -504,6 +539,7 @@ export function createCore(config: CoreConfig): Core {
     try {
       output = await operation.run(ctx, input)
     } finally {
+      if (written.size) tell([...written])
       if (committedHooks.length) await deliverCommitted(committedHooks, changes, events, hookCall())
     }
 
@@ -537,7 +573,10 @@ export function createCore(config: CoreConfig): Core {
       (options = {}) =>
       (query) =>
         call('documents.query', query, options) as ReturnType<QueryExecutor>,
+    changes,
     async close() {
+      listeners.clear()
+      unwatchStore?.()
       engine.close()
       await store.close?.()
     },

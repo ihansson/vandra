@@ -220,6 +220,8 @@ The builder is sugar over a plain JSON structure, which is the actual protocol.
 }
 ```
 
+Two more keys change what comes back rather than what is found: `raw: true` returns asset fields as stored, and `stega: true` ends each string an editor wrote with an invisible marker of its document and field, for a preview page's click to edit ([section 09](09-content-lifecycle.md)). The typed builder's result types are the same with or without `stega`; the client sets it from `createClient({ stega: true })`.
+
 Three things follow from this. The HTTP and MCP surfaces accept the same JSON, so an agent writes queries the same way the client does. A store connector receives the JSON and translates what it can into SQL or an API call. And the form is language neutral, so a client for another language needs no parser.
 
 The JSON form is validated against the schema at runtime with the same rules the compiler applies, so an untyped caller gets the same errors as a typed one, only later.
@@ -245,6 +247,7 @@ The client also exposes the write operations (`vandra.documents.patch(...)` and 
 - `POST /v1/query` takes the JSON form as its body and always works.
 - `GET /v1/query?q=` takes the same JSON, with keys sorted and base64url encoded, so that identical queries share one cache entry. The client uses `GET` for published queries under 2 KB and `POST` otherwise. Saved queries referenced by hash are a post-1.0 addition.
 - Only the `published` perspective is cacheable. The draft perspective requires the permission to read drafts and is never cached.
+- `GET /v1/events` is the change feed: a server-sent event stream of the ids of changed documents that the caller can read, which live preview listens to ([section 09](09-content-lifecycle.md)).
 
 ## Caching and freshness
 

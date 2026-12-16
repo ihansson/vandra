@@ -1,4 +1,5 @@
 ---
+import Preview from '../components/Preview.astro'
 import { getSettings, pagePath, preview } from '../lib/vandra'
 
 interface Props {
@@ -20,6 +21,7 @@ const { title, description } = Astro.props
   </head>
   <body>
     {preview && <p class="preview">Preview: drafts are shown. The built site shows published content only.</p>}
+    {preview && <Preview />}
     <header>
       <a href="/" class="site-title">{siteTitle}</a>
       <nav>

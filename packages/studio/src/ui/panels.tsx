@@ -2,15 +2,16 @@
  * Two panels beside a document: the preview of its draft on the project's own
  * site (spec section 09), and the documents that use it (spec section 08).
  */
-import type { BuiltinOutput } from '@vandra/core'
+import { type BuiltinOutput, PREVIEW_TOKEN_PREFIX, type StegaSource } from '@vandra/core'
+import { isPageMessage, type PageMessage, PROTOCOL, type StudioMessage } from '@vandra/preview'
 import { Banner, ButtonLink, EmptyState, IconButton, icons, ListRow, Select } from '@vandra/ui'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { findType, typeLabel } from '../model.js'
 import { type Loaded, useLoad, useStudio } from './context.js'
 import { docRoute } from './navigation.js'
 
-/** `rev` is the revision the link was asked for, so the frame loads again after each save. */
+/** `rev` is the revision the link was asked for, so the pane hears of each save. */
 export type PreviewLink = { url: string; rev: string; expiresAt?: string } | { problem: string }
 
 /**
@@ -66,14 +67,104 @@ const WIDTHS = [
   { value: '390', label: 'Phone, 390 px' },
 ]
 
+/** A preview link with its token taken out: two links with the same address show the same page. */
+function pageOf(url: string): string {
+  try {
+    const parsed = new URL(url, 'http://relative.invalid')
+    for (const name of [...parsed.searchParams.keys()])
+      if (parsed.searchParams.get(name)?.startsWith(PREVIEW_TOKEN_PREFIX)) parsed.searchParams.delete(name)
+    return parsed.href
+  } catch {
+    return url
+  }
+}
+
+/** A token with less than this left is renewed by loading the page again. */
+const RENEW_BEFORE_MS = 5 * 60 * 1000
+
+function studioMessage(message: { kind: 'hello' } | { kind: 'changed'; ids: string[] }): StudioMessage {
+  return { vandra: PROTOCOL, from: 'studio', ...message }
+}
+
 /**
  * The preview split: the project's own page in a frame, at the width of the
  * pane or of a tablet or phone, with a way to open it in a tab and to load
  * it again.
+ *
+ * A page that runs `@vandra/preview` says so when it loads. From then on a
+ * save does not load the frame again: the page is told which document
+ * changed and updates itself in place, and a click on its text opens the
+ * field here (`onEdit`). A page without it is loaded again after each save.
+ * A tab opened with "Open in a new tab" is kept up to date the same way.
  */
-export function PreviewPane({ link, onClose }: { link: PreviewLink; onClose(): void }) {
+export function PreviewPane({
+  link,
+  documentId,
+  onClose,
+  onEdit,
+}: {
+  link: PreviewLink
+  documentId: string
+  onClose(): void
+  onEdit?(source: StegaSource): void
+}) {
   const [width, setWidth] = useState('fill')
   const [reloads, setReloads] = useState(0)
+  const frame = useRef<HTMLIFrameElement>(null)
+  // Pages that said they listen: the frame's and any tabs opened from here.
+  const live = useRef(new Set<MessageEventSource>())
+  const tabs = useRef(new Set<Window>())
+  const url = 'url' in link ? link.url : undefined
+  // The address the frame was loaded with, kept while saves only need a message.
+  const [loaded, setLoaded] = useState(url)
+  const latest = useRef({ onEdit, documentId })
+  latest.current = { onEdit, documentId }
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (!isPageMessage(event.data) || !event.source) return
+      const fromFrame = event.source === frame.current?.contentWindow
+      const fromTab = tabs.current.has(event.source as Window)
+      if (!fromFrame && !fromTab) return
+      const message = event.data as PageMessage
+      if (message.kind === 'ready') {
+        live.current.add(event.source)
+        ;(event.source as Window).postMessage(studioMessage({ kind: 'hello' }), '*')
+      } else if (message.kind === 'edit') latest.current.onEdit?.(message.source)
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
+
+  // After a save: tell a listening page, else load the frame again.
+  const rev = 'url' in link ? link.rev : undefined
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new revision is what this reacts to
+  useEffect(() => {
+    if (url === undefined) return
+    const target = frame.current?.contentWindow
+    const listening = target ? live.current.has(target) : false
+    const expires = 'url' in link && link.expiresAt ? Date.parse(link.expiresAt) : undefined
+    const renew = loaded !== undefined && expires !== undefined && expires - Date.now() < RENEW_BEFORE_MS
+    for (const tab of tabs.current)
+      if (tab.closed) tabs.current.delete(tab)
+      else if (live.current.has(tab))
+        tab.postMessage(studioMessage({ kind: 'changed', ids: [latest.current.documentId] }), '*')
+    if (listening && loaded !== undefined && pageOf(loaded) === pageOf(url) && !renew) {
+      target!.postMessage(studioMessage({ kind: 'changed', ids: [latest.current.documentId] }), '*')
+      return
+    }
+    if (target) live.current.delete(target)
+    setLoaded(url)
+    setReloads((n) => n + 1)
+  }, [rev, url])
+
+  const openTab = () => {
+    if (url === undefined) return
+    // Not `noopener`: the page talks back to this window, as the frame does.
+    const tab = window.open(url, '_blank')
+    if (tab) tabs.current.add(tab)
+  }
+
   return (
     <aside className="vs-preview" aria-label="Preview" data-testid="preview">
       <header className="vs-preview-head">
@@ -92,7 +183,10 @@ export function PreviewPane({ link, onClose }: { link: PreviewLink; onClose(): v
                 size="sm"
                 icon={icons.History}
                 label="Load again"
-                onClick={() => setReloads((n) => n + 1)}
+                onClick={() => {
+                  setLoaded(link.url)
+                  setReloads((n) => n + 1)
+                }}
               />
               <ButtonLink
                 size="sm"
@@ -100,7 +194,11 @@ export function PreviewPane({ link, onClose }: { link: PreviewLink; onClose(): v
                 icon={icons.External}
                 href={link.url}
                 target="_blank"
-                rel="noreferrer"
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+                  event.preventDefault()
+                  openTab()
+                }}
               >
                 Open in a new tab
               </ButtonLink>
@@ -111,10 +209,10 @@ export function PreviewPane({ link, onClose }: { link: PreviewLink; onClose(): v
       </header>
       {'url' in link ? (
         <div className="vs-preview-body">
-          {/* A token may come out the same within one second, so the revision decides when to load again. */}
           <iframe
-            key={`${link.rev}:${link.url}:${reloads}`}
-            src={link.url}
+            ref={frame}
+            key={reloads}
+            src={loaded ?? link.url}
             title="Preview of this draft"
             className="vs-preview-frame"
             style={width === 'fill' ? { width: '100%' } : { width: `${width}px`, maxWidth: '100%' }}

@@ -168,6 +168,25 @@ export function openApiDocument(options: OpenApiOptions): Schema {
     }
   }
 
+  if (query)
+    paths['/v1/events'] = {
+      get: {
+        operationId: 'events',
+        summary: 'Changed documents, as server-sent events',
+        description:
+          'Holds the response open and sends `event: change` with `{ "ids": [...] }` whenever documents change, after gathering changes for a moment. Only ids the caller can read are sent, in the draft perspective when the caller may read drafts. A preview page uses it to update itself as the Studio saves. A preview token may be passed as the `vandra-preview` parameter.',
+        tags: ['documents'],
+        parameters: [{ name: 'vandra-preview', in: 'query', schema: { type: 'string' } }],
+        responses: {
+          '200': {
+            description: 'A stream of `ready` and `change` events.',
+            content: { 'text/event-stream': { schema: { type: 'string' } } },
+          },
+          default: ERROR_RESPONSE,
+        },
+      },
+    }
+
   if (get)
     paths['/v1/documents/{id}'] = {
       get: {

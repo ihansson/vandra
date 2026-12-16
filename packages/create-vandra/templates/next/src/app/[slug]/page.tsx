@@ -5,14 +5,16 @@ import { PageView } from '../page-view'
 
 type Props = { params: Promise<{ slug: string }> }
 
-/** "/<slug>" for every page except the homepage. */
+/**
+ * "/<slug>" for every page except the homepage, and in preview for the homepage
+ * too. `dynamicParams` stays on: the build only writes these pages, and the dev
+ * server then renders each request afresh, which live preview needs.
+ */
 export async function generateStaticParams() {
   const slugs = await getPageSlugs()
   // A static export needs at least one path here, even when the homepage is the only page.
   return slugs.length > 0 ? slugs.map((slug) => ({ slug })) : [{ slug: '_' }]
 }
-
-export const dynamicParams = false
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await getPageBySlug((await params).slug)

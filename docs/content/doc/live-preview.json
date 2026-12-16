@@ -1,0 +1,624 @@
+{
+  "_createdAt": "2026-12-16T12:18:43.973Z",
+  "_id": "live-preview",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T12:18:43.973Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "27646184ee6e",
+          "text": "The Studio's ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "5832fc2157e2",
+          "text": "Preview",
+          "marks": [
+            "strong"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "acb9d6d65b57",
+          "text": " button shows the page you are editing on your own site, beside the form. The page updates in place as you type, without reloading, and clicking any text on it opens the field it came from.",
+          "marks": []
+        }
+      ],
+      "_key": "e346275ce05b",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "h2",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "75bfd6ee0e3f",
+          "text": "In the starters",
+          "marks": []
+        }
+      ],
+      "_key": "9b99f1becf8a",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "80bdc32e90c7",
+          "text": "The Next.js and Astro starters have it set up. Run the Studio and the site in two terminals:",
+          "marks": []
+        }
+      ],
+      "_key": "b436455b9606",
+      "markDefs": []
+    },
+    {
+      "_key": "04ababc48d92",
+      "_type": "code",
+      "code": "npm run studio   # the Studio on http://127.0.0.1:4321\nnpm run dev      # the site on http://localhost:3000",
+      "language": "sh"
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "23939c6ee76f",
+          "text": "Open a page in the Studio and press ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "4ba20d4fc510",
+          "text": "Preview",
+          "marks": [
+            "strong"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "a0831a9d622e",
+          "text": ". Edit the title: the page follows about half a second after you stop typing, which is when the Studio saves. Hover over text on the page to see which field it is, and click it to jump to that field. The ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "f75572a4a707",
+          "text": "Click to edit",
+          "marks": [
+            "strong"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "80c6ed351d90",
+          "text": " switch in the corner turns clicking off, so you can follow the page's links. Holding Alt does the other thing for one click.",
+          "marks": []
+        }
+      ],
+      "_key": "a1c0776c827a",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "db7d00f6c239",
+          "text": "The site open in its own tab works the same way. It listens to the Vandra server for changes, and a click opens the field in a Studio tab. If ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "61403a280f12",
+          "text": "npm run studio",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "161321f88abb",
+          "text": " took another port, set ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "cbb50250a536",
+          "text": "VANDRA_URL",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "0ff039601c93",
+          "text": " for the site, such as ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "2f16da6c7e66",
+          "text": "VANDRA_URL=http://127.0.0.1:4322 npm run dev",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "ae70d24dc412",
+          "text": ".",
+          "marks": []
+        }
+      ],
+      "_key": "7800aa044584",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "63811b76d128",
+          "text": "None of this reaches a build: ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "807d3963f232",
+          "text": "npm run build",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "8ac9d869e634",
+          "text": " reads published content only, with no markers and no preview script.",
+          "marks": []
+        }
+      ],
+      "_key": "d62ceaafa9e8",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "h2",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "860783ca05f0",
+          "text": "How it is wired",
+          "marks": []
+        }
+      ],
+      "_key": "96e9629e8508",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "b20dde740b10",
+          "text": "Three pieces, each one line in the starters.",
+          "marks": []
+        }
+      ],
+      "_key": "13f6e71c6b16",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "bb5517c6467c",
+          "text": "The config says where pages are.",
+          "marks": [
+            "strong"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "899639e91703",
+          "text": " ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "f7eeba7b098b",
+          "text": "preview.urls",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "c01e7ea805c6",
+          "text": " gives the path of each type's documents, and ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "c4d59b471aeb",
+          "text": "preview.origin",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "5ee59d7946e9",
+          "text": " the site's address. The Studio shows the Preview button for those types.",
+          "marks": []
+        }
+      ],
+      "_key": "a95184cae994",
+      "markDefs": []
+    },
+    {
+      "_key": "99a19c0c66ec",
+      "_type": "code",
+      "code": "// vandra.config.ts\nexport default defineConfig({\n  schema,\n  store,\n  preview: {\n    origin: 'http://localhost:3000',\n    urls: {\n      page: (doc) => (typeof doc.slug === 'string' && doc.slug ? `/${doc.slug}` : undefined),\n      settings: () => '/',\n    },\n  },\n})",
+      "language": "ts"
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "6199cbb89180",
+          "text": "The client asks for source markers in preview.",
+          "marks": [
+            "strong"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "6549cb433c4e",
+          "text": " With ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "37762b3af0be",
+          "text": "stega: true",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "b16929a370a9",
+          "text": ", every string an editor wrote ends with an invisible marker naming its document and field. Slugs, URLs, ids, dates and option values are left alone, so links and comparisons keep working.",
+          "marks": []
+        }
+      ],
+      "_key": "f70428a10dcd",
+      "markDefs": []
+    },
+    {
+      "_key": "8a1c8684b7b8",
+      "_type": "code",
+      "code": "// src/lib/vandra.ts\nexport const vandra = createClient({\n  config,\n  ...(preview ? ({ actor: 'local', perspective: 'draft', stega: true } as const) : {}),\n})",
+      "language": "ts"
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "e6559e5b080a",
+          "text": "The page runs the preview script.",
+          "marks": [
+            "strong"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "f9b005438c7b",
+          "text": " In Next.js it is a component for the root layout, which refreshes the page with ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "b162325c1818",
+          "text": "router.refresh()",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "90f60a76fed2",
+          "text": ":",
+          "marks": []
+        }
+      ],
+      "_key": "7759943ff4c5",
+      "markDefs": []
+    },
+    {
+      "_key": "7b2cede529f3",
+      "_type": "code",
+      "code": "// src/app/layout.tsx\nimport { VandraPreview } from '@vandra/preview/next'\n\n{preview ? <VandraPreview server={vandraUrl} /> : null}",
+      "language": "tsx"
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "f342ca3ad8eb",
+          "text": "On any other site it is one call. By default it fetches the page again and changes only what differs, so the scroll position and anything a script set up stay as they are:",
+          "marks": []
+        }
+      ],
+      "_key": "edff2bc6e02c",
+      "markDefs": []
+    },
+    {
+      "_key": "d8714bce825a",
+      "_type": "code",
+      "code": "import { enablePreview } from '@vandra/preview'\n\nenablePreview({ server: 'http://127.0.0.1:4321' })",
+      "language": "ts"
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "42b48230def4",
+          "text": "A page drawn in the browser from data passes its own ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "9bf0dec99c15",
+          "text": "refresh",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "b8f9664b230f",
+          "text": " that loads the data again, such as ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "fd3ce0f332ff",
+          "text": "enablePreview({ server, refresh: () => reloadMyData() })",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "71d4ec2f4872",
+          "text": ".",
+          "marks": []
+        }
+      ],
+      "_key": "25d48beca46c",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "h2",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "b767b23d1828",
+          "text": "When a marker gets in the way",
+          "marks": []
+        }
+      ],
+      "_key": "585194fe9101",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "7c6ff2c5d223",
+          "text": "A marked string is not equal to the stored one. Where your code compares a string or builds a URL from a field the rule did not exclude, take the markers out with ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "b3b38372381b",
+          "text": "stegaClean",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "42855242fb4d",
+          "text": ":",
+          "marks": []
+        }
+      ],
+      "_key": "e98ec23346b2",
+      "markDefs": []
+    },
+    {
+      "_key": "196610a5dc5f",
+      "_type": "code",
+      "code": "import { stegaClean } from '@vandra/client'\n\nconst wide = stegaClean(page.layoutName) === 'wide'",
+      "language": "ts"
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "aefcd60c9c47",
+          "text": "To turn marking off for one field, give it ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "236454a6e689",
+          "text": "studio: { stega: false }",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "d10ec0e03c0c",
+          "text": " in the schema: ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "0fb3f65a4651",
+          "text": "f.string({ studio: { stega: false } })",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "91b87b6297f7",
+          "text": ".",
+          "marks": []
+        }
+      ],
+      "_key": "d4ae5bfacff1",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "h2",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "d599ef60302b",
+          "text": "On a server",
+          "marks": []
+        }
+      ],
+      "_key": "81322d5bdd44",
+      "markDefs": []
+    },
+    {
+      "_type": "block",
+      "style": "normal",
+      "children": [
+        {
+          "_type": "span",
+          "_key": "48809b49011f",
+          "text": "The same works with a hosted server. The site reads over HTTP with the preview token the Studio puts in the URL, as in ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "d80fb39011c4",
+          "text": "Running a server",
+          "marks": [
+            "d6e778d9115d"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "ea164a01063b",
+          "text": ", and adds ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "5e50a85d44f5",
+          "text": "stega: true",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "4d4a738b70cb",
+          "text": " to its preview client. Outside the Studio the page listens to ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "14b32de6b872",
+          "text": "GET /v1/events",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "6d1f799a34c8",
+          "text": ", which only sends the ids of documents the caller can read. The server lets the site's ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "006afeffaa31",
+          "text": "preview.origin",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "a23e4b44a8b7",
+          "text": " listen to it; for anything else the site's origin must be in ",
+          "marks": []
+        },
+        {
+          "_type": "span",
+          "_key": "27d624b1d6f7",
+          "text": "origins",
+          "marks": [
+            "code"
+          ]
+        },
+        {
+          "_type": "span",
+          "_key": "63a2360d95d0",
+          "text": ".",
+          "marks": []
+        }
+      ],
+      "_key": "d903a23a3016",
+      "markDefs": [
+        {
+          "_type": "link",
+          "_key": "d6e778d9115d",
+          "href": "/docs/running-a-server/"
+        }
+      ]
+    }
+  ],
+  "slug": "live-preview",
+  "summary": "See the page you are editing update as you type, and click any text to open its field.",
+  "title": "Live preview"
+}

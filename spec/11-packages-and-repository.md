@@ -13,6 +13,7 @@ Vandra is developed in one public monorepo, `github.com/ihansson/vandra`, as a s
 | `@vandra/server` | HTTP surface: `createHandler`, and at `@vandra/server/node` a `serve` helper and the address-pinned URL downloader | Anywhere with `Request` and `Response`; `/node` on Node |
 | `@vandra/mcp` | MCP surface over stdio and streamable HTTP | Server runtimes |
 | `@vandra/studio` | The editing UI: a prebuilt bundle, `defineStudio`, `defineStudioPlugin`, and the build for a project's own Studio | Browsers |
+| `@vandra/preview` | Live preview and click to edit for a site, in the browser: `enablePreview`, the default morph refresh, and a Next.js adapter at `@vandra/preview/next` | Browsers |
 | `@vandra/ui` | The Studio's design system: tokens, themes and accessible React primitives, for the Studio and for Studio plugins | Browsers |
 | `@vandra/store-memory`, `-fs`, `-sqlite`, `-postgres` | Document stores | By store |
 | `@vandra/assets-fs`, `-s3` | Asset stores | By store |
@@ -26,7 +27,7 @@ One internal package is not published: `@vandra/store-sql`, the shared implement
 Dependency rules:
 
 - `core` depends on nothing in the workspace. Surfaces, the client and connectors depend on `core`. Nothing depends on the Studio, and `@vandra/ui` depends on neither the Studio nor core, so a plugin's Studio half can use it alone.
-- A frontend that only reads content installs `@vandra/client` and nothing else at runtime.
+- A frontend that only reads content installs `@vandra/client` and nothing else at runtime. Live preview adds `@vandra/preview`, which a build does not load.
 - A plugin with several halves exposes them as separate entry points (`/schema`, the default server entry, `/studio`), and a lint rule in the plugin template fails the build if the schema or Studio entry imports the server entry.
 
 The package names are checked before the first npm publish, as part of 1.0.

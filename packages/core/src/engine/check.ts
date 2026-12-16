@@ -38,6 +38,7 @@ const QUERY_KEYS = new Set([
   'count',
   'raw',
   'richText',
+  'stega',
 ])
 
 const REFERENCED_BY_KEYS = new Set(['type', 'field', 'where', 'select', 'orderBy', 'limit', 'count'])
@@ -317,6 +318,7 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
     bad('"search" must be a string.', ['search'])
   flag(raw.count, 'count', ['count'])
   flag(raw.raw, 'raw', ['raw'])
+  flag(raw.stega, 'stega', ['stega'])
   if (raw.richText !== undefined && raw.richText !== 'markdown')
     bad('"richText" must be "markdown" when given.', ['richText'])
 
@@ -335,6 +337,7 @@ export function planQuery(schema: AnySchema, input: unknown, opts: CheckOptions 
   if (raw.count !== undefined) query.count = raw.count as boolean
   if (raw.raw !== undefined) query.raw = raw.raw as boolean
   if (raw.richText !== undefined) query.richText = 'markdown'
+  if (raw.stega === true) query.stega = true
 
   return { query, types, multi, where, status, order, locale, perspective }
 }

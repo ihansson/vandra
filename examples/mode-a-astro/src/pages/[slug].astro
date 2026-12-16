@@ -3,7 +3,7 @@ import PageView from '../components/PageView.astro'
 import Base from '../layouts/Base.astro'
 import { getPageBySlug, getPageSlugs } from '../lib/vandra'
 
-// "/<slug>" for every page except the homepage.
+// "/<slug>" for every page except the homepage, and in preview for the homepage too.
 export async function getStaticPaths() {
   return (await getPageSlugs()).map((slug) => ({ params: { slug } }))
 }

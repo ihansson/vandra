@@ -388,6 +388,7 @@ export function FieldSet({
           key={name}
           className={cx('vs-form-cell', fieldWidth(field) === 'half' && 'vs-form-cell-half')}
           data-field={name}
+          data-path={JSON.stringify([...path, name])}
         >
           <FieldInput
             name={name}

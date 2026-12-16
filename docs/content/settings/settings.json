@@ -31,6 +31,10 @@
       "_ref": "reading-content"
     },
     {
+      "_key": "live-preview",
+      "_ref": "live-preview"
+    },
+    {
       "_key": "agents",
       "_ref": "agents"
     },

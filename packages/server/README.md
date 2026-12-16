@@ -27,6 +27,7 @@ Paths are relative to `basePath`.
 | `GET /v1/query?q=`             | `documents.query` with the query as `encodeQuery` writes it. Cacheable for the published perspective |
 | `POST /v1/query`               | `documents.query` with the JSON form as the body. Never cacheable                                    |
 | `GET /v1/documents/:id`        | `documents.get` in the published perspective. Cacheable                                              |
+| `GET /v1/events`               | The change feed: server-sent `change` events with the ids of changed documents the caller can read   |
 | `PUT /v1/assets`               | `assets.upload` with the file as a streamed body                                                     |
 | `GET /v1/assets/:id`           | An asset's file by the asset's id, with the same read rules as documents                             |
 | `GET /v1/openapi.json`         | The OpenAPI 3.1 document, listing the operations the caller may run                                  |
@@ -122,6 +123,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 41. **The two-step upload needs no route of its own.** `assets.requestUpload` and `assets.completeUpload` are operations at `/v1/op/`, registered only when the asset store signs uploads (`@vandra/assets-s3`). The browser sends the file straight to the URL with the headers the first step returns, so the bucket's CORS rules, not this server's, decide whether a Studio on another origin may upload. `test/hosted.test.ts` runs the flow end to end over HTTP.
 
 42. **`onError` gets server faults only**: thrown values that are not `VandraError`s, and `VandraError`s answered with a 5xx other than `unsupported`. A 501 `unsupported` is an expected answer, such as the Studio probing `documents.preview` on a server without preview settings, and is not logged.
+43. **The change feed is `GET /v1/events`** (spec section 09), a `text/event-stream` that starts with `ready` (`{ drafts }`) and then sends `change` with `{ ids }`. Changes come from `core.changes`, which hears of every write made through this core and, on a store with `watch`, of writes made elsewhere; they are gathered for 100 ms. Each batch is run through `documents.query` as the caller, in the draft perspective when the caller may read drafts, and only the ids that come back are sent, so roles, a preview token's one draft and hidden types all apply. A comment every 25 seconds keeps proxies from closing it. CORS for this route alone also allows the config's `preview.origin`, since it only reads ids. `serve` cancels the stream when the client goes away.
 
 ## Not here yet
 

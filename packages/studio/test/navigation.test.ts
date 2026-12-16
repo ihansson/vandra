@@ -6,6 +6,7 @@ import {
   clearRecents,
   docRoute,
   EMPTY_TRAIL,
+  fieldRoute,
   nextTrail,
   parseRoute,
   RECENT_LIMIT,
@@ -26,6 +27,16 @@ describe('routes', () => {
     expect(parseRoute('/new/post/-/abc')).toEqual({ kind: 'new', type: 'post', key: 'new:post:abc' })
     expect(parseRoute('/doc/a')).toEqual({ kind: 'doc', id: 'a', view: 'edit' })
     expect(parseRoute('/doc/a/history')).toEqual({ kind: 'doc', id: 'a', view: 'history' })
+    // A field to open, as a click on the preview page asks for it. A path that cannot be read is ignored.
+    const field = ['body', { _key: 'b1' }, 'children', { _key: 's1' }, 'text']
+    expect(fieldRoute('a', field)).toBe(`/doc/a/edit/${encodeURIComponent(JSON.stringify(field))}`)
+    expect(parseRoute(fieldRoute('a', field))).toEqual({ kind: 'doc', id: 'a', view: 'edit', field })
+    expect(parseRoute('/doc/a/edit/nope')).toEqual({ kind: 'doc', id: 'a', view: 'edit' })
+    expect(parseRoute(`/doc/a/edit/${encodeURIComponent('[1]')}`)).toEqual({
+      kind: 'doc',
+      id: 'a',
+      view: 'edit',
+    })
     expect(parseRoute('/doc/a/used-by')).toEqual({ kind: 'doc', id: 'a', view: 'used-by' })
     expect(parseRoute('/doc/a/problems')).toEqual({ kind: 'doc', id: 'a', view: 'problems' })
     expect(parseRoute('/doc/a/view/translations')).toEqual({

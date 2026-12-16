@@ -16,6 +16,8 @@ export interface Starter {
   readonly scripts: Readonly<Record<string, string>>
   readonly dependencies: Readonly<Record<string, string>>
   readonly devDependencies: Readonly<Record<string, string>>
+  /** Vandra packages the site uses besides `VANDRA_DEPENDENCIES`, at create-vandra's own version. */
+  readonly vandra: readonly SitePackage[]
   /** Lines added to `.gitignore`. */
   readonly ignore: readonly string[]
 }
@@ -29,7 +31,10 @@ export const VANDRA_DEPENDENCIES = [
 ] as const
 /** Installed for `vandra dev`, which serves the Studio when it can find it. */
 export const VANDRA_DEV_DEPENDENCIES = ['@vandra/studio'] as const
-export type VandraPackage = (typeof VANDRA_DEPENDENCIES)[number] | (typeof VANDRA_DEV_DEPENDENCIES)[number]
+/** Installed by starters with a site: live preview and click to edit in the browser. */
+export type SitePackage = '@vandra/preview'
+export type VandraPackage =
+  (typeof VANDRA_DEPENDENCIES)[number] | (typeof VANDRA_DEV_DEPENDENCIES)[number] | SitePackage
 
 const base = {
   studio: 'vandra dev',
@@ -52,6 +57,7 @@ export const starters: Readonly<Record<StarterName, Starter>> = {
       '@portabletext/react': '^8.0.2',
     },
     devDependencies: { ...typescript, '@types/react': '^19.3.3', '@types/react-dom': '^19.3.0' },
+    vandra: ['@vandra/preview'],
     ignore: ['.next/', 'out/', 'next-env.d.ts', '*.tsbuildinfo'],
   },
   astro: {
@@ -61,6 +67,7 @@ export const starters: Readonly<Record<StarterName, Starter>> = {
     scripts: { dev: 'astro dev', build: 'vandra check && astro build', ...base },
     dependencies: { astro: '^7.5.1', '@portabletext/to-html': '^6.0.0' },
     devDependencies: { ...typescript },
+    vandra: ['@vandra/preview'],
     ignore: ['dist/', '.astro/'],
   },
   none: {
@@ -70,6 +77,7 @@ export const starters: Readonly<Record<StarterName, Starter>> = {
     scripts: { ...base },
     dependencies: {},
     devDependencies: { ...typescript },
+    vandra: [],
     ignore: [],
   },
 }

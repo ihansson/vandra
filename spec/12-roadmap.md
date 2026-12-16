@@ -18,6 +18,8 @@ Vandra was built in an order chosen to retire the riskiest claims first: that ty
 
 **M2. Database beta.** The hosted HTTP surface with OpenAPI, cache tags, `ETag`, CORS and the cookie request rules. `@vandra/auth-token` and `@vandra/auth-github`. `@vandra/store-sqlite` and `@vandra/store-postgres` on one shared implementation. `@vandra/assets-s3` with signed uploads. History, restore, actor names and the conflict screen in the Studio. MCP over streamable HTTP. `@vandra/fields` and the preview pane. `@vandra/connector-testkit`, passed by every first-party store. One example project that the end-to-end suite runs unchanged in modes A, C and D.
 
+**Since M3.** Live preview that updates the page in place, with the change feed `GET /v1/events`, and click to edit through source markers in query results, in `@vandra/preview` with a Next.js adapter. Both starters use it in preview.
+
 **M3. Ecosystem.** The plugin API reviewed and frozen across its three entry points. Studio plugins through `vandra.studio.ts`. `@vandra/access-roles`, `@vandra/auth-oidc`, `@vandra/webhooks`, `@vandra/i18n` and `@vandra/graphql`. `defineMigration` with `vandra migrate`, `vandra typegen` and `vandra token`. The Studio's design pass: `@vandra/ui`, the three-region shell, theming, and automated WCAG 2.2 AA checks ([section 14](14-studio.md)). The community directory and the self-reported conformance badge. Guides for writing a store, an auth plugin, a field type and a Studio plugin, and deploy guides for Netlify, Vercel, Cloudflare and GitHub Pages.
 
 ## Exit criteria still open

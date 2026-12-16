@@ -236,6 +236,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 63. **The skip link is a button**, because the hash is the Studio's route: a `#main` link would navigate.
 64. **Focus that would be lost goes to the region's heading**, which gets `tabindex="-1"` when it first needs it. A screen can mark a better target with `data-focus-target` (the conflict screen does).
 65. **In a rich text list, Tab indents** (the editor's own behaviour, kept), and Escape then Tab leaves. Everywhere else in rich text, Tab leaves.
+66. **The preview pane loads its page once and then sends it messages** (spec section 09, `@vandra/preview`'s protocol). After a save, a page that said `ready` is told which document changed; a page that did not, or one at a new address, or one whose token has under five minutes left, is loaded again. Messages are taken only from the pane's frame and from tabs opened with "Open in a new tab", which therefore keeps its opener. A click on the page's text opens the field: in this document, by scrolling to the nearest field cell whose `data-path` leads to it and marking it for a moment, or in another document through the route `#/doc/<id>/edit/<path>`.
 
 ## Known rough edges
 

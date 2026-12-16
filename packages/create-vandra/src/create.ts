@@ -132,7 +132,9 @@ export function packageJson(options: {
     type: 'module',
     scripts: starter.scripts,
     dependencies: sorted({
-      ...Object.fromEntries(VANDRA_DEPENDENCIES.map((name) => [name, options.vandraSpec(name)])),
+      ...Object.fromEntries(
+        [...VANDRA_DEPENDENCIES, ...starter.vandra].map((name) => [name, options.vandraSpec(name)]),
+      ),
       ...starter.dependencies,
     }),
     devDependencies: sorted({

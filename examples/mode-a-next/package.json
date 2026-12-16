@@ -16,6 +16,7 @@
     "@portabletext/react": "^8.0.2",
     "@vandra/assets-fs": "workspace:*",
     "@vandra/client": "workspace:*",
+    "@vandra/preview": "workspace:*",
     "@vandra/store-fs": "workspace:*",
     "next": "^16.5.1",
     "react": "^19.3.1",

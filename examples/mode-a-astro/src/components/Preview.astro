@@ -1,0 +1,15 @@
+---
+/**
+ * Live preview, only rendered while previewing: the page updates in place as
+ * the Studio saves, and clicking text opens the field it came from.
+ */
+import { vandraUrl } from '../lib/vandra'
+---
+
+<vandra-live data-server={vandraUrl} hidden></vandra-live>
+
+<script>
+  import { enablePreview } from '@vandra/preview'
+
+  enablePreview({ server: document.querySelector('vandra-live')?.getAttribute('data-server') ?? undefined })
+</script>

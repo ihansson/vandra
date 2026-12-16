@@ -27,6 +27,7 @@ import {
 } from '@vandra/core'
 import { bodyTag, CACHE_TAGS_HEADER, cacheTags, cacheTagsHeader, matches, versionTag } from './cache.js'
 import { type Downloader, fetchDownload } from './download.js'
+import { changeFeed, EVENTS_PATH } from './events.js'
 import { checkHost, checkOrigin, corsHeaders, type OriginPolicy, preflight, requireBody } from './guard.js'
 import { OPENAPI_PATH, openApiDocument } from './openapi.js'
 import { errorResponse, HttpError, json } from './respond.js'
@@ -205,6 +206,12 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     )
   const { core } = host
   const policy: OriginPolicy = { origins: host.config.origins }
+  // The change feed only reads ids, so the site named in the preview settings may also listen.
+  const previewOrigin = host.config.preview?.origin
+  const eventsPolicy: OriginPolicy =
+    previewOrigin && !policy.origins.includes(previewOrigin)
+      ? { origins: [...policy.origins, previewOrigin] }
+      : policy
   const maxBody = options.maxBodySize ?? DEFAULT_MAX_BODY
   // Each request's waitUntil, set where it comes in and read where core is called.
   const waitUntils = new WeakMap<Request, WaitUntil>()
@@ -514,6 +521,12 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
       throw notFound(path)
     }
 
+    if (path === EVENTS_PATH) {
+      if (method !== 'GET') throw methodNotAllowed('GET')
+      const actor = await host.authenticate(request)
+      return changeFeed({ core, actor, signal: request.signal })
+    }
+
     if (path.startsWith(OP_PREFIX)) {
       if (method !== 'POST') throw methodNotAllowed('POST')
       return callOperation(request, decodeSegment(path.slice(OP_PREFIX.length), 'operation name'))
@@ -589,7 +602,8 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
       if (host.mode === 'local') checkHost(request, options.allowedHosts)
       // The MCP mount does its own auth, Origin rule and CORS.
       if (mcp && pathname === `${basePath}${MCP_PATH}`) return await mcp.handle(request)
-      if (request.method === 'OPTIONS') return preflight(request, policy)
+      if (request.method === 'OPTIONS')
+        return preflight(request, pathname === `${basePath}${EVENTS_PATH}` ? eventsPolicy : policy)
       const inside = basePath === '' || pathname === basePath || pathname.startsWith(`${basePath}/`)
       if (inside) response = await route(request, pathname, pathname.slice(basePath.length) || '/')
       else {
@@ -606,7 +620,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
     } catch (error) {
       response = errorResponse(error, (e) => onError(e, request))
     }
-    const cors = corsHeaders(request, policy)
+    const cors = corsHeaders(request, pathname === `${basePath}${EVENTS_PATH}` ? eventsPolicy : policy)
     if (Object.keys(cors).length === 0 && request.method !== 'HEAD') return response
     const headers = new Headers(response.headers)
     for (const [name, value] of Object.entries(cors)) {

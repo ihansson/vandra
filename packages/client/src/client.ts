@@ -51,6 +51,13 @@ interface DefaultsOptions<S extends AnySchema> {
   locale?: ClientLocale<S>
   /** Applied to every query unless the query sets its own. Defaults to `published`. */
   perspective?: Perspective
+  /**
+   * Mark each string an editor wrote with where it came from, so a preview
+   * page can show editors the field behind any text and open it in the
+   * Studio (spec section 09). Turn it on for previews only: a marked string
+   * is not equal to the stored one. `stegaClean` takes the markers out.
+   */
+  stega?: boolean
 }
 
 export interface HttpClientOptions<S extends AnySchema> extends HttpTransportOptions, DefaultsOptions<S> {}
@@ -182,6 +189,7 @@ export function createClient(options: ClientOptions<AnySchema>): Client<AnySchem
   const api = createQueryApi<AnySchema>((query) => transport.query(query), {
     ...(locale ? { locale } : {}),
     ...(options.perspective ? { perspective: options.perspective } : {}),
+    ...(options.stega ? { stega: true } : {}),
   })
 
   const call = (name: string, input?: unknown) =>

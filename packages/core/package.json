@@ -15,6 +15,11 @@
       "@vandra/source": "./src/rich-text/markdown-entry.ts",
       "types": "./dist/rich-text/markdown-entry.d.ts",
       "default": "./dist/rich-text/markdown-entry.js"
+    },
+    "./stega": {
+      "@vandra/source": "./src/stega/index.ts",
+      "types": "./dist/stega/index.d.ts",
+      "default": "./dist/stega/index.js"
     }
   },
   "files": [

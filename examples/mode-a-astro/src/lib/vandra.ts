@@ -9,10 +9,17 @@ import config from '../../vandra.config'
  */
 export const preview = process.env.NODE_ENV === 'development' && process.env.VANDRA_PREVIEW !== 'off'
 
-/** Reads content in this process, straight from content/ (and .vandra/drafts in preview). */
+/** Where `npm run studio` runs, for the preview page's live updates. Set VANDRA_URL if it took another port. */
+export const vandraUrl = process.env.VANDRA_URL ?? 'http://127.0.0.1:4321'
+
+/**
+ * Reads content in this process, straight from content/ (and .vandra/drafts
+ * in preview). In preview, text also carries invisible markers of where it
+ * came from, so clicking it opens its field in the Studio.
+ */
 export const vandra = createClient({
   config,
-  ...(preview ? ({ actor: 'local', perspective: 'draft' } as const) : {}),
+  ...(preview ? ({ actor: 'local', perspective: 'draft', stega: true } as const) : {}),
 })
 
 const pageFields = { _id: true, title: true, slug: true, description: true, image: true, body: true } as const
@@ -35,14 +42,19 @@ export function getPageBySlug(slug: string) {
   return vandra.from('page').select(pageFields).where({ slug }).first()
 }
 
-/** The slug of every page except the homepage, which is served at "/". */
+/**
+ * The slug of every page except the homepage, which is served at "/". In
+ * preview the homepage is at its slug too, so the Studio can show any page.
+ */
 export async function getPageSlugs(): Promise<string[]> {
   const [settings, pages] = await Promise.all([
     getSettings(),
     vandra.from('page').select({ _id: true, slug: true }),
   ])
   // A draft may not have its slug yet.
-  return pages.filter((page) => page._id !== settings?.homepage._id && page.slug).map((page) => page.slug)
+  return pages
+    .filter((page) => (preview || page._id !== settings?.homepage._id) && page.slug)
+    .map((page) => page.slug)
 }
 
 /** The URL of a page, given the homepage's id. */

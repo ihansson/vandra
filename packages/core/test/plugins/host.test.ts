@@ -361,6 +361,40 @@ describe('what plugins add to core', () => {
     })
   })
 
+  it('lets a preview link on a private site read its own draft and nothing else', async () => {
+    const preview = { secret: 'a'.repeat(32), urls: { person: () => '/person' } }
+    const drafts = [{ ...published[0]!, name: 'Draft name' }]
+    const make = (publicRead: boolean) =>
+      createHost(
+        config({
+          store: testStore({ documents: [...published, { ...published[0]!, _id: 'p2' }], drafts }),
+          plugins: [headerAuth()],
+          publicRead,
+          preview,
+        }),
+      )
+    for (const publicRead of [false, true]) {
+      const host = make(publicRead)
+      const link = await host.core.call('documents.preview', { id: 'p1' }, { actor: ada })
+      const actor = await host.core.previewActor(link.token!)
+      const type = published[0]!._type
+      const seen = await host.core.call(
+        'documents.query',
+        { from: type, perspective: 'draft', select: { _id: true, name: true } },
+        { actor },
+      )
+      // Its own draft, and the other document only where anyone may read it.
+      const items = seen.items as Array<{ _id: string; name: string }>
+      expect(items.map((item) => item._id).sort()).toEqual(publicRead ? ['p1', 'p2'] : ['p1'])
+      expect(items.find((item) => item._id === 'p1')).toMatchObject({ name: 'Draft name' })
+      const other = await host.core.call('documents.get', { id: 'p2' }, { actor })
+      expect(other.document === null).toBe(!publicRead)
+      // The schema and the list of plugins are for people who have signed in.
+      expect((await failure(host.core.call('schema.get', {}, { actor }))).code).toBe('forbidden')
+      expect((await host.core.call('system.info', {}, { actor })).plugins).toBeUndefined()
+    }
+  })
+
   it('closes published content to anonymous readers when publicRead is false', async () => {
     const store = () => testStore({ documents: published })
     const open = createHost(config({ store: store(), plugins: [headerAuth()] }))

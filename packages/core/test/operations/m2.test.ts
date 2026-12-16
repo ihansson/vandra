@@ -381,11 +381,14 @@ describe('preview', () => {
       ['documents.history', { id: 'about' }],
       ['system.check', {}],
       ['actors.resolve', { ids: [] }],
+      // The schema is for people who have signed in, as it is for an anonymous request.
+      ['schema.get', {}],
+      ['system.capabilities', {}],
     ] as const) {
       const error = await failure(viewer.call(name as never, input as never))
       expect([name, error.code]).toEqual([name, 'forbidden'])
     }
-    expect(await viewer.call('schema.get', {})).toBeTruthy()
+    expect((await viewer.call('system.info', {})).plugins).toBeUndefined()
   })
 
   it('refuses tokens that are altered, expired or of another kind', async () => {

@@ -490,9 +490,16 @@ export function rolesPolicy(options: RolesOptions = {}): AccessPolicy & {
     roles: rolesOf,
     checkGrants,
     permits(actor, permission) {
-      // Core's own writes, a plugin's own actor and preview links (which core
-      // limits to reads of one document) are not people with roles.
-      if (isSystem(actor) || isPreview(actor)) return true
+      // Core's own writes and a plugin's own actor are not people with roles.
+      if (isSystem(actor)) return true
+      // A preview link reads, in the draft perspective for its one document,
+      // and otherwise holds what an anonymous request holds.
+      if (isPreview(actor))
+        return (
+          permission === 'documents.read' ||
+          permission === 'documents.readDrafts' ||
+          anonymousRoles.some((role) => role.granted(permission))
+        )
       if (scopeOnly(actor)) return scopePermits(actor, permission)
       const byRoles = of(actor).some((role) => role.granted(permission))
       // A scope narrows the roles; it never widens them.

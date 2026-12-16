@@ -18,17 +18,20 @@ import {
 import { type CheckOptions, createQueryEngine, type QueryEngine } from '../engine/index.js'
 import { VandraError } from '../errors.js'
 import type { QueryExecutor } from '../query/builder.js'
+import type { WhereForm } from '../query/form.js'
 import type { AnyField } from '../schema/fields.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AssetStore, DocumentStore, StoreCapabilities } from '../store.js'
 import { storeLookups, type ValidationLookups, validateDocument } from '../validation/index.js'
 import {
   type AccessPolicy,
+  type ActorAccess,
   ANONYMOUS_ACTOR,
   bindAccess,
   type CombinedAccess,
   combineAccess,
   denied,
+  READ_DOCUMENTS,
   READ_DRAFTS,
 } from './access.js'
 import type { UploadOptions } from './assets.js'
@@ -452,6 +455,28 @@ export function createCore(config: CoreConfig): Core {
         ? await previewDrafts(schema, store, previewed)
         : undefined
 
+    // A preview link reads the draft it was made for, with the new assets that
+    // draft uses, and beyond those exactly what an anonymous request reads.
+    // The policies are asked about the anonymous actor, not about the link, so
+    // no policy has to know what a preview link is to get this right.
+    const scoped: ActorAccess =
+      previewed === undefined
+        ? bound
+        : {
+            ...bound,
+            read(type) {
+              // A type limit the link inherited from whoever made it still holds.
+              const types = actor.claims.types
+              if (Array.isArray(types) && !types.includes(type)) return false
+              const anyone = access.permits(ANONYMOUS_ACTOR, READ_DOCUMENTS)
+                ? access.read(ANONYMOUS_ACTOR, type, { perspective: 'published' })
+                : false
+              if (anyone === true) return true
+              const own: WhereForm = { _id: { in: [...(draftIds ?? [previewed])] } }
+              return anyone === false ? own : { $or: [own, anyone] }
+            },
+          }
+
     const previewToken = previewed !== undefined ? actor.claims.token : undefined
     const assetToken = typeof previewToken === 'string' ? previewToken : undefined
 
@@ -476,13 +501,13 @@ export function createCore(config: CoreConfig): Core {
       preview,
       draftIds,
       reading: {
-        read: bound.read,
+        read: scoped.read,
         ...(draftIds ? { draftIds } : {}),
         ...(assetToken ? { previewToken: assetToken } : {}),
       },
       operations,
       resolveActors: async (ids) => (config.resolveActors ? config.resolveActors(ids) : []),
-      access: bound,
+      access: scoped,
       lookups,
       now,
       generateId: config.generateId ?? (() => defaultGenerateId()),

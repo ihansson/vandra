@@ -22,6 +22,22 @@ export function isAnonymous(actor: Actor): boolean {
   return actor.id === ANONYMOUS_ACTOR.id
 }
 
+/**
+ * Whether the actor stands for a preview link (`operations/preview.ts`, which
+ * imports this file, has the public form of this check).
+ */
+function isPreviewLink(actor: Actor): boolean {
+  return actor.id.startsWith('preview:') && typeof actor.claims.preview === 'string'
+}
+
+/**
+ * What a preview link holds under the default policy: what an anonymous
+ * request holds, plus the draft perspective, where core shows it its one draft.
+ */
+function previewPermits(permission: string): boolean {
+  return permission === READ_DOCUMENTS || permission === READ_DRAFTS
+}
+
 /** Reading the draft perspective needs this permission. Being logged in is not enough. */
 export const READ_DRAFTS = 'documents.readDrafts'
 /** Reading published content. */
@@ -94,6 +110,7 @@ function tokenTypes(actor: Actor): string[] | undefined {
  * | Actor | Can do |
  * | --- | --- |
  * | Unauthenticated | Read published content |
+ * | A preview link | The above, plus the one draft it was made for |
  * | Any authenticated person | Everything |
  * | `claims.scope: 'read'` | Read published content of its types |
  * | `claims.scope: 'draft'` | The above, plus read and write drafts |
@@ -106,6 +123,8 @@ export function defaultAccess(): AccessPolicy {
     name: 'default',
     permits(actor, permission) {
       if (isAnonymous(actor)) return permission === READ_DOCUMENTS
+      // A preview link is handed to people outside the team. It is not one of them.
+      if (isPreviewLink(actor)) return previewPermits(permission)
       switch (actor.claims.scope) {
         case undefined:
         case 'write':

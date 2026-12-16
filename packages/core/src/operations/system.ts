@@ -3,6 +3,7 @@ import type { StoreCapabilities } from '../store.js'
 import { isAnonymous, SYSTEM_INFO } from './access.js'
 import { defineOperation, type SystemInfo } from './define.js'
 import { s } from './input.js'
+import { isPreviewActor } from './preview.js'
 
 export const schemaGet = defineOperation({
   name: 'schema.get',
@@ -61,11 +62,13 @@ export const info = defineOperation({
   async run(ctx) {
     const { id, kind, name } = ctx.actor
     const anonymous = isAnonymous(ctx.actor)
+    // A preview link is told what an anonymous caller is told.
+    const outsider = anonymous || isPreviewActor(ctx.actor)
     return {
       mode: ctx.info.mode,
       publicRead: ctx.info.publicRead,
       logins: ctx.info.logins.map((login) => ({ ...login })),
-      ...(anonymous ? {} : { plugins: ctx.info.plugins.map((plugin) => ({ ...plugin })) }),
+      ...(outsider ? {} : { plugins: ctx.info.plugins.map((plugin) => ({ ...plugin })) }),
       actor: { id, kind, ...(name !== undefined ? { name } : {}), anonymous },
     }
   },

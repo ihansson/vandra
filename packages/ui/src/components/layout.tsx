@@ -16,13 +16,17 @@ import {
 } from 'react'
 import { type IconComponent, icons } from '../icons.js'
 import { useStrings } from '../strings.js'
-import { cx } from './basic.js'
+import { Count, cx } from './basic.js'
 
 export interface TabItem {
   value: string
   label: ReactNode
   /** A number after the label, such as how many documents use this one. */
   count?: number
+  /** `danger` when the count is of problems. */
+  countTone?: 'neutral' | 'danger'
+  /** Names the count for assistive tech, such as "2 problems". */
+  countLabel?: string
   /** Leave the tab out (Problems shows only when there are any). */
   hidden?: boolean
   disabled?: boolean
@@ -59,7 +63,11 @@ export function Tabs({ value, onChange, items, children, label, className }: Tab
         {visible.map((item) => (
           <BaseTabs.Tab key={item.value} value={item.value} disabled={item.disabled} className="vs-tab">
             {item.label}
-            {item.count !== undefined ? <span className="vs-tab-count">{item.count}</span> : null}
+            {item.count !== undefined ? (
+              <Count tone={item.countTone ?? 'neutral'} aria-label={item.countLabel} className="vs-tab-count">
+                {item.count}
+              </Count>
+            ) : null}
           </BaseTabs.Tab>
         ))}
       </BaseTabs.List>

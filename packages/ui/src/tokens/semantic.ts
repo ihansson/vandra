@@ -11,6 +11,7 @@ export const COLOR_TOKENS = [
   'surface',
   'surface-raised',
   'surface-sunken',
+  'field',
   // Text
   'text',
   'text-muted',
@@ -74,6 +75,9 @@ function defaults(scheme: Scheme): Record<ColorToken, TokenRef> {
     surface: g(light ? 2 : 3),
     'surface-raised': g(light ? 1 : 4),
     'surface-sunken': g(light ? 4 : 2),
+    // Where text is typed. Lighter than the page in light, so an empty form does not read as disabled;
+    // in dark a step under the pane, as before.
+    field: g(light ? 1 : 2),
     text: g(12),
     'text-muted': g(11),
     'text-faint': g(10),

@@ -32,8 +32,10 @@ export const STYLES = /* css */ `
   border: 0; border-radius: var(--vs-radius-md); background: var(--vs-text); color: var(--vs-bg); font: inherit; font-weight: 600; cursor: pointer;
   translate: 0 calc(-100% - var(--vs-space-4)); }
 .vs-skip-link:focus { translate: none; }
-/* A heading or region that takes focus only when the Studio moves focus there. */
-.vs-root [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+/* A heading or region that takes focus only when the Studio moves focus there. It is a place to read
+   from, not a control, so it draws no ring: a ring round a whole region reads as a selection. */
+.vs-root [tabindex="-1"]:focus:not(:focus-visible),
+.vs-root :is(h1, h2, section, main, nav, [data-focus-target])[tabindex="-1"]:focus { outline: none; }
 .vs-region { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .vs-region > .vs-pane-group, .vs-region > .vs-narrow, .vs-region > .vs-screen { flex: 1; min-height: 0; }
 .vs-rail { flex: none; width: var(--vs-rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--vs-space-1);
@@ -44,8 +46,10 @@ export const STYLES = /* css */ `
 .vs-rail-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--vs-space-1); }
 .vs-rail-item { position: relative; color: var(--vs-text-muted); }
 .vs-rail-item[aria-current="page"] { background: var(--vs-selected); color: var(--vs-text); }
-.vs-rail-count { position: absolute; top: -3px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+/* The count sits on the glyph's empty top corner, cut out from it by a ring of the rail's colour. */
+.vs-rail-count { position: absolute; top: -5px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
   background: var(--vs-warn-bg); border: 1px solid var(--vs-warn-border); color: var(--vs-warn-text);
+  box-shadow: 0 0 0 2px var(--vs-surface);
   font-size: 10px; line-height: 14px; font-weight: 600; text-align: center; }
 .vs-rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: var(--vs-space-1); }
 .vs-rail-avatar { margin-top: var(--vs-space-1); padding: 0; border-radius: 50%; }
@@ -73,7 +77,10 @@ export const STYLES = /* css */ `
    reaches past the shell and the page itself never scrolls. */
 .vs-document-region, .vs-screen { position: relative; }
 .vs-region-note { padding: var(--vs-space-4) var(--vs-pane-pad); }
-.vs-document-region > .vs-empty-state { margin-top: 15vh; }
+/* An empty document region centres its sentence and action, a little above the middle. */
+.vs-document-region:has(> .vs-empty-state) { display: flex; flex-direction: column; justify-content: center; padding-bottom: 10vh; }
+.vs-document-region > .vs-empty-state { gap: var(--vs-space-3); }
+.vs-document-region > .vs-empty-state .vs-empty-title { font-size: var(--vs-text-lg); }
 .vs-editor { max-width: 52rem; margin: 0 auto; padding: 0 0 var(--vs-space-8); }
 /* The header is one line, pinned: the title gives way first, the actions never wrap or leave it. */
 .vs-doc-head { position: sticky; top: 0; z-index: 3; height: calc(var(--vs-control-h) + 2 * var(--vs-space-3)); box-sizing: border-box;
@@ -98,7 +105,9 @@ export const STYLES = /* css */ `
 .vs-doc-description { color: var(--vs-text-muted); font-size: var(--vs-text-sm); margin: 0; }
 .vs-editor-body { padding: var(--vs-space-4) var(--vs-pane-pad); display: flex; flex-direction: column; gap: var(--vs-space-4); }
 .vs-editor-body > .vs-banner { margin: 0; }
-.vs-skeleton-field { display: flex; flex-direction: column; gap: var(--vs-space-1); }
+.vs-skeleton-field { display: flex; flex-direction: column; gap: var(--vs-space-2); }
+.vs-editor-loading .vs-doc-title { flex-direction: column; align-items: flex-start; gap: var(--vs-space-1); }
+.vs-skeleton-tabs { display: flex; gap: var(--vs-space-4); align-items: center; height: var(--vs-control-h); padding: 0 var(--vs-pane-pad); border-bottom: 1px solid var(--vs-border); }
 .vs-problems .vs-rows, .vs-used-by .vs-rows { border: 1px solid var(--vs-border); border-radius: var(--vs-radius-md); background: var(--vs-surface); overflow: hidden; }
 .vs-screen { overflow: auto; padding: var(--vs-space-4) var(--vs-pane-pad); }
 .vs-screen > * { max-width: 60rem; }
@@ -147,7 +156,9 @@ export const STYLES = /* css */ `
 .vs-form-cell-found { animation: vs-found 1.6s ease-out; border-radius: var(--vs-radius-sm); }
 @keyframes vs-found { from { box-shadow: 0 0 0 3px var(--vs-focus); } to { box-shadow: 0 0 0 3px transparent; } }
 @media (prefers-reduced-motion: reduce) { .vs-form-cell-found { animation-duration: 0.01s; } }
-@container (max-width: 30rem) { .vs-form-cell-half { grid-column: 1 / -1; } }
+/* A checkbox beside a control in a half-width pair sits level with that control, under a blank label line. */
+.vs-form-cell-half > .vs-field-inline > .vs-field-spacer { display: flex; }
+@container (max-width: 30rem) { .vs-form-cell-half { grid-column: 1 / -1; } .vs-form-cell-half > .vs-field-inline > .vs-field-spacer { display: none; } }
 .vs-form-cell > .vs-field { height: 100%; }
 fieldset.vs-field-set { border: 0; margin: 0; padding: 0; min-width: 0; }
 fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(--vs-space-1); }
@@ -182,8 +193,7 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 /* References and assets. */
 .vs-ref { display: flex; align-items: center; gap: var(--vs-space-2); min-height: var(--vs-row-h); flex-wrap: wrap;
   padding: var(--vs-space-1) var(--vs-space-1) var(--vs-space-1) var(--vs-space-2);
-  border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-md); background: var(--vs-surface-sunken); }
-.vs-item-body > .vs-ref { background: var(--vs-surface); }
+  border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-md); background: var(--vs-field); }
 .vs-ref-empty { border-style: dashed; }
 .vs-ref-mark { display: inline-flex; color: var(--vs-warn-text); }
 .vs-ref-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
@@ -224,7 +234,7 @@ fieldset.vs-field-set > legend.vs-field-label { padding: 0; margin-bottom: var(-
 .vs-framing-box img { position: absolute; max-width: none; }
 
 /* Rich text. */
-.vs-rich { border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-md); background: var(--vs-surface-sunken); }
+.vs-rich { border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-md); background: var(--vs-field); }
 .vs-field-invalid .vs-rich { border-color: var(--vs-danger); }
 .vs-rich-toolbar { position: sticky; top: calc(2 * var(--vs-control-h) + 3 * var(--vs-space-3)); z-index: 1; gap: 2px; padding: var(--vs-space-1);
   border-bottom: 1px solid var(--vs-border); background: var(--vs-surface); border-radius: var(--vs-radius-md) var(--vs-radius-md) 0 0; }

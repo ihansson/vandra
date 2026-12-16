@@ -55,6 +55,10 @@ export interface DocumentViewItem {
   value: string
   label: string
   count?: number
+  /** `danger` for a count of problems, drawn red as every problem count is. */
+  countTone?: 'neutral' | 'danger'
+  /** Names the count for assistive tech, such as "2 problems". */
+  countLabel?: string
   hidden?: boolean
 }
 
@@ -79,6 +83,8 @@ export interface DocumentHeaderState {
   /** Such as "Saved", "Saving…" or "Not saved". */
   saveText: string
   saveFailed: boolean
+  /** Everything is saved, so the header can say how long ago the document last changed. */
+  saved?: boolean
 }
 
 type Doc = Record<string, unknown> & { _id: string; _type: string }

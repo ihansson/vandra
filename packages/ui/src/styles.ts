@@ -77,6 +77,12 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-badge-warn { background: var(--vs-warn-bg); border-color: var(--vs-warn-border); color: var(--vs-warn-text); }
 .vs-badge-ok { background: var(--vs-ok-bg); border-color: var(--vs-ok-border); color: var(--vs-ok-text); }
 .vs-badge-info { background: var(--vs-info-bg); border-color: var(--vs-info-border); color: var(--vs-info-text); }
+.vs-count {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 9px; border: 1px solid transparent; background: var(--vs-hover); color: var(--vs-text-muted);
+  font-size: var(--vs-text-xs); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.vs-count-danger { background: var(--vs-danger-bg); border-color: var(--vs-danger-border); color: var(--vs-danger-text); }
 .vs-status { display: inline-flex; align-items: center; gap: var(--vs-space-2); white-space: nowrap; }
 .vs-status-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .vs-status-draft { border: 2px solid var(--vs-state-draft); background: transparent; }
@@ -165,7 +171,7 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-tab[data-active], .vs-tab[aria-selected="true"] { color: var(--vs-text); font-weight: 500; }
 .vs-tab[data-active]::after, .vs-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--vs-text); }
 .vs-tab:focus-visible { outline-offset: 2px; }
-.vs-tab-count { color: var(--vs-text-muted); font-size: var(--vs-text-xs); font-weight: 500; padding: 0 5px; border-radius: 9px; background: var(--vs-hover); }
+
 
 /* Form */
 .vs-field { display: flex; flex-direction: column; gap: var(--vs-space-1); min-width: 0; }
@@ -175,6 +181,14 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-field-hint { color: var(--vs-text-muted); font-size: var(--vs-text-sm); flex: 1; min-width: 0; }
 .vs-field-actions { margin-inline-start: auto; display: inline-flex; gap: var(--vs-space-1); }
 .vs-field-help { color: var(--vs-text-muted); font-size: var(--vs-text-sm); margin: 0; }
+/* A checkbox or switch before its label, on a line as tall as a control. */
+.vs-field-inline-row { display: flex; align-items: center; gap: var(--vs-space-2); min-height: var(--vs-control-h); }
+.vs-field-inline .vs-field-label { cursor: pointer; }
+.vs-field-inline .vs-field-help { padding-inline-start: calc(16px + var(--vs-space-2)); }
+.vs-field-inline:has(.vs-switch) .vs-field-help { padding-inline-start: calc(28px + var(--vs-space-2)); }
+.vs-field-spacer { display: none; }
+.vs-field-group > .vs-field-half.vs-field-inline > .vs-field-spacer { display: flex; }
+@container (max-width: 480px) { .vs-field-group > .vs-field-half.vs-field-inline > .vs-field-spacer { display: none; } }
 .vs-field-errors { list-style: none; margin: 0; padding: 0; color: var(--vs-danger-text); font-size: var(--vs-text-sm); }
 .vs-field-errors li { display: flex; gap: var(--vs-space-1); align-items: flex-start; }
 .vs-field-errors .vs-icon-svg { margin-top: 1px; width: 14px; height: 14px; }
@@ -187,7 +201,7 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-input {
   display: flex; align-items: center; width: 100%; min-height: var(--vs-control-h); padding: 0 var(--vs-space-2);
   border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-md);
-  background: var(--vs-surface-sunken); color: var(--vs-text);
+  background: var(--vs-field); color: var(--vs-text);
   transition: border-color var(--vs-duration);
 }
 .vs-input:hover:not(:disabled) { border-color: var(--vs-text-faint); }
@@ -195,8 +209,36 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-input:disabled, .vs-input[data-disabled] { color: var(--vs-text-faint); background: var(--vs-surface); border-color: var(--vs-border); }
 .vs-input[aria-invalid="true"], .vs-field-invalid .vs-input { border-color: var(--vs-danger); }
 .vs-textarea { padding: var(--vs-space-1) var(--vs-space-2); min-height: calc(var(--vs-control-h) * 2); resize: vertical; field-sizing: content; max-height: 24rem; }
-.vs-date { color-scheme: inherit; }
-.vs-date::-webkit-calendar-picker-indicator { opacity: .7; cursor: pointer; }
+.vs-date { display: flex; flex-direction: column; gap: var(--vs-space-1); min-width: 0; }
+.vs-date-box { padding: 0; gap: 0; }
+.vs-date-box[data-invalid] { border-color: var(--vs-danger); }
+.vs-date-box[data-disabled] { color: var(--vs-text-faint); background: var(--vs-surface); border-color: var(--vs-border); }
+.vs-date-text { flex: 1 1 8rem; min-width: 0; height: calc(var(--vs-control-h) - 2px); padding: 0 var(--vs-space-2); border: 0; background: transparent; outline: none; }
+.vs-date-clock { flex: 0 1 6.5rem; }
+.vs-date-gap { flex: none; width: 1px; align-self: stretch; margin: var(--vs-space-1) 0; background: var(--vs-border); }
+.vs-date-button {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: calc(var(--vs-control-h) - 2px); height: calc(var(--vs-control-h) - 2px);
+  border: 0; border-radius: 0 var(--vs-radius-md) var(--vs-radius-md) 0; background: transparent; color: var(--vs-text-muted); cursor: pointer;
+}
+.vs-date-button:hover:not(:disabled), .vs-date-button[data-popup-open] { color: var(--vs-text); background: var(--vs-hover); }
+.vs-date-button:disabled { cursor: default; color: var(--vs-text-faint); }
+.vs-date-button:focus-visible { outline-offset: -2px; }
+.vs-date-note { margin: 0; color: var(--vs-danger-text); font-size: var(--vs-text-sm); }
+.vs-calendar-popover { padding: var(--vs-space-2); min-width: 0; }
+.vs-calendar { display: flex; flex-direction: column; gap: var(--vs-space-1); }
+.vs-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--vs-space-2); }
+.vs-root .vs-calendar-title { font-size: var(--vs-text-md); font-weight: 600; margin: 0; }
+.vs-calendar-grid { border-collapse: collapse; }
+.vs-calendar-grid th { width: 32px; height: 24px; padding: 0; color: var(--vs-text-muted); font-size: var(--vs-text-xs); font-weight: 500; text-align: center; }
+.vs-calendar-grid td { padding: 1px; text-align: center; }
+.vs-calendar-day {
+  width: 30px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: var(--vs-radius-sm);
+  background: transparent; color: var(--vs-text); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.vs-calendar-day:hover { background: var(--vs-hover); }
+.vs-calendar-day[aria-current="date"] { border-color: var(--vs-border-strong); font-weight: 600; }
+.vs-calendar-day[aria-pressed="true"] { background: var(--vs-accent); border-color: var(--vs-accent); color: var(--vs-text-on-accent); }
+.vs-calendar-foot { display: flex; justify-content: flex-end; }
 .vs-select { justify-content: space-between; gap: var(--vs-space-2); cursor: pointer; text-align: start; }
 .vs-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vs-select-value[data-placeholder] { color: var(--vs-text-faint); }
@@ -215,7 +257,7 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-check-label { display: inline-flex; align-items: center; gap: var(--vs-space-2); cursor: pointer; min-height: 24px; }
 .vs-checkbox, .vs-radio {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; padding: 0;
-  border: 1px solid var(--vs-border-strong); background: var(--vs-surface-sunken); color: var(--vs-text-on-accent); cursor: pointer;
+  border: 1px solid var(--vs-border-strong); background: var(--vs-field); color: var(--vs-text-on-accent); cursor: pointer;
 }
 .vs-checkbox { border-radius: var(--vs-radius-sm); }
 .vs-radio { border-radius: 50%; }
@@ -227,7 +269,7 @@ export const COMPONENT_CSS_ONLY = /* css */ `
 .vs-radio-group { display: flex; flex-wrap: wrap; gap: var(--vs-space-2) var(--vs-space-4); }
 .vs-switch {
   position: relative; display: inline-flex; flex: none; width: 28px; height: 16px; padding: 1px; border-radius: 8px;
-  border: 1px solid var(--vs-border-strong); background: var(--vs-surface-sunken); cursor: pointer;
+  border: 1px solid var(--vs-border-strong); background: var(--vs-field); cursor: pointer;
 }
 .vs-switch[data-checked] { background: var(--vs-accent); border-color: var(--vs-accent); }
 .vs-switch-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--vs-text-muted); transition: transform var(--vs-duration); }

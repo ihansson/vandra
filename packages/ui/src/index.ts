@@ -6,10 +6,12 @@
  */
 
 export * from './components/basic.js'
+export { Calendar, type CalendarProps, DateInput, type DateInputProps } from './components/date.js'
 export * from './components/form.js'
 export * from './components/layout.js'
 export * from './components/overlays.js'
 export { DensitySwitch, SchemeSwitch } from './components/switches.js'
+export type { CalendarDate, ClockTime } from './dates.js'
 export { Icon, type IconComponent, type IconName, type IconProps, icons } from './icons.js'
 export {
   type Catalogue,

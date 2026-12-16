@@ -19,7 +19,7 @@ import { useState } from 'react'
 import { documentTitle, fieldLabel, humanize, typeLabel, typeValues } from '../model.js'
 import { Slot, type StudioSlotProps } from '../slots.js'
 import { englishStrings, translator } from '../strings/index.js'
-import { useLoad, useStudio } from './context.js'
+import { relativeTime, useLoad, useStudio } from './context.js'
 import { docRoute, newRoute } from './navigation.js'
 import { StudioEmptyState } from './parts.js'
 
@@ -36,22 +36,7 @@ export function rowState(row: Row, published: ReadonlySet<string>): RowState {
   return published.has(row._id) ? 'changed' : 'draft'
 }
 
-/** How long ago, in words, for list rows. Older than a week, the date. */
-export function relativeTime(value: unknown, now = Date.now(), strings: Strings = englishStrings): string {
-  if (typeof value !== 'string' || !value) return ''
-  const time = Date.parse(value)
-  if (Number.isNaN(time)) return ''
-  const t = translator(strings)
-  const seconds = Math.round((now - time) / 1000)
-  if (seconds < 45) return t('time.justNow')
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return t('time.minutesAgo', { count: minutes })
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return t('time.hoursAgo', { count: hours })
-  const days = Math.round(hours / 24)
-  if (days < 7) return t('time.daysAgo', { count: days })
-  return strings.date(time, { dateStyle: 'medium' })
-}
+export { relativeTime } from './context.js'
 
 /** The second line of a row: the subtitle hint, else the list columns, else when it changed. */
 export function rowMeta(type: TypeManifest, row: Row, strings: Strings = englishStrings): string {

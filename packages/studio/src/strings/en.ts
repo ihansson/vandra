@@ -32,7 +32,6 @@ export const STUDIO_ENGLISH = {
   'shell.types': 'Types',
   'shell.pane.types': 'types',
   'shell.pane.documents': 'documents',
-  'shell.types.single': 'single',
   'shell.types.none': 'The schema has no document types yet.',
   'shell.types.other': 'Other types',
   'shell.noType': 'The schema has no type named “{name}”.',
@@ -41,7 +40,6 @@ export const STUDIO_ENGLISH = {
   'shell.newDocument': 'New {typeLower}',
   'shell.backTo': 'Back to {title}',
   'shell.backToPrevious': 'Back to the previous document',
-  'shell.loading': 'Loading…',
   'palette.placeholder': 'Go to, search documents or run a command',
   'palette.group.documents': 'Documents',
   'palette.group.goTo': 'Go to',
@@ -282,8 +280,8 @@ export const STUDIO_ENGLISH = {
   'preview.unavailable': 'This draft cannot be previewed yet',
   'usedBy.none': 'Nothing references this yet',
   'usedBy.none.hint': 'Documents that link to this one are listed here.',
-  'usedBy.label': 'Documents that use this one',
   'usedBy.draft': 'draft',
+  'usedBy.label': 'Documents that use this one',
   'usedBy.more': 'Only the first {count} are listed.',
 
   // The form

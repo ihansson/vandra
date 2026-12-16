@@ -8,9 +8,9 @@ import type {
   ValidationIssue,
 } from '@vandra/core'
 import {
-  Badge,
   Banner,
   Button,
+  Count,
   Dialog,
   EmptyState,
   IconButton,
@@ -49,7 +49,7 @@ import {
 } from '../slots.js'
 import { englishStrings, type Translate, translator, useT } from '../strings/index.js'
 import { useCommands } from './commands.js'
-import { formatTime, PendingContext, useLoad, useStudio } from './context.js'
+import { formatTime, PendingContext, relativeTime, useLoad, useNow, useStudio } from './context.js'
 import { FieldSet, WarningsContext } from './fields.js'
 import { Compare, ConflictScreen, HistoryView } from './history.js'
 import { type BuiltinView, docRoute, fieldRoute } from './navigation.js'
@@ -504,6 +504,8 @@ function LoadedDocument({
       value: 'problems',
       label: t('document.view.problems'),
       count: state.issues.length,
+      countTone: 'danger',
+      countLabel: t('form.problems', { count: state.issues.length }),
       hidden: state.issues.length === 0 && state.warnings.length === 0 && view !== 'problems',
     },
     ...pluginViews.map((entry) => ({ value: `view/${entry.key}`, label: entry.title, hidden: state.isNew })),
@@ -616,6 +618,7 @@ function LoadedDocument({
           statusText: status,
           saveText,
           saveFailed: state.save === 'failed',
+          saved: state.save === 'saved' && !state.isNew,
         },
         ...(shell.back ? { back: shell.back } : {}),
         actions: (
@@ -883,23 +886,48 @@ interface Confirmation {
   run(): void
 }
 
-/** The shape of the document's form while it loads. */
-function LoadingDocument() {
+/**
+ * The shape of the document while it loads: the header line, the view
+ * tabs and a few fields, laid out as the form will be, so a slow store
+ * shows where things will appear rather than an empty region.
+ */
+export function LoadingDocument() {
   const t = useT()
+  const field = (key: string, half = false) => (
+    <div
+      key={key}
+      className={half ? 'vs-skeleton-field vs-form-cell vs-form-cell-half' : 'vs-skeleton-field vs-form-cell'}
+    >
+      <Skeleton width="7rem" height="0.8em" />
+      <Skeleton height="var(--vs-control-h)" />
+    </div>
+  )
   return (
-    <div className="vs-editor vs-editor-loading" aria-busy="true">
+    <div className="vs-editor vs-editor-loading" aria-busy="true" data-testid="document-loading">
       <VisuallyHidden>{t('document.loading')}</VisuallyHidden>
       <div className="vs-doc-head">
-        <Skeleton width="6rem" height="0.8em" />
-        <Skeleton width="45%" height="1.4em" />
+        <div className="vs-doc-title">
+          <Skeleton width="14rem" height="1.2em" />
+          <Skeleton width="6rem" height="0.8em" />
+        </div>
+        <Skeleton width="5rem" height="var(--vs-control-h)" />
+      </div>
+      <div className="vs-skeleton-tabs">
+        <Skeleton width="2rem" height="0.8em" />
+        <Skeleton width="3.5rem" height="0.8em" />
+        <Skeleton width="3.5rem" height="0.8em" />
       </div>
       <div className="vs-editor-body">
-        {[0, 1, 2, 3].map((row) => (
-          <div key={row} className="vs-skeleton-field">
-            <Skeleton width="8rem" height="0.8em" />
-            <Skeleton height="var(--vs-control-h)" />
+        <div className="vs-form-fields">
+          {field('a')}
+          {field('b', true)}
+          {field('c', true)}
+          {field('d')}
+          <div className="vs-skeleton-field vs-form-cell">
+            <Skeleton width="7rem" height="0.8em" />
+            <Skeleton height="8rem" />
           </div>
-        ))}
+        </div>
       </div>
     </div>
   )
@@ -944,9 +972,14 @@ export function formSections(
   return sections.filter((section) => section.fields.length > 0)
 }
 
+/** How many titled sections a form needs before it shows a row of links to them. */
+const SECTION_LINKS_FROM = 3
+
 /**
  * The default `Form`: its sections one after another, each under its title,
- * with a row of links to them when there are several.
+ * with a row of links to them when there are three or more. A section's
+ * problem count is on its link, or on its heading when there is no link
+ * or the section is closed.
  */
 export function Form({ sections, type }: StudioSlotProps['Form']) {
   const t = useT()
@@ -966,9 +999,11 @@ export function Form({ sections, type }: StudioSlotProps['Form']) {
     setClosed((was) => ({ ...was, [name]: !open }))
     writeCollapsed(storageKey(name), !open)
   }
+  // With two sections the links would only repeat the first heading two lines below it.
+  const linked = titled.length >= SECTION_LINKS_FROM
   return (
     <div className="vs-form">
-      {titled.length > 1 ? (
+      {linked ? (
         <nav className="vs-form-nav" aria-label={t('form.sections')}>
           {titled.map((section) => (
             <Button
@@ -988,9 +1023,9 @@ export function Form({ sections, type }: StudioSlotProps['Form']) {
             >
               {section.title}
               {section.problems ? (
-                <Badge tone="danger" aria-label={t('form.problems', { count: section.problems })}>
+                <Count tone="danger" aria-label={t('form.problems', { count: section.problems })}>
                   {section.problems}
-                </Badge>
+                </Count>
               ) : null}
             </Button>
           ))}
@@ -1017,10 +1052,10 @@ export function Form({ sections, type }: StudioSlotProps['Form']) {
                 >
                   {closed[section.name] ? <icons.ChevronRight /> : <icons.ChevronDown />}
                   {section.title}
-                  {closed[section.name] && section.problems ? (
-                    <Badge tone="danger" aria-label={t('form.problems', { count: section.problems })}>
+                  {(closed[section.name] || !linked) && section.problems ? (
+                    <Count tone="danger" aria-label={t('form.problems', { count: section.problems })}>
                       {section.problems}
-                    </Badge>
+                    </Count>
                   ) : null}
                 </button>
               </h2>
@@ -1131,8 +1166,11 @@ export function DocumentHeader({
   const dot = STATE_DOT[state.status]
   const strings = useStrings()
   const t = translator(strings)
-  const changed =
-    state.status !== 'new' && typeof doc._updatedAt === 'string' ? formatTime(doc._updatedAt, strings) : ''
+  const updatedAt = state.status !== 'new' && typeof doc._updatedAt === 'string' ? doc._updatedAt : undefined
+  const changed = updatedAt ? formatTime(updatedAt, strings) : ''
+  // How long ago, kept current while the document stays open; the exact time is its tooltip.
+  const now = useNow(updatedAt ? 30_000 : 0)
+  const ago = updatedAt && state.saved ? relativeTime(updatedAt, now, strings) : ''
   return (
     <header className="vs-doc-head">
       {back ? (
@@ -1145,11 +1183,7 @@ export function DocumentHeader({
             {typeLabel(type)}
             {typeof doc._locale === 'string' ? ` · ${doc._locale}` : ''}
           </span>
-          <span
-            className="vs-status"
-            data-testid="status-line"
-            title={changed ? t('document.lastChanged', { time: changed }) : undefined}
-          >
+          <span className="vs-status" data-testid="status-line">
             {dot ? <span className={`vs-status-dot vs-status-${dot}`} aria-hidden="true" /> : null}
             <span data-testid="status">{state.statusText}</span>
           </span>
@@ -1160,6 +1194,16 @@ export function DocumentHeader({
           >
             {state.saveText}
           </span>
+          {ago && updatedAt ? (
+            <time
+              className="vs-doc-save vs-doc-ago vs-muted"
+              dateTime={updatedAt}
+              title={t('document.lastChanged', { time: changed })}
+              data-testid="changed-ago"
+            >
+              {ago}
+            </time>
+          ) : null}
         </p>
       </div>
       <div className="vs-actions">{actions}</div>

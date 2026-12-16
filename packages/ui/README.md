@@ -53,7 +53,7 @@ export const theme = defineTheme({
 Three tiers, all CSS custom properties on `.vs-root`.
 
 1. **Scales**: `--vs-grey-1` to `--vs-grey-12`, and the same for `red`, `amber` and `green` (and `accent` when a theme sets one). Twelve steps in OKLCH, one set per scheme: 1 and 2 are page backgrounds, 3 to 5 component backgrounds, 6 to 8 borders, 9 and 10 solid colour, 11 and 12 text.
-2. **Semantic**: what the Studio and plugins use. `--vs-bg`, `--vs-surface`, `--vs-surface-raised`, `--vs-surface-sunken`, `--vs-text`, `--vs-text-muted`, `--vs-text-faint`, `--vs-text-on-accent`, `--vs-border`, `--vs-border-strong`, `--vs-focus`, `--vs-hover`, `--vs-active`, `--vs-selected`, `--vs-accent`, `--vs-accent-hover`, `--vs-danger` (with `-bg`, `-border`, `-text`), the same for `warn`, `ok` and `info`, `--vs-state-draft`, `--vs-state-changed`, `--vs-state-published`, `--vs-backdrop`, and shadows `--vs-shadow-1` and `--vs-shadow-2`.
+2. **Semantic**: what the Studio and plugins use. `--vs-bg`, `--vs-surface`, `--vs-surface-raised`, `--vs-surface-sunken`, `--vs-field` (where text is typed), `--vs-text`, `--vs-text-muted`, `--vs-text-faint`, `--vs-text-on-accent`, `--vs-border`, `--vs-border-strong`, `--vs-focus`, `--vs-hover`, `--vs-active`, `--vs-selected`, `--vs-accent`, `--vs-accent-hover`, `--vs-danger` (with `-bg`, `-border`, `-text`), the same for `warn`, `ok` and `info`, `--vs-state-draft`, `--vs-state-changed`, `--vs-state-published`, `--vs-backdrop`, and shadows `--vs-shadow-1` and `--vs-shadow-2`.
 3. **Component**: sizes that change with density, such as `--vs-control-h`, `--vs-row-h`, `--vs-text-md` and `--vs-field-gap`, plus fixed ones such as `--vs-space-1` to `--vs-space-8`, `--vs-radius-*` and `--vs-rail-w`.
 
 The M2 names `--vs-muted` and `--vs-accent-text` still work, as aliases of `--vs-text-muted` and `--vs-text-on-accent`.
@@ -66,15 +66,17 @@ Styles sit in cascade layers, `vandra.tokens`, `vandra.base`, `vandra.components
 
 ## Primitives
 
-| Group    | Components                                                                                                                                                 |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Basic    | `Button`, `ButtonLink`, `IconButton`, `Toolbar`, `Kbd`, `Badge`, `StatusDot`, `Avatar`, `Banner`, `EmptyState`, `Skeleton`, `ListRow`, `Pane`, `DataTable` |
-| Form     | `Field`, `FieldGroup`, `Fieldset`, `TextInput`, `TextArea`, `NumberInput`, `Select`, `Combobox`, `Checkbox`, `Switch`, `RadioGroup`, `DateInput`           |
-| Layout   | `Tabs` (quiet text tabs with counts), `PaneGroup` (side panes that resize and collapse, plus an optional split), `ScrollArea`, `Tree`                      |
-| Overlays | `Tooltip`, `Menu`, `Popover`, `Dialog`, `ToastRegion` and `useToast`, `CommandPalette` and `useCommandShortcut`                                            |
-| Icons    | `icons` and `Icon`: inline SVG on a 16 px grid, `currentColor`, no icon font                                                                               |
+| Group    | Components                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Basic    | `Button`, `ButtonLink`, `IconButton`, `Toolbar`, `Kbd`, `Badge`, `Count`, `StatusDot`, `Avatar`, `Banner`, `EmptyState`, `Skeleton`, `ListRow`, `Pane`, `DataTable` |
+| Form     | `Field`, `FieldGroup`, `Fieldset`, `TextInput`, `TextArea`, `NumberInput`, `Select`, `Combobox`, `Checkbox`, `Switch`, `RadioGroup`, `DateInput`, `Calendar`        |
+| Layout   | `Tabs` (quiet text tabs with counts), `PaneGroup` (side panes that resize and collapse, plus an optional split), `ScrollArea`, `Tree`                               |
+| Overlays | `Tooltip`, `Menu`, `Popover`, `Dialog`, `ToastRegion` and `useToast`, `CommandPalette` and `useCommandShortcut`                                                     |
+| Icons    | `icons` and `Icon`: inline SVG on a 16 px grid, `currentColor`, no icon font                                                                                        |
 
-A control inside `Field` gets its label, hint and errors wired up by id, with `aria-invalid` and `aria-describedby`. An `IconButton` must have a `label`, which is its accessible name and its tooltip.
+A control inside `Field` gets its label, hint and errors wired up by id, with `aria-invalid` and `aria-describedby`. Help text sits under the control, so a label stays next to what it labels. `layout="inline"` puts a checkbox or switch before its label on one line; in a half-width pair that line sits level with the neighbour's control. `Count` is the one shape for a number beside a label, red with `tone="danger"` when it counts problems.
+
+`DateInput` is Vandra's own date and date-time control, not the browser's: a text input that reads the date as the locale writes it (`Dec 16, 2026`, `16/12/2026`) or as ISO, a time input for `time`, and a `Calendar` in a popover. Its value is `2026-12-16` or `2026-12-16T09:00`, local time with no zone; `onChange` gets the next value, or `''` when the date is cleared. What is typed stays as typed until it is a date, and a note says so when the input is left on something that is not. An `IconButton` must have a `label`, which is its accessible name and its tooltip.
 
 ## Words
 
@@ -82,17 +84,18 @@ The few words the primitives say themselves, such as a dialog's Close or a selec
 
 ## Keyboard
 
-| Component        | Keys                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `Toolbar`        | Arrow keys move between controls, Home and End go to the ends; the toolbar is one Tab stop                               |
-| `Menu`           | Enter, Space or Arrow Down opens with the first item focused; arrows move; typing jumps; Escape closes and returns focus |
-| `Select`         | As `Menu`, and the choice is announced                                                                                   |
-| `Combobox`       | Typing filters, arrows move, Enter picks, Escape clears then closes                                                      |
-| `Tabs`           | Arrow keys move between tabs; with `activateOnFocus` moving also selects                                                 |
-| `Tree`           | Arrows move, Right opens or goes to the first child, Left closes or goes to the parent, Enter selects                    |
-| `PaneGroup`      | A splitter takes focus; arrows resize by 16 px (Shift for 64), Enter collapses and restores                              |
-| `Dialog`         | Focus moves in and is trapped; Escape closes and returns focus                                                           |
-| `CommandPalette` | Cmd+K or Ctrl+K opens; typing filters; arrows move; Enter runs                                                           |
+| Component        | Keys                                                                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Toolbar`        | Arrow keys move between controls, Home and End go to the ends; the toolbar is one Tab stop                                                               |
+| `Menu`           | Enter, Space or Arrow Down opens with the first item focused; arrows move; typing jumps; Escape closes and returns focus                                 |
+| `Select`         | As `Menu`, and the choice is announced                                                                                                                   |
+| `Combobox`       | Typing filters, arrows move, Enter picks, Escape clears then closes                                                                                      |
+| `Tabs`           | Arrow keys move between tabs; with `activateOnFocus` moving also selects                                                                                 |
+| `Tree`           | Arrows move, Right opens or goes to the first child, Left closes or goes to the parent, Enter selects                                                    |
+| `PaneGroup`      | A splitter takes focus; arrows resize by 16 px (Shift for 64), Enter collapses and restores                                                              |
+| `Dialog`         | Focus moves in and is trapped; Escape closes and returns focus                                                                                           |
+| `Calendar`       | Opens on the chosen day; arrows move a day or a week, Page Up and Down a month (Shift: a year), Home and End the week's ends, Enter picks, Escape closes |
+| `CommandPalette` | Cmd+K or Ctrl+K opens; typing filters; arrows move; Enter runs                                                                                           |
 
 ## Gallery and checks
 

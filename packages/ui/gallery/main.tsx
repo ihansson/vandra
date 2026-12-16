@@ -94,6 +94,7 @@ function Specimen({ scheme }: { scheme: 'light' | 'dark' }) {
   const [status, setStatus] = useState<string | null>('writing')
   const [author, setAuthor] = useState<Option | null>(PEOPLE[0] ?? null)
   const [count, setCount] = useState<number | null>(3)
+  const [when, setWhen] = useState('2026-12-01T09:00')
   const [featured, setFeatured] = useState(true)
   const [live, setLive] = useState(false)
   const [layout, setLayout] = useState('wide')
@@ -187,7 +188,7 @@ function Specimen({ scheme }: { scheme: 'light' | 'dark' }) {
             <NumberInput value={count} onChange={setCount} min={0} max={60} />
           </Field>
           <Field label="Published at" width="half">
-            <DateInput time defaultValue="2026-12-01T09:00" />
+            <DateInput time value={when} onChange={setWhen} />
           </Field>
           <Field
             label="Summary"

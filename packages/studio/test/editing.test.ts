@@ -2,7 +2,7 @@ import type { FieldManifest, TypeManifest, ValidationIssue } from '@vandra/core'
 import { describe, expect, it } from 'vitest'
 import { indexIssues } from '../src/model.js'
 import { formSections } from '../src/ui/DocumentEditor.js'
-import { fieldWidth } from '../src/ui/fields.js'
+import { fieldWidth, pairHalves } from '../src/ui/fields.js'
 import { frame } from '../src/ui/pickers.js'
 
 const field = (kind: string, extra: Partial<FieldManifest> = {}) => ({ kind, ...extra }) as FieldManifest
@@ -61,6 +61,14 @@ describe('field widths', () => {
     expect(fieldWidth(field('string', { studio: { width: 'half' } }))).toBe('half')
     expect(fieldWidth(field('date', { studio: { width: 'full' } }))).toBe('full')
     expect(fieldWidth(field('boolean', { localized: true }))).toBe('full')
+  })
+
+  it('pairs short fields, and a short field with no partner takes the row', () => {
+    // Status and Featured pair; Published at, before a full field, has no partner.
+    expect(pairHalves([true, true, true, false])).toEqual(['half', 'half', 'full', 'full'])
+    expect(pairHalves([true, false, true, true])).toEqual(['full', 'full', 'half', 'half'])
+    expect(pairHalves([true, true, true, true])).toEqual(['half', 'half', 'half', 'half'])
+    expect(pairHalves([true])).toEqual(['full'])
   })
 })
 

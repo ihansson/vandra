@@ -147,7 +147,7 @@ describe('every primitive renders on the server', () => {
         aria-label="Pick"
       />,
     ],
-    ['DateInput', <DateInput key="d" time defaultValue="2026-12-01T09:00" />],
+    ['DateInput', <DateInput key="d" time value="2026-12-01T09:00" onChange={noop} />],
     [
       'FieldGroup',
       <FieldGroup key="fg">

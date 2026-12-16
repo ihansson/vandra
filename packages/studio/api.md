@@ -450,6 +450,8 @@ export interface DocumentViewItem {
     value: string;
     label: string;
     count?: number;
+    countTone?: 'neutral' | 'danger';
+    countLabel?: string;
     hidden?: boolean;
 }
 export interface DocumentAction {
@@ -465,6 +467,7 @@ export interface DocumentHeaderState {
     statusText: string;
     saveText: string;
     saveFailed: boolean;
+    saved?: boolean;
 }
 type Doc = Record<string, unknown> & {
     _id: string;
@@ -613,6 +616,14 @@ export declare const studioStrings: {
     readonly 'ui.showOptions': 'Show options';
     readonly 'ui.decrease': 'Decrease';
     readonly 'ui.increase': 'Increase';
+    readonly 'ui.date.time': 'time';
+    readonly 'ui.date.pick': 'Choose a date for';
+    readonly 'ui.date.calendar': 'Calendar';
+    readonly 'ui.date.previousMonth': 'Previous month';
+    readonly 'ui.date.nextMonth': 'Next month';
+    readonly 'ui.date.today': 'Today';
+    readonly 'ui.date.notDate': 'Not a date. Write it like {example}.';
+    readonly 'ui.date.notTime': 'Not a time. Write it like {example}.';
     readonly 'ui.resizePane': 'Resize {pane}';
     readonly 'ui.resizePreview': 'Resize preview';
     readonly 'ui.palette': 'Command palette';
@@ -657,7 +668,6 @@ export declare const studioStrings: {
     readonly 'shell.types': 'Types';
     readonly 'shell.pane.types': 'types';
     readonly 'shell.pane.documents': 'documents';
-    readonly 'shell.types.single': 'single';
     readonly 'shell.types.none': 'The schema has no document types yet.';
     readonly 'shell.types.other': 'Other types';
     readonly 'shell.noType': 'The schema has no type named “{name}”.';
@@ -666,7 +676,6 @@ export declare const studioStrings: {
     readonly 'shell.newDocument': 'New {typeLower}';
     readonly 'shell.backTo': 'Back to {title}';
     readonly 'shell.backToPrevious': 'Back to the previous document';
-    readonly 'shell.loading': 'Loading…';
     readonly 'palette.placeholder': 'Go to, search documents or run a command';
     readonly 'palette.group.documents': 'Documents';
     readonly 'palette.group.goTo': 'Go to';
@@ -893,8 +902,8 @@ export declare const studioStrings: {
     readonly 'preview.unavailable': 'This draft cannot be previewed yet';
     readonly 'usedBy.none': 'Nothing references this yet';
     readonly 'usedBy.none.hint': 'Documents that link to this one are listed here.';
-    readonly 'usedBy.label': 'Documents that use this one';
     readonly 'usedBy.draft': 'draft';
+    readonly 'usedBy.label': 'Documents that use this one';
     readonly 'usedBy.more': 'Only the first {count} are listed.';
     readonly 'form.sections': 'Sections of the form';
     readonly 'form.otherSection': 'Other';
@@ -1102,6 +1111,7 @@ export declare function FieldSet({ fields, path, value, doc, onChange, issues, r
     epoch: number;
     top?: boolean;
 }): import("react").JSX.Element;
+export declare function pairHalves(half: readonly boolean[]): Array<'half' | 'full'>;
 export declare const isMac: () => boolean;
 export declare function BlockItem({ item, index, kind, summary, problems, open, onToggle, actions, children, }: StudioSlotProps['BlockItem']): import("react").JSX.Element;
 export declare function FieldInput(props: FieldInputProps): import("react").JSX.Element;

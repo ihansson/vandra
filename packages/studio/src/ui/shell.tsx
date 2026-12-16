@@ -49,7 +49,7 @@ import { type RailItem, Slot, type StudioSlotProps } from '../slots.js'
 import { useT } from '../strings/index.js'
 import { CommandContext, CommandRegistry } from './commands.js'
 import { useStudio } from './context.js'
-import { DocumentEditor } from './DocumentEditor.js'
+import { DocumentEditor, LoadingDocument } from './DocumentEditor.js'
 import { focusTargetIn, useFocusKeeper } from './focus.js'
 import { DocumentListItem, DocumentListPane, type Row } from './list.js'
 import { SignInAgain } from './login.js'
@@ -257,7 +257,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
             id: 'go:drafts',
             label: t('shell.drafts'),
             group: t('palette.group.goTo'),
-            icon: icons.Edit,
+            icon: icons.Inbox,
             run: () => navigate('/drafts'),
           },
         ]
@@ -372,7 +372,8 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
             name: 'drafts',
             label: drafts.data ? t('shell.drafts.count', { count: drafts.data }) : t('shell.drafts.none'),
             href: '#/drafts',
-            icon: icons.Edit,
+            // An inbox: drafts waiting to go out. A pencil would read as "edit".
+            icon: icons.Inbox,
             ...(drafts.data ? { count: drafts.data } : {}),
             current: tool === 'drafts',
           },
@@ -627,14 +628,7 @@ export function TypeList({ types, current }: StudioSlotProps['TypeList']) {
     <ul className="vs-rows" aria-label={label}>
       {list.map((type) => (
         <li key={type.name}>
-          <ListRow
-            href={`#/type/${type.name}`}
-            selected={type.name === current}
-            title={typeLabel(type)}
-            trailing={
-              type.singleton ? <span className="vs-muted">{t('shell.types.single')}</span> : undefined
-            }
-          />
+          <ListRow href={`#/type/${type.name}`} selected={type.name === current} title={typeLabel(type)} />
         </li>
       ))}
     </ul>
@@ -723,7 +717,7 @@ function Content({
             title: t('shell.chooseDocument', typeValues(type)),
             action: (
               <ButtonLink
-                size="sm"
+                icon={icons.Plus}
                 href={`#${newRoute(type.name, type.localized ? manifest.defaultLocale : undefined)}`}
               >
                 {t('shell.newDocument', typeValues(type))}
@@ -844,7 +838,6 @@ function Missing({ text }: { text: string }) {
 /** A type with exactly one document, whose id is the type name: open it, or start it. */
 function Singleton({ type }: { type: TypeManifest }) {
   const { api } = useStudio()
-  const t = useT()
   const [found, setFound] = useState<boolean>()
   const [problem, setProblem] = useState<string>()
   // Looked up once. Saving creates the document, and the editor must not be swapped under the person typing.
@@ -859,7 +852,7 @@ function Singleton({ type }: { type: TypeManifest }) {
     }
   }, [api, type.name])
   if (problem) return <p className="vs-issues vs-region-note">{problem}</p>
-  if (found === undefined) return <p className="vs-empty vs-region-note">{t('shell.loading')}</p>
+  if (found === undefined) return <LoadingDocument />
   return found ? (
     <DocumentEditor key={`doc:${type.name}`} id={type.name} />
   ) : (

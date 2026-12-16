@@ -193,7 +193,7 @@ export interface ContrastPair {
   what: string
 }
 
-const surfaces: ColorToken[] = ['bg', 'surface', 'surface-raised', 'surface-sunken']
+const surfaces: ColorToken[] = ['bg', 'surface', 'surface-raised', 'surface-sunken', 'field']
 
 /** Every pair the default components draw, and the ratio WCAG 2.2 AA asks of it. */
 export const CONTRAST_PAIRS: readonly ContrastPair[] = [

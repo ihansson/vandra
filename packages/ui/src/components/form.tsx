@@ -51,7 +51,7 @@ export interface FieldProps {
   label: ReactNode
   /** A short hint on the label row, such as "up to 160 characters". */
   hint?: ReactNode
-  /** Help text under the label. */
+  /** Help text, under the control. */
   help?: ReactNode
   /** One message or several. A field with errors is `aria-invalid`. */
   error?: ReactNode | ReactNode[]
@@ -61,6 +61,12 @@ export interface FieldProps {
   width?: 'full' | 'half'
   /** Extra controls on the label row, such as a locale switch. */
   actions?: ReactNode
+  /**
+   * `inline` puts the control before its label on one line, for a
+   * checkbox or a switch. In a half-width cell the line sits level with
+   * the neighbour's control rather than its label.
+   */
+  layout?: 'stack' | 'inline'
   id?: string
   children: ReactNode
   className?: string
@@ -80,6 +86,7 @@ export function Field({
   disabled = false,
   width = 'full',
   actions,
+  layout = 'stack',
   id,
   children,
   className,
@@ -96,34 +103,55 @@ export function Field({
     required,
     disabled,
   }
+  const labelElement = (
+    <label className="vs-field-label" htmlFor={controlId} id={`${controlId}-label`}>
+      {label}
+      {required ? (
+        <span className="vs-field-required" aria-hidden="true">
+          *
+        </span>
+      ) : null}
+    </label>
+  )
   return (
     <FieldContext.Provider value={state}>
       <div
         className={cx(
           'vs-field',
           width === 'half' && 'vs-field-half',
+          layout === 'inline' && 'vs-field-inline',
           errors.length > 0 && 'vs-field-invalid',
           className,
         )}
       >
-        <div className="vs-field-label-row">
-          <label className="vs-field-label" htmlFor={controlId} id={`${controlId}-label`}>
-            {label}
-            {required ? (
-              <span className="vs-field-required" aria-hidden="true">
-                *
-              </span>
-            ) : null}
-          </label>
-          {hint ? <span className="vs-field-hint">{hint}</span> : null}
-          {actions ? <span className="vs-field-actions">{actions}</span> : null}
-        </div>
+        {layout === 'inline' ? (
+          <>
+            {/* Keeps the line level with a neighbour's control in a half-width pair; hidden otherwise. */}
+            <div className="vs-field-label-row vs-field-spacer" aria-hidden="true">
+              {'\u00a0'}
+            </div>
+            <div className="vs-field-inline-row">
+              {children}
+              {labelElement}
+              {hint ? <span className="vs-field-hint">{hint}</span> : null}
+              {actions ? <span className="vs-field-actions">{actions}</span> : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="vs-field-label-row">
+              {labelElement}
+              {hint ? <span className="vs-field-hint">{hint}</span> : null}
+              {actions ? <span className="vs-field-actions">{actions}</span> : null}
+            </div>
+            {children}
+          </>
+        )}
         {help ? (
           <p className="vs-field-help" id={helpId}>
             {help}
           </p>
         ) : null}
-        {children}
         {errors.length ? (
           <ul className="vs-field-errors" id={errorId}>
             {errors.map((message, i) => (
@@ -532,24 +560,3 @@ export function RadioGroup({
     </BaseRadioGroup>
   )
 }
-
-/**
- * A date, or a date and time. The browser's own picker underneath, which
- * is the accessible one, restyled on the tokens and following the scheme.
- * Values are as the native input gives them (`2026-12-15`, `2026-12-15T09:00`).
- */
-export const DateInput = forwardRef<
-  HTMLInputElement,
-  Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { time?: boolean }
->(function DateInput({ time, className, ...rest }, ref) {
-  const field = useField(rest)
-  return (
-    <input
-      ref={ref}
-      type={time ? 'datetime-local' : 'date'}
-      className={cx('vs-input', 'vs-date', className)}
-      {...rest}
-      {...field}
-    />
-  )
-})

@@ -160,6 +160,8 @@ export function FieldWrapper({
         error={messages}
         required={field.required === true}
         disabled={disabled}
+        // A checkbox sits before its label, as checkboxes do everywhere else.
+        layout={field.kind === 'boolean' ? 'inline' : 'stack'}
       >
         {children}
       </Field>
@@ -296,7 +298,7 @@ function BooleanInput(props: FieldInputProps) {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** A stored UTC datetime as the local value a `datetime-local` control takes. */
+/** A stored UTC datetime as the local `2026-12-16T09:00` the date control takes. */
 export function toLocalInput(value: unknown): string {
   if (typeof value !== 'string') return ''
   const date = new Date(value)
@@ -313,9 +315,10 @@ function DateTimeInput(props: FieldInputProps) {
         time={!dateOnly}
         value={dateOnly ? (typeof value === 'string' ? value : '') : toLocalInput(value)}
         readOnly={readOnly}
-        onChange={(event) => {
-          const raw = event.target.value
-          if (raw === '' || dateOnly) return onChange(setStep(doc, path, raw))
+        onChange={(raw) => {
+          if (raw === '') return onChange(setStep(doc, path, undefined))
+          if (dateOnly) return onChange(setStep(doc, path, raw))
+          // The control's time is local; the stored value is UTC.
           const date = new Date(raw)
           if (!Number.isNaN(date.getTime())) onChange(setStep(doc, path, date.toISOString()))
         }}
@@ -423,41 +426,65 @@ export function FieldSet({
   const record = isRecord(value) ? value : {}
   const { roles } = useStudio()
   const t = useT()
+  // Hints from the schema, read against the values beside the field (spec section 04).
+  // A hidden field with a problem stays in the form, marked, so no problem is out of reach.
+  const shown = Object.entries(fields).flatMap(([name, field]) => {
+    const state = fieldState(field, { values: record, document: doc, roles })
+    return state.hidden && issuesUnder(issues, [...path, name]) === 0 ? [] : [{ name, field, state }]
+  })
+  const half = shown.map(({ field, state }) => fieldWidth(field) === 'half' && !state.hidden)
+  const widths = pairHalves(half)
   return (
     <div className={cx('vs-form-fields', top && 'vs-form-top')}>
-      {Object.entries(fields).map(([name, field]) => {
-        // Hints from the schema, read against the values beside the field (spec section 04).
-        const state = fieldState(field, { values: record, document: doc, roles })
-        // A hidden field with a problem stays in the form, marked, so no problem is out of reach.
-        if (state.hidden && issuesUnder(issues, [...path, name]) === 0) return null
-        return (
-          <div
-            key={name}
-            className={cx(
-              'vs-form-cell',
-              fieldWidth(field) === 'half' && !state.hidden && 'vs-form-cell-half',
-              state.hidden && 'vs-form-cell-hidden',
-            )}
-            data-field={name}
-            data-path={JSON.stringify([...path, name])}
-          >
-            {state.hidden ? <p className="vs-field-hidden-note">{t('field.hiddenWithProblem')}</p> : null}
-            <FieldInput
-              name={name}
-              field={state.required && !field.required ? { ...field, required: true } : field}
-              path={[...path, name]}
-              value={record[name]}
-              doc={doc}
-              onChange={onChange}
-              issues={issues}
-              readOnly={readOnly || state.readOnly}
-              epoch={epoch}
-            />
-          </div>
-        )
-      })}
+      {shown.map(({ name, field, state }, index) => (
+        <div
+          key={name}
+          className={cx(
+            'vs-form-cell',
+            widths[index] === 'half' && 'vs-form-cell-half',
+            state.hidden && 'vs-form-cell-hidden',
+          )}
+          data-field={name}
+          data-path={JSON.stringify([...path, name])}
+        >
+          {state.hidden ? <p className="vs-field-hidden-note">{t('field.hiddenWithProblem')}</p> : null}
+          <FieldInput
+            name={name}
+            field={state.required && !field.required ? { ...field, required: true } : field}
+            path={[...path, name]}
+            value={record[name]}
+            doc={doc}
+            onChange={onChange}
+            issues={issues}
+            readOnly={readOnly || state.readOnly}
+            epoch={epoch}
+          />
+        </div>
+      ))}
     </div>
   )
+}
+
+/**
+ * Which half-width fields keep their half. Short fields next to each other
+ * pair up two to a row; one left over, with no short neighbour to share its
+ * row, takes the whole row rather than sit beside a gap.
+ */
+export function pairHalves(half: readonly boolean[]): Array<'half' | 'full'> {
+  const out: Array<'half' | 'full'> = []
+  let run = 0
+  half.forEach((isHalf, index) => {
+    if (!isHalf) {
+      run = 0
+      out.push('full')
+      return
+    }
+    run += 1
+    const next = half[index + 1] === true
+    // The first of a pair needs a neighbour after it; the second has one before it.
+    out.push(run % 2 === 0 || next ? 'half' : 'full')
+  })
+  return out
 }
 
 function ObjectInput(props: FieldInputProps) {

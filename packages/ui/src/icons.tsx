@@ -77,6 +77,10 @@ export const icons = {
   ),
   Trash: make('Trash', '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9"/>'),
   Edit: make('Edit', '<path d="M10.5 3l2.5 2.5L6 12.5 3 13l.5-3z"/>'),
+  Inbox: make(
+    'Inbox',
+    '<path d="M2 9.5 3.7 4.2a1 1 0 0 1 1-.7h6.6a1 1 0 0 1 1 .7L14 9.5V12a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12z"/><path d="M2 9.5h3.25l.75 1.5h4l.75-1.5H14"/>',
+  ),
   Eye: make(
     'Eye',
     '<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',

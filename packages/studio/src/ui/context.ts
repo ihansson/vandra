@@ -5,7 +5,7 @@ import type { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import type { StudioApi } from '../api.js'
 import type { SignInWatch } from '../auth.js'
-import { englishStrings } from '../strings/index.js'
+import { englishStrings, translator } from '../strings/index.js'
 import type { Uploader } from '../upload.js'
 import type { FieldInputProps } from './fields.js'
 
@@ -101,6 +101,35 @@ export function useHashRoute(): [string, (route: string) => void] {
 export function formatTime(value: unknown, strings: Strings = englishStrings): string {
   if (typeof value !== 'string' || !value) return ''
   return strings.date(value, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+/** How long ago, in words, for list rows and the document header. Older than a week, the date. */
+export function relativeTime(value: unknown, now = Date.now(), strings: Strings = englishStrings): string {
+  if (typeof value !== 'string' || !value) return ''
+  const time = Date.parse(value)
+  if (Number.isNaN(time)) return ''
+  const t = translator(strings)
+  const seconds = Math.round((now - time) / 1000)
+  if (seconds < 45) return t('time.justNow')
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return t('time.minutesAgo', { count: minutes })
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return t('time.hoursAgo', { count: hours })
+  const days = Math.round(hours / 24)
+  if (days < 7) return t('time.daysAgo', { count: days })
+  return strings.date(time, { dateStyle: 'medium' })
+}
+
+/** The time now, again every `every` milliseconds while drawn; 0 never ticks. For "5 min ago". */
+export function useNow(every: number): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    setNow(Date.now())
+    if (!every) return
+    const timer = window.setInterval(() => setNow(Date.now()), every)
+    return () => window.clearInterval(timer)
+  }, [every])
+  return now
 }
 
 /** How an input says it has a change it has not reported yet, and later that it has. */

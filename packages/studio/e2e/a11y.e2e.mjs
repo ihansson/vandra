@@ -303,6 +303,8 @@ for (const combo of COMBOS) {
       await page.keyboard.press('Escape')
       await closed()
     }
+    // With the field in the middle of the region, so the pinned toolbar is not drawn over blocks scrolled under it.
+    await field('body').evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await field('body').getByLabel('Text style').click()
     await page.getByRole('option').first().waitFor()
     await axe('text style list')
@@ -313,6 +315,13 @@ for (const combo of COMBOS) {
     await field('body').getByRole('button', { name: 'Link' }).click()
     await page.getByRole('dialog').waitFor()
     await axe('link dialog')
+    await page.keyboard.press('Escape')
+    await closed()
+    await field('publishedAt')
+      .getByRole('button', { name: /^Choose a date for/ })
+      .click()
+    await page.getByRole('dialog', { name: 'Calendar' }).waitFor()
+    await axe('calendar')
     await page.keyboard.press('Escape')
     await closed()
     await go('/doc/home')

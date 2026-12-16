@@ -248,6 +248,19 @@ export function Badge({
   return <span className={cx('vs-badge', `vs-badge-${tone}`, className)} {...rest} />
 }
 
+/**
+ * A number beside a label, such as a tab's or a section's. One shape for
+ * every count; `danger` for a count of problems, which is red wherever it
+ * appears. Give it an `aria-label` when the number alone says too little.
+ */
+export function Count({
+  tone = 'neutral',
+  className,
+  ...rest
+}: HTMLAttributes<HTMLSpanElement> & { tone?: 'neutral' | 'danger' }) {
+  return <span className={cx('vs-count', tone === 'danger' && 'vs-count-danger', className)} {...rest} />
+}
+
 export type DocumentState = 'draft' | 'changed' | 'published'
 
 /**

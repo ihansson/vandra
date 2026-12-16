@@ -4,7 +4,17 @@
  */
 import { type BuiltinOutput, PREVIEW_TOKEN_PREFIX, type StegaSource } from '@vandra/core'
 import { isPageMessage, type PageMessage, PROTOCOL, type StudioMessage } from '@vandra/preview'
-import { Banner, ButtonLink, EmptyState, IconButton, icons, ListRow, Select, TextInput } from '@vandra/ui'
+import {
+  Banner,
+  ButtonLink,
+  EmptyState,
+  IconButton,
+  icons,
+  ListRow,
+  Select,
+  StatusDot,
+  TextInput,
+} from '@vandra/ui'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { findType, typeLabel } from '../model.js'
@@ -373,14 +383,9 @@ export function UsedByView({ found }: { found: Loaded<UsedBy> }) {
               <li key={item._id}>
                 <ListRow
                   href={`#${docRoute(item._id)}`}
+                  leading={<StatusDot state={item._status === 'draft' ? 'draft' : 'published'} />}
                   title={item.title || item._id}
-                  meta={[
-                    type ? typeLabel(type) : item._type,
-                    item._locale ?? '',
-                    item._status === 'draft' ? t('usedBy.draft') : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  meta={[type ? typeLabel(type) : item._type, item._locale ?? ''].filter(Boolean).join(' · ')}
                 />
               </li>
             )

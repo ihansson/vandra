@@ -189,7 +189,9 @@ await check('typing saves a draft and leaves the published copy alone', async ()
 await check('scalars, enums, booleans, dates and plain lists save', async () => {
   await pick(field('status'), 'Writing')
   await field('featured').getByRole('checkbox').uncheck()
-  await field('publishedAt').locator('input').fill('2026-12-24T10:30')
+  // The date and the time are two text inputs; the time is local and stored in UTC.
+  await field('publishedAt').getByRole('textbox', { name: 'Published at', exact: true }).fill('2026-12-24')
+  await field('publishedAt').getByRole('textbox', { name: 'Published at time' }).fill('10:30')
   await field('tags').getByRole('button', { name: 'Add item' }).click()
   await field('tags').locator('input').nth(1).fill('launch')
   await field('excerpt').locator('textarea').fill('')
@@ -589,6 +591,46 @@ await check('a singleton opens straight away, with one input per language', asyn
     ['signup'],
     'related',
   )
+})
+
+await check('a date is typed in words or picked from the calendar by keyboard', async () => {
+  await go('/type/settings')
+  await page.waitForSelector('.vs-form')
+  const input = field('launch').getByRole('textbox', { name: 'Launch' })
+  // Words in the locale's way, shown again in its form when the input is left.
+  await input.fill('Feb 3, 2027')
+  await saved()
+  expect((await get('settings')).launch, '2027-02-03', 'typed in words')
+  await input.press('Tab')
+  expect(await input.inputValue(), 'Feb 3, 2027', 'shown in the locale form')
+  // What is not a date is kept as typed, said so, and not saved.
+  await input.fill('soon')
+  await input.press('Tab')
+  await page.getByText('Not a date.').waitFor()
+  expect(await input.getAttribute('aria-invalid'), 'true', 'marked invalid')
+  expect((await get('settings')).launch, '2027-02-03', 'not saved')
+  await input.fill('2027-02-03')
+  // The calendar opens on the chosen day; arrows move, Enter picks, focus returns to the button.
+  await field('launch').getByRole('button', { name: 'Choose a date for Launch' }).click()
+  const grid = page.getByRole('dialog', { name: 'Calendar' })
+  const focusOn = (day) =>
+    page.waitForFunction((d) => document.activeElement?.getAttribute('aria-label') === d, day)
+  // Focus on the chosen day.
+  await focusOn('Wednesday, February 3, 2027')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await saved()
+  expect((await get('settings')).launch, '2027-02-11', 'picked by keyboard')
+  expect(await input.inputValue(), 'Feb 11, 2027', 'the input shows the pick')
+  // Page Down moves a month, Escape closes without picking.
+  await field('launch').getByRole('button', { name: 'Choose a date for Launch' }).click()
+  await focusOn('Thursday, February 11, 2027')
+  await page.keyboard.press('PageDown')
+  await focusOn('Thursday, March 11, 2027')
+  expect(await grid.getByRole('heading').textContent(), 'March 2027', 'a month on')
+  await page.keyboard.press('Escape')
+  expect((await get('settings')).launch, '2027-02-11', 'Escape picks nothing')
 })
 
 await check('a conflicting change by someone else is reported, and their version can be kept', async () => {

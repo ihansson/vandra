@@ -14,6 +14,7 @@ import {
   Fragment,
   type ReactElement,
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useId,
@@ -102,14 +103,25 @@ export function Menu({ trigger, items, side = 'bottom', align = 'end' }: MenuPro
       <BaseMenu.Trigger render={trigger} />
       <BaseMenu.Portal container={container}>
         <BaseMenu.Positioner side={side} align={align} sideOffset={4} className="vs-positioner">
-          <BaseMenu.Popup className="vs-popup vs-menu">{renderEntries(items)}</BaseMenu.Popup>
+          <BaseMenu.Popup className="vs-popup vs-menu">
+            {renderEntries(items, hasIcons(items))}
+          </BaseMenu.Popup>
         </BaseMenu.Positioner>
       </BaseMenu.Portal>
     </BaseMenu.Root>
   )
 }
 
-function renderEntries(entries: MenuEntry[]): ReactNode {
+/** Whether any item has an icon. Only then does every item keep room for one, so the words line up. */
+function hasIcons(entries: MenuEntry[]): boolean {
+  return entries.some((entry) => {
+    if (entry.kind === 'group') return hasIcons(entry.items)
+    if (entry.kind === 'separator' || entry.kind === 'header') return false
+    return entry.icon !== undefined
+  })
+}
+
+function renderEntries(entries: MenuEntry[], icons_: boolean): ReactNode {
   return entries.map((entry, index) => {
     if (entry.kind === 'separator')
       // biome-ignore lint/suspicious/noArrayIndexKey: separators have no identity, and entries are not reordered
@@ -127,7 +139,7 @@ function renderEntries(entries: MenuEntry[]): ReactNode {
       return (
         <BaseMenu.Group key={`g${entry.label}`}>
           <BaseMenu.GroupLabel className="vs-menu-label">{entry.label}</BaseMenu.GroupLabel>
-          {renderEntries(entry.items)}
+          {renderEntries(entry.items, icons_)}
         </BaseMenu.Group>
       )
     const Glyph = entry.icon
@@ -139,7 +151,7 @@ function renderEntries(entries: MenuEntry[]): ReactNode {
         disabled={entry.disabled}
         onClick={entry.onSelect}
       >
-        <span className="vs-menu-icon">{Glyph ? <Glyph /> : null}</span>
+        {icons_ ? <span className="vs-menu-icon">{Glyph ? <Glyph /> : null}</span> : null}
         <span className="vs-menu-text">{entry.label}</span>
         {entry.shortcut ? <kbd className="vs-kbd">{entry.shortcut}</kbd> : null}
       </BaseMenu.Item>
@@ -155,6 +167,11 @@ export interface PopoverProps {
   align?: Align
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Names the popover when it has no `title`. */
+  label?: string
+  /** What takes focus when it opens. By default, the first thing that can. */
+  initialFocus?: RefObject<HTMLElement | null>
+  className?: string
 }
 
 /**
@@ -172,6 +189,9 @@ export function Popover({
   align = 'start',
   open,
   onOpenChange,
+  label,
+  initialFocus,
+  className,
 }: PopoverProps) {
   const container = usePortalContainer()
   return (
@@ -179,7 +199,11 @@ export function Popover({
       <BasePopover.Trigger render={trigger} />
       <BasePopover.Portal container={container}>
         <BasePopover.Positioner side={side} align={align} sideOffset={4} className="vs-positioner">
-          <BasePopover.Popup className="vs-popup vs-popover">
+          <BasePopover.Popup
+            className={className ? `vs-popup vs-popover ${className}` : 'vs-popup vs-popover'}
+            aria-label={title ? undefined : label}
+            {...(initialFocus ? { initialFocus } : {})}
+          >
             {title ? <BasePopover.Title className="vs-popover-title">{title}</BasePopover.Title> : null}
             {children}
           </BasePopover.Popup>

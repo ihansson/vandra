@@ -177,7 +177,8 @@ export function images(options: ImagesOptions): ServerPlugin {
           'The image could not be read, or has more pixels than this server allows.',
         )
       }
-      await cache?.set(key, image)
+      // A cache that cannot keep it does not cost the reader the image.
+      await cache?.set(key, image).catch(() => {})
     }
     return new Response(request.method === 'HEAD' ? null : (image.body as Uint8Array<ArrayBuffer>), {
       status: 200,

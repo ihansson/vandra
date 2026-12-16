@@ -87,7 +87,7 @@ async function setup(
   const signer = imageSigner({ secret: SECRET })
   const get = (url: string, headers: Record<string, string> = {}) =>
     handler(new Request(new URL(url, 'http://cms.test'), { headers }))
-  return { host, call, id, signer, get, up }
+  return { host, call, id, signer, get, up, handler }
 }
 
 const colour = async (body: ArrayBuffer, x: number, y: number) => {
@@ -161,6 +161,25 @@ describe('the route', () => {
     const few = await setup({ maxInputPixels: 1000 })
     const frame = imageFrame({ url: '', _ref: few.id, width: 400, height: 200 }, { width: 20 })
     expect((await few.get(await few.signer.url(frame))).status).toBe(422)
+  })
+
+  it('answers only with the frozen error codes, and 404 for a malformed address', async () => {
+    const { id, signer, get, handler } = await setup({ maxInputPixels: 1000 })
+    const post = await handler(
+      new Request(`http://cms.test/plugins/images/${id}`, {
+        method: 'POST',
+        headers: { origin: 'http://cms.test' },
+      }),
+    )
+    expect(post.status).toBe(405)
+    expect(post.headers.get('allow')).toBe('GET, HEAD')
+    expect((await post.json()).error.code).toBe('unsupported')
+    const frame = imageFrame({ url: '', _ref: id, width: 400, height: 200 }, { width: 20 })
+    const tooMany = await get(await signer.url(frame))
+    expect(tooMany.status).toBe(422)
+    expect((await tooMany.json()).error.code).toBe('validation')
+    const malformed = await get('/plugins/images/%E0%A4%A?t=x')
+    expect(malformed.status).toBe(404)
   })
 
   it('never transforms an SVG', async () => {

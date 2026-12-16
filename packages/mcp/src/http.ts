@@ -10,7 +10,7 @@
  * revoked token stops working on the next request.
  */
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { type Actor, type Host, isAnonymous, isVandraError, VandraError } from '@vandra/core'
+import { type Actor, type ErrorCode, type Host, isAnonymous, isVandraError, VandraError } from '@vandra/core'
 import { agentActor, createMcpServer, type HostSource, type McpServerOptions } from './server.js'
 
 export interface McpHttpOptions extends Omit<McpServerOptions, 'actor' | 'root'> {
@@ -54,7 +54,7 @@ function ownOrigin(request: Request): string {
 /** A JSON-RPC error with no id, which is what a client gets when the request never reached the MCP server. */
 function rpcError(
   status: number,
-  code: string,
+  code: ErrorCode,
   message: string,
   headers: Record<string, string> = {},
 ): Response {
@@ -138,7 +138,7 @@ export function createMcpHandler(source: Host | HostSource, options: McpHttpOpti
 
     const length = Number(request.headers.get('content-length') ?? 0)
     if (length > maxBodySize)
-      return rpcError(413, 'too_large', `The request body is over ${maxBodySize} bytes.`)
+      return rpcError(413, 'validation', `The request body is over ${maxBodySize} bytes.`)
 
     let actor: Actor
     try {

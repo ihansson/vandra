@@ -5,7 +5,14 @@
  * Each request runs as the actor `PluginContext.authenticate` finds for it,
  * so it sees exactly what the same caller would see on `/v1/query`.
  */
-import { type Core, definePlugin, isVandraError, type PluginContext, type ServerPlugin } from '@vandra/core'
+import {
+  type Core,
+  definePlugin,
+  type ErrorCode,
+  isVandraError,
+  type PluginContext,
+  type ServerPlugin,
+} from '@vandra/core'
 import type { GraphQLFormattedError, GraphQLSchema } from 'graphql'
 import { type ExecuteLimits, executeGraphQL } from './execute.js'
 import { graphqlSchemaOf } from './schema.js'
@@ -35,7 +42,7 @@ class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    readonly code: string,
+    readonly code: ErrorCode,
     readonly headers: Record<string, string> = {},
   ) {
     super(message)
@@ -50,18 +57,18 @@ function parseJson(text: string, what: string): unknown {
   try {
     return JSON.parse(text)
   } catch {
-    throw new HttpError(400, `${what} is not valid JSON.`, 'bad_request')
+    throw new HttpError(400, `${what} is not valid JSON.`, 'validation')
   }
 }
 
 function checkParams(raw: Record<string, unknown>): Params {
   const { query, variables, operationName } = raw
   if (typeof query !== 'string' || !query.trim())
-    throw new HttpError(400, 'A GraphQL request needs "query", the GraphQL document.', 'bad_request')
+    throw new HttpError(400, 'A GraphQL request needs "query", the GraphQL document.', 'validation')
   if (variables !== undefined && variables !== null && !isRecord(variables))
-    throw new HttpError(400, '"variables" must be an object.', 'bad_request')
+    throw new HttpError(400, '"variables" must be an object.', 'validation')
   if (operationName !== undefined && operationName !== null && typeof operationName !== 'string')
-    throw new HttpError(400, '"operationName" must be a string.', 'bad_request')
+    throw new HttpError(400, '"operationName" must be a string.', 'validation')
   return {
     query,
     variables: (variables as Record<string, unknown> | null) ?? null,
@@ -71,7 +78,7 @@ function checkParams(raw: Record<string, unknown>): Params {
 
 async function readBody(request: Request, max: number): Promise<string> {
   const declared = Number(request.headers.get('content-length') ?? '0')
-  const tooLarge = () => new HttpError(413, `The request body is larger than ${max} bytes.`, 'too_large')
+  const tooLarge = () => new HttpError(413, `The request body is larger than ${max} bytes.`, 'validation')
   if (declared > max) throw tooLarge()
   if (!request.body) return ''
   const reader = request.body.getReader()
@@ -107,10 +114,9 @@ async function readParams(request: Request, maxBody: number): Promise<Params> {
     })
   }
   const type = (request.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase()
-  if (type !== JSON_TYPE)
-    throw new HttpError(415, `Send the request as ${JSON_TYPE}.`, 'unsupported_media_type')
+  if (type !== JSON_TYPE) throw new HttpError(415, `Send the request as ${JSON_TYPE}.`, 'validation')
   const body = parseJson(await readBody(request, maxBody), 'The request body')
-  if (!isRecord(body)) throw new HttpError(400, 'The request body must be a JSON object.', 'bad_request')
+  if (!isRecord(body)) throw new HttpError(400, 'The request body must be a JSON object.', 'validation')
   return checkParams(body)
 }
 
@@ -162,12 +168,12 @@ export function graphql(options: GraphQLOptions = {}): ServerPlugin {
     // Clients that ask for the newer media type get status codes that say what went wrong.
     const modern = accept.includes(GRAPHQL_RESPONSE_TYPE)
     const mediaType = modern ? GRAPHQL_RESPONSE_TYPE : JSON_TYPE
-    const fail = (status: number, message: string, code: string, headers?: Record<string, string>) =>
+    const fail = (status: number, message: string, code: ErrorCode, headers?: Record<string, string>) =>
       respond(status, { errors: [{ message, extensions: { code } }] }, mediaType, headers)
 
     try {
       if (request.method !== 'GET' && request.method !== 'POST')
-        throw new HttpError(405, 'Use GET or POST.', 'method_not_allowed', { allow: 'GET, POST' })
+        throw new HttpError(405, 'Use GET or POST.', 'unsupported', { allow: 'GET, POST' })
       const params = await readParams(request, maxBody)
       const actor = await context.authenticate(request)
       const output = await executeGraphQL({

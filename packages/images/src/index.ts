@@ -19,6 +19,7 @@ import {
   type Actor,
   createSigner,
   definePlugin,
+  type ErrorCode,
   isAnonymous,
   type PluginContext,
   type ServerPlugin,
@@ -60,7 +61,7 @@ const DEFAULTS = {
   quality: 75,
 }
 
-function fail(status: number, code: string, message: string, headers: Record<string, string> = {}) {
+function fail(status: number, code: ErrorCode, message: string, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify({ error: { code, message } }), {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
@@ -107,8 +108,13 @@ export function images(options: ImagesOptions): ServerPlugin {
 
   async function serve(request: Request, context: PluginContext): Promise<Response> {
     if (request.method !== 'GET' && request.method !== 'HEAD')
-      return fail(405, 'method_not_allowed', 'Only GET and HEAD.', { Allow: 'GET, HEAD' })
-    const id = decodeURIComponent((context.rest ?? '').replace(/^\//, ''))
+      return fail(405, 'unsupported', 'Only GET and HEAD.', { Allow: 'GET, HEAD' })
+    let id: string
+    try {
+      id = decodeURIComponent((context.rest ?? '').replace(/^\//, ''))
+    } catch {
+      id = '' // a malformed % sequence names no asset
+    }
     if (!id || id.includes('/')) return fail(404, 'not_found', 'The address names no asset.')
     const token = new URL(request.url).searchParams.get('t')
     // Only signed addresses: an open resize route is a way to burn the server's CPU.
@@ -164,7 +170,7 @@ export function images(options: ImagesOptions): ServerPlugin {
       try {
         bytes = await readAll(stream, limits.maxInputBytes)
       } catch {
-        return fail(413, 'too_large', `The source file is larger than ${limits.maxInputBytes} bytes.`)
+        return fail(413, 'validation', `The source file is larger than ${limits.maxInputBytes} bytes.`)
       }
       try {
         const out = await runTransform(await sharp(), bytes, checked, limits)
@@ -173,7 +179,7 @@ export function images(options: ImagesOptions): ServerPlugin {
         if (error instanceof Error && /sharp, which is not installed/.test(error.message)) throw error
         return fail(
           422,
-          'unprocessable',
+          'validation',
           'The image could not be read, or has more pixels than this server allows.',
         )
       }

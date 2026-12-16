@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # changesets reads git history for the changelogs
       - uses: pnpm/setup@v3
         with:
           runtime: node@24
@@ -36,8 +38,10 @@ jobs:
       - run: pnpm turbo run typecheck test build
       - run: pnpm api
       - name: Apply the changesets
-        run: pnpm changeset version
+        timeout-minutes: 5
+        run: pnpm changeset version < /dev/null
       - name: Pack every package, to see what would be published
+        timeout-minutes: 5
         run: pnpm -r --no-sort --filter='./packages/*' exec pnpm pack --pack-destination "$RUNNER_TEMP/packed"
       - name: Publish
         if: ${{ !inputs.dry-run }}

@@ -1,0 +1,563 @@
+{
+  "_createdAt": "2026-12-16T19:56:23.181Z",
+  "_id": "scheduled-publishing",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T19:56:23.204Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "8730b7b0bcf2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2aa584d23cbf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/schedule"
+        },
+        {
+          "_key": "b4bd1deb824c",
+          "_type": "span",
+          "marks": [],
+          "text": " publishes a document's draft, or unpublishes its published copy, at a set time. A static site has no clock of its own, so the work is done by one operation, "
+        },
+        {
+          "_key": "b8ec90529d8a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schedule.run"
+        },
+        {
+          "_key": "0bdc37c81f03",
+          "_type": "span",
+          "marks": [],
+          "text": ". A server that keeps running calls it on a timer, and anywhere else a cron job calls it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "60cdb0ad1d51",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8f480a1fc265",
+          "_type": "span",
+          "marks": [],
+          "text": "Set it up"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ec00c9566b10",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4cdf93296baa",
+          "_type": "span",
+          "marks": [],
+          "text": "The plugin has three halves: one for the schema, one for the server and one for the Studio."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ac26ee50db10",
+      "_type": "code",
+      "code": "// schema.ts\nimport { scheduleSchema } from '@vandra/schedule/schema'\nexport const schema = defineSchema({ types: [...], plugins: [scheduleSchema()] })\n\n// vandra.config.ts\nimport { schedule } from '@vandra/schedule'\nexport default defineConfig({ schema, store, plugins: [schedule()] })\n\n// vandra.studio.ts\nimport { scheduleStudio } from '@vandra/schedule/studio'\nexport default defineStudio({ plugins: [scheduleStudio()] })",
+      "language": "ts"
+    },
+    {
+      "_key": "f323d9f85eba",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3b61633df74d",
+          "_type": "span",
+          "marks": [],
+          "text": "In the Studio this adds \"Schedule…\" to a document's More menu, a badge in the header such as \"Publishes Thu 17 Dec, 09:00\", and a Scheduled screen on the rail that lists what is waiting. The dialog shows times in the person's own time zone and says which zone it uses. Times are stored in UTC, must be in the future, and can be at most five years ahead."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d8ac02d838a5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "725501458402",
+          "_type": "span",
+          "marks": [],
+          "text": "Who may schedule"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "2ad56d54f95b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a798faf06719",
+          "_type": "span",
+          "marks": [],
+          "text": "Whoever may publish a document may schedule its publishing, and whoever may unpublish it may schedule that. No role needs a new grant. Only "
+        },
+        {
+          "_key": "234f1edccf33",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schedule.run"
+        },
+        {
+          "_key": "5a28927c904b",
+          "_type": "span",
+          "marks": [],
+          "text": " has a permission of its own, so that a cron job's token can hold it and nothing more."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "0db05561da16",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d1d3fa4f30f6",
+          "_type": "span",
+          "marks": [],
+          "text": "A schedule runs as the person who set it, through the same steps as a publish by hand: history names them, and hooks and webhooks fire as usual. Access rules are applied on the day it runs, so a role plugin that looks roles up by id refuses someone who has lost the right since. Revoking an API token cancels the schedules it left waiting."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "245cdaaef949",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2dd2fde2fabb",
+          "_type": "span",
+          "marks": [],
+          "text": "What gets published"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "a7d82a918b41",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "76583c589d81",
+          "_type": "span",
+          "marks": [],
+          "text": "The draft is published as it is when the schedule runs, not as it was when the schedule was set, so editors can keep fixing a page until it goes out. Setting a schedule runs the publish as a dry run first, and answers whether it would work now, so the Studio can warn about a problem early."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4ec473d76ab8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bf0def00efc1",
+          "_type": "span",
+          "marks": [],
+          "text": "A document has at most one waiting publish and one waiting unpublish. A publish and an unpublish can wait side by side, for a page that should be up for a week. A second waiting schedule of the same kind is refused with "
+        },
+        {
+          "_key": "6210ce1681d8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "conflict"
+        },
+        {
+          "_key": "5b33a58fb1e9",
+          "_type": "span",
+          "marks": [],
+          "text": ", naming the first. To move a schedule, pass its "
+        },
+        {
+          "_key": "a4dca43881f0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "id"
+        },
+        {
+          "_key": "49499981810e",
+          "_type": "span",
+          "marks": [],
+          "text": " to "
+        },
+        {
+          "_key": "70051a23491b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schedule.publish"
+        },
+        {
+          "_key": "99927ecd1c06",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "f9d10a64db9c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schedule.unpublish"
+        },
+        {
+          "_key": "2e10c1020ec1",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4b0f6a41643f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "daf757d9dc5f",
+          "_type": "span",
+          "marks": [],
+          "text": "Running it"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1f965c0ec7b1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ff33220a2572",
+          "_type": "span",
+          "marks": [],
+          "text": "A server that keeps running ("
+        },
+        {
+          "_key": "6c28b9354da2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra start"
+        },
+        {
+          "_key": "515950fcaa6b",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "01c9486774f3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "1b040bb49879",
+          "_type": "span",
+          "marks": [],
+          "text": ", a container) needs nothing more. The plugin sets a timer for the next waiting schedule, and when the server starts it runs what came due while it was stopped."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a7f7b84259a9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0b999145b5cb",
+          "_type": "span",
+          "marks": [],
+          "text": "On a serverless host there is no timer that outlives a request. Call "
+        },
+        {
+          "_key": "6b4bba1e9269",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schedule.run"
+        },
+        {
+          "_key": "767737a16f77",
+          "_type": "span",
+          "marks": [],
+          "text": " from a cron job with a token that holds the "
+        },
+        {
+          "_key": "7d6d36f0512a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schedule.run"
+        },
+        {
+          "_key": "cecd5f9c835f",
+          "_type": "span",
+          "marks": [],
+          "text": " permission. With GitHub Actions, every five minutes:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "955347aad7d9",
+      "_type": "code",
+      "code": "# .github/workflows/schedule.yml\non:\n  schedule: [{ cron: \"*/5 * * * *\" }]\njobs:\n  run:\n    runs-on: ubuntu-latest\n    timeout-minutes: 2\n    steps:\n      - run: >\n          curl -fsS -X POST \"$VANDRA_URL/v1/op/schedule.run\"\n          -H \"authorization: Bearer $VANDRA_TOKEN\" -H 'content-type: application/json' -d '{}'\n        env:\n          VANDRA_URL: ${{ secrets.VANDRA_URL }}\n          VANDRA_TOKEN: ${{ secrets.VANDRA_SCHEDULE_TOKEN }}",
+      "language": "yaml"
+    },
+    {
+      "_key": "ea6c5e4610bb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a77cec8a89fe",
+          "_type": "span",
+          "marks": [],
+          "text": "A cron run is as late as its schedule: every five minutes means a publish set for 9:00 happens by 9:05. GitHub may also run scheduled workflows late when it is busy."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b52d6d0acfe9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "de6a010f5abe",
+          "_type": "span",
+          "marks": [],
+          "text": "Two runs at once, such as a timer and a cron job or two server instances, carry each schedule out once. Errors that the same call would meet again, such as a validation problem, fail the schedule at once. Other errors are retried after 1, 5 and 30 minutes, then the schedule fails, and the Studio shows the message. Unpublishing a document that is already down, or publishing one with no draft, counts as done."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8c68f51cb2b1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0b5f881bc7d5",
+          "_type": "span",
+          "marks": [],
+          "text": "Options"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ef87e5655b7c",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "b8b45a7b394c",
+          "cells": [
+            "Option",
+            "Default",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "83a3dc734b99",
+          "cells": [
+            "`timer`",
+            "`true`",
+            "Run what is due on a timer in this process"
+          ]
+        },
+        {
+          "_key": "313f7a6d906a",
+          "cells": [
+            "`retryDelays`",
+            "`[1, 5, 30]`",
+            "Minutes before each retry after an error that may pass"
+          ]
+        },
+        {
+          "_key": "bb9311a8f179",
+          "cells": [
+            "`keepDays`",
+            "`30`",
+            "Days to keep done and failed schedules"
+          ]
+        },
+        {
+          "_key": "aa71a5d8c0a0",
+          "cells": [
+            "`onError`",
+            "none",
+            "Called with each failure"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "44a492d664ac",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d2cf852dad4f",
+          "_type": "span",
+          "marks": [],
+          "text": "Operations"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "0aadc9ee1d2b",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "77f6269f200a",
+          "cells": [
+            "Operation",
+            "Permission",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "56a679094df9",
+          "cells": [
+            "`schedule.publish`",
+            "`documents.publish`",
+            "Publish these documents together at a time"
+          ]
+        },
+        {
+          "_key": "f9c2fbb6ad58",
+          "cells": [
+            "`schedule.unpublish`",
+            "`documents.unpublish`",
+            "Unpublish these documents at a time"
+          ]
+        },
+        {
+          "_key": "da18d665c1b1",
+          "cells": [
+            "`schedule.list`",
+            "`documents.readDrafts`",
+            "Waiting schedules soonest first, then done and failed ones"
+          ]
+        },
+        {
+          "_key": "d37f4cab04db",
+          "cells": [
+            "`schedule.cancel`",
+            "`documents.readDrafts`, and the schedule's own action",
+            "Cancel a waiting schedule, or remove a finished one"
+          ]
+        },
+        {
+          "_key": "8f5c3544a9b8",
+          "cells": [
+            "`schedule.run`",
+            "`schedule.run`",
+            "Carry out what is due, and prune old finished schedules"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "54fb3721413d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ace697cf8e08",
+          "_type": "span",
+          "marks": [],
+          "text": "Their inputs and outputs are in the "
+        },
+        {
+          "_key": "c0a852955f11",
+          "_type": "span",
+          "marks": [
+            "ac49d4fe57ad"
+          ],
+          "text": "operation reference"
+        },
+        {
+          "_key": "34107eea27aa",
+          "_type": "span",
+          "marks": [],
+          "text": ". To publish several documents together at one time, with a preview of all of them, use "
+        },
+        {
+          "_key": "6c12612afe97",
+          "_type": "span",
+          "marks": [
+            "411e5108e6e1"
+          ],
+          "text": "releases"
+        },
+        {
+          "_key": "5ac3a5670889",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "ac49d4fe57ad",
+          "_type": "link",
+          "href": "/reference/schedule/"
+        },
+        {
+          "_key": "411e5108e6e1",
+          "_type": "link",
+          "href": "/docs/releases/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "scheduled-publishing",
+  "summary": "Publish a draft, or take a page down, at a time someone picked, with @vandra/schedule.",
+  "title": "Scheduled publishing"
+}

@@ -1,0 +1,813 @@
+{
+  "_createdAt": "2026-12-16T19:56:30.227Z",
+  "_id": "graphql",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T19:56:30.231Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "c5f5a1245bb0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "654a3cde0cba",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/graphql"
+        },
+        {
+          "_key": "6028cd6b18f2",
+          "_type": "span",
+          "marks": [],
+          "text": " serves a read-only GraphQL schema generated from the Vandra schema. Every query is answered by the same query engine as "
+        },
+        {
+          "_key": "f1fa3dae02c7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/v1/query"
+        },
+        {
+          "_key": "4f12785794db",
+          "_type": "span",
+          "marks": [],
+          "text": ", as the same caller, so access rules, the permission to read drafts, locales and the reference depth limit apply as on the HTTP and MCP surfaces. It exists for tools and languages that expect GraphQL. Nothing else in Vandra depends on it, and the JSON query form remains the one query interface."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "59fa44206af4",
+      "_type": "code",
+      "code": "// vandra.config.ts\nimport { graphql } from '@vandra/graphql'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [tokenAuth(), graphql()],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "767fe929af2e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "29eb9e417135",
+          "_type": "span",
+          "marks": [],
+          "text": "The endpoint is "
+        },
+        {
+          "_key": "b09725295ef2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/plugins/graphql"
+        },
+        {
+          "_key": "f7ce533d830b",
+          "_type": "span",
+          "marks": [],
+          "text": ", relative to where the server is mounted."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "dd7de446a211",
+      "_type": "code",
+      "code": "{\n  allPost(\n    where: { publishedAt: { lte: \"2026-12-15T00:00:00Z\" } }\n    orderBy: [{ field: publishedAt, direction: DESC }]\n    limit: 10\n  ) {\n    count\n    items {\n      title\n      author {\n        name\n      }\n    }\n  }\n}",
+      "language": "graphql"
+    },
+    {
+      "_key": "abda1cccaba7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3ffd4b3d4bc0",
+          "_type": "span",
+          "marks": [],
+          "text": "Each root field is one call to the engine, whatever it selects: references, unions and reverse lookups below it are part of that one query."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "aef2128e8fa7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7a7fb4fa6c3e",
+          "_type": "span",
+          "marks": [],
+          "text": "What 1.0 leaves out"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3e6491649df5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d3d9400032e4",
+          "_type": "span",
+          "marks": [],
+          "text": "There are no mutations: writes go through the operations. "
+        },
+        {
+          "_key": "7ebf341488f2",
+          "_type": "span",
+          "marks": [
+            "1e1699aaf0ec"
+          ],
+          "text": "Aggregate queries"
+        },
+        {
+          "_key": "3035728ca232",
+          "_type": "span",
+          "marks": [],
+          "text": " are not in the GraphQL schema yet, so counts and sums by group are read with the client or the JSON form."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "1e1699aaf0ec",
+          "_type": "link",
+          "href": "/docs/reading-content/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "c9abdb4fd4a2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "465f4954f88e",
+          "_type": "span",
+          "marks": [],
+          "text": "The schema"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "90950c4c69ce",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "384df4a0985b",
+          "_type": "span",
+          "marks": [],
+          "text": "For a type "
+        },
+        {
+          "_key": "5d596e0a4976",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "post"
+        },
+        {
+          "_key": "89eb5772a6f1",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "22bd5ceeed1d",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "623a44665db6",
+          "cells": [
+            "GraphQL",
+            "What it is"
+          ]
+        },
+        {
+          "_key": "c0d552311c38",
+          "cells": [
+            "`type Post implements VandraDocument`",
+            "The document, with its system fields and its own fields"
+          ]
+        },
+        {
+          "_key": "b58fae723c84",
+          "cells": [
+            "`post(id:)`",
+            "One document, or null when it does not exist, is of another type, or cannot be read"
+          ]
+        },
+        {
+          "_key": "1b13ba70e702",
+          "cells": [
+            "`allPost(where:, orderBy:, limit:, offset:, cursor:)`",
+            "A page: `{ items, count, cursor }`. `count` is only computed when selected"
+          ]
+        },
+        {
+          "_key": "78ca5eaf8ef0",
+          "cells": [
+            "`settings`",
+            "A singleton has one field and no list"
+          ]
+        },
+        {
+          "_key": "d94fb859db68",
+          "cells": [
+            "`documentById(id:)`",
+            "Any document, as `VandraDocument`"
+          ]
+        },
+        {
+          "_key": "2f56c34da262",
+          "cells": [
+            "`referencedByPostAuthor`",
+            "On every type `post.author` can point at: the posts that point here"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "27e448fa6450",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2492a1fdf9a3",
+          "_type": "span",
+          "marks": [],
+          "text": "Every read takes "
+        },
+        {
+          "_key": "1948b14baa0b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "perspective: PUBLISHED | DRAFT"
+        },
+        {
+          "_key": "f110827f6397",
+          "_type": "span",
+          "marks": [],
+          "text": ". When the schema has locales, reads also take "
+        },
+        {
+          "_key": "f6c1eeb578c2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "locale"
+        },
+        {
+          "_key": "9c2ba77aaede",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "f282a7520093",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "fallback"
+        },
+        {
+          "_key": "dc7e3a6e2f41",
+          "_type": "span",
+          "marks": [],
+          "text": " and, for lists, "
+        },
+        {
+          "_key": "03c3d5faf46e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "includeFallback"
+        },
+        {
+          "_key": "582da2e52642",
+          "_type": "span",
+          "marks": [],
+          "text": ". A schema with locales is always read in one locale, the default unless the query names another, so a localised field is a single value."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9652e4faeb25",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1fee977644b0",
+          "_type": "span",
+          "marks": [],
+          "text": "Every field is nullable in GraphQL, required or not: a draft may lack a required field, and a reference the caller cannot read resolves to null."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bc04e226e01a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e37ed444a5ac",
+          "_type": "span",
+          "marks": [],
+          "text": "Fields map like this:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9d2ffd9fb076",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "2323675ddede",
+          "cells": [
+            "Vandra",
+            "GraphQL"
+          ]
+        },
+        {
+          "_key": "6b33ce01cfb1",
+          "cells": [
+            "`string`, `number`, `boolean`",
+            "`String`, `Float`, `Boolean`"
+          ]
+        },
+        {
+          "_key": "9aa4805cff2b",
+          "cells": [
+            "`datetime`, `date`",
+            "`DateTime`, `Date`, both ISO strings"
+          ]
+        },
+        {
+          "_key": "a1d8a6fb3cf0",
+          "cells": [
+            "`enum`",
+            "An enum such as `Post_Status`, or `String` when a value is not a valid GraphQL name"
+          ]
+        },
+        {
+          "_key": "c294499ec244",
+          "cells": [
+            "`object`",
+            "An object type such as `Post_Seo`"
+          ]
+        },
+        {
+          "_key": "d154371fe39a",
+          "cells": [
+            "`array`",
+            "A list"
+          ]
+        },
+        {
+          "_key": "0230fb253112",
+          "cells": [
+            "`union`",
+            "A union such as `Post_Blocks`. Each member has `_key` and `_type`"
+          ]
+        },
+        {
+          "_key": "f0e00f6b614e",
+          "cells": [
+            "`reference`",
+            "The target type, or a union when it can point at several types"
+          ]
+        },
+        {
+          "_key": "a4931f4b9cab",
+          "cells": [
+            "`asset`",
+            "`ResolvedAsset`, with `url`, `width`, `height`, `alt`, `crop`, `hotspot` and the rest"
+          ]
+        },
+        {
+          "_key": "519baa2a1c6a",
+          "cells": [
+            "`richText`, `json`",
+            "`JSON`. Rich text is Portable Text as stored"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "5a317f1c55b3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0aba17a68d0e",
+          "_type": "span",
+          "marks": [],
+          "text": "Type names are the Vandra name in PascalCase, and nested types take the path joined by "
+        },
+        {
+          "_key": "0874d7828dda",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_"
+        },
+        {
+          "_key": "2547e4cc910a",
+          "_type": "span",
+          "marks": [],
+          "text": ". When two names meet, the schema refuses to build and names both. "
+        },
+        {
+          "_key": "1b39a1ce4c88",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "printGraphQLSchema(schema)"
+        },
+        {
+          "_key": "12f21ccfa95b",
+          "_type": "span",
+          "marks": [],
+          "text": " returns the schema as SDL for code generators."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ce54f4d631a6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cd02987a35e1",
+          "_type": "span",
+          "marks": [],
+          "text": "Filters and order"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ef2598d8cefc",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cb98a1a82229",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "where"
+        },
+        {
+          "_key": "03154342b5d0",
+          "_type": "span",
+          "marks": [],
+          "text": " mirrors the JSON form: "
+        },
+        {
+          "_key": "72c9e2400995",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ title: { contains: \"x\" } }"
+        },
+        {
+          "_key": "fe282d477ec9",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "8d21151b5819",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ author: { name: { eq: \"Ada\" } } }"
+        },
+        {
+          "_key": "8a4f6f333e7c",
+          "_type": "span",
+          "marks": [],
+          "text": " (through a reference, one level deep), and "
+        },
+        {
+          "_key": "61c8a6a0a2d5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_and"
+        },
+        {
+          "_key": "2f2d4cd953ba",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "6e39b61e0fd1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_or"
+        },
+        {
+          "_key": "154ac7906b48",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "5f250b3dcda7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_not"
+        },
+        {
+          "_key": "9c5c0f33c4b2",
+          "_type": "span",
+          "marks": [],
+          "text": ". Operators are typed per field kind, so an operator the engine would refuse is a validation error before the query runs. "
+        },
+        {
+          "_key": "4e55242d2bfe",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "orderBy"
+        },
+        {
+          "_key": "d8279aaa6757",
+          "_type": "span",
+          "marks": [],
+          "text": " takes "
+        },
+        {
+          "_key": "3e746b717ee9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ field, direction }"
+        },
+        {
+          "_key": "e00aa9b91031",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1b35a6272fc6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8c2af6e8d357",
+          "_type": "span",
+          "marks": [],
+          "text": "HTTP"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "b3a923c091c5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "05282b25e506",
+          "_type": "span",
+          "marks": [],
+          "text": "The endpoint follows "
+        },
+        {
+          "_key": "af6cf07be2a3",
+          "_type": "span",
+          "marks": [
+            "730aea03321c"
+          ],
+          "text": "GraphQL over HTTP"
+        },
+        {
+          "_key": "6ddd88d3bbba",
+          "_type": "span",
+          "marks": [],
+          "text": ": "
+        },
+        {
+          "_key": "6cdaa733bd61",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "POST"
+        },
+        {
+          "_key": "124a88d37934",
+          "_type": "span",
+          "marks": [],
+          "text": " with a JSON body "
+        },
+        {
+          "_key": "8a768c107705",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ query, variables, operationName }"
+        },
+        {
+          "_key": "0840d2eb9e17",
+          "_type": "span",
+          "marks": [],
+          "text": ", or "
+        },
+        {
+          "_key": "e5fb9d526a70",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "GET"
+        },
+        {
+          "_key": "dc68cd3c97dc",
+          "_type": "span",
+          "marks": [],
+          "text": " with the same in the address. A client that accepts "
+        },
+        {
+          "_key": "2599675052f9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "application/graphql-response+json"
+        },
+        {
+          "_key": "594e8631a781",
+          "_type": "span",
+          "marks": [],
+          "text": " gets that media type, with 400 for a request that does not parse or validate. Responses carry "
+        },
+        {
+          "_key": "db8dda89c9c9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Cache-Control: no-store"
+        },
+        {
+          "_key": "3312ae8635f8",
+          "_type": "span",
+          "marks": [],
+          "text": ". Errors from core keep their code in "
+        },
+        {
+          "_key": "0410871c35f5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "extensions.code"
+        },
+        {
+          "_key": "a1f33dde7f8c",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "730aea03321c",
+          "_type": "link",
+          "href": "https://graphql.github.io/graphql-over-http/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "ae8c6b2ead12",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "df15789da430",
+          "_type": "span",
+          "marks": [],
+          "text": "Options"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "0442b0afd039",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "37225263a6ce",
+          "cells": [
+            "Option",
+            "Default",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "d36316a84436",
+          "cells": [
+            "`introspection`",
+            "`true`",
+            "Answer introspection queries"
+          ]
+        },
+        {
+          "_key": "2e2f6dc95921",
+          "cells": [
+            "`maxDepth`",
+            "12",
+            "How deep a selection may nest"
+          ]
+        },
+        {
+          "_key": "7a7dd1e9193c",
+          "cells": [
+            "`maxTokens`",
+            "5000",
+            "Parser token limit"
+          ]
+        },
+        {
+          "_key": "d587701c7f2d",
+          "cells": [
+            "`defaultLimit`",
+            "100",
+            "The page size of a list with no `limit`"
+          ]
+        },
+        {
+          "_key": "5054cf16b51a",
+          "cells": [
+            "`maxLimit`",
+            "1000",
+            "The largest `limit`"
+          ]
+        },
+        {
+          "_key": "006b0249e74e",
+          "cells": [
+            "`maxBodySize`",
+            "100 KB",
+            "Larger request bodies are refused"
+          ]
+        },
+        {
+          "_key": "98edd2f1f0f2",
+          "cells": [
+            "`onError`",
+            "`console.error`",
+            "Told about errors that are not core's"
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "graphql",
+  "summary": "An optional, read-only GraphQL endpoint generated from the schema and answered by the same query engine.",
+  "title": "GraphQL"
+}

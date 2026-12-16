@@ -1,0 +1,704 @@
+{
+  "_createdAt": "2026-12-16T19:56:30.275Z",
+  "_id": "roles",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T19:56:30.278Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "8b28305d186e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "89a8288f2ee2",
+          "_type": "span",
+          "marks": [],
+          "text": "Without an access plugin, everyone who signs in may do everything (see "
+        },
+        {
+          "_key": "91f529f1703e",
+          "_type": "span",
+          "marks": [
+            "a485e7d5bdad"
+          ],
+          "text": "Logins and tokens"
+        },
+        {
+          "_key": "092cfc86fc7a",
+          "_type": "span",
+          "marks": [],
+          "text": "). "
+        },
+        {
+          "_key": "ca4f1d88562a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/access-roles"
+        },
+        {
+          "_key": "dbf41071b264",
+          "_type": "span",
+          "marks": [],
+          "text": " gives people named roles instead, with rules per document type and per operation. It is a server plugin and adds no operations of its own."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "a485e7d5bdad",
+          "_type": "link",
+          "href": "/docs/logins-and-tokens/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "69575d702d98",
+      "_type": "code",
+      "code": "// vandra.config.ts\nimport { roles } from '@vandra/access-roles'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    githubAuth({ ... }),\n    tokenAuth(),\n    roles({\n      members: { 'github:1234': 'admin', 'github:5678': 'author' },\n      roles: {\n        // Authors write only their own posts, read the settings and never see form entries.\n        author: { extends: 'author', types: { post: 'own', settings: 'read', formSubmission: false } },\n        reviewer: { extends: 'viewer', can: ['documents.readDrafts', 'documents.publish'] },\n      },\n    }),\n  ],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "11ef95180a00",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "52606ead724a",
+          "_type": "span",
+          "marks": [],
+          "text": "Built-in roles"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "34987fa4d63e",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "3643d48496e9",
+          "cells": [
+            "Role",
+            "Can"
+          ]
+        },
+        {
+          "_key": "9ac161273df2",
+          "cells": [
+            "`public`",
+            "Read published content. The role of anonymous requests"
+          ]
+        },
+        {
+          "_key": "5f9a9ba77158",
+          "cells": [
+            "`viewer`",
+            "Read published content, the schema, the capabilities and people's names. Not drafts"
+          ]
+        },
+        {
+          "_key": "43bc89fef38b",
+          "cells": [
+            "`author`",
+            "The above, plus read and write drafts, preview and upload assets. Not publish, unpublish, delete or restore"
+          ]
+        },
+        {
+          "_key": "7fea5c9e3526",
+          "cells": [
+            "`editor`",
+            "Every `documents.*` and `assets.*` permission"
+          ]
+        },
+        {
+          "_key": "b609a33791e3",
+          "cells": [
+            "`admin`",
+            "Everything, plugin permissions such as `authToken.manage` included"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "838e3ed23254",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9bb2de34330d",
+          "_type": "span",
+          "marks": [],
+          "text": "A role you define with the name of a built-in one replaces it. "
+        },
+        {
+          "_key": "125b5ce9c41f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "extends: 'author'"
+        },
+        {
+          "_key": "da4491af6718",
+          "_type": "span",
+          "marks": [],
+          "text": " inside your own "
+        },
+        {
+          "_key": "8153dfd76325",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "author"
+        },
+        {
+          "_key": "c0b532e42657",
+          "_type": "span",
+          "marks": [],
+          "text": " starts from the built-in one."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "f0f32b9a95a9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6e8e94424b7e",
+          "_type": "span",
+          "marks": [],
+          "text": "Where roles come from"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "b8ecc66871b3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a4730f9c0f0b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "claims.roles"
+        },
+        {
+          "_key": "e604456be096",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "04624fab48a7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "claims.role"
+        },
+        {
+          "_key": "c19eeae4d348",
+          "_type": "span",
+          "marks": [],
+          "text": ", which sign-in plugins set, such as "
+        },
+        {
+          "_key": "fcc53bc184ea",
+          "_type": "span",
+          "marks": [
+            "97a56a2a69ea"
+          ],
+          "text": "OpenID Connect"
+        },
+        {
+          "_key": "6672a2a5e92c",
+          "_type": "span",
+          "marks": [],
+          "text": " with its "
+        },
+        {
+          "_key": "cfa239a177c9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "roles"
+        },
+        {
+          "_key": "6e2c28eada53",
+          "_type": "span",
+          "marks": [],
+          "text": " option. Names this config does not define are ignored, so a provider may send groups of its own."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [
+        {
+          "_key": "97a56a2a69ea",
+          "_type": "link",
+          "href": "/docs/oidc-sign-in/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "322822aa0b2d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "94d209d47178",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "members"
+        },
+        {
+          "_key": "9d7f84ab45f6",
+          "_type": "span",
+          "marks": [],
+          "text": ", by actor id: "
+        },
+        {
+          "_key": "f8f46efed0f2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ 'github:1234': 'admin' }"
+        },
+        {
+          "_key": "ea5a03d3ef0a",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "df043e6ad264",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "753c176a648e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "assign(actor)"
+        },
+        {
+          "_key": "92952346b8c7",
+          "_type": "span",
+          "marks": [],
+          "text": ", a function of yours."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "985fb3af5dac",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "19d60b4f33d4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "signedIn"
+        },
+        {
+          "_key": "219a700fdb01",
+          "_type": "span",
+          "marks": [],
+          "text": ", roles every signed-in person has. None by default, so someone signed in with no role can do nothing."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9ef41fb5e500",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9f2575733baa",
+          "_type": "span",
+          "marks": [],
+          "text": "Anonymous requests have the "
+        },
+        {
+          "_key": "0e0f5d57a601",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "anonymous"
+        },
+        {
+          "_key": "c8b8152e63d8",
+          "_type": "span",
+          "marks": [],
+          "text": " roles, "
+        },
+        {
+          "_key": "48345edf7b1e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "public"
+        },
+        {
+          "_key": "08fc1bbd1e0a",
+          "_type": "span",
+          "marks": [],
+          "text": " by default. The local user of "
+        },
+        {
+          "_key": "9a30ae19eb45",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra dev"
+        },
+        {
+          "_key": "eb6b325ac3b9",
+          "_type": "span",
+          "marks": [],
+          "text": " has the "
+        },
+        {
+          "_key": "dea93973cda8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "local"
+        },
+        {
+          "_key": "5b6163769773",
+          "_type": "span",
+          "marks": [],
+          "text": " roles, "
+        },
+        {
+          "_key": "8d10587e2d0b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "admin"
+        },
+        {
+          "_key": "57b5069c8532",
+          "_type": "span",
+          "marks": [],
+          "text": " by default."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "28f7bd3a8ad5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "17cc660f8e0b",
+          "_type": "span",
+          "marks": [],
+          "text": "Someone with several roles may do what any one of them allows. A write is allowed only when one role both holds the operation's permission and allows it on the type, so two roles never add up to more than either."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2d0683bd423f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "69cf520ae3a6",
+          "_type": "span",
+          "marks": [],
+          "text": "A role"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "347673cedf7f",
+      "_type": "code",
+      "code": "{\n  extends: 'viewer',                       // or a list\n  can: ['documents.readDrafts', 'seo.*'],  // names, \"prefix.*\" or \"*\"\n  cannot: ['documents.delete'],            // removes what it extends; its own can wins\n  types: {\n    post: 'own',\n    settings: 'read',\n    formSubmission: false,\n    page: { read: true, write: 'own', owner: 'author', except: ['documents.unpublish'] },\n    '*': 'published',                      // every type not listed\n  },\n}",
+      "language": "ts"
+    },
+    {
+      "_key": "9ae29a5089c8",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "98aaec70bf63",
+          "cells": [
+            "Type rule",
+            "Reads",
+            "Writes"
+          ]
+        },
+        {
+          "_key": "fbf945fcb96a",
+          "cells": [
+            "`false`",
+            "none",
+            "none"
+          ]
+        },
+        {
+          "_key": "695122924fae",
+          "cells": [
+            "`'read'`",
+            "all",
+            "none"
+          ]
+        },
+        {
+          "_key": "ddc7dc3cb96d",
+          "cells": [
+            "`'published'`",
+            "published only",
+            "none"
+          ]
+        },
+        {
+          "_key": "33e39dfa6c20",
+          "cells": [
+            "`'own'`",
+            "all",
+            "only documents whose owner field holds the person's id, before and after the write"
+          ]
+        },
+        {
+          "_key": "2cccd10990ba",
+          "cells": [
+            "`{ read, write, only, except, owner }`",
+            "`true`, `false`, `'published'` or `'own'`",
+            "`true`, `false` or `'own'`. `only` and `except` name operations or permissions"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "20545a6d0c3b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "24899ab9559c",
+          "_type": "span",
+          "marks": [],
+          "text": "The owner field is "
+        },
+        {
+          "_key": "04f0bcbaf85f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "owner"
+        },
+        {
+          "_key": "15db81a8c21f",
+          "_type": "span",
+          "marks": [],
+          "text": " unless the plugin's "
+        },
+        {
+          "_key": "ffd4b0f789f7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "owner"
+        },
+        {
+          "_key": "3c6fd9c01521",
+          "_type": "span",
+          "marks": [],
+          "text": " option or the rule says otherwise. It is a top-level string field holding an actor id. "
+        },
+        {
+          "_key": "675b33b7e9c6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "read: 'own'"
+        },
+        {
+          "_key": "cf41f2d34e40",
+          "_type": "span",
+          "marks": [],
+          "text": " is a filter merged into every query, count and lookup, so pages and counts stay right."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a51f64018352",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b6b08e002144",
+          "_type": "span",
+          "marks": [],
+          "text": "A permission name that no operation uses is an error when the config loads or the server starts, with the nearest name suggested, so a typo or a role that names a plugin missing from the config fails early."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7b9d3dbcbca7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d0f7ec7ae8a5",
+          "_type": "span",
+          "marks": [],
+          "text": "API tokens and the Studio"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "86cec7b03b77",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a643c91a8ed3",
+          "_type": "span",
+          "marks": [],
+          "text": "A token from "
+        },
+        {
+          "_key": "fb59ed17c089",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/auth-token"
+        },
+        {
+          "_key": "37d49ab17b07",
+          "_type": "span",
+          "marks": [],
+          "text": " keeps its scope. With no role it can do what its scope allows. Roles on it can narrow it, never widen it. Only "
+        },
+        {
+          "_key": "dc6fb9a13014",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "admin"
+        },
+        {
+          "_key": "7e34ce7076b6",
+          "_type": "span",
+          "marks": [],
+          "text": " holds "
+        },
+        {
+          "_key": "a105a0d795f9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "authToken.manage"
+        },
+        {
+          "_key": "b7ebac0eb1a2",
+          "_type": "span",
+          "marks": [],
+          "text": ", so only admins make tokens."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "e3860dc9422d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7a3f3072af86",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio asks "
+        },
+        {
+          "_key": "8d65ce6cd73a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "system.permissions"
+        },
+        {
+          "_key": "92dd7e3e74f6",
+          "_type": "span",
+          "marks": [],
+          "text": " what the signed-in person may do, and this plugin answers it, so the Studio hides what a role cannot do. Hiding a field in the Studio is not an access rule: see "
+        },
+        {
+          "_key": "8ada4bbef5a3",
+          "_type": "span",
+          "marks": [
+            "3709a438bc38"
+          ],
+          "text": "Conditional fields"
+        },
+        {
+          "_key": "848ff2ba0ca0",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "3709a438bc38",
+          "_type": "link",
+          "href": "/docs/conditional-fields/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "roles",
+  "summary": "Named roles with rules per document type and per operation, with @vandra/access-roles.",
+  "title": "Roles"
+}

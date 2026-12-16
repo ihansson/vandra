@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-14T20:32:26.529Z",
   "_id": "settings",
   "_type": "settings",
-  "_updatedAt": "2026-12-15T10:00:00.000Z",
+  "_updatedAt": "2026-12-16T19:57:18.948Z",
   "_updatedBy": "local:ian-hansson",
   "description": "Vandra is a TypeScript-native headless CMS that needs no account, server or database to start.",
   "sidebar": [
@@ -23,16 +23,48 @@
       "_ref": "content-model"
     },
     {
+      "_key": "conditional-fields",
+      "_ref": "conditional-fields"
+    },
+    {
+      "_key": "translations",
+      "_ref": "translations"
+    },
+    {
       "_key": "save-publish-deploy",
       "_ref": "save-publish-deploy"
+    },
+    {
+      "_key": "scheduled-publishing",
+      "_ref": "scheduled-publishing"
+    },
+    {
+      "_key": "releases",
+      "_ref": "releases"
+    },
+    {
+      "_key": "comments",
+      "_ref": "comments"
     },
     {
       "_key": "reading-content",
       "_ref": "reading-content"
     },
     {
+      "_key": "images",
+      "_ref": "images"
+    },
+    {
+      "_key": "graphql",
+      "_ref": "graphql"
+    },
+    {
       "_key": "live-preview",
       "_ref": "live-preview"
+    },
+    {
+      "_key": "studio",
+      "_ref": "studio"
     },
     {
       "_key": "agents",
@@ -41,6 +73,14 @@
     {
       "_key": "cli",
       "_ref": "cli"
+    },
+    {
+      "_key": "migrations",
+      "_ref": "migrations"
+    },
+    {
+      "_key": "typegen",
+      "_ref": "typegen"
     },
     {
       "_key": "deploying",
@@ -77,6 +117,18 @@
     {
       "_key": "logins-and-tokens",
       "_ref": "logins-and-tokens"
+    },
+    {
+      "_key": "oidc-sign-in",
+      "_ref": "oidc-sign-in"
+    },
+    {
+      "_key": "roles",
+      "_ref": "roles"
+    },
+    {
+      "_key": "webhooks",
+      "_ref": "webhooks"
     },
     {
       "_key": "moving-between-modes",

@@ -1,0 +1,516 @@
+{
+  "_createdAt": "2026-12-16T19:56:40.431Z",
+  "_id": "typegen",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T19:56:40.433Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "8e8fae6b46da",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "0a4b58482ca5",
+          "_type": "span",
+          "marks": [],
+          "text": "A frontend in the same repository imports "
+        },
+        {
+          "_key": "ab18129a6419",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Schema"
+        },
+        {
+          "_key": "32a358070f7c",
+          "_type": "span",
+          "marks": [],
+          "text": " from "
+        },
+        {
+          "_key": "d12562682bde",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schema.ts"
+        },
+        {
+          "_key": "be39113773ff",
+          "_type": "span",
+          "marks": [],
+          "text": ", and the client's queries are typed from it. A frontend in another repository, or one that should not depend on Vandra, can use a generated file instead."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "70cf8566114b",
+      "_type": "code",
+      "code": "vandra typegen                     # writes vandra.types.d.ts beside the config\nvandra typegen --out src/cms.d.ts  # somewhere else\nvandra typegen --out -             # print it\nvandra typegen --check             # exit 1 when the file is out of date, for CI",
+      "language": "sh"
+    },
+    {
+      "_key": "42901192e714",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ff6b7721d1df",
+          "_type": "span",
+          "marks": [],
+          "text": "What the file holds"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "fe39af9dab9d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ce494f47caaa",
+          "_type": "span",
+          "marks": [],
+          "text": "The file is generated from the schema manifest, "
+        },
+        {
+          "_key": "df39c8cb8027",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schema.toJSON()"
+        },
+        {
+          "_key": "b6915429be36",
+          "_type": "span",
+          "marks": [],
+          "text": ". It has no imports: it declares its own "
+        },
+        {
+          "_key": "af3d879e4ccb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Ref"
+        },
+        {
+          "_key": "88d3505b0b70",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "891c1c97f61d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "AssetRef"
+        },
+        {
+          "_key": "8eb9e8be790a",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "ce1b28fda98f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "PortableTextBlock"
+        },
+        {
+          "_key": "6a8111a7505c",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "9c00102a907c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "SystemFields"
+        },
+        {
+          "_key": "eb9bd766afd2",
+          "_type": "span",
+          "marks": [],
+          "text": " and the rest, so it can be copied into a project that has no Vandra package installed."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a549408c4138",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a801bcb1a89f",
+          "_type": "span",
+          "marks": [],
+          "text": "One interface per document type, named in PascalCase: "
+        },
+        {
+          "_key": "62f62af00a5a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "blogPost"
+        },
+        {
+          "_key": "a894bb95ac7a",
+          "_type": "span",
+          "marks": [],
+          "text": " becomes "
+        },
+        {
+          "_key": "9499d75f3a10",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "BlogPost"
+        },
+        {
+          "_key": "c1ef7cdf17ca",
+          "_type": "span",
+          "marks": [],
+          "text": ", and "
+        },
+        {
+          "_key": "c204f46aa807",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra.asset"
+        },
+        {
+          "_key": "195d31895a9c",
+          "_type": "span",
+          "marks": [],
+          "text": " becomes "
+        },
+        {
+          "_key": "c673cf74f911",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "VandraAsset"
+        },
+        {
+          "_key": "96853e09485b",
+          "_type": "span",
+          "marks": [],
+          "text": ". Descriptions in the schema become doc comments."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "6da088ce0734",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3f11ff909e4b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Documents"
+        },
+        {
+          "_key": "949d70c7a89e",
+          "_type": "span",
+          "marks": [],
+          "text": ", which maps each type name to its interface, "
+        },
+        {
+          "_key": "a56ece6d2557",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "TypeName"
+        },
+        {
+          "_key": "40ad0074ed18",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "e8b6a2ca8452",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "AnyDoc"
+        },
+        {
+          "_key": "a336343c9277",
+          "_type": "span",
+          "marks": [],
+          "text": ", and "
+        },
+        {
+          "_key": "793dd270e60c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Locale"
+        },
+        {
+          "_key": "07581a4fbabe",
+          "_type": "span",
+          "marks": [],
+          "text": " with the schema's locales."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c918deaf6240",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bc8a1e1ee70f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "DocInput<Name>"
+        },
+        {
+          "_key": "2d9e8274afd6",
+          "_type": "span",
+          "marks": [],
+          "text": ", what "
+        },
+        {
+          "_key": "90959a9e3921",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.create"
+        },
+        {
+          "_key": "29cce7399678",
+          "_type": "span",
+          "marks": [],
+          "text": " accepts for a type: its own fields, all optional, since a draft may be incomplete."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "db6cae5390ec",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2c09c2bc00e5",
+          "_type": "span",
+          "marks": [],
+          "text": "A name the file already uses for itself, such as a type called "
+        },
+        {
+          "_key": "346544679d1d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "ref"
+        },
+        {
+          "_key": "7ef01c0b6b16",
+          "_type": "span",
+          "marks": [],
+          "text": ", gets "
+        },
+        {
+          "_key": "433e6921131b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Doc"
+        },
+        {
+          "_key": "326b5f61b637",
+          "_type": "span",
+          "marks": [],
+          "text": " added ("
+        },
+        {
+          "_key": "91063996393e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "RefDoc"
+        },
+        {
+          "_key": "13ee9632d658",
+          "_type": "span",
+          "marks": [],
+          "text": "), as do two types that would get the same name."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "012be9aca212",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "71368653ae69",
+          "_type": "span",
+          "marks": [],
+          "text": "Stored shape, not query results"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "e74ff89efaab",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4154a6adae45",
+          "_type": "span",
+          "marks": [],
+          "text": "The file describes documents as they are stored, the same as "
+        },
+        {
+          "_key": "b0c25cf0124a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Doc<Schema, Name>"
+        },
+        {
+          "_key": "3a97151efa3e",
+          "_type": "span",
+          "marks": [],
+          "text": " does: a reference is "
+        },
+        {
+          "_key": "91c3cbb23470",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Ref<'person'>"
+        },
+        {
+          "_key": "6aab12002972",
+          "_type": "span",
+          "marks": [],
+          "text": ", and an asset field is the stored "
+        },
+        {
+          "_key": "c57fe18ae4c4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "AssetRef"
+        },
+        {
+          "_key": "7f3c1a919b7e",
+          "_type": "span",
+          "marks": [],
+          "text": " with this use's own fields. A query that resolves references or assets returns a shape that depends on its "
+        },
+        {
+          "_key": "5d711082473d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "select"
+        },
+        {
+          "_key": "7ede915befed",
+          "_type": "span",
+          "marks": [],
+          "text": ", and that shape is not in the file. A frontend that wants typed query results imports the schema and uses the client."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "92024b7295c2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "af506e8e2661",
+          "_type": "span",
+          "marks": [],
+          "text": "In CI"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "6e5b78fe2608",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e512c7fa0c4c",
+          "_type": "span",
+          "marks": [],
+          "text": "The text depends only on the manifest, with no date in it, so "
+        },
+        {
+          "_key": "49c38a48c8c6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra typegen --check"
+        },
+        {
+          "_key": "69645134ea84",
+          "_type": "span",
+          "marks": [],
+          "text": " compares it byte for byte and exits with 1 when the schema changed and the file was not generated again."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "typegen",
+  "summary": "Write the schema's document types to one file, with vandra typegen, for a frontend that does not import the schema.",
+  "title": "Types for another project"
+}

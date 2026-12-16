@@ -1,0 +1,596 @@
+{
+  "_createdAt": "2026-12-16T19:56:30.243Z",
+  "_id": "images",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T19:56:30.246Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "8f4dce412cd3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "70c7ac2d1da5",
+          "_type": "span",
+          "marks": [],
+          "text": "An editor sets a crop and a focus point on each use of an image in the Studio. They are stored on the asset field as "
+        },
+        {
+          "_key": "2e52f5fa0ac2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "crop"
+        },
+        {
+          "_key": "73d011f62e8d",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "01927797d05f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "hotspot"
+        },
+        {
+          "_key": "9623e16fa8d2",
+          "_type": "span",
+          "marks": [],
+          "text": ", so the same photo can be framed one way in a hero and another way in a card. Two packages turn that into an image on a page:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4505b2538491",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "39ac44978f66",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/client/image"
+        },
+        {
+          "_key": "251cadc387b4",
+          "_type": "span",
+          "marks": [],
+          "text": " works out the part of the image to keep and the size to show it at, and writes that as an address for an image service. See "
+        },
+        {
+          "_key": "e25af46f369f",
+          "_type": "span",
+          "marks": [
+            "14c935884c28"
+          ],
+          "text": "Reading content"
+        },
+        {
+          "_key": "443ef51b0c23",
+          "_type": "span",
+          "marks": [],
+          "text": " for "
+        },
+        {
+          "_key": "6785086ccbdb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "imageFrame"
+        },
+        {
+          "_key": "2b993ff45861",
+          "_type": "span",
+          "marks": [],
+          "text": ", the service adapters and "
+        },
+        {
+          "_key": "5fbce6b62824",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "cssFrame"
+        },
+        {
+          "_key": "983e64730b35",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [
+        {
+          "_key": "14c935884c28",
+          "_type": "link",
+          "href": "/docs/reading-content/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "03b6b26ce0f0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5a029cb729e6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/images"
+        },
+        {
+          "_key": "f4abed74b410",
+          "_type": "span",
+          "marks": [],
+          "text": " is a server plugin that does the resizing itself, for a site with no image service in front of it."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c21571d7c5bc",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "888938c839df",
+          "_type": "span",
+          "marks": [],
+          "text": "The helper"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3431439c606c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "25dbb8d5fd87",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "imageFrame(asset, { width, height, fit })"
+        },
+        {
+          "_key": "1b71a3f5224b",
+          "_type": "span",
+          "marks": [],
+          "text": " returns the rectangle to keep, in pixels of the original, and the size to scale it to. An adapter writes that in a service's own form:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3fbfdd44509c",
+      "_type": "code",
+      "code": "import { cloudflareImageUrl, cssFrame, imageFrame, imgixUrl, nextImage, srcSet } from '@vandra/client/image'\n\nconst frame = imageFrame(post.cover, { width: 1200, height: 675 })\nimgixUrl(frame, { format: 'webp' })              // ?rect=…&w=1200&h=675&fit=crop&fm=webp\ncloudflareImageUrl(frame, { quality: 80 })       // /cdn-cgi/image/trim.left=…,width=1200,…/<src>\nsrcSet(frame, [600, 1200, 2400], imgixUrl)       // every width keeps the same part\n<Image {...nextImage(frame, imgixUrl)} alt={post.cover.alt ?? ''} />\nconst { box, image } = cssFrame(frame)           // no service: CSS cuts the original",
+      "language": "ts"
+    },
+    {
+      "_key": "cad0c051b55d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2a39e35f65e1",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandraImageUrl"
+        },
+        {
+          "_key": "33fda64a778d",
+          "_type": "span",
+          "marks": [],
+          "text": " writes the address of the transform route below."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2ac875eae8c2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "58945ff1d299",
+          "_type": "span",
+          "marks": [],
+          "text": "The transform plugin"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "13b77841c663",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "4d813fd1bcae",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/images"
+        },
+        {
+          "_key": "ffe7ed8d6ce4",
+          "_type": "span",
+          "marks": [],
+          "text": " cuts the crop, frames it on the focus point, scales it and writes AVIF, WebP, JPEG or PNG. It also fills "
+        },
+        {
+          "_key": "b5229b0f2dff",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "width"
+        },
+        {
+          "_key": "54177587d385",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "73c1ec11f8ae",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "height"
+        },
+        {
+          "_key": "3d736a9bb584",
+          "_type": "span",
+          "marks": [],
+          "text": " and a small blurred preview ("
+        },
+        {
+          "_key": "ff9d4cb18ecd",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "lqip"
+        },
+        {
+          "_key": "3ac7809f6ed0",
+          "_type": "span",
+          "marks": [],
+          "text": ") for uploads made outside the Studio, by an agent or a script."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b2a13b5eaa5b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1cad165adec6",
+          "_type": "span",
+          "marks": [
+            "4f1a739c6268"
+          ],
+          "text": "sharp"
+        },
+        {
+          "_key": "af7c5ed2e12b",
+          "_type": "span",
+          "marks": [],
+          "text": " does the work. It is an optional peer dependency, so install it beside the plugin:"
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "4f1a739c6268",
+          "_type": "link",
+          "href": "https://sharp.pixelplumbing.com/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "05d1ec3cc2ca",
+      "_type": "code",
+      "code": "npm install @vandra/images sharp",
+      "language": "sh"
+    },
+    {
+      "_key": "d8734292a53b",
+      "_type": "code",
+      "code": "// vandra.config.ts\nimport { images } from '@vandra/images'\n\nexport default defineConfig({\n  schema,\n  store,\n  assets,\n  plugins: [tokenAuth(), images({ secret: process.env.VANDRA_IMAGES_SECRET! })],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "6999f82e1192",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "668db6ca5bfd",
+          "_type": "span",
+          "marks": [],
+          "text": "The route is "
+        },
+        {
+          "_key": "eeec2dfe0d8f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/plugins/images/<asset id>"
+        },
+        {
+          "_key": "86db3ad8ad3b",
+          "_type": "span",
+          "marks": [],
+          "text": ", relative to where the server is mounted."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "011386d1e986",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "53098f2809ce",
+          "_type": "span",
+          "marks": [],
+          "text": "Signed addresses"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3c7fca55c861",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "58e0ed70770a",
+          "_type": "span",
+          "marks": [],
+          "text": "The route only takes addresses signed with the plugin's secret, so nobody can make the server render sizes the site never asked for. Sign them where the secret is: on the server, or in the build of a static site."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9c62a3929577",
+      "_type": "code",
+      "code": "import { imageFrame } from '@vandra/client/image'\nimport { imageSigner } from '@vandra/images'\n\nconst signer = imageSigner({ secret: process.env.VANDRA_IMAGES_SECRET!, base: 'https://cms.example.com' })\nconst frame = imageFrame(post.cover, { width: 1200, height: 675 })\nconst src = await signer.url(frame, { format: 'webp' })\nconst srcset = await signer.srcSet(frame, [600, 1200, 2400], { format: 'webp' })",
+      "language": "ts"
+    },
+    {
+      "_key": "e912bb6ff22e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fcd084bc3f81",
+          "_type": "span",
+          "marks": [],
+          "text": "The secret must be at least 32 characters. Give a list to rotate it."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "602e72c7cbd6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "885b3cf7740c",
+          "_type": "span",
+          "marks": [],
+          "text": "Options"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "149a112980b2",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "003db50e10cd",
+          "cells": [
+            "Option",
+            "Default",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "4e597ab1f63a",
+          "cells": [
+            "`secret`",
+            "required",
+            "Signs and checks addresses"
+          ]
+        },
+        {
+          "_key": "3cb5ca43c13e",
+          "cells": [
+            "`maxSize`",
+            "4096",
+            "The largest width or height written"
+          ]
+        },
+        {
+          "_key": "e009f9580536",
+          "cells": [
+            "`maxInputPixels`",
+            "50 million",
+            "Larger source images are refused"
+          ]
+        },
+        {
+          "_key": "a18ba45b82b4",
+          "cells": [
+            "`maxInputBytes`",
+            "25 MB",
+            "Larger source files are refused"
+          ]
+        },
+        {
+          "_key": "ebcd5fb1908f",
+          "cells": [
+            "`quality`",
+            "75",
+            "When the address gives none"
+          ]
+        },
+        {
+          "_key": "96590ecd4e79",
+          "cells": [
+            "`cache`",
+            "`memoryCache()`",
+            "`diskCache({ dir })` keeps results across restarts, `false` keeps nothing"
+          ]
+        },
+        {
+          "_key": "dfdd049afd1b",
+          "cells": [
+            "`measureUploads`",
+            "`true`",
+            "Fill `width`, `height` and `lqip` on `assets.upload` when the upload gives none"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "93ca3b262890",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "38052f68d96c",
+          "_type": "span",
+          "marks": [],
+          "text": "Answers"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "1628b141c659",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "8b7a866be5ed",
+          "cells": [
+            "Status",
+            "When"
+          ]
+        },
+        {
+          "_key": "6986f88f1328",
+          "cells": [
+            "`200`",
+            "The image"
+          ]
+        },
+        {
+          "_key": "c43d3b2ae05e",
+          "cells": [
+            "`304`",
+            "The `If-None-Match` header matches"
+          ]
+        },
+        {
+          "_key": "1160c6bdf28a",
+          "cells": [
+            "`400`",
+            "A signed transform out of range"
+          ]
+        },
+        {
+          "_key": "e7fea3ecd4a0",
+          "cells": [
+            "`403`",
+            "An address that is not signed, is signed with another secret or for another purpose, or names another asset than its path"
+          ]
+        },
+        {
+          "_key": "87b232040970",
+          "cells": [
+            "`404`",
+            "The caller may not read the asset, as for `GET /v1/assets/:id`"
+          ]
+        },
+        {
+          "_key": "6f4f6e48b7c5",
+          "cells": [
+            "`413`, `422`",
+            "A source past the limits, or one sharp cannot read"
+          ]
+        },
+        {
+          "_key": "f4d92fedfe57",
+          "cells": [
+            "`415`",
+            "SVG, and files that are not images"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "9ec0ec45e2f6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "814409bdf7a7",
+          "_type": "span",
+          "marks": [],
+          "text": "Not there yet"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "8e8dea2b2ef9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8ad881b33968",
+          "_type": "span",
+          "marks": [],
+          "text": "Unsigned addresses limited to a list of sizes, for static sites that cannot sign on a server. Measuring direct uploads. Animated images: the first frame is used. A size limit for the disk cache."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "images",
+  "summary": "Show an image with the crop and focus point the editor set, through an image service or through Vandra's own transform route.",
+  "title": "Images"
+}

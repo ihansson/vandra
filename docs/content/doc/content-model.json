@@ -2,7 +2,7 @@
   "_createdAt": "2026-12-14T20:34:12.001Z",
   "_id": "content-model",
   "_type": "doc",
-  "_updatedAt": "2026-12-14T20:55:04.056Z",
+  "_updatedAt": "2026-12-16T19:57:08.103Z",
   "_updatedBy": "local:ian-hansson",
   "body": [
     {
@@ -441,13 +441,86 @@
           "text": "vandra check"
         },
         {
-          "_key": "768b09cb8386",
+          "_key": "b3e0e1805019",
           "_type": "span",
           "marks": [],
-          "text": " lists documents that no longer fit, so you can fix them before you deploy."
+          "text": " lists documents that no longer fit, so you can fix them before you deploy. A "
+        },
+        {
+          "_key": "9aa6dc3e4e91",
+          "_type": "span",
+          "marks": [
+            "331c46c61e57"
+          ],
+          "text": "migration"
+        },
+        {
+          "_key": "3c571be528d2",
+          "_type": "span",
+          "marks": [],
+          "text": " rewrites them for you."
         }
       ],
-      "markDefs": [],
+      "markDefs": [
+        {
+          "_key": "331c46c61e57",
+          "_type": "link",
+          "href": "/docs/migrations/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "9cf0c3e60b1c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "afbc50a707af",
+          "_type": "span",
+          "marks": [],
+          "text": "For fields that appear or become required depending on other fields, see "
+        },
+        {
+          "_key": "3fb0b29cbd87",
+          "_type": "span",
+          "marks": [
+            "dcc1a8ed4437"
+          ],
+          "text": "Conditional fields"
+        },
+        {
+          "_key": "de60cb47ba25",
+          "_type": "span",
+          "marks": [],
+          "text": ". For content in several languages, see "
+        },
+        {
+          "_key": "e14bdb150914",
+          "_type": "span",
+          "marks": [
+            "44ce442b5a11"
+          ],
+          "text": "Translations"
+        },
+        {
+          "_key": "0f9cf84fed36",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "dcc1a8ed4437",
+          "_type": "link",
+          "href": "/docs/conditional-fields/"
+        },
+        {
+          "_key": "44ce442b5a11",
+          "_type": "link",
+          "href": "/docs/translations/"
+        }
+      ],
       "style": "normal"
     },
     {

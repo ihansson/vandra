@@ -1,0 +1,623 @@
+{
+  "_createdAt": "2026-12-16T19:56:40.424Z",
+  "_id": "translations",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T19:56:40.428Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "7f7d8221487b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "63f999c6ae61",
+          "_type": "span",
+          "marks": [],
+          "text": "A project declares its locales in the schema. A type can then be translated in either of two ways, and one project can mix them."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bdcf5ecd185d",
+      "_type": "code",
+      "code": "export const schema = defineSchema({\n  locales: ['en', 'de'],\n  defaultLocale: 'en',\n  types: [page, settings],\n})",
+      "language": "ts"
+    },
+    {
+      "_key": "93ae1f84a7e0",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "23158bb53644",
+          "cells": [
+            "",
+            "Per field",
+            "Per document"
+          ]
+        },
+        {
+          "_key": "6343d69aa32d",
+          "cells": [
+            "Declared with",
+            "`f.string().localized()` on a field",
+            "`localized: true` on the type"
+          ]
+        },
+        {
+          "_key": "f4292fc26cd2",
+          "cells": [
+            "Stored as",
+            "One document. The field holds `{ \"en\": \"Hello\", \"de\": \"Hallo\" }`",
+            "One document per locale, each with `_locale` and a shared `_translationKey`"
+          ]
+        },
+        {
+          "_key": "5dd16f51f376",
+          "cells": [
+            "Ids",
+            "One id",
+            "One per language. A German version of `hello-world` is `hello-world-de` when that is free"
+          ]
+        },
+        {
+          "_key": "c1d5ae55b313",
+          "cells": [
+            "Publishing",
+            "All languages publish together",
+            "Each language is drafted and published on its own"
+          ]
+        },
+        {
+          "_key": "b4d75d5814d3",
+          "cells": [
+            "Suits",
+            "Short shared content: navigation labels, product names, settings",
+            "Pages and articles, where languages move at different speeds"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "fa820a92acc3",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "95ecdc278805",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".required()"
+        },
+        {
+          "_key": "aeea4fc1340f",
+          "_type": "span",
+          "marks": [],
+          "text": " on a localised field applies to the default locale only, so only the default locale is guaranteed to be complete."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "eb85dd09a1f2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "deb95b896845",
+          "_type": "span",
+          "marks": [],
+          "text": "Reading one language"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "0f02f5fa8616",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "53213630f9d8",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": ".locale(code)"
+        },
+        {
+          "_key": "2c48290049e1",
+          "_type": "span",
+          "marks": [],
+          "text": " on a query applies to both kinds at once:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "fe21c695e8b7",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "69ca702095db",
+          "cells": [
+            "",
+            "Without `.locale()`",
+            "With `.locale('de')`"
+          ]
+        },
+        {
+          "_key": "4cd5622d9b85",
+          "cells": [
+            "A localised field",
+            "Its whole map: `{ en?: string; de?: string }`",
+            "One value: German, else the next locale in the fallback chain"
+          ]
+        },
+        {
+          "_key": "e6fb38e95f15",
+          "cells": [
+            "A reference to a type localised per document",
+            "The document it points at",
+            "The German version, else the next in the chain, else the document it points at"
+          ]
+        },
+        {
+          "_key": "7283b762eeec",
+          "cells": [
+            "A query on a type localised per document",
+            "Every language version, each with `_locale`",
+            "German versions only"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "a022d06583ea",
+      "_type": "code",
+      "code": "const vandra = createClient<Schema>({ url: 'https://cms.example.com', locale: 'de' })\nconst homepage = await vandra.singleton('homepage', { locale: 'de' })",
+      "language": "ts"
+    },
+    {
+      "_key": "0ee999906ae7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "486f84c5f138",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Fields fall back to the default locale"
+        },
+        {
+          "_key": "1e73e229dce1",
+          "_type": "span",
+          "marks": [],
+          "text": " unless told otherwise. "
+        },
+        {
+          "_key": "3ee6ede2e678",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "fallback: ['fr']"
+        },
+        {
+          "_key": "5e656f3eaab4",
+          "_type": "span",
+          "marks": [],
+          "text": " puts other locales in between. A required localised field is therefore always there, and typed as such."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "33f1a4119d63",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "39263ab8fc21",
+          "_type": "span",
+          "marks": [
+            "strong",
+            "code"
+          ],
+          "text": "fallback: false"
+        },
+        {
+          "_key": "a98c1e780f97",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": " turns fallback off."
+        },
+        {
+          "_key": "b6d9a19315c7",
+          "_type": "span",
+          "marks": [],
+          "text": " The caller gets German or nothing, and the result types say so."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "282ba3737d44",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3fc7024a3202",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Lists are strict."
+        },
+        {
+          "_key": "9b1b1338e938",
+          "_type": "span",
+          "marks": [],
+          "text": " A German blog index lists German posts only. "
+        },
+        {
+          "_key": "569034c3854a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "includeFallback: true"
+        },
+        {
+          "_key": "5e9076201088",
+          "_type": "span",
+          "marks": [],
+          "text": " adds, for each document with no German version, its version from the fallback chain. Each result carries "
+        },
+        {
+          "_key": "634462b934f3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_locale"
+        },
+        {
+          "_key": "fe52f7b79f61",
+          "_type": "span",
+          "marks": [],
+          "text": ", so the page can tell."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "85a078480710",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f2b83cbb2fdf",
+          "_type": "span",
+          "marks": [],
+          "text": "A locale set on the client, as above, applies to every query and singleton read."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "18fad8d4c5be",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "85cf5866d7aa",
+          "_type": "span",
+          "marks": [],
+          "text": "Starting a translation"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "5b9756d4725c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "97ba90a85412",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.createTranslation"
+        },
+        {
+          "_key": "2cbc91ea1c72",
+          "_type": "span",
+          "marks": [],
+          "text": " starts a new language version of a document whose type is localised per document. The new draft starts as a copy of the source, linked to it by "
+        },
+        {
+          "_key": "8a79d06c6588",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_translationKey"
+        },
+        {
+          "_key": "99c891361ebf",
+          "_type": "span",
+          "marks": [],
+          "text": ", and is then drafted and published on its own. "
+        },
+        {
+          "_key": "9e905af1f617",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "documents.translations"
+        },
+        {
+          "_key": "ced2d30c53ca",
+          "_type": "span",
+          "marks": [],
+          "text": " reports, for every locale of the schema, whether the document exists in it, and for versions of their own whether they are older than the default locale's. For localised fields it lists the fields still empty in each locale."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4fd96576ab6e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5c1e05643376",
+          "_type": "span",
+          "marks": [],
+          "text": "In the Studio"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "46be6853610d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3dcbc53935e3",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio shows one input per locale for a field localised per field, and a language per document, with \"Translate to\", for a type localised per document. "
+        },
+        {
+          "_key": "0d0a1d1c1537",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/i18n"
+        },
+        {
+          "_key": "1f924c4f67e2",
+          "_type": "span",
+          "marks": [],
+          "text": " adds a translation workflow on top:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bc167eb74475",
+      "_type": "code",
+      "code": "// vandra.studio.ts\nimport { defineStudio } from '@vandra/studio'\nimport { i18nStudio } from '@vandra/i18n/studio'\nimport { schema } from './schema'\n\nexport default defineStudio({ plugins: [i18nStudio({ schema })] })",
+      "language": "ts"
+    },
+    {
+      "_key": "c425aebed9fe",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b6c9734b543b",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "A Translations tab on each translated document"
+        },
+        {
+          "_key": "a98630426f40",
+          "_type": "span",
+          "marks": [],
+          "text": " lists every locale with its state, opens the other language versions, and starts a missing one. Below that, the source and one target sit side by side, field by field. Plain text fields of the target are edited in place, and \"Copy source\" fills one in from the source."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "66031962c9ca",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5d7f21c3f5e8",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "A Translations screen on the rail"
+        },
+        {
+          "_key": "a22a3456abdf",
+          "_type": "span",
+          "marks": [],
+          "text": " lists every translated document and the state of each language, filtered to what needs work. The filter is in the address, such as "
+        },
+        {
+          "_key": "93e403438dcf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "#/tool/translations/missing/de"
+        },
+        {
+          "_key": "8392a2d4ca9a",
+          "_type": "span",
+          "marks": [],
+          "text": ", so \"everything missing in German\" can be shared as a link."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7cf88ed6c2f2",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "f331b925e871",
+          "cells": [
+            "State",
+            "Means"
+          ]
+        },
+        {
+          "_key": "195bc6ebdbfe",
+          "cells": [
+            "Source",
+            "The default locale, which translations are made from"
+          ]
+        },
+        {
+          "_key": "7e4148775fa1",
+          "cells": [
+            "Up to date",
+            "Translated, and not older than the source"
+          ]
+        },
+        {
+          "_key": "4f63e305f1c2",
+          "cells": [
+            "Out of date",
+            "A version of its own, older than the source's last change"
+          ]
+        },
+        {
+          "_key": "9332ce59b7cf",
+          "cells": [
+            "Incomplete",
+            "Localised fields, some still empty in this locale"
+          ]
+        },
+        {
+          "_key": "c22aa86353e9",
+          "cells": [
+            "Missing",
+            "Nothing in this locale yet"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "0e493d0e33aa",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a062ce78ff45",
+          "_type": "span",
+          "marks": [],
+          "text": "With "
+        },
+        {
+          "_key": "7df8fe6fd080",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "schema"
+        },
+        {
+          "_key": "202af8fa08c2",
+          "_type": "span",
+          "marks": [],
+          "text": " the tab appears only on types with something to translate. "
+        },
+        {
+          "_key": "2a1c752b9789",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "types"
+        },
+        {
+          "_key": "d3823e18d0bb",
+          "_type": "span",
+          "marks": [],
+          "text": " names the types outright."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a78afb270729",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7bfa3313bf1a",
+          "_type": "span",
+          "marks": [],
+          "text": "The Studio's own words can be translated too: see "
+        },
+        {
+          "_key": "562aa87cb76c",
+          "_type": "span",
+          "marks": [
+            "a402b71b2673"
+          ],
+          "text": "Setting up the Studio"
+        },
+        {
+          "_key": "41c729a9139f",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "a402b71b2673",
+          "_type": "link",
+          "href": "/docs/studio/"
+        }
+      ],
+      "style": "normal"
+    }
+  ],
+  "slug": "translations",
+  "summary": "Content in several languages, a value per locale in one document or a document per locale, and the Studio's translation screens.",
+  "title": "Translations"
+}

@@ -1,0 +1,949 @@
+{
+  "_createdAt": "2026-12-16T19:56:30.261Z",
+  "_id": "oidc-sign-in",
+  "_type": "doc",
+  "_updatedAt": "2026-12-16T19:56:30.266Z",
+  "_updatedBy": "local:ian-hansson",
+  "body": [
+    {
+      "_key": "8733b40c64be",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "30cb351dcb6b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "@vandra/auth-oidc"
+        },
+        {
+          "_key": "e8f2cdfa05b6",
+          "_type": "span",
+          "marks": [],
+          "text": " adds a sign-in button for any OpenID Connect provider to the Studio: Okta, Entra ID, Google, Auth0, Keycloak, Authentik, Zitadel and the rest. It works like "
+        },
+        {
+          "_key": "54594511307f",
+          "_type": "span",
+          "marks": [
+            "11230a2d091c"
+          ],
+          "text": "GitHub sign-in"
+        },
+        {
+          "_key": "2c733778633f",
+          "_type": "span",
+          "marks": [],
+          "text": ", and the two can be used side by side."
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "11230a2d091c",
+          "_type": "link",
+          "href": "/docs/logins-and-tokens/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "2df21d7caf2e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8e5708932c11",
+          "_type": "span",
+          "marks": [],
+          "text": "Set it up"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "e979730ee9d5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "85c9687bcaee",
+          "_type": "span",
+          "marks": [],
+          "text": "Register a web application with the provider, with the redirect address "
+        },
+        {
+          "_key": "5d4664c20114",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "https://<your server><mount>/auth/oidc/callback"
+        },
+        {
+          "_key": "35f5a80a203d",
+          "_type": "span",
+          "marks": [],
+          "text": ". Then:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "abb917885fb0",
+      "_type": "code",
+      "code": "// vandra.config.ts\nimport { oidcAuth } from '@vandra/auth-oidc'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    oidcAuth({\n      issuer: 'https://acme.okta.com',\n      clientId: process.env.OIDC_CLIENT_ID!,\n      clientSecret: process.env.OIDC_CLIENT_SECRET!,\n      secret: process.env.VANDRA_SECRET!, // 32 characters or more: openssl rand -base64 32\n      allow: { domains: ['acme.com'] },\n      label: 'Sign in with Okta',\n    }),\n  ],\n})\n\n// schema.ts\nimport { oidcSchema } from '@vandra/auth-oidc/schema'\nexport const schema = defineSchema({ types, plugins: [oidcSchema()] })",
+      "language": "ts"
+    },
+    {
+      "_key": "bf8a0cf30ff9",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "2c2c87f47b8a",
+          "cells": [
+            "Route",
+            "Method",
+            "What it does"
+          ]
+        },
+        {
+          "_key": "fcbf6adb0cd8",
+          "cells": [
+            "`/auth/oidc/start`",
+            "GET",
+            "Sends the browser to the provider. `?return=` is the page to come back to"
+          ]
+        },
+        {
+          "_key": "98804149f76e",
+          "cells": [
+            "`/auth/oidc/callback`",
+            "GET",
+            "Finishes the sign-in, sets the session cookie and returns to that page"
+          ]
+        },
+        {
+          "_key": "e3d2cdc04df7",
+          "cells": [
+            "`/auth/oidc/logout`",
+            "POST",
+            "Clears the session cookie"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "2bd1f8e8941d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3635f3dfdc1a",
+          "_type": "span",
+          "marks": [],
+          "text": "A sign-in that fails comes back with "
+        },
+        {
+          "_key": "e1e9632c89ff",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "vandra-login-error=denied"
+        },
+        {
+          "_key": "03f56c0e8759",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "1eea2fdf4976",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "expired"
+        },
+        {
+          "_key": "c53f8a002a33",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "6b5347472fae",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "not_allowed"
+        },
+        {
+          "_key": "199d19a1fea1",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "cc2d274468c5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "failed"
+        },
+        {
+          "_key": "36d6dfb750bf",
+          "_type": "span",
+          "marks": [],
+          "text": " added to the return page's address."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "1c6de9525b0e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "08b92f937e29",
+          "_type": "span",
+          "marks": [],
+          "text": "Who may sign in"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "014a65bb43e6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cf7d9dd76518",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "allow"
+        },
+        {
+          "_key": "0d9c8ee83b3e",
+          "_type": "span",
+          "marks": [],
+          "text": " is required. A person may sign in when any rule matches."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "25285bb65aa3",
+      "_type": "table",
+      "rows": [
+        {
+          "_key": "6b63eaea6dc9",
+          "cells": [
+            "Rule",
+            "Example",
+            "Checked against"
+          ]
+        },
+        {
+          "_key": "0b32ea4e3910",
+          "cells": [
+            "`subjects`",
+            "`['00u1abcd']`",
+            "The `sub` claim, exactly"
+          ]
+        },
+        {
+          "_key": "164626501f7d",
+          "cells": [
+            "`emails`",
+            "`['ada@acme.com']`",
+            "The `email` claim, ignoring case, only when `email_verified` is true"
+          ]
+        },
+        {
+          "_key": "2a6920e9a541",
+          "cells": [
+            "`domains`",
+            "`['acme.com']`",
+            "The domain of a verified email. Subdomains do not match"
+          ]
+        },
+        {
+          "_key": "377fb5ade4fc",
+          "cells": [
+            "`groups`",
+            "`['cms-editors']`",
+            "The `groups` claim, or the claim `groupsClaim` names"
+          ]
+        },
+        {
+          "_key": "bedc09f0b525",
+          "cells": [
+            "`check`",
+            "`(claims) => claims.hd === 'acme.com'`",
+            "Anything else. `() => true` lets in everyone the provider signs in"
+          ]
+        }
+      ]
+    },
+    {
+      "_key": "3d3af3c0a161",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5a2b93b1081c",
+          "_type": "span",
+          "marks": [],
+          "text": "Roles from the provider"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "3114806567a7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f9585803ec21",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "roles"
+        },
+        {
+          "_key": "9a7c9785cab2",
+          "_type": "span",
+          "marks": [],
+          "text": " puts role names in the session's claims, for a role plugin such as "
+        },
+        {
+          "_key": "4192641af424",
+          "_type": "span",
+          "marks": [
+            "2bba65baae92",
+            "code"
+          ],
+          "text": "@vandra/access-roles"
+        },
+        {
+          "_key": "11d5bc32b0c3",
+          "_type": "span",
+          "marks": [],
+          "text": ":"
+        }
+      ],
+      "markDefs": [
+        {
+          "_key": "2bba65baae92",
+          "_type": "link",
+          "href": "/docs/roles/"
+        }
+      ],
+      "style": "normal"
+    },
+    {
+      "_key": "32bbbe3c9377",
+      "_type": "code",
+      "code": "roles: { claim: 'groups', map: { 'cms-admins': ['admin'], 'cms-editors': ['editor'] } }\nroles: { claim: 'realm_access.roles' }                  // Keycloak, names copied as they are\nroles: (claims) => (claims.email === 'ada@acme.com' ? ['admin'] : ['editor'])",
+      "language": "ts"
+    },
+    {
+      "_key": "3f701246be2a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1a22ce1aa48d",
+          "_type": "span",
+          "marks": [],
+          "text": "Without "
+        },
+        {
+          "_key": "e8818283c0c5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "map"
+        },
+        {
+          "_key": "0ad045aa00e4",
+          "_type": "span",
+          "marks": [],
+          "text": ", values are copied as they are. Role names are letters, digits and "
+        },
+        {
+          "_key": "6a3fc42d820d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_ . : -"
+        },
+        {
+          "_key": "4d21be682744",
+          "_type": "span",
+          "marks": [],
+          "text": ", up to 64 characters, and at most 20 are kept."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "7ebd63f08be1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "015b5e0d09f0",
+          "_type": "span",
+          "marks": [],
+          "text": "Several providers"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "d468082c2d86",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "2292471045d3",
+          "_type": "span",
+          "marks": [],
+          "text": "Give each its own "
+        },
+        {
+          "_key": "4d6af1dc2922",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "provider"
+        },
+        {
+          "_key": "a6ed75a957d2",
+          "_type": "span",
+          "marks": [],
+          "text": " id, in both halves:"
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "13ee77c252a7",
+      "_type": "code",
+      "code": "// vandra.config.ts\nplugins: [\n  oidcAuth({ provider: 'google', issuer: 'https://accounts.google.com', label: 'Sign in with Google', ... }),\n  oidcAuth({ provider: 'okta', issuer: 'https://acme.okta.com', label: 'Sign in with Okta', ... }),\n]\n\n// schema.ts\nplugins: [oidcSchema({ provider: 'google' }), oidcSchema({ provider: 'okta' })]",
+      "language": "ts"
+    },
+    {
+      "_key": "a3a92a2210d5",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "a81493054ebe",
+          "_type": "span",
+          "marks": [],
+          "text": "The routes are then "
+        },
+        {
+          "_key": "87017fe72da9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/auth/google/…"
+        },
+        {
+          "_key": "c80c35c8ff04",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "52cec45f6d0f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "/auth/okta/…"
+        },
+        {
+          "_key": "57d125e344c4",
+          "_type": "span",
+          "marks": [],
+          "text": ", and people's actor ids start with "
+        },
+        {
+          "_key": "91a1e28237fc",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "google:"
+        },
+        {
+          "_key": "5a9bbaaff099",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "39601abafaf6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "okta:"
+        },
+        {
+          "_key": "79d70059e906",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "0fdb94b18ce6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9eb1f6edd3db",
+          "_type": "span",
+          "marks": [],
+          "text": "Provider notes"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "086043850c20",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "fa2a03e233c2",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Google"
+        },
+        {
+          "_key": "de672c85ebb6",
+          "_type": "span",
+          "marks": [],
+          "text": ": the issuer is "
+        },
+        {
+          "_key": "9c4f409ba3c7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "https://accounts.google.com"
+        },
+        {
+          "_key": "fa2269acf3cd",
+          "_type": "span",
+          "marks": [],
+          "text": ". To limit sign-in to a Workspace domain, use "
+        },
+        {
+          "_key": "3ec5195cd156",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "allow: { domains: ['acme.com'] }"
+        },
+        {
+          "_key": "1782acdc7267",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "33207032048b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "check: (c) => c.hd === 'acme.com'"
+        },
+        {
+          "_key": "6180c8210561",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "7a58e4b24ca0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "authorizationParams: { hd: 'acme.com' }"
+        },
+        {
+          "_key": "3032b76024ad",
+          "_type": "span",
+          "marks": [],
+          "text": " only preselects the account and enforces nothing."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "cfa6c470fdd7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "93b94eb4222a",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Entra ID"
+        },
+        {
+          "_key": "e97650f47334",
+          "_type": "span",
+          "marks": [],
+          "text": ": the issuer is "
+        },
+        {
+          "_key": "4b7ef5c5d61c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "https://login.microsoftonline.com/<tenant id>/v2.0"
+        },
+        {
+          "_key": "b81b9c2eadf9",
+          "_type": "span",
+          "marks": [],
+          "text": ". Entra does not send "
+        },
+        {
+          "_key": "cc1c5a54e0a5",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "email_verified"
+        },
+        {
+          "_key": "2dace3661a66",
+          "_type": "span",
+          "marks": [],
+          "text": ", so "
+        },
+        {
+          "_key": "df254f2775e3",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "emails"
+        },
+        {
+          "_key": "b12fd694a8be",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "4aed91308b5b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "domains"
+        },
+        {
+          "_key": "d5fce34f34b9",
+          "_type": "span",
+          "marks": [],
+          "text": " never match. Use "
+        },
+        {
+          "_key": "61acd53f1ee2",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "groups"
+        },
+        {
+          "_key": "8a37c780a0e9",
+          "_type": "span",
+          "marks": [],
+          "text": " (with the groups claim turned on in the app registration), "
+        },
+        {
+          "_key": "fd18ffbacd42",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "subjects"
+        },
+        {
+          "_key": "0df0ffa9ee0a",
+          "_type": "span",
+          "marks": [],
+          "text": ", or "
+        },
+        {
+          "_key": "80c45ea29078",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "check"
+        },
+        {
+          "_key": "7354ddb39a91",
+          "_type": "span",
+          "marks": [],
+          "text": " on "
+        },
+        {
+          "_key": "7abaa3dc94e9",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "tid"
+        },
+        {
+          "_key": "63b351ccfc6f",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "3209c66a8296",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "oid"
+        },
+        {
+          "_key": "2482344befc5",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9a08ed4a65f9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9d6e8d02ea1f",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Auth0"
+        },
+        {
+          "_key": "f170c82d2287",
+          "_type": "span",
+          "marks": [],
+          "text": ": the issuer ends with a slash, "
+        },
+        {
+          "_key": "8fa1a04a9468",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "https://<tenant>.auth0.com/"
+        },
+        {
+          "_key": "85229bb75646",
+          "_type": "span",
+          "marks": [],
+          "text": ". Write it exactly that way."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "ef0c0e2c34fd",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "df6ef548fb17",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Keycloak"
+        },
+        {
+          "_key": "89c66aa1b783",
+          "_type": "span",
+          "marks": [],
+          "text": ": the issuer is "
+        },
+        {
+          "_key": "995cac8fd3c7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "https://<host>/realms/<realm>"
+        },
+        {
+          "_key": "b05f6043b7c3",
+          "_type": "span",
+          "marks": [],
+          "text": ". Roles are in "
+        },
+        {
+          "_key": "0dacf1b29408",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "realm_access.roles"
+        },
+        {
+          "_key": "1eebc423d576",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "77caa37f08e8",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "32e30ab26725",
+          "_type": "span",
+          "marks": [],
+          "text": "Signing someone out"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "6f74ee34ff6d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "faab85e61c03",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "authOidc.signOut"
+        },
+        {
+          "_key": "8eac18f269c7",
+          "_type": "span",
+          "marks": [],
+          "text": " with "
+        },
+        {
+          "_key": "7357770f569d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "{ id: 'oidc:<sub>' }"
+        },
+        {
+          "_key": "b83e6a47d388",
+          "_type": "span",
+          "marks": [],
+          "text": " ends every session of one person. The server that ran it refuses their sessions at once, and other instances within a minute. They can sign in again while "
+        },
+        {
+          "_key": "7d5ad5ea799f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "allow"
+        },
+        {
+          "_key": "f4fd375a3d5f",
+          "_type": "span",
+          "marks": [],
+          "text": " still lets them, so remove them there, or at the provider, first. It needs the "
+        },
+        {
+          "_key": "06464d48a748",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "authOidc.manage"
+        },
+        {
+          "_key": "63311cf60831",
+          "_type": "span",
+          "marks": [],
+          "text": " permission, which the default policy gives every signed-in person and never a token. With a named provider the operation takes its prefix, such as "
+        },
+        {
+          "_key": "453a76c64a9e",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "authOidcOkta.signOut"
+        },
+        {
+          "_key": "5df50656e5c4",
+          "_type": "span",
+          "marks": [],
+          "text": "."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "slug": "oidc-sign-in",
+  "summary": "Let people sign in to a hosted server through Okta, Entra ID, Google, Auth0, Keycloak or any other OpenID Connect provider.",
+  "title": "Sign in with OpenID Connect"
+}

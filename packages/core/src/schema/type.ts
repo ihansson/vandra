@@ -1,6 +1,7 @@
 import { TYPE_NAME_PATTERN } from '../document.js'
 import { VandraError } from '../errors.js'
-import { assertFieldNames, Field, type FieldsRecord } from './fields.js'
+import { type Condition, checkCondition } from './condition.js'
+import { type AnyField, assertFieldNames, Field, type FieldsRecord } from './fields.js'
 
 /** A sort key in a Studio hint: a top-level field, or `_createdAt` or `_updatedAt`. */
 export interface StudioSort {
@@ -16,6 +17,8 @@ export interface StudioFieldGroup {
   /** Top-level field names, in the order the form shows them. */
   fields: string[]
   description?: string
+  /** Start the section collapsed. The editor can open and close it; the Studio remembers that per browser. */
+  collapsed?: boolean
 }
 
 /** A column of the document list. */
@@ -54,6 +57,13 @@ export interface TypeStudioHints {
   orderBy?: StudioSort
   /** Other orders the document list offers. */
   orderings?: StudioOrdering[]
+  /**
+   * Leave the type out of the Studio's type list and "Go to": `true`, or a
+   * condition on `$role` only, such as `{ $role: { nin: ['admin'] } }`. Its
+   * documents still open from references, search and plugin screens. A
+   * presentation hint, not an access rule.
+   */
+  hidden?: true | Condition
   [hint: string]: unknown
 }
 
@@ -89,6 +99,8 @@ function checkStudioHints(where: string, hints: TypeStudioHints, fields: FieldsR
         fail(`groups: "${String(group?.name)}" is not a valid group name. Use letters and digits.`)
       if (names.has(group.name)) fail(`groups: the group "${group.name}" is listed twice.`)
       names.add(group.name)
+      if (group.collapsed !== undefined && typeof group.collapsed !== 'boolean')
+        fail(`groups: "collapsed" on the group "${group.name}" must be true or false.`)
       if (!Array.isArray(group.fields)) fail(`groups: the group "${group.name}" needs a list of fields.`)
       for (const field of group.fields) {
         if (!isField(field))
@@ -119,6 +131,14 @@ function checkStudioHints(where: string, hints: TypeStudioHints, fields: FieldsR
       return column
     })
   }
+  if (hints.hidden !== undefined && hints.hidden !== true)
+    checkCondition(hints.hidden, {
+      where: `${where}: studio.hidden`,
+      siblings: {},
+      document: {},
+      roles: true,
+      fields: false,
+    })
   if (hints.orderBy !== undefined) sort('orderBy', hints.orderBy)
   if (hints.orderings !== undefined) {
     if (!Array.isArray(hints.orderings)) fail('orderings must be a list.')
@@ -134,6 +154,56 @@ function checkStudioHints(where: string, hints: TypeStudioHints, fields: FieldsR
     }
   }
   return out
+}
+
+/**
+ * Check the conditions on every field, at any depth, against the fields
+ * beside it, and refuse `required()` on a field that can be hidden.
+ */
+function checkFieldConditions(where: string, fields: FieldsRecord, document: FieldsRecord, path = ''): void {
+  for (const [name, field] of Object.entries(fields)) {
+    const at = `${where}, field "${path}${name}"`
+    checkField(at, field, fields, document, `${path}${name}`)
+  }
+}
+
+function checkField(
+  at: string,
+  field: AnyField,
+  siblings: FieldsRecord,
+  document: FieldsRecord,
+  path: string,
+) {
+  const def = field.def
+  const studio = def.studio ?? {}
+  for (const hint of ['hidden', 'readOnly'] as const) {
+    const when = studio[hint]
+    if (when === undefined || when === true || when === false) continue
+    checkCondition(when, { where: `${at}, ${hint}`, siblings, document, roles: true })
+  }
+  if (def.requiredWhen !== undefined) {
+    if (def.required)
+      throw new VandraError(
+        'invalid_schema',
+        `${at}: required() and requiredWhen() together. Use one: requiredWhen() for a field that is only sometimes required.`,
+      )
+    checkCondition(def.requiredWhen, { where: `${at}, requiredWhen`, siblings, document, roles: false })
+  }
+  if (def.required && studio.hidden !== undefined && studio.hidden !== false)
+    throw new VandraError(
+      'invalid_schema',
+      `${at}: a required() field cannot be hidden, because a hidden field cannot be filled in. Use requiredWhen() with the opposite of the hidden condition.`,
+    )
+  const inner = (record: FieldsRecord | undefined, prefix: string) => {
+    if (record) checkFieldConditions(at.slice(0, at.indexOf(', field ')), record, document, prefix)
+  }
+  if (def.kind === 'array' && def.of) {
+    checkField(`${at}[]`, def.of, siblings, document, `${path}[]`)
+    return
+  }
+  if (def.kind === 'object' || def.kind === 'asset') inner(def.fields, `${path}.`)
+  for (const group of [def.members, def.blocks, def.annotations])
+    for (const [tag, member] of Object.entries(group ?? {})) inner(member.def.fields, `${path}<${tag}>.`)
 }
 
 export interface TypeDef<
@@ -195,6 +265,7 @@ export function defineType<
         `${where}: field "${name}" is localised, but the type is already localised per document. Use one or the other.`,
       )
   }
+  checkFieldConditions(where, input.fields, input.fields)
   const def: { -readonly [K in keyof TypeDef]: TypeDef[K] } = {
     name: input.name,
     fields: input.fields,

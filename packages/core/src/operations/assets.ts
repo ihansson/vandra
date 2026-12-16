@@ -366,7 +366,7 @@ async function createAsset(
   const doc = stamp(ctx, toStoredForm(ctx.schema, withFields, { defaults: true }), true)
 
   ctx.access.assertWrite(ctx.operation, { id, type: ASSET_TYPE, stored: null, proposed: doc })
-  const issues = await validateForWrite(ctx, doc, writeLevel(ctx))
+  const { issues } = await validateForWrite(ctx, doc, writeLevel(ctx))
 
   // The binary first, then the document (spec section 09). A failure in
   // between leaves an unreferenced file, which a later upload reuses.

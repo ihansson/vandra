@@ -378,10 +378,11 @@ export * from './query/encode.js';
 export * from './query/form.js';
 export type { CheckSelect, DeepPartial, QueryRow, ReferencedBy, ReferencedByOptions, ReferenceFieldsTo, SelectHint, SortableField, Where, } from './query/typed.js';
 export * from './rich-text/index.js';
+export { type Condition, type ConditionScope, matchesCondition, type RoleCondition, } from './schema/condition.js';
 export { type AnyField, type ArrayItemField, type AssetFieldOptions, type DefaultAnnotations, defaultAnnotations, defineFieldType, Field, type FieldDef, type FieldKind, type FieldOptions, type FieldsRecord, f, type JsonValue, type ObjectField, type RichTextOptions, type ScalarKind, type StandardSchemaResult, type StandardSchemaV1, type UnionMembers, type UniqueOptions, } from './schema/fields.js';
 export type { AnyDoc, AssetDoc, DefaultContext, Doc, DocInput, FieldsOf, IsLocalizedType, LocaleOf, OutputContext, ResolvedAsset, Simplify, SingletonName, StoredContext, TypeName, WholeDoc, } from './schema/infer.js';
 export * from './schema/manifest.js';
-export { type AnySchema, type AssetCoreFields, assetCoreFields, defineSchema, defineSchemaPlugin, type Schema, type SchemaFrom, type SchemaInput, type SchemaPlugin, walkFields, } from './schema/schema.js';
+export { type AnySchema, type AssetCoreFields, assetCoreFields, defineSchema, defineSchemaPlugin, type Schema, type SchemaFrom, type SchemaInput, type SchemaPlugin, type SchemaStudioHints, type StudioTypeGroup, walkFields, } from './schema/schema.js';
 export * from './schema/type.js';
 export * from './stega/index.js';
 export * from './store.js';
@@ -658,6 +659,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
     document: import("../document.js").StoredDocument;
     incomplete: boolean;
     issues: import("../index.js").ValidationIssue[];
+    warnings: import("../index.js").ValidationIssue[];
 }, false>, "documents.create">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
     id: string;
     type?: string | undefined;
@@ -670,6 +672,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
     document: import("../document.js").StoredDocument;
     incomplete: boolean;
     issues: import("../index.js").ValidationIssue[];
+    warnings: import("../index.js").ValidationIssue[];
 }, false>, "documents.createTranslation">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
     id: string;
     type?: string | undefined;
@@ -687,6 +690,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
     changed: boolean;
     incomplete: boolean;
     issues: import("../index.js").ValidationIssue[];
+    warnings: import("../index.js").ValidationIssue[];
 }, false>, "documents.patch">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
     patches: {
         id: string;
@@ -704,6 +708,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
         rev?: string | undefined;
         changed?: boolean | undefined;
         incomplete?: boolean | undefined;
+        warnings?: import("../index.js").ValidationIssue[] | undefined;
         error?: import("../errors.js").ErrorShape | undefined;
     }[];
 }, false>, "documents.patchMany">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
@@ -723,6 +728,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
     ok: boolean;
     publishable: boolean;
     issues: import("../index.js").ValidationIssue[];
+    warnings: import("../index.js").ValidationIssue[];
 }, false>, "documents.validate">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
     documents: {
         id: string;
@@ -735,6 +741,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
         id: string;
         rev: string;
     }[];
+    warnings: import("../index.js").ValidationIssue[];
 }, false>, "documents.publish">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
     id: string;
     ifRev?: string | undefined;
@@ -779,6 +786,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
     document: import("../document.js").StoredDocument;
     incomplete: boolean;
     issues: import("../index.js").ValidationIssue[];
+    warnings: import("../index.js").ValidationIssue[];
 }, false>, "documents.restore">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
     id: string;
     perspective?: "draft" | "published" | undefined;
@@ -2269,9 +2277,43 @@ export declare function toPortableTextSchemaDefinition(field: AnyField | Readonl
 export declare function toPortableTextSchema(field: AnyField | Readonly<FieldDef>): PortableTextSchema;
 ```
 
+## schema/condition.d.ts
+
+```ts
+import { type WhereOperators, type WhereScalar } from '../query/form.js';
+import type { FieldsRecord } from './fields.js';
+export type RoleCondition = string | {
+    in?: string[];
+    nin?: string[];
+};
+export interface Condition {
+    $and?: Condition[];
+    $or?: Condition[];
+    $not?: Condition;
+    $document?: Condition;
+    $role?: RoleCondition;
+    [field: string]: WhereScalar | WhereOperators | Condition | Condition[] | RoleCondition | undefined;
+}
+export interface ConditionScope {
+    values: Readonly<Record<string, unknown>> | undefined;
+    document?: Readonly<Record<string, unknown>> | undefined;
+    roles?: readonly string[];
+}
+export declare function matchesCondition(condition: Condition, scope: ConditionScope): boolean;
+export interface ConditionCheck {
+    where: string;
+    siblings: FieldsRecord;
+    document: FieldsRecord;
+    roles: boolean;
+    fields?: boolean;
+}
+export declare function checkCondition(condition: unknown, check: ConditionCheck): void;
+```
+
 ## schema/fields.d.ts
 
 ```ts
+import type { Condition } from './condition.js';
 export type ScalarKind = 'string' | 'number' | 'boolean' | 'datetime' | 'date' | 'enum' | 'json';
 export type FieldKind = ScalarKind | 'object' | 'array' | 'union' | 'reference' | 'asset' | 'richText';
 export type JsonValue = string | number | boolean | null | JsonValue[] | {
@@ -2318,6 +2360,8 @@ export interface FieldDef {
     min?: number;
     max?: number;
     validators?: readonly StandardSchemaV1[];
+    warnings?: readonly StandardSchemaV1[];
+    requiredWhen?: Condition;
     description?: string;
     studio?: Record<string, unknown>;
     typeName?: string;
@@ -2351,6 +2395,10 @@ export declare class Field<K extends FieldKind = FieldKind, T = unknown, R exten
     min(this: Field<'string' | 'number' | 'array' | 'richText', any, any, any, any>, value: number): this;
     max(this: Field<'string' | 'number' | 'array' | 'richText', any, any, any, any>, value: number): this;
     validate(schema: StandardSchemaV1): this;
+    warn(schema: StandardSchemaV1): this;
+    requiredWhen(when: Condition): this;
+    hidden(when?: Condition): this;
+    readOnly(when?: Condition): this;
     describe(description: string): this;
     studio(hints: Record<string, unknown>): this;
 }
@@ -2499,7 +2547,9 @@ export type DocInput<S extends AnySchema, N extends TypeName<S>> = Partial<Whole
 ## schema/manifest.d.ts
 
 ```ts
+import type { Condition } from './condition.js';
 import type { FieldDef, FieldKind } from './fields.js';
+import type { SchemaStudioHints } from './schema.js';
 import type { AnyTypeDef, TypeStudioHints } from './type.js';
 export interface SchemaManifest {
     manifestVersion: 1;
@@ -2510,6 +2560,7 @@ export interface SchemaManifest {
         name: string;
         prefix: string;
     }>;
+    studio?: SchemaStudioHints;
 }
 export interface TypeManifest {
     name: string;
@@ -2525,6 +2576,7 @@ export interface FieldManifest {
     typeName?: string;
     description?: string;
     required?: true;
+    requiredWhen?: Condition;
     localized?: true;
     weak?: true;
     unique?: {
@@ -2538,6 +2590,7 @@ export interface FieldManifest {
     min?: number;
     max?: number;
     customValidation?: true;
+    customWarnings?: true;
     studio?: Record<string, unknown>;
     values?: string[];
     fields?: Record<string, FieldManifest>;
@@ -2583,6 +2636,15 @@ export declare function defineSchemaPlugin<const T extends readonly AnyTypeDef[]
     prefix: string;
     types?: T;
 }): SchemaPlugin<T>;
+export interface StudioTypeGroup {
+    name: string;
+    title?: string;
+    types: string[];
+    collapsed?: boolean;
+}
+export interface SchemaStudioHints {
+    typeGroups?: StudioTypeGroup[];
+}
 type TypesRecord<D extends AnyTypeDef> = {
     [T in D as T['name']]: T;
 };
@@ -2597,6 +2659,7 @@ export interface Schema<Types extends {
     readonly defaultLocale: L | undefined;
     readonly assetFields: AF;
     readonly plugins: readonly SchemaPlugin[];
+    readonly studio?: SchemaStudioHints;
     toJSON(): SchemaManifest;
     readonly '~locale': L;
 }
@@ -2607,6 +2670,7 @@ export interface SchemaInput<T extends readonly AnyTypeDef[], L extends string, 
     defaultLocale?: NoInfer<L>;
     assetFields?: AF;
     plugins?: P;
+    studio?: SchemaStudioHints;
 }
 export type SchemaFrom<T extends readonly AnyTypeDef[], L extends string, AF extends FieldsRecord, P extends readonly SchemaPlugin<any>[]> = Schema<TypesRecord<T[number] | PluginTypes<P>> & {
     readonly [ASSET_TYPE]: TypeDef<AssetTypeName, AssetCoreFields & AF, false, false>;
@@ -2618,6 +2682,7 @@ export declare function defineSchema<const T extends readonly AnyTypeDef[], cons
 ## schema/type.d.ts
 
 ```ts
+import { type Condition } from './condition.js';
 import { type FieldsRecord } from './fields.js';
 export interface StudioSort {
     field: string;
@@ -2628,6 +2693,7 @@ export interface StudioFieldGroup {
     title?: string;
     fields: string[];
     description?: string;
+    collapsed?: boolean;
 }
 export interface StudioColumn {
     field: string;
@@ -2646,6 +2712,7 @@ export interface TypeStudioHints {
     columns?: Array<string | StudioColumn>;
     orderBy?: StudioSort;
     orderings?: StudioOrdering[];
+    hidden?: true | Condition;
     [hint: string]: unknown;
 }
 export interface TypeDef<N extends string = string, F extends FieldsRecord = FieldsRecord, L extends boolean = boolean, S extends boolean = boolean> {
@@ -2883,6 +2950,7 @@ export type SkippedCheck = 'references' | 'unique';
 export interface ValidationResult {
     ok: boolean;
     issues: ValidationIssue[];
+    warnings: ValidationIssue[];
     skipped: SkippedCheck[];
 }
 export interface LookupTarget {

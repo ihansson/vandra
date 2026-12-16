@@ -51,6 +51,27 @@ export function defineSchemaPlugin<const T extends readonly AnyTypeDef[] = []>(p
   return Object.freeze({ name: plugin.name, prefix: plugin.prefix, types })
 }
 
+/** A section of the Studio's type list. A type belongs to at most one group. */
+export interface StudioTypeGroup {
+  /** Letters and digits, unique within the schema. */
+  name: string
+  /** Plain text. The Studio's string catalogue can translate it under `typeGroups.<name>.title`. */
+  title?: string
+  /** Type names, in the order the list shows them. Ungrouped types follow, in schema order. */
+  types: string[]
+  /** Start the section collapsed. */
+  collapsed?: boolean
+}
+
+/**
+ * Schema-wide Studio hints (spec section 04). Plain data, ignored by
+ * everything except the Studio. They sit on the schema rather than on a type
+ * so that plugin types can be placed too.
+ */
+export interface SchemaStudioHints {
+  typeGroups?: StudioTypeGroup[]
+}
+
 type TypesRecord<D extends AnyTypeDef> = { [T in D as T['name']]: T }
 
 type PluginTypes<P extends readonly SchemaPlugin<any>[]> = P[number]['types'][number]
@@ -71,6 +92,8 @@ export interface Schema<
   /** Extra fields on every asset document. */
   readonly assetFields: AF
   readonly plugins: readonly SchemaPlugin[]
+  /** Schema-wide Studio hints, when given. */
+  readonly studio?: SchemaStudioHints
   /** The serialisable manifest. */
   toJSON(): SchemaManifest
   /** Type-level only. */
@@ -94,6 +117,8 @@ export interface SchemaInput<
   assetFields?: AF
   /** The schema halves of plugins. */
   plugins?: P
+  /** Studio presentation hints for the whole schema, such as type groups. */
+  studio?: SchemaStudioHints
 }
 
 export type SchemaFrom<
@@ -111,6 +136,39 @@ export type SchemaFrom<
 
 function invalid(message: string): never {
   throw new VandraError('invalid_schema', message)
+}
+
+function checkSchemaStudio(hints: SchemaStudioHints, types: Record<string, AnyTypeDef>): SchemaStudioHints {
+  const fail = (message: string): never => invalid(`defineSchema: studio.${message}`)
+  if (typeof hints !== 'object' || hints === null || Array.isArray(hints)) fail('hints must be an object.')
+  const out: SchemaStudioHints = { ...hints }
+  if (hints.typeGroups !== undefined) {
+    if (!Array.isArray(hints.typeGroups)) fail('typeGroups must be a list.')
+    const names = new Set<string>()
+    const grouped = new Map<string, string>()
+    for (const group of hints.typeGroups) {
+      if (typeof group?.name !== 'string' || !/^[a-zA-Z][a-zA-Z0-9]*$/.test(group.name))
+        fail(`typeGroups: "${String(group?.name)}" is not a valid group name. Use letters and digits.`)
+      if (names.has(group.name)) fail(`typeGroups: the group "${group.name}" is listed twice.`)
+      names.add(group.name)
+      if (group.title !== undefined && typeof group.title !== 'string')
+        fail(`typeGroups: the title of "${group.name}" must be a string.`)
+      if (group.collapsed !== undefined && typeof group.collapsed !== 'boolean')
+        fail(`typeGroups: "collapsed" on the group "${group.name}" must be true or false.`)
+      if (!Array.isArray(group.types)) fail(`typeGroups: the group "${group.name}" needs a list of types.`)
+      for (const type of group.types) {
+        if (typeof type !== 'string' || !Object.hasOwn(types, type))
+          fail(
+            `typeGroups: the group "${group.name}" names "${String(type)}", which is not a type in the schema.`,
+          )
+        const other = grouped.get(type)
+        if (other) fail(`typeGroups: the type "${type}" is in both "${other}" and "${group.name}".`)
+        grouped.set(type, group.name)
+      }
+    }
+    out.typeGroups = hints.typeGroups.map((group) => ({ ...group, types: [...group.types] }))
+  }
+  return out
 }
 
 /** Visit every field of a record, at any depth. */
@@ -239,6 +297,8 @@ export function defineSchema<
     })
   }
 
+  const studio = input.studio === undefined ? undefined : checkSchemaStudio(input.studio, types)
+
   const manifest = (): SchemaManifest => {
     const out: SchemaManifest = {
       manifestVersion: 1,
@@ -247,6 +307,7 @@ export function defineSchema<
       plugins: plugins.map((plugin) => ({ name: plugin.name, prefix: plugin.prefix })),
     }
     if (defaultLocale !== undefined) out.defaultLocale = defaultLocale
+    if (studio) out.studio = studio
     return out
   }
 
@@ -256,6 +317,7 @@ export function defineSchema<
     defaultLocale,
     assetFields,
     plugins: Object.freeze(plugins),
+    ...(studio ? { studio } : {}),
     toJSON: manifest,
   }) as unknown as SchemaFrom<T, L, AF, P>
 }

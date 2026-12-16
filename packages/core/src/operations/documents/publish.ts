@@ -7,7 +7,7 @@ import { publishFiles, unpublishFile } from '../assets.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
 import { collectReferences } from '../walk.js'
-import { dryRunInput, forceInput, idInput } from './schemas.js'
+import { dryRunInput, forceInput, idInput, warningsOutput } from './schemas.js'
 import {
   assertUnreferenced,
   type Copies,
@@ -66,6 +66,9 @@ export const publish = defineOperation({
   }),
   output: s.object({
     published: s.array(s.object({ id: s.string(), rev: s.string() })),
+    warnings: warningsOutput().describe(
+      'Warnings from the schema on the published documents, each with the id of its document. They never block publishing.',
+    ),
   }),
   permission: 'documents.publish',
   mutates: true,
@@ -123,6 +126,7 @@ export const publish = defineOperation({
     for (const [id, copies] of publishing) proposed.set(id, stamp(ctx, withoutBaseRev(copies.draft!)))
     const lookups = publishLookups(ctx, proposed)
     const failures: Array<{ id: string; issues: ValidationIssue[] }> = []
+    const warnings: Array<ValidationIssue & { id: string }> = []
     for (const [id, doc] of proposed) {
       ctx.access.assertWrite(ctx.operation, {
         id,
@@ -134,6 +138,7 @@ export const publish = defineOperation({
       if (result.skipped.length)
         throw new VandraError('internal', `Validation skipped ${result.skipped.join(' and ')}.`)
       if (!result.ok) failures.push({ id, issues: result.issues })
+      for (const warning of result.warnings) warnings.push({ id, ...warning })
     }
     if (failures.length > 0) {
       // The documents that would have to be published too.
@@ -163,6 +168,7 @@ export const publish = defineOperation({
     if (input.dryRun)
       return {
         published: [...already, ...[...publishing.values()].map((c) => ({ id: c.id, rev: c.draft!._rev }))],
+        warnings,
       }
 
     const mutations: Mutation[] = []
@@ -196,7 +202,7 @@ export const publish = defineOperation({
           ctx.emit('document.published', proposed.get(entry.id)!, entry.rev)
         }
     }
-    return { published }
+    return { published, warnings }
   },
 })
 

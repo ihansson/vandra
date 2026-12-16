@@ -24,6 +24,12 @@ export type {
 } from './query/typed.js'
 export * from './rich-text/index.js'
 export {
+  type Condition,
+  type ConditionScope,
+  matchesCondition,
+  type RoleCondition,
+} from './schema/condition.js'
+export {
   type AnyField,
   type ArrayItemField,
   type AssetFieldOptions,
@@ -73,6 +79,8 @@ export {
   type SchemaFrom,
   type SchemaInput,
   type SchemaPlugin,
+  type SchemaStudioHints,
+  type StudioTypeGroup,
   walkFields,
 } from './schema/schema.js'
 export * from './schema/type.js'

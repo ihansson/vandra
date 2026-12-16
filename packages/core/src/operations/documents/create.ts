@@ -15,6 +15,7 @@ import {
   fieldsInput,
   idInput,
   issuesOutput,
+  warningsOutput,
 } from './schemas.js'
 import {
   assertType,
@@ -147,7 +148,7 @@ async function storeNew(
     )
   }
   ctx.access.assertWrite(ctx.operation, { id: doc._id, type: doc._type, stored: null, proposed: doc })
-  const issues = await validateForWrite(ctx, doc, writeLevel(ctx))
+  const { issues, warnings } = await validateForWrite(ctx, doc, writeLevel(ctx))
   let document = doc
   if (!dryRun) {
     const result = await ctx.write([{ op: 'create', doc, perspective: workingPerspective(ctx) }])
@@ -156,13 +157,19 @@ async function storeNew(
     document = { ...doc, _rev: first.rev ?? '' }
     ctx.emit('document.created', document, document._rev)
   }
-  return { document: await outgoing(ctx, document, format), incomplete: issues.length > 0, issues }
+  return {
+    document: await outgoing(ctx, document, format),
+    incomplete: issues.length > 0,
+    issues,
+    warnings,
+  }
 }
 
 const createdOutput = s.object({
   document: documentOutput,
   incomplete: s.boolean().describe('True while the document does not yet pass complete validation.'),
   issues: issuesOutput.describe('What is left before it can be published.'),
+  warnings: warningsOutput(),
 })
 
 export const create = defineOperation({

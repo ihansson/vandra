@@ -1,4 +1,6 @@
+import type { Condition } from './condition.js'
 import type { FieldDef, FieldKind } from './fields.js'
+import type { SchemaStudioHints } from './schema.js'
 import type { AnyTypeDef, TypeStudioHints } from './type.js'
 
 /**
@@ -12,6 +14,8 @@ export interface SchemaManifest {
   defaultLocale?: string
   types: TypeManifest[]
   plugins: Array<{ name: string; prefix: string }>
+  /** Schema-wide Studio hints, such as type groups. Present only when the schema sets them. */
+  studio?: SchemaStudioHints
 }
 
 export interface TypeManifest {
@@ -31,6 +35,8 @@ export interface FieldManifest {
   typeName?: string
   description?: string
   required?: true
+  /** Required to publish while this condition holds on the values beside the field. */
+  requiredWhen?: Condition
   localized?: true
   weak?: true
   unique?: { scope?: string[] }
@@ -40,6 +46,8 @@ export interface FieldManifest {
   max?: number
   /** True when custom validators run on the server that the manifest cannot describe. */
   customValidation?: true
+  /** True when custom warning validators run on the server. Warnings never block. */
+  customWarnings?: true
   studio?: Record<string, unknown>
 
   values?: string[]
@@ -66,6 +74,7 @@ export function fieldManifest(def: Readonly<FieldDef>): FieldManifest {
   if (def.typeName) out.typeName = def.typeName
   if (def.description) out.description = def.description
   if (def.required) out.required = true
+  if (def.requiredWhen) out.requiredWhen = def.requiredWhen
   if (def.localized) out.localized = true
   if (def.weak) out.weak = true
   if (def.unique) out.unique = def.unique.scope ? { scope: [...def.unique.scope] } : {}
@@ -77,6 +86,7 @@ export function fieldManifest(def: Readonly<FieldDef>): FieldManifest {
   if (def.min !== undefined) out.min = def.min
   if (def.max !== undefined) out.max = def.max
   if (def.validators?.length) out.customValidation = true
+  if (def.warnings?.length) out.customWarnings = true
   if (def.studio) out.studio = def.studio
   if (def.values) out.values = [...def.values]
   if (def.fields && (def.kind === 'object' || Object.keys(def.fields).length > 0))

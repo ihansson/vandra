@@ -10,6 +10,7 @@ import {
   DEFAULT_RICH_TEXT_LISTS,
   DEFAULT_RICH_TEXT_STYLES,
 } from '../portable-text.js'
+import { matchesCondition } from '../schema/condition.js'
 import type { AnyField, FieldsRecord, StandardSchemaV1 } from '../schema/fields.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AnyTypeDef } from '../schema/type.js'
@@ -47,6 +48,8 @@ interface PendingCustom {
   path: IssuePath
   value: unknown
   validators: readonly StandardSchemaV1[]
+  /** Issues from these validators are warnings. */
+  warn?: true
 }
 
 interface PendingUnique {
@@ -112,6 +115,9 @@ const EXPECTED = {
 
 class Walker {
   readonly issues: ValidationIssue[] = []
+  readonly warnings: ValidationIssue[] = []
+  /** The document's top-level fields, which `$document` in a `requiredWhen` reads. */
+  document: Obj = {}
   readonly refs: PendingRef[] = []
   readonly customs: PendingCustom[] = []
   readonly uniques: PendingUnique[] = []
@@ -131,6 +137,24 @@ class Walker {
     this.issues.push(issue)
   }
 
+  /** A warning from a `.warn()` validator. Never blocks. */
+  warning(path: IssuePath, message: string): void {
+    this.warnings.push({ path, rule: 'custom', level: 'complete', message })
+  }
+
+  /** Whether a field must be present to publish, given the values beside it. */
+  required(field: AnyField, siblings: Obj | undefined): 'always' | 'when' | false {
+    const def = field.def
+    if (def.required) return 'always'
+    if (
+      def.requiredWhen &&
+      siblings &&
+      matchesCondition(def.requiredWhen, { values: siblings, document: this.document })
+    )
+      return 'when'
+    return false
+  }
+
   /** Check the user fields of an object. `allowed` are the `_` keys this object may carry. */
   fields(fields: FieldsRecord, value: Obj, path: IssuePath, allowed: ReadonlySet<string>): void {
     for (const key of Object.keys(value)) {
@@ -145,13 +169,14 @@ class Walker {
         known.length ? `one of: ${list(known)}` : 'no fields',
       )
     }
-    for (const [name, field] of Object.entries(fields)) this.field(field, value[name], [...path, name])
+    for (const [name, field] of Object.entries(fields)) this.field(field, value[name], [...path, name], value)
   }
 
-  /** A field as it appears in an object, localised or not. */
-  field(field: AnyField, value: unknown, path: IssuePath): void {
+  /** A field as it appears in an object, localised or not. `siblings` is that object. */
+  field(field: AnyField, value: unknown, path: IssuePath, siblings?: Obj): void {
     const def = field.def
-    if (this.absent(field, value, path)) return
+    const required = this.complete ? this.required(field, siblings) : false
+    if (this.absent(field, value, path, required)) return
     if (!def.localized) {
       this.value(field, value, path, false)
       return
@@ -185,19 +210,27 @@ class Walker {
       this.value(field, item, here, false)
     }
     const defaultLocale = this.schema.defaultLocale as string | undefined
-    if (this.complete && def.required && defaultLocale !== undefined && value[defaultLocale] === undefined)
+    if (required && defaultLocale !== undefined && value[defaultLocale] === undefined)
       this.issue(
         [...path, defaultLocale],
         'required',
-        `This field is required to publish in the default locale, "${defaultLocale}".`,
+        required === 'when'
+          ? `This field is required to publish in the default locale, "${defaultLocale}", given the values beside it.`
+          : `This field is required to publish in the default locale, "${defaultLocale}".`,
       )
   }
 
   /** Handle a missing or null value. Returns true when there is nothing more to check. */
-  absent(field: AnyField, value: unknown, path: IssuePath): boolean {
+  absent(
+    field: AnyField,
+    value: unknown,
+    path: IssuePath,
+    required: 'always' | 'when' | false = this.complete && field.def.required ? 'always' : false,
+  ): boolean {
     if (value === undefined) {
-      if (this.complete && field.def.required)
-        this.issue(path, 'required', 'This field is required to publish.')
+      if (required === 'always') this.issue(path, 'required', 'This field is required to publish.')
+      else if (required === 'when')
+        this.issue(path, 'required', 'This field is required to publish, given the values beside it.')
       return true
     }
     if (value === null) {
@@ -580,6 +613,7 @@ class Walker {
       }
     }
     if (def.validators?.length) this.customs.push({ path, value, validators: def.validators })
+    if (def.warnings?.length) this.customs.push({ path, value, validators: def.warnings, warn: true })
   }
 }
 
@@ -634,19 +668,20 @@ function standardPath(
 async function runCustom(walker: Walker): Promise<void> {
   for (const pending of walker.customs) {
     for (const validator of pending.validators) {
+      const report = (path: IssuePath, message: string) =>
+        pending.warn ? walker.warning(path, message) : walker.issue(path, 'custom', message)
       let result: Awaited<ReturnType<StandardSchemaV1['~standard']['validate']>>
       try {
         result = await validator['~standard'].validate(pending.value)
       } catch (error) {
-        walker.issue(
+        report(
           pending.path,
-          'custom',
-          `A custom validator failed: ${error instanceof Error ? error.message : String(error)}`,
+          `A custom ${pending.warn ? 'warning' : 'validator'} failed: ${error instanceof Error ? error.message : String(error)}`,
         )
         continue
       }
       for (const issue of result.issues ?? [])
-        walker.issue([...pending.path, ...standardPath(issue.path)], 'custom', issue.message)
+        report([...pending.path, ...standardPath(issue.path)], issue.message)
     }
   }
 }
@@ -739,7 +774,7 @@ async function runUnique(
 }
 
 function finish(walker: Walker, skipped: SkippedCheck[]): ValidationResult {
-  return { ok: walker.issues.length === 0, issues: walker.issues, skipped }
+  return { ok: walker.issues.length === 0, issues: walker.issues, warnings: walker.warnings, skipped }
 }
 
 // ---------------------------------------------------------------------------
@@ -784,6 +819,7 @@ export async function validateDocument(
     return finish(walker, [])
   }
 
+  walker.document = doc
   const idOk = systemFields(walker, schema, type, doc)
   walker.fields(type.fields, doc, [], type.localized ? DOC_LOCALIZED_KEYS : DOC_KEYS)
 

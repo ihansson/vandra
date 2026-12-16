@@ -5,7 +5,14 @@ import type { HistoryEntry, Mutation } from '../../store.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
 import { toStoredForm } from '../walk.js'
-import { documentOutput, dryRunInput, expectedTypeInput, idInput, issuesOutput } from './schemas.js'
+import {
+  documentOutput,
+  dryRunInput,
+  expectedTypeInput,
+  idInput,
+  issuesOutput,
+  warningsOutput,
+} from './schemas.js'
 import {
   assertType,
   loadCopies,
@@ -92,6 +99,7 @@ export const restore = defineOperation({
     document: documentOutput,
     incomplete: s.boolean(),
     issues: issuesOutput,
+    warnings: warningsOutput(),
   }),
   permission: 'documents.restore',
   mutates: true,
@@ -133,7 +141,7 @@ export const restore = defineOperation({
     else if (working?._baseRev !== undefined) doc = { ...doc, _baseRev: working._baseRev }
 
     ctx.access.assertWrite(ctx.operation, { id: doc._id, type: doc._type, stored: current, proposed: doc })
-    const issues = await validateForWrite(ctx, doc, writeLevel(ctx))
+    const { issues, warnings } = await validateForWrite(ctx, doc, writeLevel(ctx))
     let document = doc
     if (!input.dryRun) {
       const mutation: Mutation = working
@@ -145,6 +153,6 @@ export const restore = defineOperation({
       document = { ...doc, _rev: first.rev ?? '' }
       ctx.emit(current ? 'document.updated' : 'document.created', document, document._rev)
     }
-    return { document, incomplete: issues.length > 0, issues }
+    return { document, incomplete: issues.length > 0, issues, warnings }
   },
 })

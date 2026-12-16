@@ -674,7 +674,7 @@ describe('errors', () => {
     expect(error.path).toEqual(['tags'])
     expect((error.details!.issues as unknown[]).length).toBe(2)
     expect(() => assertValid(result)).toThrow(VandraError)
-    expect(() => assertValid({ ok: true, issues: [], skipped: [] })).not.toThrow()
+    expect(() => assertValid({ ok: true, issues: [], warnings: [], skipped: [] })).not.toThrow()
     expect(JSON.parse(JSON.stringify(error))).toMatchObject({ code: 'validation', path: ['tags'] })
   })
 })

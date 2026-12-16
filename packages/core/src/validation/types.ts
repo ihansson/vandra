@@ -64,8 +64,14 @@ export interface ValidationIssue {
 export type SkippedCheck = 'references' | 'unique'
 
 export interface ValidationResult {
+  /** True when there are no issues. Warnings do not count. */
   ok: boolean
   issues: ValidationIssue[]
+  /**
+   * Issues from `.warn()` validators, found at the complete level. They
+   * never block a write or a publish, and `ok` ignores them.
+   */
+  warnings: ValidationIssue[]
   /**
    * Checks left out because no lookups were given. Empty when everything the
    * level asks for was checked. A write path must not treat a result with

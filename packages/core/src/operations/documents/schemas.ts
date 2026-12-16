@@ -131,6 +131,10 @@ export const issuesOutput = s.array(
   }),
 )
 
+/** Warnings from `.warn()` validators. They never block. */
+export const warningsOutput = () =>
+  issuesOutput.describe('Warnings from the schema. They never block saving or publishing.')
+
 export const dryRunInput = () =>
   s.boolean().optional().describe('Check everything and return the result without writing.')
 export const forceInput = (what: string) => s.boolean().optional().describe(what)

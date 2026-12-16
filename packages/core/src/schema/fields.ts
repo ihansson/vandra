@@ -1,5 +1,6 @@
 import { ASSET_USE_RESERVED, FIELD_NAME_PATTERN } from '../document.js'
 import { VandraError } from '../errors.js'
+import type { Condition } from './condition.js'
 
 /**
  * The closed set of structural field types (spec section 03). Plugin field
@@ -59,6 +60,10 @@ export interface FieldDef {
   min?: number
   max?: number
   validators?: readonly StandardSchemaV1[]
+  /** Validators whose issues are warnings: reported, never blocking. */
+  warnings?: readonly StandardSchemaV1[]
+  /** Required at the complete level while this condition holds. The inferred type stays optional. */
+  requiredWhen?: Condition
   description?: string
   studio?: Record<string, unknown>
   /** Set for plugin field types, for example `seo.group`. The Studio matches custom inputs on it. */
@@ -168,6 +173,42 @@ export class Field<
   /** A custom validator from any Standard Schema library (Zod, Valibot, ArkType). */
   validate(schema: StandardSchemaV1): this {
     return this.with({ validators: [...(this.def.validators ?? []), schema] })
+  }
+
+  /**
+   * A Standard Schema validator whose issues are warnings. It runs at the
+   * complete level and never blocks a write or a publish.
+   */
+  warn(schema: StandardSchemaV1): this {
+    return this.with({ warnings: [...(this.def.warnings ?? []), schema] })
+  }
+
+  /**
+   * Required to publish while the condition holds, for example
+   * `.requiredWhen({ linkKind: 'external' })`. The inferred type stays
+   * optional, because the value may be absent. It cannot test `$role`.
+   */
+  requiredWhen(when: Condition): this {
+    return this.with({ requiredWhen: when })
+  }
+
+  /**
+   * Hide the field in the Studio, always or while the condition holds. A
+   * presentation hint, stored as `studio.hidden`: it is not an access rule,
+   * the API and agents can still write the field, and hiding never clears
+   * a stored value.
+   */
+  hidden(when?: Condition): this {
+    return this.with({ studio: { ...this.def.studio, hidden: when ?? true } })
+  }
+
+  /**
+   * Show the field read-only in the Studio, always or while the condition
+   * holds. A presentation hint, stored as `studio.readOnly`: it is not an
+   * access rule, and the API and agents can still write the field.
+   */
+  readOnly(when?: Condition): this {
+    return this.with({ studio: { ...this.def.studio, readOnly: when ?? true } })
   }
 
   describe(description: string): this {

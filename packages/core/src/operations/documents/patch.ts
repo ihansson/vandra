@@ -18,6 +18,7 @@ import {
   idInput,
   issuesOutput,
   patchStepsInput,
+  warningsOutput,
 } from './schemas.js'
 import {
   assertType,
@@ -42,6 +43,7 @@ interface Prepared {
   merged: boolean
   changed: boolean
   issues: ValidationIssue[]
+  warnings: ValidationIssue[]
   /** Absent when the patch changes nothing. */
   mutation?: Mutation
   /** The steps applied: the patch's own, or what its Markdown came to. */
@@ -64,7 +66,14 @@ async function prepare(ctx: OperationContext, patch: TypedPatch, format?: RichTe
   const outcome = applyPatch(current, { ...patch, patch: steps })
   if (!outcome.changed) {
     const result = await validateDocument(ctx.schema, current, { level: 'complete', lookups: ctx.lookups })
-    return { document: current, merged: outcome.merged, changed: false, issues: result.issues, steps }
+    return {
+      document: current,
+      merged: outcome.merged,
+      changed: false,
+      issues: result.issues,
+      warnings: result.warnings,
+      steps,
+    }
   }
   let doc = stamp(ctx, toStoredForm(ctx.schema, outcome.document))
   let mutation: Mutation
@@ -75,8 +84,8 @@ async function prepare(ctx: OperationContext, patch: TypedPatch, format?: RichTe
     mutation = { op: 'replace', doc, perspective: workingPerspective(ctx), ifRev: current._rev }
   }
   ctx.access.assertWrite(ctx.operation, { id: doc._id, type: doc._type, stored: current, proposed: doc })
-  const issues = await validateForWrite(ctx, doc, writeLevel(ctx))
-  return { document: doc, merged: outcome.merged, changed: true, issues, mutation, steps }
+  const { issues, warnings } = await validateForWrite(ctx, doc, writeLevel(ctx))
+  return { document: doc, merged: outcome.merged, changed: true, issues, warnings, mutation, steps }
 }
 
 /** How often a patch is applied again when another write lands between the read and the write. */
@@ -90,7 +99,7 @@ async function patchOne(
 ) {
   for (let attempt = 1; ; attempt++) {
     const prepared = await prepare(ctx, patch, format)
-    const { mutation, issues, merged, changed } = prepared
+    const { mutation, issues, warnings, merged, changed } = prepared
     let document = prepared.document
     if (mutation && !dryRun) {
       const result = await ctx.write([mutation], { patches: { [patch.id]: prepared.steps } })
@@ -105,7 +114,7 @@ async function patchOne(
       ctx.emit('document.updated', document, document._rev)
     }
     document = await outgoing(ctx, document, format)
-    return { document, merged, changed, incomplete: issues.length > 0, issues }
+    return { document, merged, changed, incomplete: issues.length > 0, issues, warnings }
   }
 }
 
@@ -127,6 +136,7 @@ export const patch = defineOperation({
     changed: s.boolean().describe('False when every step was already in place.'),
     incomplete: s.boolean(),
     issues: issuesOutput.describe('What is left before the document can be published.'),
+    warnings: warningsOutput(),
   }),
   permission: 'documents.patch',
   mutates: true,
@@ -173,6 +183,7 @@ export const patchMany = defineOperation({
         rev: s.string().optional(),
         changed: s.boolean().optional(),
         incomplete: s.boolean().optional(),
+        warnings: warningsOutput().optional(),
         error: s.custom<ErrorShape>({ jsonSchema: { type: 'object' } }).optional(),
       }),
     ),
@@ -209,6 +220,7 @@ export const patchMany = defineOperation({
             rev: done.document._rev,
             changed: done.changed,
             incomplete: done.incomplete,
+            warnings: done.warnings,
           })
         } catch (error) {
           results.push({ id: entry.id, ok: false, error: errorShape(error) })
@@ -258,6 +270,7 @@ export const patchMany = defineOperation({
           rev: revs.get(entry.document._id) ?? entry.document._rev,
           changed: entry.changed,
           incomplete: entry.issues.length > 0,
+          warnings: entry.warnings,
         })),
       }
     }
@@ -288,6 +301,7 @@ export const validate = defineOperation({
     ok: s.boolean().describe('True when the write would be accepted.'),
     publishable: s.boolean().describe('True when the result would also pass complete validation.'),
     issues: issuesOutput,
+    warnings: warningsOutput(),
   }),
   permission: 'documents.validate',
   mutates: false,
@@ -319,6 +333,11 @@ export const validate = defineOperation({
     const result = await validateDocument(ctx.schema, doc, { level: 'complete', lookups: ctx.lookups })
     const level = writeLevel(ctx)
     const blocking = result.issues.filter((issue) => level === 'complete' || issue.level === 'structural')
-    return { ok: blocking.length === 0, publishable: result.ok, issues: result.issues }
+    return {
+      ok: blocking.length === 0,
+      publishable: result.ok,
+      issues: result.issues,
+      warnings: result.warnings,
+    }
   },
 })

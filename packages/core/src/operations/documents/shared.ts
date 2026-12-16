@@ -112,21 +112,21 @@ export function typeDef(ctx: OperationContext, name: string): AnyTypeDef {
  * Validate a document about to be written. Runs the complete level once.
  * Structural issues always block. Complete issues block when `level` is
  * `complete`, and are otherwise returned so the caller can report what is
- * left before the document can be published.
+ * left before the document can be published. Warnings never block.
  */
 export async function validateForWrite(
   ctx: OperationContext,
   doc: StoredDocument,
   level: 'structural' | 'complete',
   lookups: ValidationLookups = ctx.lookups,
-): Promise<ValidationIssue[]> {
+): Promise<{ issues: ValidationIssue[]; warnings: ValidationIssue[] }> {
   const result = await validateDocument(ctx.schema, doc, { level: 'complete', lookups })
   if (result.skipped.length)
     throw new VandraError('internal', `Validation skipped ${result.skipped.join(' and ')}.`)
   const blocking =
     level === 'complete' ? result.issues : result.issues.filter((i) => i.level === 'structural')
   if (blocking.length) throw validationError(blocking)
-  return result.issues
+  return { issues: result.issues, warnings: result.warnings }
 }
 
 /** The level a write to the working copy must pass (spec section 04). */

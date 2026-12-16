@@ -38,7 +38,7 @@ Every starter has the same base (`templates/base`): `schema.ts` with a `page` ty
 pnpm --filter create-vandra build && pnpm --filter create-vandra sync-examples
 ```
 
-## Trying a starter before anything is published
+## Trying a starter against a local checkout
 
 ```sh
 node packages/create-vandra/bin/create-vandra.js ../try-it --starter astro --link .

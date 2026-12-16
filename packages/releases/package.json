@@ -1,0 +1,86 @@
+{
+  "name": "@vandra/releases",
+  "version": "0.0.0",
+  "description": "Releases for Vandra: a named group of drafts that is previewed together and published together, now or at a set time",
+  "license": "MIT",
+  "author": "The Vandra contributors",
+  "homepage": "https://github.com/ihansson/vandra/tree/main/packages/releases#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihansson/vandra.git",
+    "directory": "packages/releases"
+  },
+  "bugs": {
+    "url": "https://github.com/ihansson/vandra/issues"
+  },
+  "keywords": [
+    "vandra"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@vandra/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "@vandra/source": "./src/schema.ts",
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
+    },
+    "./studio": {
+      "@vandra/source": "./src/studio/index.ts",
+      "types": "./dist/studio/index.d.ts",
+      "default": "./dist/studio/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "vite",
+    "e2e": "node e2e/releases.e2e.mjs"
+  },
+  "dependencies": {
+    "@vandra/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@vandra/ui": "workspace:*",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@vandra/ui": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vandra/schedule": "workspace:*",
+    "@vandra/server": "workspace:*",
+    "@vandra/store-memory": "workspace:*",
+    "@vandra/studio": "workspace:*",
+    "@vandra/ui": "workspace:*",
+    "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "4.14.1",
+    "playwright": "1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2"
+  }
+}

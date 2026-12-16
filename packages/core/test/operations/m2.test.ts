@@ -379,6 +379,55 @@ describe('preview', () => {
     ).toEqual([{ title: 'About' }])
   })
 
+  it('shows the drafts of a set of documents with one link, as publishing them together would', async () => {
+    const { ed, as, core } = previewSetup()
+    const link = await ed.call('documents.preview', { id: 'about', with: ['wip', 'ada', 'about'] })
+    const actor = await core.previewActor(link.token!)
+    expect(actor).toMatchObject({
+      id: 'preview:about',
+      claims: { preview: 'about', previewWith: ['wip', 'ada'] },
+    })
+    const viewer = as(actor)
+    const drafts = await viewer.call('documents.query', {
+      from: ['page', 'person', 'post', 'vandra.asset'],
+      perspective: 'draft',
+      where: { _status: 'draft' },
+      select: { '*': true },
+    })
+    // Each one's draft, and the new asset one of them uses. Nothing outside the set.
+    expect((drafts.items as Array<{ _id: string }>).map((row) => row._id).sort()).toEqual([
+      'about',
+      'ada',
+      'img',
+      'wip',
+    ])
+    expect((await viewer.call('documents.get', { id: 'ada', perspective: 'draft' })).document).toMatchObject({
+      name: 'Ada (draft)',
+    })
+    expect((await viewer.call('documents.get', { id: 'nopage', perspective: 'draft' })).document).toBeNull()
+    // Published reads stay what anyone gets.
+    expect((await viewer.call('documents.get', { id: 'ada' })).document).toMatchObject({
+      name: 'Ada Lovelace',
+    })
+  })
+
+  it('makes a set link only of documents its maker can read', async () => {
+    const { ed, as } = previewSetup()
+    expect(
+      (await failure(ed.call('documents.preview', { id: 'about', with: ['missing'] }))).details,
+    ).toMatchObject({ id: 'missing' })
+    const limited: Actor = {
+      id: 'token:pages',
+      kind: 'agent',
+      claims: { scope: 'draft', types: ['page', 'vandra.asset'] },
+    }
+    expect((await failure(as(limited).call('documents.preview', { id: 'about', with: ['ada'] }))).code).toBe(
+      'not_found',
+    )
+    const many = Array.from({ length: 51 }, (_, at) => `doc${at}`)
+    expect((await failure(ed.call('documents.preview', { id: 'about', with: many }))).code).toBe('validation')
+  })
+
   it('only reads', async () => {
     const { open } = previewSetup()
     const { viewer } = await open('about')

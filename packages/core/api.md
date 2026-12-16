@@ -849,6 +849,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
 }, false>, "documents.usedBy">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
     id: string;
     type?: string | undefined;
+    with?: string[] | undefined;
 }, false>, import("./input.js").InputSchema<{
     url: string;
     token?: string | undefined;
@@ -1174,7 +1175,7 @@ export type { TranslationStatus, TranslationsResult } from './documents/translat
 export { type AnyInput, type Infer, type InputIssue, InputSchema, type JsonSchema, s } from './input.js';
 export { CORE_OPERATIONS, operationsIn } from './names.js';
 export { actorRoles, listPermissions, type PermissionInfo, ROLES_CLAIM } from './permissions.js';
-export { isPreviewActor, PREVIEW_DOCUMENTS, PREVIEW_OPERATIONS, PREVIEW_PARAM, PREVIEW_TOKEN_PREFIX, type PreviewOptions, previewOf, } from './preview.js';
+export { isPreviewActor, MAX_PREVIEW_WITH, PREVIEW_DOCUMENTS, PREVIEW_OPERATIONS, PREVIEW_PARAM, PREVIEW_TOKEN_PREFIX, type PreviewOptions, previewOf, } from './preview.js';
 export { createRegistry, describeOperation, type OperationInfo, type OperationRegistry, type RegistryOptions, } from './registry.js';
 export { collectReferences, type FoundReference, toStoredForm } from './walk.js';
 ```
@@ -1300,6 +1301,7 @@ import type { DocumentStore } from '../store.js';
 export declare const PREVIEW_DOCUMENTS = "documents.preview";
 export declare const PREVIEW_TOKEN_PREFIX = "vpt_";
 export declare const PREVIEW_PARAM = "vandra-preview";
+export declare const MAX_PREVIEW_WITH = 50;
 export interface PreviewOptions {
     urls: Record<string, (doc: StoredDocument) => string | null | undefined>;
     origin?: string;
@@ -1315,13 +1317,15 @@ export interface Preview {
 }
 export declare function resolvePreview(options: PreviewOptions, schema: AnySchema): Preview;
 export declare function previewOf(actor: Actor): string | undefined;
+export declare function previewIdsOf(actor: Actor): string[] | undefined;
 export declare function isPreviewActor(actor: Actor): boolean;
 export declare const PREVIEW_OPERATIONS: ReadonlySet<string>;
 export declare function previewActor(preview: Preview | undefined, token: string, now: number): Promise<Actor>;
-export declare function previewDrafts(schema: AnySchema, store: DocumentStore, id: string): Promise<ReadonlySet<string>>;
+export declare function previewDrafts(schema: AnySchema, store: DocumentStore, ids: readonly string[]): Promise<ReadonlySet<string>>;
 export declare const preview: import("./define.js").OperationDef<import("./input.js").InputSchema<{
     id: string;
     type?: string | undefined;
+    with?: string[] | undefined;
 }, false>, import("./input.js").InputSchema<{
     url: string;
     token?: string | undefined;

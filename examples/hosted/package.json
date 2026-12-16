@@ -29,6 +29,7 @@
     "@vandra/i18n": "workspace:*",
     "@vandra/images": "workspace:*",
     "@vandra/mcp": "workspace:*",
+    "@vandra/releases": "workspace:*",
     "@vandra/server": "workspace:*",
     "@vandra/store-fs": "workspace:*",
     "@vandra/store-postgres": "workspace:*",

@@ -62,6 +62,7 @@ export { CORE_OPERATIONS, operationsIn } from './names.js'
 export { actorRoles, listPermissions, type PermissionInfo, ROLES_CLAIM } from './permissions.js'
 export {
   isPreviewActor,
+  MAX_PREVIEW_WITH,
   PREVIEW_DOCUMENTS,
   PREVIEW_OPERATIONS,
   PREVIEW_PARAM,

@@ -8,7 +8,7 @@ Vandra was built in an order chosen to retire the riskiest claims first: that ty
 | M1. Local alpha | `npm create vandra` gives a usable CMS on local files | Built |
 | M2. Database beta | Logins, SQL stores, the hosted API and remote MCP | Built |
 | M3. Ecosystem | Frozen plugin API, Studio plugins, the Studio's design pass, roles, translation workflow, migrations | Built. Three exit criteria need people outside the project |
-| 1.0 | Four editorial and developer features (image transforms, releases, comments, aggregate queries), interface freeze, reference documentation, security review, name checks and the first announced release | Next |
+| 1.0 | Four editorial and developer features (image transforms, releases, comments, aggregate queries), a Vercel Blob asset store, interface freeze, reference documentation, security review, name checks and the first announced release | Next |
 
 ## What is built
 
@@ -38,13 +38,13 @@ Scope, features first. These four were candidates for after 1.0 and were moved i
 - **Image transforms.** Two parts. A helper in `@vandra/client` that turns an asset, its crop and its focus point into the address of a sized image, for the host's own optimiser (Next.js, Astro, Cloudflare, imgix), so the crop an editor sets in the Studio reaches the site. And a transform route for a server that has no optimiser in front of it: width, height, fit, format and quality in the address, the crop and focus point applied, results cached, as a plugin so that core keeps no image library. Built: the helper is `@vandra/client/image` and the route `@vandra/images` (section 03).
 - **Releases.** A named group of drafts that is previewed together and published together, now or at a set time. It builds on what exists: `documents.publish` already publishes several documents as one, a preview link already narrows what a reader sees as drafts, and `@vandra/schedule` already runs a publish later. Built: `@vandra/releases` ([section 09](09-content-lifecycle.md)).
 - **Comments.** Comments on a document and on a field of it, with replies, resolving and mentions, as a plugin with its own document type, so they live in the site's store and need no service. Built: `@vandra/comments` ([section 09](09-content-lifecycle.md)).
-- **Aggregate queries.** Counts by group, and the sum, least, greatest and mean of a number field, in the JSON query form and the typed builder, run by the database in the SQL stores and by core's engine elsewhere. Built: groups are a type's own scalar fields, single references, and the year, month or day of a date ([section 05](05-queries.md#aggregates)). GraphQL does not expose aggregates yet.
+- **Aggregate queries.** Counts by group, and the sum, least, greatest and mean of a number field, in the JSON query form and the typed builder, run by the database in the SQL stores and by core's engine elsewhere. Built: groups are a type's own scalar fields, single references, and the year, month or day of a date ([section 05](05-queries.md#aggregates)). GraphQL does not expose aggregates in 1.0 ([section 15](15-interface-freeze.md)).
 
 Also moved in from later: **a Vercel Blob asset store**, so a project deployed on Vercel keeps its media where it already runs. Built: `@vandra/assets-vercel-blob` ([section 06](06-connectors.md#asset-stores)), tested against a stand-in for the Blob API.
 
 Then what 1.0 was already going to be:
 
-- Freeze the store interface, the JSON query form, the HTTP routes and the document format.
+- Freeze the store interface, the JSON query form, the HTTP routes and the document format. What the freeze covers, and what it leaves free to change, is [section 15](15-interface-freeze.md).
 - An external security review of the server, the auth plugins and the token model. It should name the hand-written S3 request signing in `@vandra/assets-s3`.
 - An external accessibility audit of the Studio.
 - Complete reference documentation generated from the operation registry.
@@ -65,8 +65,6 @@ Wanted, with no milestone yet. Each is either a connector not yet written or a c
 
 Connectors and plugins to add:
 
-- `@vandra/store-github`: Git Data API writes, the drafts branch, the head-keyed content cache and the optional cache adapter. This is what mode B needs ([section 06](06-connectors.md), [section 10](10-deployment-modes.md)), together with a trial of a hosted Studio within API rate limits.
-- `@vandra/assets-github`, with size limits, sharing a commit queue with `store-github`.
 - libSQL and Cloudflare D1 drivers for `@vandra/store-sqlite`.
 - A verified conformance badge for stores the project runs itself, beside the self-reported one.
 - The on-disk cache of the file store's index, when a static build with many worker processes shows the need.

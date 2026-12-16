@@ -74,6 +74,5 @@ These are the settled decisions that matter inside this package. What Vandra pro
 ## Not here yet
 
 - Field indexes derived from the schema (spec section 06 calls them an optional optimisation). Every filter on content reads the JSON of each candidate row.
-- Pruning history.
 - `watch`. The Studio polls.
 - A filter through a reference as a join.

@@ -22,7 +22,7 @@ Vandra is developed in one public monorepo, `github.com/ihansson/vandra`, as a s
 | `@vandra/graphql` | Optional GraphQL surface generated from the manifest | Server runtimes |
 | `@vandra/connector-testkit` | Conformance tests for stores and asset stores | Test runners |
 
-One package is published only because two others depend on it: `@vandra/store-sql`, the shared implementation behind the SQLite and Postgres stores. It is not for direct use and promises nothing about its exports. `@vandra/store-github` and `@vandra/assets-github` are designed and not built ([section 06](06-connectors.md)).
+One package is published only because two others depend on it: `@vandra/store-sql`, the shared implementation behind the SQLite and Postgres stores. It is not for direct use and promises nothing about its exports.
 
 Dependency rules:
 
@@ -94,7 +94,7 @@ vandra/
 
 - Semantic versioning. Before 1.0, minor versions may break.
 - Three interfaces carry their own explicit version number so they can evolve independently of package versions: the store interface (`apiVersion`), the JSON query form and the HTTP routes (`/v1`).
-- From 1.0, a breaking change to any of those three requires an RFC and a deprecation period of one major version.
+- From 1.0, a breaking change to any of those three requires an RFC and a deprecation period of one major version. So does a breaking change to anything else [section 15](15-interface-freeze.md) lists as frozen, which includes every published package's exports.
 - The document JSON format is the strongest promise. Content written by any 1.x release is readable by every later release. This covers system fields, references, asset field values, localised values and Portable Text, all of which are specified in [section 03](03-data-model.md) for that reason.
 
 ## Licence and governance

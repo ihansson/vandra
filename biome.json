@@ -27,6 +27,14 @@
   },
   "overrides": [
     {
+      "includes": ["packages/create-vandra/templates/**"],
+      "linter": { "domains": { "react": "recommended" } }
+    },
+    {
+      "includes": ["packages/create-vandra/templates/next/**", "examples/mode-a-next/**"],
+      "linter": { "rules": { "performance": { "noImgElement": "off" } } }
+    },
+    {
       "includes": ["**/*.astro"],
       "linter": { "rules": { "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" } } }
     }

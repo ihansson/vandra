@@ -130,5 +130,4 @@ Carried over from the M0 prototype editor, which is in the repository's history,
 ## Not here yet
 
 - `documents.history` with Markdown, and a Markdown form of `expect`.
-- The MCP and HTTP surfaces. They only need to pass `richText` through.
 - A real-article, real-agent test of how well identity survives (open question 7 in the spec).

@@ -215,7 +215,7 @@ The rules:
 
 The SQL stores run an aggregate as one `GROUP BY` in the database. Every other store, and any query a store hands back, is grouped by core: over its index, which already holds the scalar fields and references that keys and figures read, or over the documents a store with `query` but without `aggregate` returns. The conformance kit checks that both give the same rows. Sums and averages of fractional numbers are computed in double precision on every store, and may differ in their last digits between core and a database.
 
-GraphQL does not expose aggregates yet.
+GraphQL does not expose aggregates in 1.0. The JSON form is the complete query interface, and GraphQL trails it ([section 15](15-interface-freeze.md)).
 
 ## Locale
 
@@ -310,7 +310,7 @@ The client also exposes the write operations (`vandra.documents.patch(...)` and 
 ## Caching and freshness
 
 - Responses carry a `Vandra-Cache-Tags` header listing `type:<name>` for every type the query read, including types reached through references, and `id:<id>` for every document returned. A `committed` hook or a webhook can purge a CDN by these tags on publish. Vandra ships no purge call of its own, because each CDN has a different one. The type tag is what makes a list query refresh when a new document is published.
-- Responses carry an `ETag`. Where the store exposes a cheap version token (a sequence number in SQL, the head commit in git), the tag is derived from the query and that token, and a matching `If-None-Match` is answered without running the query. Otherwise the tag is computed from the result.
+- Responses carry an `ETag`. Where the store exposes a cheap version token (a sequence number in SQL, a change counter in a watched file store), the tag is derived from the query and that token, and a matching `If-None-Match` is answered without running the query. Otherwise the tag is computed from the result.
 - The server sets `Cache-Control` from a config value.
 
 ## GraphQL

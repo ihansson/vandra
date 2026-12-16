@@ -124,12 +124,6 @@ async function check(name, run) {
 const actions = async (page) => {
   await page.getByRole('button', { name: 'More actions' }).click()
 }
-const menuItems = async (page) => {
-  await actions(page)
-  const items = await page.getByRole('menuitem').allTextContents()
-  await page.keyboard.press('Escape')
-  return items
-}
 const openRelease = async (page, title) => {
   await page.getByTestId('releases-tool').getByRole('button', { name: title, exact: true }).click()
   await page.getByTestId('release-screen').waitFor()

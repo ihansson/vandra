@@ -327,7 +327,6 @@ export function DocumentPicker({
             value={search}
             autoComplete="off"
             aria-controls={listId}
-            // biome-ignore lint/a11y/noAutofocus: the dialog exists to search, and focus moves into it on open
             autoFocus
             onKeyDown={onKeyDown}
             onChange={(event) => {
@@ -713,7 +712,6 @@ function FramingDialog({
     >
       <div className="vs-framing">
         <div className="vs-framing-main">
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the focus point button below is the keyboard route */}
           <div
             ref={stage}
             className="vs-framing-stage"

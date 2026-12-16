@@ -20,8 +20,6 @@ These were open when the design was written. Each was settled by a benchmark, a 
 | Do people understand the three local steps of save, publish and deploy? | Usability sessions with the Studio and a starter. Not yet run |
 | Is merging by expected values predictable for editors, or should every conflict be shown? | Usability sessions with the conflict screen. Not yet run |
 | Does Markdown round-tripping keep block identity well enough for agents? | Tested in core with written cases, and the docs were first imported through MCP as Markdown. Still to try with real articles and real agents at length |
-| Is the GitHub store usable within API rate limits? | A trial of a hosted Studio on the docs site, when `store-github` is built |
-| Can drafts be held on a git ref that is not a branch, so that hosts ignore it with no configuration? | A short experiment against the GitHub API and the common hosts, when `store-github` is built. If it works, it replaces the `vandra-drafts` branch |
 
 ## Known risks
 

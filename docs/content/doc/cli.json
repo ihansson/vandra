@@ -354,7 +354,35 @@
           "_key": "6e8e38d5b190",
           "_type": "span",
           "marks": [],
-          "text": " never deletes anything."
+          "text": " never deletes anything. An archive holds every document, plugin types included, such as API token hashes and the names and emails of people who signed in, so keep it as you would the database. Comment threads and webhook deliveries are left out unless you pass "
+        },
+        {
+          "_key": "95e57fdfddf7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--comments"
+        },
+        {
+          "_key": "c79264e3d0fc",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "1463ab301e24",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "--deliveries"
+        },
+        {
+          "_key": "30e1c5a5c23b",
+          "_type": "span",
+          "marks": [],
+          "text": ": a pending delivery imported into another server with the webhooks plugin would be sent again from there."
         }
       ],
       "markDefs": [],

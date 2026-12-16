@@ -75,6 +75,8 @@ backup/
 
 Documents are written with sorted keys and two-space indents, as the file store writes them, so `content/` can be copied straight into a file store project.
 
+An archive holds every document of every type, plugin types included: API token hashes (`authToken.token`), the names and emails of people who signed in (`authGithub.account`), scheduled entries and releases. Treat it as you would the database. Two plugin types are left out unless asked, since they are not content: comment threads (`--comments`) and webhook deliveries (`--deliveries`), which another server with the same plugin would otherwise send again.
+
 ## Design decisions
 
 These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../spec/README.md), here [section 09](../../spec/09-content-lifecycle.md) and [section 11](../../spec/11-packages-and-repository.md). Where the two differ, the specification is right and this list has a bug.
@@ -163,3 +165,7 @@ The rules for what a migration may change, how it is checked and how it is recor
 ### `vandra migrate`, continued
 
 50. **Before any migration, `vandra migrate` brings the store's own files up to date** when the store has an `upgrade()`. The file store's moves `_updatedAt` and `_updatedBy` out of content files written by earlier versions (store-fs decision 21). It runs even with no migrations in `migrations/`, `--dry-run` lists the files it would rewrite, `--json` lists them under `upgraded`, and a second run finds nothing to do. `--status` does not run it.
+
+### `vandra export`, continued
+
+51. **Webhook deliveries are left out unless `--deliveries`.** The delivery documents are the webhooks plugin's outbox. Imported into a staging server with the same plugin, pending ones are found due and sent from there to the production endpoints. Comment threads are left out because they are notes about content, not content (spec section 09), and `--comments` keeps them.

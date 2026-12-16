@@ -599,6 +599,29 @@ describe('export and comments', () => {
     expect((await runExport(config, kept, { comments: true })).documents.published).toBe(2)
     expect((await readdir(path.join(kept, 'content'))).sort()).toEqual(['comments.thread', 'post'])
   })
+
+  it('leaves webhook deliveries out unless asked, so an import elsewhere does not send them again', async () => {
+    const store = memoryStore()
+    const config = defineConfig({ schema, store })
+    const now = '2026-12-16T10:00:00.000Z'
+    const doc = { _rev: '', _createdAt: now, _updatedAt: now, _updatedBy: 'test' }
+    await store.write(
+      [
+        { op: 'create', perspective: 'published', doc: { ...doc, _id: 'p1', _type: 'post', title: 'Hi' } },
+        {
+          op: 'create',
+          perspective: 'published',
+          doc: { ...doc, _id: 'd1', _type: 'webhooks.delivery', endpoint: 'site', status: 'pending' },
+        },
+      ],
+      { actor: 'test', operation: 'test' },
+    )
+    const without = path.join(await tempDir(), 'plain')
+    expect((await runExport(config, without)).documents.published).toBe(1)
+    const kept = path.join(await tempDir(), 'kept')
+    expect((await runExport(config, kept, { deliveries: true })).documents.published).toBe(2)
+    expect((await readdir(path.join(kept, 'content'))).sort()).toEqual(['post', 'webhooks.delivery'])
+  })
 })
 
 describe('export --force', () => {

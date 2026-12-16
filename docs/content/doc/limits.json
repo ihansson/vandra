@@ -85,7 +85,7 @@
           "_key": "a9ec402a6be6",
           "_type": "span",
           "marks": [],
-          "text": "). The Studio has no restore button yet, and anything older is in git."
+          "text": "). The Studio's history panel restores them too, and anything older is in git."
         }
       ],
       "level": 1,

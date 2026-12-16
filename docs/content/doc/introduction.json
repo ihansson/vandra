@@ -25,7 +25,7 @@
           "_key": "134e38f48de2",
           "_type": "span",
           "marks": [],
-          "text": "These pages cover the first way to run Vandra, "
+          "text": "These pages start with the simplest way to run Vandra, "
         },
         {
           "_key": "72a71df771ca",
@@ -53,7 +53,7 @@
           "_key": "49bdf2b19864",
           "_type": "span",
           "marks": [],
-          "text": ", and drafts stay on your machine until you publish them. Nothing from Vandra runs in production: your site reads the files when it builds, and you deploy it like any static site."
+          "text": ", and drafts stay on your machine until you publish them. Nothing from Vandra runs in production: your site reads the files when it builds, and you deploy it like any static site. Later guides cover running a server with a database, sign-in and roles, scheduled publishing, releases, comments and the rest."
         }
       ],
       "markDefs": [],

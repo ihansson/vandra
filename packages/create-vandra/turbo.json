@@ -1,0 +1,16 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/examples/mode-a-*/**",
+        "!$TURBO_ROOT$/examples/mode-a-*/node_modules/**",
+        "!$TURBO_ROOT$/examples/mode-a-*/.next/**",
+        "!$TURBO_ROOT$/examples/mode-a-*/.astro/**",
+        "!$TURBO_ROOT$/examples/mode-a-*/dist/**",
+        "!$TURBO_ROOT$/examples/mode-a-*/out/**"
+      ]
+    }
+  }
+}

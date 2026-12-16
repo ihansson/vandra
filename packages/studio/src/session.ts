@@ -59,6 +59,15 @@ export interface SessionEditor {
 /** How long after their last change someone still counts as editing: two minutes. */
 export const PRESENCE_MS = 120_000
 
+/**
+ * A write by the server itself, such as a webhook, a migration or a plugin
+ * (`system` or `system:<name>`), is nobody at a keyboard, so it does not
+ * count as someone editing.
+ */
+function isSystemActor(id: string): boolean {
+  return id === 'system' || id.startsWith('system:')
+}
+
 export interface SessionOptions {
   api: StudioApi
   /** An existing document. Leave out, with `create`, for a new one. */
@@ -480,7 +489,7 @@ export class DocumentSession {
    */
   private noteEditor(document: StoredDocument): void {
     const by = document._updatedBy
-    if (!by || by === this.options.self) return
+    if (!by || by === this.options.self || isSystemActor(by)) return
     const now = this.now
     const parsed = Date.parse(document._updatedAt)
     if (Number.isNaN(parsed)) return

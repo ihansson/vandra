@@ -19,6 +19,7 @@ import { setStep } from '../src/model.js'
 import { PRESENCE_MS } from '../src/session.js'
 
 const BEN: Actor = { id: 'test:ben', kind: 'person', name: 'Ben', claims: {} }
+const SHOP: Actor = { id: 'system:shop', kind: 'system', name: 'Shop', claims: {} }
 
 /** A stream the test writes server-sent events into. */
 function stream() {
@@ -122,6 +123,7 @@ describe('who else is editing', () => {
     const { core } = await createDemo()
     const api = createApi(createCoreAdapter(core))
     const ben = createApi(createCoreAdapter(core, { actor: BEN }))
+    const shop = createApi(createCoreAdapter(core, { actor: SHOP }))
     const open = async (id: string) => {
       const session = new DocumentSession({
         api,
@@ -134,7 +136,7 @@ describe('who else is editing', () => {
       await session.load()
       return session
     }
-    return { api, ben, open }
+    return { api, ben, shop, open }
   }
 
   it('names someone else who just changed the document, and not oneself', async () => {
@@ -148,6 +150,16 @@ describe('who else is editing', () => {
     await session.refresh()
     expect(session.getState().editors.map((editor) => editor.id)).toEqual([BEN.id])
     expect(session.getState().doc?.name).toBe('Ada B.')
+    session.dispose()
+  })
+
+  it('does not count a system write, such as a webhook, as someone editing', async () => {
+    const { shop, open } = await setup()
+    const session = await open('grace')
+    await shop['documents.patch']({ id: 'grace', patch: [{ set: { path: ['name'], value: 'Ada S.' } }] })
+    await session.refresh()
+    expect(session.getState().doc?.name).toBe('Ada S.')
+    expect(session.getState().editors).toEqual([])
     session.dispose()
   })
 

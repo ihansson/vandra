@@ -44,6 +44,7 @@ Your content model is a TypeScript file. Query result types are inferred straigh
 - **Built for coding agents.** `vandra mcp` gives an agent the same document, asset and history operations the Studio uses, with tool descriptions it can work from alone. Agents can read and write rich text as Markdown.
 - **Connectors for everything.** Stores, asset stores, auth, fields, webhooks and Studio plugins all share one plugin API, and `@vandra/connector-testkit` checks a new store against the same conformance suite the first-party ones pass.
 - **Ready for teams.** Roles with per-type and per-operation rules, sign-in with GitHub or any OpenID Connect provider, scoped API and agent tokens, signed webhooks, translations with per-locale status, content migrations, and an optional read-only GraphQL API.
+- **Editorial workflow.** Scheduled publishing and unpublishing, releases that gather documents to preview and publish together, comment threads with mentions on documents and fields, and images resized and cropped on the server from signed addresses.
 - **Starters.** `create-vandra` scaffolds a project with a Next.js site, an Astro site, or content only. For a fuller start, see the [starter kits](#starter-kits).
 
 ## Quick start

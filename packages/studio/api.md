@@ -57,7 +57,7 @@ export declare function createCoreAdapter(core: Core, options?: CoreAdapterOptio
 ```ts
 import { type BuiltinInput, type BuiltinOutput, CORE_OPERATIONS } from '@vandra/core';
 import type { StudioAdapter } from './adapter.js';
-export declare const STUDIO_OPERATIONS: readonly ['schema.get', 'system.capabilities', 'system.info', 'documents.query', 'documents.get', 'documents.create', 'documents.createTranslation', 'documents.patch', 'documents.publish', 'documents.unpublish', 'documents.discardDraft', 'documents.delete', 'documents.history', 'documents.restore', 'documents.usedBy', 'documents.preview', 'assets.upload', 'assets.requestUpload', 'assets.completeUpload', 'assets.get', 'actors.resolve'];
+export declare const STUDIO_OPERATIONS: readonly ['schema.get', 'system.capabilities', 'system.info', 'documents.query', 'documents.get', 'documents.create', 'documents.createTranslation', 'documents.patch', 'documents.publish', 'documents.unpublish', 'documents.discardDraft', 'documents.delete', 'documents.history', 'documents.restore', 'documents.usedBy', 'documents.preview', 'assets.upload', 'assets.requestUpload', 'assets.completeUpload', 'assets.get', 'actors.resolve', 'system.permissions'];
 export type StudioOperation = (typeof STUDIO_OPERATIONS)[number];
 export type CoreOperation = (typeof CORE_OPERATIONS)[number];
 export type StudioApi = {
@@ -359,6 +359,7 @@ export interface SessionState {
     hasPublished: boolean;
     save: 'saved' | 'unsaved' | 'saving' | 'failed';
     issues: ValidationIssue[];
+    warnings: ValidationIssue[];
     error?: StudioError;
     epoch: number;
 }
@@ -371,6 +372,7 @@ export interface SessionOptions {
         locale?: string;
     };
     drafts: boolean;
+    warnings?: boolean;
     debounceMs?: number;
     onWrite?: () => void;
     onCreated?: (id: string) => void;
@@ -467,6 +469,7 @@ export interface FormSection {
     title?: string;
     description?: string;
     fields: string[];
+    collapsed?: boolean;
     problems: number;
     content: ReactNode;
 }
@@ -635,6 +638,7 @@ export declare const studioStrings: {
     readonly 'shell.pane.documents': 'documents';
     readonly 'shell.types.single': 'single';
     readonly 'shell.types.none': 'The schema has no document types yet.';
+    readonly 'shell.types.other': 'Other types';
     readonly 'shell.noType': 'The schema has no type named “{name}”.';
     readonly 'shell.nothingHere': 'There is nothing at this address.';
     readonly 'shell.chooseDocument': 'Choose a {typeLower} document, or start a new one';
@@ -864,6 +868,7 @@ export declare const studioStrings: {
         readonly other: '{count} problems';
     };
     readonly 'field.required': '(required)';
+    readonly 'field.hiddenWithProblem': 'Hidden in this form, and shown because it has a problem.';
     readonly 'field.json.invalid': 'This is not valid JSON, so it has not been saved.';
     readonly 'field.union.kind': 'Kind';
     readonly 'field.list.item': 'Item {number}';
@@ -981,6 +986,8 @@ export declare const studioStrings: {
     readonly 'problems.none': 'Nothing to fix';
     readonly 'problems.none.hint': 'This document can be published.';
     readonly 'problems.intro': 'Fix these before publishing.';
+    readonly 'problems.warnings': 'Warnings';
+    readonly 'problems.warnings.intro': 'Worth a look. These do not stop publishing.';
     readonly 'problems.at': '{where}: {message}';
 };
 export type StudioStringKey = keyof typeof studioStrings;
@@ -1034,6 +1041,10 @@ export declare function fieldWidth(field: FieldManifest): 'half' | 'full';
 export declare function IssueList({ issues, id }: {
     issues: ValidationIssue[];
     id?: string;
+}): import("react").JSX.Element | null;
+export declare const WarningsContext: import("react").Context<IssueIndex>;
+export declare function WarningList({ warnings }: {
+    warnings: ValidationIssue[];
 }): import("react").JSX.Element | null;
 export declare function FieldLabel({ label }: StudioSlotProps['FieldLabel']): import("react").JSX.Element;
 export declare function FieldWrapper({ field, label, issues, group, disabled, children, }: StudioSlotProps['FieldWrapper']): import("react").JSX.Element;

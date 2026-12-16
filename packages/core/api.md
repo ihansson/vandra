@@ -746,6 +746,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
     id: string;
     ifRev?: string | undefined;
     force?: boolean | undefined;
+    dryRun?: boolean | undefined;
 }, false>, import("./input.js").InputSchema<{
     id: string;
     unpublished: boolean;
@@ -754,6 +755,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
     id: string;
     ifRev?: string | undefined;
     force?: boolean | undefined;
+    dryRun?: boolean | undefined;
 }, false>, import("./input.js").InputSchema<{
     id: string;
     discarded: boolean;
@@ -761,6 +763,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
     id: string;
     ifRev?: string | undefined;
     force?: boolean | undefined;
+    dryRun?: boolean | undefined;
 }, false>, import("./input.js").InputSchema<{
     id: string;
     deleted: boolean;

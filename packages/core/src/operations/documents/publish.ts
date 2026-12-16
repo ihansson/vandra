@@ -216,10 +216,13 @@ export const unpublish = defineOperation({
     force: forceInput(
       'Unpublish even when published documents reference it, leaving those references dangling.',
     ),
+    dryRun: dryRunInput(),
   }),
   output: s.object({
     id: s.string(),
-    unpublished: s.boolean().describe('False when there was no published copy.'),
+    unpublished: s
+      .boolean()
+      .describe('False when there was no published copy. In a dry run, whether it would be unpublished.'),
     rev: s.string().optional().describe('The revision of the draft that remains.'),
   }),
   permission: 'documents.unpublish',
@@ -242,6 +245,9 @@ export const unpublish = defineOperation({
       proposed: null,
     })
     await assertUnreferenced(ctx, input.id, 'unpublish', { drafts: false, force: input.force })
+    // A dry run has made every check a real one makes. The draft that would remain is not made.
+    if (input.dryRun)
+      return { id: input.id, unpublished: true, ...(copies.draft ? { rev: copies.draft._rev } : {}) }
     const remove: Mutation = { op: 'delete', id: input.id, perspective: 'published', ifRev: published._rev }
     const result = await ctx.write(
       copies.draft
@@ -265,10 +271,13 @@ export const discardDraft = defineOperation({
     id: idInput(),
     ifRev: s.string().optional().describe('The revision of the draft you last saw.'),
     force: forceInput('Discard a never-published document even when other documents reference it.'),
+    dryRun: dryRunInput(),
   }),
   output: s.object({
     id: s.string(),
-    discarded: s.boolean().describe('False when there was no draft.'),
+    discarded: s
+      .boolean()
+      .describe('False when there was no draft. In a dry run, whether it would be discarded.'),
   }),
   permission: 'documents.discardDraft',
   mutates: true,
@@ -291,6 +300,7 @@ export const discardDraft = defineOperation({
     })
     if (!copies.published)
       await assertUnreferenced(ctx, input.id, 'delete', { drafts: true, force: input.force })
+    if (input.dryRun) return { id: input.id, discarded: true }
     const result = await ctx.write([{ op: 'delete', id: input.id, perspective: 'draft', ifRev: draft._rev }])
     if (!result.ok) throw writeFailure(result, ctx.operation)
     if (copies.published) ctx.emit('document.updated', copies.published, copies.published._rev)
@@ -310,8 +320,12 @@ export const remove = defineOperation({
       .optional()
       .describe('The revision you last saw: the draft where there is one, else the published copy.'),
     force: forceInput('Delete even when other documents reference it, leaving those references dangling.'),
+    dryRun: dryRunInput(),
   }),
-  output: s.object({ id: s.string(), deleted: s.boolean() }),
+  output: s.object({
+    id: s.string(),
+    deleted: s.boolean().describe('In a dry run, whether it would be deleted.'),
+  }),
   permission: 'documents.delete',
   mutates: true,
   // A revision conflict names the draft's revision.
@@ -338,6 +352,7 @@ export const remove = defineOperation({
       proposed: null,
     })
     await assertUnreferenced(ctx, input.id, 'delete', { drafts: true, force: input.force })
+    if (input.dryRun) return { id: input.id, deleted: true }
     const mutations: Mutation[] = []
     if (copies.draft)
       mutations.push({ op: 'delete', id: input.id, perspective: 'draft', ifRev: copies.draft._rev })

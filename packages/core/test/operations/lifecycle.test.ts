@@ -549,6 +549,37 @@ describe('unpublish, discard and delete', () => {
     expect(store.copies('ada')).toEqual({ draft: undefined, published: undefined })
   })
 
+  it('says what an unpublish, a discard or a delete would do without doing it', async () => {
+    const { ed, store } = setup({ documents: [ada, hello], drafts: [{ ...hello, title: 'Changed' }] })
+    const before = JSON.stringify([store.copies('ada'), store.copies('hello')])
+    // What stands in the way of the real call stands in the way of the dry run, with the same detail.
+    for (const name of ['documents.unpublish', 'documents.delete'] as const)
+      expect(await failure(ed.call(name, { id: 'ada', dryRun: true }))).toMatchObject({
+        code: 'conflict',
+        details: { referrers: expect.arrayContaining([expect.objectContaining({ id: 'hello' })]) },
+      })
+    expect(await ed.call('documents.unpublish', { id: 'hello', dryRun: true })).toMatchObject({
+      unpublished: true,
+    })
+    expect(await ed.call('documents.discardDraft', { id: 'hello', dryRun: true })).toEqual({
+      id: 'hello',
+      discarded: true,
+    })
+    expect(await ed.call('documents.discardDraft', { id: 'ada', dryRun: true })).toEqual({
+      id: 'ada',
+      discarded: false,
+    })
+    expect(await ed.call('documents.delete', { id: 'hello', dryRun: true })).toEqual({
+      id: 'hello',
+      deleted: true,
+    })
+    expect(await ed.call('documents.delete', { id: 'ada', force: true, dryRun: true })).toEqual({
+      id: 'ada',
+      deleted: true,
+    })
+    expect(JSON.stringify([store.copies('ada'), store.copies('hello')])).toBe(before)
+  })
+
   it('tracks references per copy', async () => {
     const { ed } = setup({ documents: [ada, grace, hello] })
     // The draft stops referencing ada. The published copy still does.

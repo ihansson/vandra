@@ -269,6 +269,13 @@ These are the settled decisions that matter inside this package. What Vandra pro
 73. **Custom inputs, views and tools get `strings` as a prop.** A plugin need not depend on `@vandra/ui` to translate; `@vandra/fields` does not, and falls back to its English when it is rendered without a Studio.
 74. **History names a plugin's operation by `history.op.<operation>`** when a catalogue has that key, and by the operation's name otherwise.
 75. **The source guard** (`test/strings.test.ts`) fails on JSX text or a literal `aria-label`, `title`, `placeholder`, `label` or `alt` in the Studio's UI files, and on an English key that nothing uses. The build, the static server, the boot screen and the icons are left out: they speak to developers or say nothing.
+76. **Conditions are read in `FieldSet`**, the one place every record of fields is drawn (documents, objects, list items, union members and blocks), so the values beside a field are always the record being drawn.
+77. **`requiredWhen` shows as required by passing the field on with `required: true`** while the condition holds, so the `FieldWrapper` slot and every input mark it without a new prop.
+78. **Roles are asked for once at start, and only when the manifest has a `$role` condition.** A failed answer counts as no roles. A role change shows after a reload.
+79. **The session asks for warnings on load when any type in the schema has `.warn()`**, with the same empty dry-run patch it uses for an incomplete document, because a complete document is never checked on load otherwise.
+80. **Warnings are drawn under the `FieldWrapper` slot, not inside it**, so the slot's props stay as they were and a custom wrapper still shows them.
+81. **Collapsed sections are kept in `localStorage` under `vandra.studio.collapsed`**, keyed `type:<type>:<group>` and `types:<group>`. A type group with the open type in it is shown open.
+82. **A collapsible section is a heading with a disclosure button and a body with `hidden`**, not `details`, so the section keeps its heading and the inputs stay in the page for "follow a problem" to find.
 
 ## Known rough edges
 

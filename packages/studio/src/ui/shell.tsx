@@ -8,6 +8,7 @@
  * a command in the palette (Cmd or Ctrl + K), which also lists recently
  * opened documents.
  */
+
 import type { TypeManifest } from '@vandra/core'
 import {
   Avatar,
@@ -26,6 +27,7 @@ import {
   useCommandShortcut,
   useDensity,
   useScheme,
+  useStrings,
 } from '@vandra/ui'
 import {
   createContext,
@@ -38,7 +40,8 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { ASSET_TYPE, documentTitle, findType, typeLabel, typeValues } from '../model.js'
+import { readCollapsed, schemaText, typeSections, typeShown, writeCollapsed } from '../conditions.js'
+import { ASSET_TYPE, documentTitle, findType, humanize, typeLabel, typeValues } from '../model.js'
 import { useStudioTools } from '../plugins.js'
 import { type RailItem, Slot, type StudioSlotProps } from '../slots.js'
 import { useT } from '../strings/index.js'
@@ -122,7 +125,12 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
   const { expired, actor } = useSyncExternalStore(signIn.subscribe, signIn.getState)
   const narrow = useNarrow()
   const parsed = parseRoute(route)
-  const types = useMemo(() => manifest.types.filter((type) => type.name !== ASSET_TYPE), [manifest])
+  const { roles } = studio
+  // A type hidden by `studio.hidden` leaves the list and "Go to". Its documents still open from anywhere else.
+  const types = useMemo(
+    () => manifest.types.filter((type) => type.name !== ASSET_TYPE && typeShown(type, roles)),
+    [manifest, roles],
+  )
   const hasAssets = manifest.types.some((type) => type.name === ASSET_TYPE)
   const tools = useStudioTools()
   const drafts = useDraftCount()
@@ -500,22 +508,67 @@ export function Rail({ title, items }: StudioSlotProps['Rail']) {
 
 export function TypeList({ types, current }: StudioSlotProps['TypeList']) {
   const t = useT()
+  const strings = useStrings()
+  const { manifest } = useStudio()
+  const sections = typeSections(manifest, types)
+  // Groups start as the schema says, then stay as the editor leaves them in this browser.
+  const [closed, setClosed] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      sections.flatMap((section) =>
+        section.name ? [[section.name, readCollapsed(`types:${section.name}`, section.collapsed)]] : [],
+      ),
+    ),
+  )
+  const toggle = (name: string) => {
+    const next = !closed[name]
+    setClosed((was) => ({ ...was, [name]: next }))
+    writeCollapsed(`types:${name}`, next)
+  }
+  const rows = (list: TypeManifest[], label: string) => (
+    <ul className="vs-rows" aria-label={label}>
+      {list.map((type) => (
+        <li key={type.name}>
+          <ListRow
+            href={`#/type/${type.name}`}
+            selected={type.name === current}
+            title={typeLabel(type)}
+            trailing={
+              type.singleton ? <span className="vs-muted">{t('shell.types.single')}</span> : undefined
+            }
+          />
+        </li>
+      ))}
+    </ul>
+  )
   return (
     <Pane className="vs-types" label={t('shell.types')} title={t('shell.content')}>
-      <ul className="vs-rows" aria-label={t('shell.types')}>
-        {types.map((type) => (
-          <li key={type.name}>
-            <ListRow
-              href={`#/type/${type.name}`}
-              selected={type.name === current}
-              title={typeLabel(type)}
-              trailing={
-                type.singleton ? <span className="vs-muted">{t('shell.types.single')}</span> : undefined
-              }
-            />
-          </li>
-        ))}
-      </ul>
+      {sections.length <= 1 && !sections[0]?.name
+        ? rows(types, t('shell.types'))
+        : sections.map((section) => {
+            if (!section.name) return <div key="rest">{rows(section.types, t('shell.types.other'))}</div>
+            const name = section.name
+            const title = schemaText(strings, `typeGroups.${name}.title`, section.title ?? humanize(name))
+            const shut = closed[name] === true && !section.types.some((type) => type.name === current)
+            return (
+              <div key={name} className="vs-type-group">
+                <h3 className="vs-type-group-head">
+                  <button
+                    type="button"
+                    className="vs-form-section-toggle"
+                    aria-expanded={!shut}
+                    aria-controls={`vs-type-group-${name}`}
+                    onClick={() => toggle(name)}
+                  >
+                    {shut ? <icons.ChevronRight /> : <icons.ChevronDown />}
+                    {title}
+                  </button>
+                </h3>
+                <div id={`vs-type-group-${name}`} hidden={shut}>
+                  {rows(section.types, title)}
+                </div>
+              </div>
+            )
+          })}
       {types.length === 0 ? <p className="vs-pane-note vs-muted">{t('shell.types.none')}</p> : null}
     </Pane>
   )

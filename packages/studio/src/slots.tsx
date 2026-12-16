@@ -92,6 +92,8 @@ export interface FormSection {
   description?: string
   /** Top-level field names, in order. */
   fields: string[]
+  /** The `collapsed` hint: start the section closed. The editor can open it. */
+  collapsed?: boolean
   /** How many problems the section's fields have. */
   problems: number
   /** The section's inputs, already drawn. */

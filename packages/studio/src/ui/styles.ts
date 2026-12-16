@@ -12,6 +12,16 @@
 export const STYLES = /* css */ `
 @layer vandra.screens {
 .vs-root { height: 100vh; overflow: hidden; }
+.vs-field-warnings { list-style: none; margin: var(--vs-space-1) 0 0; padding: 0; color: var(--vs-warn-text); font-size: var(--vs-text-sm); }
+.vs-field-warnings li { display: flex; gap: var(--vs-space-1); align-items: flex-start; }
+.vs-field-warnings .vs-icon-svg { margin-top: 1px; width: 14px; height: 14px; flex: none; }
+.vs-form-cell-hidden { border-left: 2px dashed var(--vs-warn-border); padding-left: var(--vs-space-2); }
+.vs-form-section-toggle { all: unset; display: inline-flex; align-items: center; gap: var(--vs-space-1); cursor: pointer; border-radius: var(--vs-radius-md); }
+.vs-form-section-toggle:focus-visible { outline: var(--vs-focus-width) solid var(--vs-focus); outline-offset: 2px; }
+.vs-form-section-toggle .vs-icon-svg { width: 14px; height: 14px; }
+.vs-problems-warnings .vs-icon-svg { color: var(--vs-warn); }
+.vs-type-group-head { margin: var(--vs-space-2) 0 var(--vs-space-1); padding: 0 var(--vs-space-2); font-size: var(--vs-text-sm); font-weight: 600; color: var(--vs-text-muted); }
+.vs-field-hidden-note { margin: 0 0 var(--vs-space-1); color: var(--vs-text-muted); font-size: var(--vs-text-sm); }
 .vs-root h1 { margin: 0 0 var(--vs-space-1); }
 .vs-root p { margin: 0 0 var(--vs-space-2); }
 

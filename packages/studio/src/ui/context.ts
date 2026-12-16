@@ -25,6 +25,8 @@ export interface StudioContextValue {
   signIn: SignInWatch
   /** The logins `system.info` offers. */
   logins: Array<{ label: string; start: string }>
+  /** The caller's roles, for `$role` conditions in the schema. Empty when the schema tests none. */
+  roles: readonly string[]
   uploader: Uploader
   /** What this server turned out not to have, so it is not asked again. */
   missing: { preview: boolean; previewTypes: Set<string> }

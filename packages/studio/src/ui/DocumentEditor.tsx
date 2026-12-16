@@ -25,6 +25,7 @@ import {
 } from '@vandra/ui'
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { type StudioError, toStudioError } from '../adapter.js'
+import { hasWarnings, readCollapsed, schemaText, writeCollapsed } from '../conditions.js'
 import { diffDocuments } from '../history.js'
 import {
   ASSET_TYPE,
@@ -49,7 +50,7 @@ import {
 import { englishStrings, type Translate, translator, useT } from '../strings/index.js'
 import { useCommands } from './commands.js'
 import { formatTime, PendingContext, useLoad, useStudio } from './context.js'
-import { FieldSet } from './fields.js'
+import { FieldSet, WarningsContext } from './fields.js'
 import { Compare, ConflictScreen, HistoryView } from './history.js'
 import { type BuiltinView, docRoute, fieldRoute } from './navigation.js'
 import { PreviewPane, UsedByView, usePreviewLink, useUsedBy } from './panels.js'
@@ -97,6 +98,7 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: 
         api,
         drafts: capabilities.drafts,
         onWrite: bump,
+        warnings: manifest.types.some((entry) => hasWarnings(entry.fields)),
         ...(id !== undefined ? { id } : {}),
         ...(create ? { create } : {}),
         ...(onCreated ? { onCreated } : {}),
@@ -252,6 +254,7 @@ function LoadedDocument({
     writePreviewOpen(open)
   }
   const issues = useMemo(() => indexIssues(state.issues), [state.issues])
+  const warnings = useMemo(() => indexIssues(state.warnings), [state.warnings])
   const pluginViews = useDocumentViews(type.name)
   const pluginView = view.startsWith('view/')
     ? pluginViews.find((entry) => `view/${entry.key}` === view)
@@ -454,7 +457,7 @@ function LoadedDocument({
       value: 'problems',
       label: t('document.view.problems'),
       count: state.issues.length,
-      hidden: state.issues.length === 0 && view !== 'problems',
+      hidden: state.issues.length === 0 && state.warnings.length === 0 && view !== 'problems',
     },
     ...pluginViews.map((entry) => ({ value: `view/${entry.key}`, label: entry.title, hidden: state.isNew })),
   ]
@@ -594,6 +597,7 @@ function LoadedDocument({
     body = (
       <ProblemsView
         issues={state.issues}
+        warnings={state.warnings}
         onPick={(issue) => {
           choose('edit')
           focusField(issue)
@@ -634,33 +638,37 @@ function LoadedDocument({
         ) : null}
         {type.description ? <p className="vs-doc-description">{type.description}</p> : null}
         <PendingContext.Provider value={session}>
-          <Slot
-            name="Form"
-            Default={Form}
-            props={{
-              document: doc,
-              type,
-              readOnly: conflict,
-              sections: formSections(type, fields, issues, t).map((section) => ({
-                ...section,
-                content: (
-                  <FieldSet
-                    top
-                    fields={Object.fromEntries(
-                      section.fields.flatMap((name) => (fields[name] ? [[name, fields[name]]] : [])),
-                    )}
-                    path={[]}
-                    value={doc}
-                    doc={doc}
-                    onChange={(steps) => session.change(steps)}
-                    issues={issues}
-                    readOnly={conflict}
-                    epoch={state.epoch}
-                  />
-                ),
-              })),
-            }}
-          />
+          <WarningsContext.Provider value={warnings}>
+            <Slot
+              name="Form"
+              Default={Form}
+              props={{
+                document: doc,
+                type,
+                readOnly: conflict,
+                sections: formSections(type, fields, issues, t, (path, written) =>
+                  schemaText(strings, path, written),
+                ).map((section) => ({
+                  ...section,
+                  content: (
+                    <FieldSet
+                      top
+                      fields={Object.fromEntries(
+                        section.fields.flatMap((name) => (fields[name] ? [[name, fields[name]]] : [])),
+                      )}
+                      path={[]}
+                      value={doc}
+                      doc={doc}
+                      onChange={(steps) => session.change(steps)}
+                      issues={issues}
+                      readOnly={conflict}
+                      epoch={state.epoch}
+                    />
+                  ),
+                })),
+              }}
+            />
+          </WarningsContext.Provider>
         </PendingContext.Provider>
       </>
     )
@@ -832,6 +840,8 @@ export function formSections(
   fields: Record<string, FieldManifest>,
   issues: IssueIndex,
   t: Translate = translator(englishStrings),
+  /** Words from the schema in the Studio's language, by their path under `schema.`. */
+  text: (path: string, written: string) => string = (_path, written) => written,
 ): Array<Omit<FormSection, 'content'>> {
   const groups = (type.studio?.groups ?? []) as StudioFieldGroup[]
   const problems = (names: string[]) => names.reduce((sum, name) => sum + issuesUnder(issues, [name]), 0)
@@ -840,10 +850,12 @@ export function formSections(
   if (groups.length === 0) return [{ name: 'ungrouped', fields: rest, problems: problems(rest) }]
   const sections: Array<Omit<FormSection, 'content'>> = groups.map((group) => {
     const names = group.fields.filter((name) => name in fields)
+    const at = `${type.name}.groups.${group.name}`
     return {
       name: group.name,
-      title: group.title ?? humanize(group.name),
-      ...(group.description ? { description: group.description } : {}),
+      title: text(`${at}.title`, group.title ?? humanize(group.name)),
+      ...(group.description ? { description: text(`${at}.description`, group.description) } : {}),
+      ...(group.collapsed ? { collapsed: true } : {}),
       fields: names,
       problems: problems(names),
     }
@@ -862,10 +874,24 @@ export function formSections(
  * The default `Form`: its sections one after another, each under its title,
  * with a row of links to them when there are several.
  */
-export function Form({ sections }: StudioSlotProps['Form']) {
+export function Form({ sections, type }: StudioSlotProps['Form']) {
   const t = useT()
   const titled = sections.filter((section) => section.title)
   const id = (name: string) => `vs-section-${name}`
+  // Which titled sections are closed: as the schema starts them, then as the editor left them in this browser.
+  const storageKey = (name: string) => `type:${type.name}:${name}`
+  const [closed, setClosed] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      titled.map((section) => [
+        section.name,
+        readCollapsed(storageKey(section.name), section.collapsed === true),
+      ]),
+    ),
+  )
+  const toggle = (name: string, open: boolean) => {
+    setClosed((was) => ({ ...was, [name]: !open }))
+    writeCollapsed(storageKey(name), !open)
+  }
   return (
     <div className="vs-form">
       {titled.length > 1 ? (
@@ -876,6 +902,7 @@ export function Form({ sections }: StudioSlotProps['Form']) {
               size="sm"
               variant="quiet"
               onClick={() => {
+                if (closed[section.name]) toggle(section.name, true)
                 const target = document.getElementById(id(section.name))
                 target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
                 target
@@ -905,10 +932,29 @@ export function Form({ sections }: StudioSlotProps['Form']) {
             data-section={section.name}
           >
             <header className="vs-form-section-head">
-              <h2 id={`${id(section.name)}-title`}>{section.title}</h2>
+              <h2 id={`${id(section.name)}-title`}>
+                <button
+                  type="button"
+                  className="vs-form-section-toggle"
+                  aria-expanded={!closed[section.name]}
+                  aria-controls={`${id(section.name)}-body`}
+                  data-section-toggle={section.name}
+                  onClick={() => toggle(section.name, Boolean(closed[section.name]))}
+                >
+                  {closed[section.name] ? <icons.ChevronRight /> : <icons.ChevronDown />}
+                  {section.title}
+                  {closed[section.name] && section.problems ? (
+                    <Badge tone="danger" aria-label={t('form.problems', { count: section.problems })}>
+                      {section.problems}
+                    </Badge>
+                  ) : null}
+                </button>
+              </h2>
               {section.description ? <p className="vs-field-help">{section.description}</p> : null}
             </header>
-            {section.content}
+            <div id={`${id(section.name)}-body`} hidden={closed[section.name]}>
+              {section.content}
+            </div>
           </section>
         ) : (
           <div key={section.name} className="vs-form-section" data-section={section.name}>
@@ -946,6 +992,7 @@ function focusPath(path: Path) {
       }
     }
     if (!best) return
+    if (openSection(best)) return focusPath(path)
     best.scrollIntoView({ block: 'center' })
     const inner = best.querySelector<HTMLElement>('[data-focus-path]')
     const rest = path.slice(depth)
@@ -963,6 +1010,15 @@ function focusPath(path: Path) {
   }, 50)
 }
 
+/** Open the collapsed section around an element. True when it was closed, so the caller tries again once it is drawn. */
+function openSection(element: HTMLElement): boolean {
+  const body = element.closest<HTMLElement>('[hidden]')
+  const toggle = body?.closest('section')?.querySelector<HTMLButtonElement>('[data-section-toggle]')
+  if (!toggle) return false
+  toggle.click()
+  return true
+}
+
 /** Scroll to the field an issue is about, and focus its first control. */
 function focusField(issue: ValidationIssue) {
   const name = issue.path.find((segment) => typeof segment === 'string')
@@ -971,6 +1027,7 @@ function focusField(issue: ValidationIssue) {
   window.setTimeout(() => {
     const field = document.querySelector<HTMLElement>(`.vs-form [data-field="${CSS.escape(name)}"]`)
     if (!field) return
+    if (openSection(field)) return focusField(issue)
     field.scrollIntoView({ block: 'center' })
     field.querySelector<HTMLElement>('input, textarea, select, button, [contenteditable="true"]')?.focus()
   }, 50)
@@ -1081,17 +1138,39 @@ export function DocumentActions({ actions }: StudioSlotProps['DocumentActions'])
 /** The Problems view: everything to fix before publishing, each a way to the field. */
 function ProblemsView({
   issues,
+  warnings,
   onPick,
 }: {
   issues: ValidationIssue[]
+  warnings: ValidationIssue[]
   onPick(issue: ValidationIssue): void
 }) {
   const t = useT()
+  const warningList =
+    warnings.length > 0 ? (
+      <>
+        <p className="vs-muted">{t('problems.warnings.intro')}</p>
+        <ul className="vs-rows vs-problems-warnings" aria-label={t('problems.warnings')}>
+          {warnings.map((warning) => (
+            <li key={issueLabel(warning, t)}>
+              <ListRow
+                onSelect={() => onPick(warning)}
+                leading={<icons.Warning />}
+                title={issueLabel(warning, t)}
+              />
+            </li>
+          ))}
+        </ul>
+      </>
+    ) : null
   if (issues.length === 0)
     return (
-      <EmptyState title={t('problems.none')} icon={icons.Success}>
-        {t('problems.none.hint')}
-      </EmptyState>
+      <>
+        <EmptyState title={t('problems.none')} icon={icons.Success}>
+          {t('problems.none.hint')}
+        </EmptyState>
+        {warningList ? <div className="vs-problems">{warningList}</div> : null}
+      </>
     )
   return (
     <div data-testid="issues" className="vs-problems">
@@ -1103,6 +1182,7 @@ function ProblemsView({
           </li>
         ))}
       </ul>
+      {warningList}
     </div>
   )
 }

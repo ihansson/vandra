@@ -178,7 +178,7 @@ Studio presentation hints (field groups, a preview title, a list ordering) live 
 - **Field groups** are `{ name, title?, fields, description?, collapsed? }`. `collapsed: true` only sets how the section starts. The editor opens and closes it, and the Studio keeps that per browser.
 - **Type groups** sit on the schema, so that plugin types can be placed too: `defineSchema({ studio: { typeGroups: [{ name, title?, types, collapsed? }] } })`. Ungrouped types follow in schema order. A name that is not a type, or a type in two groups, is a schema error. The manifest carries them under an optional top-level `studio` key.
 - **`studio.hidden` on a type** is `true` or a condition on `$role` only. The type leaves the Studio's type list and "Go to"; its documents still open from references, search and plugin screens.
-- **Group titles and descriptions are plain strings.** The Studio's string catalogue translates them by schema path, such as `page.groups.seo.title` or `typeGroups.blog.title`, so the schema's shape does not change for translation.
+- **Group titles and descriptions are plain strings.** The Studio's string catalogue translates them by schema path, such as `schema.page.groups.seo.title` or `schema.typeGroups.blog.title`, so the schema's shape does not change for translation.
 
 The manifest also gains `requiredWhen` and `customWarnings: true` on fields. All of these are additive: `manifestVersion` stays 1.
 

@@ -172,6 +172,8 @@ async function useEverything(setup: Awaited<ReturnType<typeof overHttp>>) {
   await api['system.info']({})
   await api['schema.get']({})
   await api['system.capabilities']({})
+  // The caller's roles, asked for when a schema condition tests $role.
+  await api['system.permissions']({})
   // A list and the drafts count.
   await api['documents.query']({ from: 'person', perspective: 'draft', raw: true, limit: 25, count: true })
   // A new document, typed into, saved, published.

@@ -136,8 +136,8 @@ export function collectStrings(config: StudioConfig | undefined): Record<string,
 
 /**
  * Check the locale and the project's messages: the locale is a BCP 47 tag
- * that some catalogue serves, every name is a built-in one or starts with
- * a configured plugin's name, and a translation uses no placeholder the
+ * that some catalogue serves, every name is a built-in one, starts with
+ * a configured plugin's name or with `schema.` (words from the schema), and a translation uses no placeholder the
  * English does not give (it may leave one out, as a plural's "one" form can).
  */
 function checkStrings(config: StudioConfig): void {
@@ -155,6 +155,8 @@ function checkStrings(config: StudioConfig): void {
   const plugins = (config.plugins ?? []).map((plugin) => `${plugin.name}.`)
   for (const [tag, catalogue] of Object.entries(own))
     for (const [key, message] of Object.entries(catalogue)) {
+      // Words from the schema, such as group titles, translated by their path. They have no English here.
+      if (key.startsWith('schema.')) continue
       const source: Message | undefined = english[key]
       if (source === undefined) {
         const owner = plugins.find((prefix) => key.startsWith(prefix))

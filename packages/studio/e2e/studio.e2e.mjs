@@ -265,10 +265,48 @@ await check('an image use gets its own crop and focus point', async () => {
 
 await check('a type with groups shows them as sections, with links to each', async () => {
   const sections = await page.locator('.vs-form-section-head h2').allTextContents()
-  expect(sections, ['Content', 'Details'], 'sections')
+  expect(sections, ['Content', 'Details', 'Search'], 'sections')
   const nav = page.getByRole('navigation', { name: 'Sections of the form' })
   await nav.getByRole('button', { name: 'Details' }).click()
   await page.waitForFunction(() => document.activeElement?.closest('[data-section="details"]'))
+})
+
+await check(
+  'a section the schema collapses starts closed, opens, and shows a warning that does not block',
+  async () => {
+    const toggle = page.locator('[data-section-toggle="search"]')
+    expect(await toggle.getAttribute('aria-expanded'), 'false', 'starts closed')
+    if (await field('seoTitle').isVisible()) throw new Error('the closed section shows its field')
+    await toggle.click()
+    expect(await toggle.getAttribute('aria-expanded'), 'true', 'opens')
+    await field('seoTitle').getByRole('textbox').fill('x'.repeat(61))
+    await saved()
+    await field('seoTitle').locator('.vs-field-warnings').waitFor()
+    expect(await field('seoTitle').locator('.vs-field-errors').count(), 0, 'no error')
+    await page.getByRole('tab', { name: /Problems/ }).click()
+    await page.getByRole('list', { name: 'Warnings' }).waitFor()
+    await page.getByRole('tab', { name: /Edit/ }).click()
+    await field('seoTitle').getByRole('textbox').fill('')
+    await saved()
+  },
+)
+
+await check('a field hidden by a condition appears, required, when the condition holds', async () => {
+  if ((await field('linkUrl').count()) !== 0) throw new Error('the link field shows on an article')
+  await pick(field('kind'), 'Link')
+  await field('linkUrl').waitFor()
+  if (!/\*/.test(await field('linkUrl').textContent()))
+    throw new Error('the link field is not marked required')
+  await saved()
+  await pick(field('kind'), 'Article')
+  await saved()
+  await page.waitForFunction(() => !document.querySelector('.vs-form-top > [data-field="linkUrl"]'))
+})
+
+await check("the type list shows the schema's type groups", async () => {
+  await page.locator('.vs-type-group-head', { hasText: 'Site' }).waitFor()
+  const inSite = await page.locator('#vs-type-group-site a').allTextContents()
+  expect(inSite.length, 2, 'types in the group')
 })
 
 const editable = () => field('body').locator('[contenteditable="true"]')

@@ -23,6 +23,7 @@ export const STUDIO_ENGLISH = {
   'shell.pane.documents': 'documents',
   'shell.types.single': 'single',
   'shell.types.none': 'The schema has no document types yet.',
+  'shell.types.other': 'Other types',
   'shell.noType': 'The schema has no type named “{name}”.',
   'shell.nothingHere': 'There is nothing at this address.',
   'shell.chooseDocument': 'Choose a {typeLower} document, or start a new one',
@@ -271,6 +272,7 @@ export const STUDIO_ENGLISH = {
   'form.problems': { one: '{count} problem', other: '{count} problems' },
 
   'field.required': '(required)',
+  'field.hiddenWithProblem': 'Hidden in this form, and shown because it has a problem.',
   'field.json.invalid': 'This is not valid JSON, so it has not been saved.',
   'field.union.kind': 'Kind',
   'field.list.item': 'Item {number}',
@@ -397,5 +399,7 @@ export const STUDIO_ENGLISH = {
   'problems.none': 'Nothing to fix',
   'problems.none.hint': 'This document can be published.',
   'problems.intro': 'Fix these before publishing.',
+  'problems.warnings': 'Warnings',
+  'problems.warnings.intro': 'Worth a look. These do not stop publishing.',
   'problems.at': '{where}: {message}',
 } as const

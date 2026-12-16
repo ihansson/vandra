@@ -55,7 +55,7 @@ export function defineSchemaPlugin<const T extends readonly AnyTypeDef[] = []>(p
 export interface StudioTypeGroup {
   /** Letters and digits, unique within the schema. */
   name: string
-  /** Plain text. The Studio's string catalogue can translate it under `typeGroups.<name>.title`. */
+  /** Plain text. The Studio's string catalogue can translate it under `schema.typeGroups.<name>.title`. */
   title?: string
   /** Type names, in the order the list shows them. Ungrouped types follow, in schema order. */
   types: string[]

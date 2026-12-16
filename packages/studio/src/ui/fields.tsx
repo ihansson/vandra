@@ -26,7 +26,16 @@ import {
   useStrings,
   VisuallyHidden,
 } from '@vandra/ui'
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from 'react'
+import {
+  createContext,
+  type KeyboardEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+} from 'react'
+import { fieldState } from '../conditions.js'
 import {
   fieldLabel,
   humanize,
@@ -95,6 +104,27 @@ export function IssueList({ issues, id }: { issues: ValidationIssue[]; id?: stri
         <li key={`${issue.rule}:${issue.message}`}>
           <icons.Error />
           <span>{issue.message}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * Warnings from the schema's `.warn()` validators, by path. They never
+ * block, so they sit apart from the issues every input is given.
+ */
+export const WarningsContext = createContext<IssueIndex>(new Map())
+
+/** Warnings under a field, in amber. */
+export function WarningList({ warnings }: { warnings: ValidationIssue[] }) {
+  if (warnings.length === 0) return null
+  return (
+    <ul className="vs-field-warnings">
+      {warnings.map((warning) => (
+        <li key={warning.message}>
+          <icons.Warning />
+          <span>{warning.message}</span>
         </li>
       ))}
     </ul>
@@ -181,29 +211,34 @@ export function FieldShell({
 }) {
   const { field, name, path, issues, readOnly } = props
   const own = issuesAt(issues, path)
+  const warnings = issuesAt(useContext(WarningsContext), path)
   if (bare)
     return (
       <>
         {children}
         <IssueList issues={own} />
+        <WarningList warnings={warnings} />
       </>
     )
   const text = props.label ?? fieldLabel(name, field)
   return (
-    <Slot
-      name="FieldWrapper"
-      Default={FieldWrapper}
-      props={{
-        name,
-        path,
-        field,
-        label: <Slot name="FieldLabel" Default={FieldLabel} props={{ name, path, field, label: text }} />,
-        issues: own,
-        group: group === true,
-        disabled: lock === true && readOnly,
-        children,
-      }}
-    />
+    <>
+      <Slot
+        name="FieldWrapper"
+        Default={FieldWrapper}
+        props={{
+          name,
+          path,
+          field,
+          label: <Slot name="FieldLabel" Default={FieldLabel} props={{ name, path, field, label: text }} />,
+          issues: own,
+          group: group === true,
+          disabled: lock === true && readOnly,
+          children,
+        }}
+      />
+      <WarningList warnings={warnings} />
+    </>
   )
 }
 
@@ -386,28 +421,41 @@ export function FieldSet({
   top?: boolean
 }) {
   const record = isRecord(value) ? value : {}
+  const { roles } = useStudio()
+  const t = useT()
   return (
     <div className={cx('vs-form-fields', top && 'vs-form-top')}>
-      {Object.entries(fields).map(([name, field]) => (
-        <div
-          key={name}
-          className={cx('vs-form-cell', fieldWidth(field) === 'half' && 'vs-form-cell-half')}
-          data-field={name}
-          data-path={JSON.stringify([...path, name])}
-        >
-          <FieldInput
-            name={name}
-            field={field}
-            path={[...path, name]}
-            value={record[name]}
-            doc={doc}
-            onChange={onChange}
-            issues={issues}
-            readOnly={readOnly}
-            epoch={epoch}
-          />
-        </div>
-      ))}
+      {Object.entries(fields).map(([name, field]) => {
+        // Hints from the schema, read against the values beside the field (spec section 04).
+        const state = fieldState(field, { values: record, document: doc, roles })
+        // A hidden field with a problem stays in the form, marked, so no problem is out of reach.
+        if (state.hidden && issuesUnder(issues, [...path, name]) === 0) return null
+        return (
+          <div
+            key={name}
+            className={cx(
+              'vs-form-cell',
+              fieldWidth(field) === 'half' && !state.hidden && 'vs-form-cell-half',
+              state.hidden && 'vs-form-cell-hidden',
+            )}
+            data-field={name}
+            data-path={JSON.stringify([...path, name])}
+          >
+            {state.hidden ? <p className="vs-field-hidden-note">{t('field.hiddenWithProblem')}</p> : null}
+            <FieldInput
+              name={name}
+              field={state.required && !field.required ? { ...field, required: true } : field}
+              path={[...path, name]}
+              value={record[name]}
+              doc={doc}
+              onChange={onChange}
+              issues={issues}
+              readOnly={readOnly || state.readOnly}
+              epoch={epoch}
+            />
+          </div>
+        )
+      })}
     </div>
   )
 }

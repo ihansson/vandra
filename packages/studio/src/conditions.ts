@@ -97,6 +97,25 @@ export function hasWarnings(fields: Record<string, FieldManifest> | undefined): 
   return false
 }
 
+/** Whether any condition in the schema tests `$role`, so the Studio has to ask for the caller's roles. */
+export function usesRoles(manifest: SchemaManifest): boolean {
+  return JSON.stringify(manifest.types).includes('"$role"')
+}
+
+/**
+ * Words from the schema in the Studio's language: the catalogue's message
+ * under `schema.<path>`, such as `schema.page.groups.seo.title` or
+ * `schema.typeGroups.blog.title`, else the words as the schema writes them.
+ */
+export function schemaText(
+  strings: { has(key: string): boolean; t(key: string): string },
+  path: string,
+  written: string,
+): string {
+  const key = `schema.${path}`
+  return strings.has(key) ? strings.t(key) : written
+}
+
 const STORAGE = 'vandra.studio.collapsed'
 
 /** The collapsed sections the editor chose, per browser. Keys are `type:<type>:<group>` or `types:<group>`. */

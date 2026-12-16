@@ -32,6 +32,7 @@ export const STUDIO_OPERATIONS = [
   'assets.completeUpload',
   'assets.get',
   'actors.resolve',
+  'system.permissions',
 ] as const
 
 export type StudioOperation = (typeof STUDIO_OPERATIONS)[number]

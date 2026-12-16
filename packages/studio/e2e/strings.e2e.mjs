@@ -63,8 +63,21 @@ async function contentWords() {
     }
     for (const doc of all.items) text(doc)
     for (const locale of manifest.locales) add(locale)
+    for (const group of manifest.studio?.typeGroups ?? []) add(group.title ?? humanize(group.name))
     const info = await core.call('system.info', {}, actor)
     add(info.actor.name)
+    // People named by actors.resolve, as in the history, with the initials of their avatars.
+    const resolved = await core.call('actors.resolve', { ids: ['local', 'github:1936', 'local:mcp'] }, actor)
+    for (const { name } of resolved.actors ?? [])
+      if (name) {
+        add(name)
+        add(
+          name
+            .split(/\s+/)
+            .map((word) => word[0])
+            .join(''),
+        )
+      }
     // Initials of a person's avatar, and the month names and AM/PM of dates in the locale.
     // Core names the local actor "Local user": a person's name, not the Studio's words.
     for (const name of [info.actor.name ?? '', 'Local user']) add(name)

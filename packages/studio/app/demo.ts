@@ -11,6 +11,7 @@ import {
   defineType,
   f,
   LOCAL_ACTOR,
+  type StandardSchemaV1,
 } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
 import type { StudioAdapter } from '../src/adapter.js'
@@ -21,7 +22,20 @@ const callToAction = f.object({
   page: f.reference('page').describe('Where the button leads.'),
 })
 
+/** A warning when a string is longer than `max`: a Standard Schema validator, as Zod or Valibot would give. */
+const atMost = (max: number, message: string): StandardSchemaV1<string> => ({
+  '~standard': {
+    version: 1,
+    vendor: 'demo',
+    validate: (value) =>
+      typeof value === 'string' && [...value].length > max
+        ? { issues: [{ message }] }
+        : { value: value as string },
+  },
+})
+
 export const schema = defineSchema({
+  studio: { typeGroups: [{ name: 'site', title: 'Site', types: ['page', 'settings'] }] },
   locales: ['en', 'de'],
   defaultLocale: 'en',
   types: [
@@ -36,8 +50,9 @@ export const schema = defineSchema({
             name: 'details',
             title: 'Details',
             description: 'Where and when the post appears.',
-            fields: ['status', 'featured', 'publishedAt', 'author', 'cover', 'tags'],
+            fields: ['status', 'featured', 'publishedAt', 'author', 'cover', 'tags', 'kind', 'linkUrl'],
           },
+          { name: 'search', title: 'Search', fields: ['seoTitle'], collapsed: true },
         ],
       },
       fields: {
@@ -54,6 +69,16 @@ export const schema = defineSchema({
           .studio({ multiline: true })
           .describe('One or two sentences for lists and search results.'),
         tags: f.array(f.string()),
+        kind: f.enum(['article', 'link']).default('article').describe('A link post points somewhere else.'),
+        linkUrl: f
+          .string()
+          .hidden({ kind: { ne: 'link' } })
+          .requiredWhen({ kind: 'link' })
+          .describe('Where a link post points.'),
+        seoTitle: f
+          .string()
+          .warn(atMost(60, 'Search engines cut titles after 60 characters.'))
+          .describe('The title search engines show. Leave it empty to use the title.'),
         body: f.richText({
           styles: ['normal', 'h2', 'h3', 'blockquote'],
           lists: ['bullet', 'number'],

@@ -61,6 +61,10 @@ import { type Stamp, Stamps } from './stamps.js'
 export { EXTERNAL_OPERATION, type HistoryOptions } from './history.js'
 export { FILE_ACTOR, type FsProblem } from './layout.js'
 
+/** Who and what history names for a copy `upgrade()` rewrote. */
+const UPGRADE_ACTOR = 'system:upgrade'
+const UPGRADE_OPERATION = 'store.upgrade'
+
 /** What `upgrade()` changed, or would change on a dry run. */
 export interface FsUpgradeReport {
   /** The files rewritten, as absolute paths: published copies, then drafts. */
@@ -723,7 +727,14 @@ export function fsStore(options: FsStoreOptions): FsStore {
         const { locations: where, problems: found } = await scan(roots)
         if (found.length > 0) refuse(found)
         await stamps.refresh()
-        type Change = { perspective: Perspective; id: string; file: string; bytes: Buffer; stamp: Stamp }
+        type Change = {
+          perspective: Perspective
+          id: string
+          file: string
+          bytes: Buffer
+          stamp: Stamp
+          doc: StoredDocument
+        }
         const changes: Change[] = []
         /** The new revision of each published copy that is rewritten, by its old one. */
         const moved = new Map<string, { from: string; to: string }>()
@@ -756,6 +767,7 @@ export function fsStore(options: FsStoreOptions): FsStore {
               file,
               bytes: serialize(doc),
               stamp: { rev, at: doc._updatedAt, by: doc._updatedBy },
+              doc: { ...doc, _rev: rev },
             })
           }
         }
@@ -771,6 +783,23 @@ export function fsStore(options: FsStoreOptions): FsStore {
             seen.set(change.file, revOf(change.bytes))
           }
           await stamps.update(changes.map(({ perspective, id, stamp }) => ({ perspective, id, stamp })))
+          // The new revisions go in the log, so the next write does not take them for edits made outside the store.
+          if (log) {
+            const time = new Date().toISOString()
+            await log
+              .append(
+                changes.map(({ perspective, id, stamp, doc }) => ({
+                  id,
+                  perspective,
+                  rev: stamp.rev,
+                  actor: UPGRADE_ACTOR,
+                  time,
+                  operation: UPGRADE_OPERATION,
+                  doc,
+                })),
+              )
+              .catch(() => undefined)
+          }
           dirty = true
           notify(changes.map((change) => change.id))
         }

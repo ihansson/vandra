@@ -10,7 +10,8 @@ import { type Actor, type Perspective, type StoredDocument, toDatetime } from '.
 import { VandraError } from '../errors.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { DocumentStore, Mutation } from '../store.js'
-import { storeLookups, type ValidationIssue, validateDocument } from '../validation/index.js'
+import { type ValidationIssue, validateDocument } from '../validation/index.js'
+import { indexedLookups } from '../validation/lookups.js'
 
 /** The document type migration records are stored as. It is not a schema type, so no query lists it. */
 export const MIGRATION_TYPE = 'vandra.migration'
@@ -248,7 +249,6 @@ export async function runMigrations(
   const actor = options.actor ?? MIGRATION_ACTOR
   const now = () => toDatetime(options.now ? options.now() : Date.now())
   const perspectives: Perspective[] = store.capabilities.drafts ? ['published', 'draft'] : ['published']
-  const lookups = storeLookups(store)
   const records = await recordsOf(store, migrations)
   // In a dry run, what the earlier migrations would have left, so the later ones see it.
   const overlay = new Map<string, StoredDocument>()
@@ -276,6 +276,8 @@ export async function runMigrations(
     }
 
     const time = now()
+    // Uniqueness is checked against the published copies as this migration finds them, read once.
+    const lookups = indexedLookups(store)
     for (const perspective of perspectives)
       for (const type of migration.types)
         for await (const stored of store.list(type, { perspective })) {

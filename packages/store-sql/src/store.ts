@@ -24,6 +24,24 @@ import type { Row, SqlDriver, SqlExecutor } from './driver.js'
 import { searchTokens, translate, translateAggregate, Untranslatable, visible } from './query.js'
 import { join, list, raw, type Sql, sql } from './sql.js'
 
+/** The part of a field definition the uniqueness guard reads. */
+interface FieldDef {
+  unique?: { scope?: readonly string[] } | undefined
+}
+
+/** The JSON type to compare a scalar as, or nothing for any other value. */
+function baseOf(value: unknown): 'str' | 'num' | 'bool' | undefined {
+  if (typeof value === 'string') return 'str'
+  if (typeof value === 'number' && Number.isFinite(value)) return 'num'
+  if (typeof value === 'boolean') return 'bool'
+  return undefined
+}
+
+/** A scalar as the typed expressions give it back: booleans as 1 and 0. */
+function scalarOf(value: unknown): string | number {
+  return typeof value === 'boolean' ? (value ? 1 : 0) : (value as string | number)
+}
+
 export interface SqlStoreOptions {
   /** The store's `name`. */
   name: string
@@ -232,6 +250,63 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     return wanted
   }
 
+  /**
+   * Core checks `.unique()` before it writes, which leaves a gap: two servers
+   * on one database can each find a value free and both publish it. Inside
+   * the write transaction, after the copy is written, the value is looked up
+   * again among the other published copies, holding a lock on the value on
+   * Postgres (SQLite's write transaction already holds the whole database).
+   * Returns the message for a clash, or nothing. Only scalar values and
+   * scopes are checked here; core's own check covers the rest.
+   */
+  async function uniqueClash(tx: SqlExecutor, d: Dialect, mutation: Mutation): Promise<string | undefined> {
+    if (mutation.op === 'delete' || perspectiveOf(mutation.perspective) !== 'published' || !schema) return
+    const doc = mutation.doc
+    const type = schema.types[doc._type]
+    if (!type) return
+    for (const [field, definition] of Object.entries(type.fields as Record<string, { def: FieldDef }>)) {
+      const unique = definition.def.unique
+      if (!unique) continue
+      // A unique reference is compared by the id it points to.
+      const held = doc[field]
+      const isRef =
+        typeof held === 'object' && held !== null && typeof (held as { _ref?: unknown })._ref === 'string'
+      const value = isRef ? (held as { _ref: string })._ref : held
+      const path = isRef ? [field, '_ref'] : [field]
+      const base = baseOf(value)
+      if (!base) continue
+      const scope: Array<{ name: string; value: unknown }> = (unique.scope ?? []).map((name) => ({
+        name,
+        value: doc[name],
+      }))
+      if (type.localized && !unique.scope) scope.push({ name: '_locale', value: doc._locale })
+      const conditions: Sql[] = [sql`${d.typed({ path }, base)} = ${scalarOf(value)}`]
+      let checkable = true
+      for (const { name, value: scoped } of scope) {
+        const node = name === '_locale' ? { column: 'locale' } : { path: [name] }
+        const scopedBase = baseOf(scoped)
+        if (scoped === undefined) conditions.push(sql`NOT ${d.exists(node)}`)
+        else if (scopedBase) conditions.push(sql`${d.typed(node, scopedBase)} = ${scalarOf(scoped)}`)
+        else checkable = false
+      }
+      if (!checkable) continue
+      if (d.name === 'postgres')
+        await all(
+          tx,
+          sql`SELECT pg_advisory_xact_lock(7262012, hashtext(${JSON.stringify([doc._type, field, value, ...scope.map((part) => part.value ?? null)])}))`,
+        )
+      const [taken] = await all(
+        tx,
+        sql`SELECT d.id FROM ${T.documents} d WHERE d.perspective = 'published' AND d.type = ${doc._type} AND d.id <> ${doc._id} AND ${join(conditions, ' AND ')} LIMIT 1`,
+      )
+      if (taken) {
+        const within = scope.length ? ` with the same ${scope.map((part) => part.name).join(', ')}` : ''
+        return `Another ${doc._type}${within} already has this value at ${field}: "${String(taken.id)}" was published with it just now.`
+      }
+    }
+    return
+  }
+
   /** Write one mutation inside the transaction. */
   async function apply(
     tx: SqlExecutor,
@@ -433,6 +508,17 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
             const result = await apply(tx, d, mutation, opts)
             done.push(result)
             if (!result.ok) throw new Abandon(done)
+            const clash = await uniqueClash(tx, d, mutation)
+            if (clash) {
+              done[done.length - 1] = {
+                ok: false,
+                id: result.id,
+                perspective: result.perspective,
+                code: 'conflict',
+                message: clash,
+              }
+              throw new Abandon(done)
+            }
           }
           if (done.length > 0)
             await run(

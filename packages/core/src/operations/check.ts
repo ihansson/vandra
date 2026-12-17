@@ -14,7 +14,8 @@ import { ASSET_TYPE, type Perspective, type StoredDocument } from '../document.j
 import { MIGRATION_TYPE } from '../migrations/index.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { AssetStore, DocumentStore } from '../store.js'
-import { type IssuePath, storeLookups, type ValidationIssue, validateDocument } from '../validation/index.js'
+import { type IssuePath, type ValidationIssue, validateDocument } from '../validation/index.js'
+import { indexedLookups } from '../validation/lookups.js'
 import { defineOperation } from './define.js'
 import { readableIds, workingPerspective } from './documents/shared.js'
 import { s } from './input.js'
@@ -193,11 +194,12 @@ export async function checkStore(config: {
     return docs
   }
 
-  const lookups = storeLookups(store)
   const seen: Array<{ doc: StoredDocument; perspective: Perspective }> = []
   let listed = true
   const published = await collect('published')
   if (!published) listed = false
+  // One index of the published documents answers every uniqueness question of the run.
+  const lookups = indexedLookups(store, published ?? undefined)
   for (const doc of published ?? []) {
     seen.push({ doc, perspective: 'published' })
     const result = await validateDocument(schema, doc, { level: 'complete', lookups })

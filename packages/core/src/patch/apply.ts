@@ -147,14 +147,22 @@ export function applyPatch<D extends StoredDocument>(
       paths: conflicts.map((conflict) => conflict.path),
       conflicts,
     }
-    const where = conflicts.map((conflict) => formatPath(conflict.path)).join(', ')
-    throw new VandraError(
-      'conflict',
-      mode === 'moved'
-        ? `"${current._id}" was changed by someone else and the changes overlap at: ${where}.`
-        : `"${current._id}" does not hold what the patch expected at: ${where}.`,
-      { path: conflicts[0]?.path ?? [], details },
-    )
+    const list = (found: PatchConflict[]) => found.map((conflict) => formatPath(conflict.path)).join(', ')
+    const unstated = conflicts.filter((conflict) => conflict.reason === 'no_expectation')
+    const overlap = conflicts.filter((conflict) => conflict.reason !== 'no_expectation')
+    // A step with no `expect` cannot be merged however little changed, which is not an overlap.
+    const message =
+      mode !== 'moved'
+        ? `"${current._id}" does not hold what the patch expected at: ${list(conflicts)}.`
+        : [
+            `"${current._id}" was changed by someone else since revision ${patch.ifRev}`,
+            overlap.length ? ` and the changes overlap at: ${list(overlap)}` : '',
+            unstated.length
+              ? `${overlap.length ? ';' : ','} the steps on ${list(unstated)} state no expected value (\`expect\`), so they cannot be merged onto it`
+              : '',
+            '. Read the document again and repeat the change.',
+          ].join('')
+    throw new VandraError('conflict', message, { path: conflicts[0]?.path ?? [], details })
   }
   return { document, merged: mode === 'moved', changed }
 }

@@ -568,5 +568,17 @@ describe('who last changed a document, kept beside the file', () => {
     expect(draft?._baseRev).toBe(after?._rev)
     expect(draft?._updatedBy).toBe('github:1')
     expect((await store.upgrade()).files).toEqual([])
+
+    // The rewritten copies are in the history, so the next write does not record them as outside edits.
+    await store.write([
+      { op: 'replace', doc: { ...after!, title: 'Edited' }, perspective: 'published', ifRev: after!._rev },
+    ])
+    const history = []
+    for await (const entry of store.history!('a')) history.push(entry)
+    expect(history.map((entry) => [entry.operation, entry.actor])).toEqual([
+      ['store.replace', 'github:1'],
+      ['store.upgrade', 'system:upgrade'],
+      ['store.upgrade', 'system:upgrade'],
+    ])
   })
 })

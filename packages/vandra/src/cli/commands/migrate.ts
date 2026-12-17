@@ -199,6 +199,9 @@ export async function migrate(project: Project, io: Io, options: MigrateOptions 
       io.out(JSON.stringify(status, null, 2))
       return
     }
+    const old = await upgradeStore(project.config, { dryRun: true })
+    if (old.length)
+      io.out(`pending  store upgrade of ${plural(old.length, 'file')} written by an older version of Vandra`)
     if (!status.length) io.out(`No migrations in ${MIGRATIONS_DIR}/.`)
     for (const entry of status)
       io.out(

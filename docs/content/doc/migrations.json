@@ -560,7 +560,7 @@
           "_key": "11f6077e62ef",
           "_type": "span",
           "marks": [],
-          "text": ", holding when it ran, who ran it and how many copies it changed. It is not a schema type, so no query, tool or Studio list shows it, and it is never run twice. It travels with an export, and in a project whose content is in git it is committed with the content it changed. History records the change as the operation "
+          "text": ", holding when it ran and how many copies it changed. Its actor is always system:migrate, whoever started the run. It is not a schema type, so no query, tool or Studio list shows it, and it is never run twice. It travels with an export, and in a project whose content is in git it is committed with the content it changed. History records the change as the operation "
         },
         {
           "_key": "69b19e42f982",

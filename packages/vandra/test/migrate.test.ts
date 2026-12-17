@@ -61,7 +61,13 @@ describe('vandra migrate', () => {
       file,
       `${JSON.stringify({ _id: 'grace', _type: 'person', _createdAt: '2026-12-01T00:00:00.000Z', _updatedAt: '2026-12-02T00:00:00.000Z', _updatedBy: 'local:grace', name: 'Grace' }, null, 2)}\n`,
     )
-    let { code, io } = await p.run(['migrate', '--dry-run'])
+    // check and --status say an upgrade is waiting, since nothing else would.
+    let { code, io } = await p.run(['check'])
+    expect(io.text).toContain('1 file written by an older version of Vandra')
+    ;({ code, io } = await p.run(['migrate', '--status']))
+    expect(io.text).toContain('pending  store upgrade of 1 file')
+
+    ;({ code, io } = await p.run(['migrate', '--dry-run']))
     expect(code).toBe(0)
     expect(io.text).toContain('Would move _updatedAt and _updatedBy out of 1 file')
     expect(io.text).toContain(path.join('content', 'person', 'grace.json'))
@@ -76,6 +82,8 @@ describe('vandra migrate', () => {
 
     ;({ code, io } = await p.run(['migrate']))
     expect(io.text).not.toContain('_updatedAt')
+    ;({ code, io } = await p.run(['check']))
+    expect(io.text).not.toContain('older version')
   })
 
   it('previews with --dry-run, applies, records, and skips what has run', async () => {

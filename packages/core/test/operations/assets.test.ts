@@ -427,6 +427,28 @@ describe('image sizes', () => {
       ...[0, 0, 0, 0, 0],
     ],
   } as Record<string, number[]>
+  // A phone photo stored on its side: an EXIF segment saying "turn it" before the same frame.
+  const exif = (big: boolean, turn: number) => {
+    const u16 = (n: number) => (big ? [(n >>> 8) & 255, n & 255] : [n & 255, (n >>> 8) & 255])
+    const u32 = (n: number) => (big ? [0, 0, (n >>> 8) & 255, n & 255] : [n & 255, (n >>> 8) & 255, 0, 0])
+    const tiff = [
+      ...ascii(big ? 'MM' : 'II'),
+      ...u16(42),
+      ...u32(8),
+      ...u16(1),
+      ...u16(0x0112),
+      ...u16(3),
+      ...u32(1),
+      ...u16(turn),
+      0,
+      0,
+      ...u32(0),
+    ]
+    return [0xff, 0xe1, 0, 2 + 6 + tiff.length, ...ascii('Exif\0\0'), ...tiff]
+  }
+  const jpeg = files['a.jpg']!
+  files['r.jpg'] = [...jpeg.slice(0, 2), ...exif(true, 6), ...jpeg.slice(2)]
+  files['u.jpg'] = [...jpeg.slice(0, 2), ...exif(false, 3), ...jpeg.slice(2)]
   function u32le(n: number) {
     return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]
   }
@@ -434,6 +456,8 @@ describe('image sizes', () => {
     'a.png': [640, 480],
     'a.gif': [320, 200],
     'a.jpg': [1024, 768],
+    'r.jpg': [768, 1024],
+    'u.jpg': [1024, 768],
     'a.webp': [1920, 1080],
     'l.webp': [100, 50],
   }

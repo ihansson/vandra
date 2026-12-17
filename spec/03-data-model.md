@@ -171,7 +171,7 @@ An asset is a document, so it is queried, referenced, permissioned and versioned
 - The binary lives in the asset store under a key derived from the content hash, so re-uploading the same file is a no-op.
 - An upload is not published by itself. The new asset document starts as a draft and is published automatically with the first document that uses it, so published queries never see stray uploads. On stores without drafts it is live at once.
 - The URL is not stored. It is produced by the asset store when a query resolves the asset, so moving to a different asset store does not rewrite documents.
-- `width`, `height` and `lqip` (a tiny inline preview for blur-up loading) are optional. The Studio computes them in the browser at upload time, so no image library is needed on the server. An upload made by an agent or a script has them only if an image plugin is installed: `@vandra/images` fills them for uploads through `assets.upload` that do not give them.
+- `width`, `height` and `lqip` (a tiny inline preview for blur-up loading) are optional. The Studio computes them in the browser at upload time, so no image library is needed on the server. For an upload through `assets.upload` that gives no `width` and `height`, core reads them from the file's header for PNG, JPEG, GIF and WebP, as shown after a JPEG's EXIF orientation. `lqip` needs an image library: `@vandra/images` fills it, with the size, for uploads that do not give them.
 - A project can extend the asset type with its own fields, such as `credit`, through `assetFields` in the schema.
 
 ## Localisation

@@ -69,6 +69,38 @@ export function runUniqueGuard(options: { name: string; create(): Promise<Docume
       await store.close?.()
     })
 
+    it('checks the batch as a whole, so one write can move a value between documents', async () => {
+      const store = await bound()
+      expect((await put(store, doc('a', 'speaker', { slug: 'x' }))).ok).toBe(true)
+      expect((await put(store, doc('b', 'speaker', { slug: 'y' }))).ok).toBe(true)
+      // b takes a's slug before a lets go of it, as an import that overwrites may write them.
+      const moved = await store.write([
+        { op: 'replace', doc: doc('b', 'speaker', { slug: 'x' }), perspective: 'published' },
+        { op: 'replace', doc: doc('a', 'speaker', { slug: 'z' }), perspective: 'published' },
+      ])
+      expect(moved.ok).toBe(true)
+      // A value freed by a delete in the same write can be taken.
+      const reused = await store.write([
+        { op: 'create', doc: doc('c', 'speaker', { slug: 'x' }), perspective: 'published' },
+        { op: 'delete', id: 'b', perspective: 'published' },
+      ])
+      expect(reused.ok).toBe(true)
+      // Two copies of one value in one write: the later is refused, and nothing is written.
+      const twice = await store.write([
+        { op: 'create', doc: doc('d', 'speaker', { slug: 'w' }), perspective: 'published' },
+        { op: 'create', doc: doc('e', 'speaker', { slug: 'w' }), perspective: 'published' },
+        { op: 'create', doc: doc('f', 'speaker', { slug: 'v' }), perspective: 'published' },
+      ])
+      expect(twice.ok).toBe(false)
+      expect(twice.results).toHaveLength(2)
+      expect(twice.results.at(-1)).toMatchObject({ id: 'e', code: 'conflict' })
+      expect(twice.results.at(-1)).toMatchObject({
+        message: expect.stringMatching(/"d".*slug.*vandra check/),
+      })
+      expect(await store.get(['d', 'e', 'f'])).toEqual([null, null, null])
+      await store.close?.()
+    })
+
     it('compares within a scope, by reference id, and per locale', async () => {
       const store = await bound()
       expect((await put(store, doc('p1', 'speaker', { page: 'about', site: 'one' }))).ok).toBe(true)

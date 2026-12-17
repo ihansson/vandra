@@ -252,56 +252,96 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
 
   /**
    * Core checks `.unique()` before it writes, which leaves a gap: two servers
-   * on one database can each find a value free and both publish it. Inside
-   * the write transaction, after the copy is written, the value is looked up
-   * again among the other published copies, holding a lock on the value on
-   * Postgres (SQLite's write transaction already holds the whole database).
-   * Returns the message for a clash, or nothing. Only scalar values and
-   * scopes are checked here; core's own check covers the rest.
+   * on one database can each find a value free and both publish it. Once every
+   * mutation of a write is applied, and before it commits, each unique value of
+   * the published copies it wrote is looked up among the other published
+   * copies. Checking at the end, not after each mutation, lets one write move a
+   * value from one document to another, as an import does. On Postgres a lock
+   * is held on each value, taken in a fixed order so two writes cannot
+   * deadlock (SQLite's write transaction already holds the whole database).
+   * Returns the index of the mutation that clashes and the message, or
+   * nothing. Only scalar values and scopes are checked here; core's own check
+   * covers the rest.
    */
-  async function uniqueClash(tx: SqlExecutor, d: Dialect, mutation: Mutation): Promise<string | undefined> {
-    if (mutation.op === 'delete' || perspectiveOf(mutation.perspective) !== 'published' || !schema) return
-    const doc = mutation.doc
-    const type = schema.types[doc._type]
-    if (!type) return
-    for (const [field, definition] of Object.entries(type.fields as Record<string, { def: FieldDef }>)) {
-      const unique = definition.def.unique
-      if (!unique) continue
-      // A unique reference is compared by the id it points to.
-      const held = doc[field]
-      const isRef =
-        typeof held === 'object' && held !== null && typeof (held as { _ref?: unknown })._ref === 'string'
-      const value = isRef ? (held as { _ref: string })._ref : held
-      const path = isRef ? [field, '_ref'] : [field]
-      const base = baseOf(value)
-      if (!base) continue
-      const scope: Array<{ name: string; value: unknown }> = (unique.scope ?? []).map((name) => ({
-        name,
-        value: doc[name],
-      }))
-      if (type.localized && !unique.scope) scope.push({ name: '_locale', value: doc._locale })
-      const conditions: Sql[] = [sql`${d.typed({ path }, base)} = ${scalarOf(value)}`]
-      let checkable = true
-      for (const { name, value: scoped } of scope) {
-        const node = name === '_locale' ? { column: 'locale' } : { path: [name] }
-        const scopedBase = baseOf(scoped)
-        if (scoped === undefined) conditions.push(sql`NOT ${d.exists(node)}`)
-        else if (scopedBase) conditions.push(sql`${d.typed(node, scopedBase)} = ${scalarOf(scoped)}`)
-        else checkable = false
+  async function uniqueClash(
+    tx: SqlExecutor,
+    d: Dialect,
+    mutations: readonly Mutation[],
+  ): Promise<{ index: number; message: string } | undefined> {
+    if (!schema) return
+    // The last write to each published copy is the one that stays.
+    const last = new Map<string, number>()
+    mutations.forEach((mutation, index) => {
+      const id = mutation.op === 'delete' ? mutation.id : mutation.doc._id
+      if (perspectiveOf(mutation.perspective) === 'published') last.set(id, index)
+    })
+    type Check = {
+      index: number
+      doc: StoredDocument
+      field: string
+      scope: string[]
+      lock: string
+      where: Sql
+    }
+    const checks: Check[] = []
+    for (const index of last.values()) {
+      const mutation = mutations[index]!
+      if (mutation.op === 'delete') continue
+      const doc = mutation.doc
+      const type = schema.types[doc._type]
+      if (!type) continue
+      for (const [field, definition] of Object.entries(type.fields as Record<string, { def: FieldDef }>)) {
+        const unique = definition.def.unique
+        if (!unique) continue
+        // A unique reference is compared by the id it points to.
+        const held = doc[field]
+        const isRef =
+          typeof held === 'object' && held !== null && typeof (held as { _ref?: unknown })._ref === 'string'
+        const value = isRef ? (held as { _ref: string })._ref : held
+        const base = baseOf(value)
+        if (!base) continue
+        const scope: Array<{ name: string; value: unknown }> = (unique.scope ?? []).map((name) => ({
+          name,
+          value: doc[name],
+        }))
+        if (type.localized && !unique.scope) scope.push({ name: '_locale', value: doc._locale })
+        const conditions: Sql[] = [
+          sql`${d.typed({ path: isRef ? [field, '_ref'] : [field] }, base)} = ${scalarOf(value)}`,
+        ]
+        let checkable = true
+        for (const { name, value: scoped } of scope) {
+          const node = name === '_locale' ? { column: 'locale' } : { path: [name] }
+          const scopedBase = baseOf(scoped)
+          if (scoped === undefined) conditions.push(sql`NOT ${d.exists(node)}`)
+          else if (scopedBase) conditions.push(sql`${d.typed(node, scopedBase)} = ${scalarOf(scoped)}`)
+          else checkable = false
+        }
+        if (!checkable) continue
+        checks.push({
+          index,
+          doc,
+          field,
+          scope: scope.map((part) => part.name),
+          lock: JSON.stringify([doc._type, field, value, ...scope.map((part) => part.value ?? null)]),
+          where: join(conditions, ' AND '),
+        })
       }
-      if (!checkable) continue
-      if (d.name === 'postgres')
-        await all(
-          tx,
-          sql`SELECT pg_advisory_xact_lock(7262012, hashtext(${JSON.stringify([doc._type, field, value, ...scope.map((part) => part.value ?? null)])}))`,
-        )
+    }
+    if (d.name === 'postgres')
+      for (const lock of [...new Set(checks.map((check) => check.lock))].sort())
+        await all(tx, sql`SELECT pg_advisory_xact_lock(7262012, hashtext(${lock}))`)
+    // From the last mutation back, so of two copies written together the later is the one refused.
+    for (const { index, doc, field, scope, where } of checks.sort((a, b) => b.index - a.index)) {
       const [taken] = await all(
         tx,
-        sql`SELECT d.id FROM ${T.documents} d WHERE d.perspective = 'published' AND d.type = ${doc._type} AND d.id <> ${doc._id} AND ${join(conditions, ' AND ')} LIMIT 1`,
+        sql`SELECT d.id FROM ${T.documents} d WHERE d.perspective = 'published' AND d.type = ${doc._type} AND d.id <> ${doc._id} AND ${where} LIMIT 1`,
       )
       if (taken) {
-        const within = scope.length ? ` with the same ${scope.map((part) => part.name).join(', ')}` : ''
-        return `Another ${doc._type}${within} already has this value at ${field}: "${String(taken.id)}" was published with it just now.`
+        const within = scope.length ? ` with the same ${scope.join(', ')}` : ''
+        return {
+          index,
+          message: `The published ${doc._type} "${String(taken.id)}"${within} already has this value at ${field}, which must be unique. Run \`vandra check\` to list every value held twice.`,
+        }
       }
     }
     return
@@ -508,17 +548,19 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
             const result = await apply(tx, d, mutation, opts)
             done.push(result)
             if (!result.ok) throw new Abandon(done)
-            const clash = await uniqueClash(tx, d, mutation)
-            if (clash) {
-              done[done.length - 1] = {
-                ok: false,
-                id: result.id,
-                perspective: result.perspective,
-                code: 'conflict',
-                message: clash,
-              }
-              throw new Abandon(done)
+          }
+          const clash = await uniqueClash(tx, d, mutations)
+          if (clash) {
+            const failed = done[clash.index]!
+            done[clash.index] = {
+              ok: false,
+              id: failed.id,
+              perspective: failed.perspective,
+              code: 'conflict',
+              message: clash.message,
             }
+            // As for any refused mutation, the results end at the one refused.
+            throw new Abandon(done.slice(0, clash.index + 1))
           }
           if (done.length > 0)
             await run(

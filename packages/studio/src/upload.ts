@@ -85,37 +85,9 @@ export class Uploader {
       }
     if (!requested.upload) throw new Error('The server gave no address to upload the file to.')
     await this.adapter.transfer!(requested.upload, input.file)
-    // The server never sees the bytes of a direct upload, so the browser measures an image for it.
-    const fields = await withImageSize(input)
     return this.api['assets.completeUpload']({
       ...file,
-      ...(fields ? { fields } : {}),
+      ...(input.fields ? { fields: input.fields } : {}),
     })
-  }
-}
-
-/**
- * The upload's fields with the image's pixel size added, when it is an image
- * the browser can decode and no size was given. On `assets.upload` the
- * server reads the size from the file itself.
- */
-async function withImageSize(input: UploadFile): Promise<Record<string, unknown> | undefined> {
-  const type = input.mimeType ?? input.file.type
-  const given = input.fields
-  if (
-    !type.startsWith('image/') ||
-    type === 'image/svg+xml' ||
-    given?.width !== undefined ||
-    given?.height !== undefined ||
-    typeof createImageBitmap !== 'function'
-  )
-    return given
-  try {
-    const bitmap = await createImageBitmap(input.file)
-    const size = { width: bitmap.width, height: bitmap.height }
-    bitmap.close()
-    return { ...size, ...given }
-  } catch {
-    return given
   }
 }

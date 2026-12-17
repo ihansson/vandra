@@ -1,6 +1,7 @@
 import type { StoredDocument } from '@vandra/core'
 import { afterAll, describe, expect, it } from 'vitest'
 import { runLifecycle } from '../../store-sql/test-support/lifecycle.js'
+import { runUniqueGuard } from '../../store-sql/test-support/unique.js'
 import { type PgPool, poolDriver, postgresStore } from '../src/index.js'
 import { closeDatabase, emptyStore, real } from './database.js'
 
@@ -19,6 +20,7 @@ const create = (id: string, fields?: Record<string, unknown>) =>
   ({ op: 'create', doc: doc(id, fields), perspective: 'published' }) as const
 
 runLifecycle({ name: real ? 'postgres' : 'postgres (PGlite)', create: () => emptyStore() })
+runUniqueGuard({ name: real ? 'postgres' : 'postgres (PGlite)', create: () => emptyStore() })
 
 describe('postgresStore', () => {
   it('needs a url or a pool, and not both', () => {

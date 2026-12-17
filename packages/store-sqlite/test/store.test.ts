@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import type { StoredDocument } from '@vandra/core'
 import { afterAll, describe, expect, it } from 'vitest'
 import { runLifecycle } from '../../store-sql/test-support/lifecycle.js'
+import { runUniqueGuard } from '../../store-sql/test-support/unique.js'
 import { type SyncDatabase, sqliteStore } from '../src/index.js'
 
 const folders: string[] = []
@@ -30,6 +31,7 @@ const create = (id: string, fields?: Record<string, unknown>) =>
   ({ op: 'create', doc: doc(id, fields), perspective: 'published' }) as const
 
 runLifecycle({ name: 'sqlite', create: async () => sqliteStore({ path: ':memory:' }) })
+runUniqueGuard({ name: 'sqlite', create: async () => sqliteStore({ path: ':memory:' }) })
 
 describe('sqliteStore', () => {
   it('needs a path or a database, and not both', () => {

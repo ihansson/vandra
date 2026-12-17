@@ -5,7 +5,7 @@
  */
 import { type AssetStore, type Core, createHost, definePlugin, type StoredDocument } from '@vandra/core'
 import { memoryStore } from '@vandra/store-memory'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { schema } from '../app/demo.js'
 import {
   createApi,
@@ -225,6 +225,44 @@ describe('direct uploads', () => {
     await expect(hashFile(new Blob(['abc']))).resolves.toBe(
       'sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
     )
+  })
+
+  it('measures an image in the browser for a direct upload, since the server never sees its bytes', async () => {
+    const assets = signingAssets()
+    const { adapter } = await hosted(assets.store)
+    adapter.transfer = async (request, file) => {
+      assets.files.set(request.url.slice('memory://'.length), new Uint8Array(await file.arrayBuffer()))
+    }
+    const measured: Blob[] = []
+    vi.stubGlobal('createImageBitmap', async (blob: Blob) => {
+      measured.push(blob)
+      return { width: 30, height: 20, close() {} }
+    })
+    try {
+      const uploader = new Uploader(createApi(adapter), adapter)
+      const image = await uploader.upload({
+        file: new Blob(['png']),
+        filename: 'a.png',
+        mimeType: 'image/png',
+      })
+      expect(image.asset).toMatchObject({ width: 30, height: 20 })
+      const given = await uploader.upload({
+        file: new Blob(['png2']),
+        filename: 'b.png',
+        mimeType: 'image/png',
+        fields: { width: 3, height: 2 },
+      })
+      expect(given.asset).toMatchObject({ width: 3, height: 2 })
+      const vector = await uploader.upload({
+        file: new Blob(['<svg/>']),
+        filename: 'c.svg',
+        mimeType: 'image/svg+xml',
+      })
+      expect(vector.asset.width).toBeUndefined()
+      expect(measured).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('goes through the server when the asset store takes no direct uploads, and stops asking', async () => {

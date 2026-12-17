@@ -34,6 +34,7 @@ import {
   writeFailure,
   writeLevel,
 } from './documents/shared.js'
+import { imageSize } from './image-size.js'
 import { s } from './input.js'
 import { toStoredForm } from './walk.js'
 
@@ -460,13 +461,20 @@ export const upload = defineOperation({
 
     const file: AssetFile = { filename, mimeType, size: bytes.byteLength, hash, key }
     const put = () => assets.put(key, bytes, { mimeType, size: bytes.byteLength, filename })
+    // An image gets its pixel size from the file unless the uploader gave one.
+    const given = input.fields ?? {}
+    const size =
+      mimeType.startsWith('image/') && given.width === undefined && given.height === undefined
+        ? imageSize(bytes)
+        : undefined
+    const fields = size ? { ...size, ...given } : input.fields
     // Re-uploading the same file is a no-op (spec section 03).
     if (input.id === undefined) {
       // The file may have been removed from the asset store by hand. Putting it back is harmless.
       const existing = await existingAsset(ctx, file, put)
       if (existing) return existing
     }
-    return createAsset(ctx, file, input, put)
+    return createAsset(ctx, file, { ...input, fields }, put)
   },
 })
 

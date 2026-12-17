@@ -6,6 +6,7 @@
 import { type AnyConfig, type CheckProblem, type CheckProblemKind, checkStore } from '@vandra/core'
 import { describeError, describePath, Failed, type Io, plural } from '../io.js'
 import type { Project } from '../project.js'
+import { upgradeStore } from './migrate.js'
 
 /** The kinds of problem core's `checkStore` reports, the same as `system.check`. */
 export type ProblemKind = CheckProblemKind
@@ -125,6 +126,15 @@ export async function check(
 ): Promise<void> {
   const report = await runCheck(project.config, { fix: options.fix ?? false })
   if (options.json) io.out(JSON.stringify(report, null, 2))
-  else printReport(io, report)
+  else {
+    printReport(io, report)
+    // Files an older Vandra wrote read fine, but say so, as nothing else would.
+    const old = await upgradeStore(project.config, { dryRun: true })
+    if (old.length)
+      io.out(
+        `\n${plural(old.length, 'file')} written by an older version of Vandra still hold _updatedAt and _updatedBy. ` +
+          'Run `vandra migrate` to bring them up to date.',
+      )
+  }
   if (!report.ok) throw new Failed('vandra check found errors.')
 }

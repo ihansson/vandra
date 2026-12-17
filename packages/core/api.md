@@ -3157,9 +3157,11 @@ export { isValidKey, KEY_PATTERN, validateDocument, validateValue } from './vali
 ## validation/lookups.d.ts
 
 ```ts
+import { type StoredDocument } from '../document.js';
 import type { DocumentStore } from '../store.js';
 import type { ValidationLookups } from './types.js';
 export declare function storeLookups(store: DocumentStore): ValidationLookups;
+export declare function indexedLookups(store: DocumentStore, published?: readonly StoredDocument[]): ValidationLookups;
 ```
 
 ## validation/types.d.ts

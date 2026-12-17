@@ -131,6 +131,14 @@ describe('checkUrl', () => {
       expect(checkUrl(bad)).toBeTypeOf('string')
   })
 
+  it('says what an address is when the value is not one, and names spaces when it is', () => {
+    expect(checkUrl('not a url')).toBe('Use a full address, such as https://example.com.')
+    expect(checkUrl('see our site', { relative: true })).toMatch(/or a path/)
+    expect(checkUrl('https://a b.c')).toBe('Must not contain spaces.')
+    expect(checkUrl(' https://a.b')).toBe('Must not contain spaces.')
+    expect(checkUrl('/a page', { relative: true })).toBe('Must not contain spaces.')
+  })
+
   it('allows paths only when relative', () => {
     expect(checkUrl('/pricing')).toMatch(/full address/)
     expect(checkUrl('/pricing', { relative: true })).toBeUndefined()

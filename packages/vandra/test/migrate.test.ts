@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { type Actor, createHost, MIGRATION_TYPE, migrationRecordId } from '@vandra/core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -52,6 +52,30 @@ describe('vandra migrate', () => {
     const { code, io } = await p.run(['migrate'])
     expect(code).toBe(0)
     expect(io.text).toContain('No migrations to run')
+  })
+
+  it('checks a project it cannot write to, and still says an upgrade is waiting', async () => {
+    const p = await project()
+    await writeFile(
+      path.join(p.dir, 'content', 'person', 'grace.json'),
+      `${JSON.stringify({ _id: 'grace', _type: 'person', _createdAt: '2026-12-01T00:00:00.000Z', _updatedAt: '2026-12-02T00:00:00.000Z', _updatedBy: 'local:grace', name: 'Grace' }, null, 2)}\n`,
+    )
+    // Every folder read-only, as a checkout mounted that way is.
+    const folders = [p.dir]
+    for (const entry of await readdir(p.dir, { recursive: true, withFileTypes: true }))
+      if (entry.isDirectory()) folders.push(path.join(entry.parentPath, entry.name))
+    for (const folder of folders) await chmod(folder, 0o555)
+    try {
+      const { code, io } = await p.run(['check'])
+      expect(io.text).toContain('No errors.')
+      expect(io.text).toContain('1 file written by an older version of Vandra')
+      expect(code).toBe(0)
+      const status = await p.run(['migrate', '--status'])
+      expect(status.code).toBe(0)
+      expect(status.io.text).toContain('pending  store upgrade of 1 file')
+    } finally {
+      for (const folder of folders) await chmod(folder, 0o755)
+    }
   })
 
   it('moves _updatedAt and _updatedBy out of files written before they were kept beside them', async () => {

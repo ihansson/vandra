@@ -30,7 +30,7 @@ export const STUDIO_ENGLISH = {
   'shell.drafts.none': 'Everything is published',
   'shell.drafts.count': { one: '{count} unpublished draft', other: '{count} unpublished drafts' },
   'shell.types': 'Types',
-  'shell.pane.types': 'types',
+  'shell.pane.types': 'content',
   'shell.pane.documents': 'documents',
   'shell.pane.list': '{typeLower} list',
   'shell.pane.media': 'media',

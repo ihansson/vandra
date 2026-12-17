@@ -795,7 +795,7 @@ export declare const studioStrings: {
         readonly other: '{count} unpublished drafts';
     };
     readonly 'shell.types': 'Types';
-    readonly 'shell.pane.types': 'types';
+    readonly 'shell.pane.types': 'content';
     readonly 'shell.pane.documents': 'documents';
     readonly 'shell.pane.list': '{typeLower} list';
     readonly 'shell.pane.media': 'media';

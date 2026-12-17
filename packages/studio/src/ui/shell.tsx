@@ -895,7 +895,8 @@ function Content({
         {
           id: 'types',
           label: isFile ? t('shell.pane.media') : t('shell.pane.types'),
-          title: isFile ? t('shell.media') : t('shell.types'),
+          // The strip a hidden pane leaves says what the pane's own header said.
+          title: isFile ? t('shell.media') : t('shell.content'),
           content: typesPane,
           size: 180,
           min: 120,

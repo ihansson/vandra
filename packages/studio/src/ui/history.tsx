@@ -117,7 +117,8 @@ export function Compare({
         {onChoose ? (
           <Button
             size="sm"
-            variant={chosen ? 'default' : 'quiet'}
+            // Both choices look like buttons; the kept one carries the check.
+            variant="default"
             {...(chosen ? { icon: icons.Check } : {})}
             aria-pressed={chosen}
             aria-label={t('conflict.keepField', { choice: words, field: label(difference) })}

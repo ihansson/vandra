@@ -161,6 +161,7 @@ export declare function runMigrateCommand(config: AnyConfig, migrations: readonl
 export declare function upgradeStore(config: AnyConfig, options?: {
     dryRun?: boolean;
 }): Promise<string[]>;
+export declare function pendingUpgrade(config: AnyConfig): Promise<string[]>;
 export declare function migrate(project: Project, io: Io, options?: MigrateOptions): Promise<void>;
 ```
 

@@ -723,7 +723,8 @@ export function fsStore(options: FsStoreOptions): FsStore {
 
     upgrade(upgradeOptions: { dryRun?: boolean } = {}): Promise<FsUpgradeReport> {
       const dryRun = upgradeOptions.dryRun ?? false
-      return exclusive(async () => {
+      // A dry run only reads, so it takes no lock and works in a folder that cannot be written to.
+      return (dryRun ? serial : exclusive)(async () => {
         const { locations: where, problems: found } = await scan(roots)
         if (found.length > 0) refuse(found)
         await stamps.refresh()

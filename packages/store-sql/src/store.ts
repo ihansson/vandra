@@ -256,12 +256,13 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
    * mutation of a write is applied, and before it commits, each unique value of
    * the published copies it wrote is looked up among the other published
    * copies. Checking at the end, not after each mutation, lets one write move a
-   * value from one document to another, as an import does. On Postgres a lock
-   * is held on each value, taken in a fixed order so two writes cannot
-   * deadlock (SQLite's write transaction already holds the whole database).
-   * Returns the index of the mutation that clashes and the message, or
-   * nothing. Only scalar values and scopes are checked here; core's own check
-   * covers the rest.
+   * value from one document to another. The values of one field are looked up
+   * together, so a write of many documents reads the table once per unique
+   * field and not once per document. On Postgres a lock is held on each value,
+   * taken in a fixed order so two writes cannot deadlock (SQLite's write
+   * transaction already holds the whole database). Returns the index of the
+   * mutation that clashes and the message, or nothing. Only scalar values and
+   * scopes are checked here; core's own check covers the rest.
    */
   async function uniqueClash(
     tx: SqlExecutor,
@@ -279,9 +280,17 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
       index: number
       doc: StoredDocument
       field: string
-      scope: string[]
+      isRef: boolean
+      value: string | number | boolean
+      scope: Array<{ name: string; value: unknown }>
       lock: string
-      where: Sql
+    }
+    /** The value a unique field holds, as it is compared: a reference by the id it points to. */
+    const held = (doc: Obj, field: string): { value: unknown; isRef: boolean } => {
+      const found = doc[field]
+      const isRef =
+        typeof found === 'object' && found !== null && typeof (found as { _ref?: unknown })._ref === 'string'
+      return { value: isRef ? (found as { _ref: string })._ref : found, isRef }
     }
     const checks: Check[] = []
     for (const index of last.values()) {
@@ -293,54 +302,97 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
       for (const [field, definition] of Object.entries(type.fields as Record<string, { def: FieldDef }>)) {
         const unique = definition.def.unique
         if (!unique) continue
-        // A unique reference is compared by the id it points to.
-        const held = doc[field]
-        const isRef =
-          typeof held === 'object' && held !== null && typeof (held as { _ref?: unknown })._ref === 'string'
-        const value = isRef ? (held as { _ref: string })._ref : held
-        const base = baseOf(value)
-        if (!base) continue
+        const { value, isRef } = held(doc, field)
+        if (!baseOf(value)) continue
         const scope: Array<{ name: string; value: unknown }> = (unique.scope ?? []).map((name) => ({
           name,
           value: doc[name],
         }))
         if (type.localized && !unique.scope) scope.push({ name: '_locale', value: doc._locale })
-        const conditions: Sql[] = [
-          sql`${d.typed({ path: isRef ? [field, '_ref'] : [field] }, base)} = ${scalarOf(value)}`,
-        ]
-        let checkable = true
-        for (const { name, value: scoped } of scope) {
-          const node = name === '_locale' ? { column: 'locale' } : { path: [name] }
-          const scopedBase = baseOf(scoped)
-          if (scoped === undefined) conditions.push(sql`NOT ${d.exists(node)}`)
-          else if (scopedBase) conditions.push(sql`${d.typed(node, scopedBase)} = ${scalarOf(scoped)}`)
-          else checkable = false
-        }
-        if (!checkable) continue
+        // A scope value that is not a scalar is left to core's check.
+        if (!scope.every((part) => part.value === undefined || baseOf(part.value))) continue
         checks.push({
           index,
           doc,
           field,
-          scope: scope.map((part) => part.name),
+          isRef,
+          value: value as string | number | boolean,
+          scope,
           lock: JSON.stringify([doc._type, field, value, ...scope.map((part) => part.value ?? null)]),
-          where: join(conditions, ' AND '),
         })
       }
     }
-    if (d.name === 'postgres')
-      for (const lock of [...new Set(checks.map((check) => check.lock))].sort())
-        await all(tx, sql`SELECT pg_advisory_xact_lock(7262012, hashtext(${lock}))`)
+    if (checks.length === 0) return
+    if (d.name === 'postgres') {
+      const locks = [...new Set(checks.map((check) => check.lock))].sort()
+      // One statement for many locks. The numbered rows keep the order the same for every writer.
+      for (let start = 0; start < locks.length; start += CHUNK) {
+        const rows = locks
+          .slice(start, start + CHUNK)
+          .map((lock, n) => sql`(${raw(String(n))}, ${lock}::text)`)
+        await all(
+          tx,
+          sql`SELECT pg_advisory_xact_lock(7262012, hashtext(l.v)) FROM (SELECT v FROM (VALUES ${join(rows, ', ')}) AS t(n, v) ORDER BY n) l`,
+        )
+      }
+    }
+
+    // Every published copy that holds one of the values, read once for each type, field and kind of value.
+    type Holder = { id: string; doc: Obj }
+    const holders = new Map<string, Map<string, Holder[]>>()
+    const groupOf = (check: Check) =>
+      JSON.stringify([check.doc._type, check.field, check.isRef, baseOf(check.value)])
+    const keyOf = (value: unknown) => `${typeof value}:${String(value)}`
+    const groups = new Map<string, Check[]>()
+    for (const check of checks) {
+      const group = groups.get(groupOf(check))
+      if (group) group.push(check)
+      else groups.set(groupOf(check), [check])
+    }
+    for (const [name, group] of groups) {
+      const first = group[0]!
+      const base = baseOf(first.value)!
+      const expr = d.typed({ path: first.isRef ? [first.field, '_ref'] : [first.field] }, base)
+      const values = [...new Set(group.map((check) => scalarOf(check.value)))]
+      const found = new Map<string, Holder[]>()
+      for (let start = 0; start < values.length; start += CHUNK) {
+        const rows = await all(
+          tx,
+          sql`SELECT d.id, d.doc FROM ${T.documents} d WHERE d.perspective = 'published' AND d.type = ${first.doc._type} AND ${expr} IN (${list(
+            values.slice(start, start + CHUNK),
+          )})`,
+        )
+        for (const row of rows) {
+          const doc = parse<Obj>(row.doc)
+          const key = keyOf(held(doc, first.field).value)
+          const list = found.get(key)
+          if (list) list.push({ id: String(row.id), doc })
+          else found.set(key, [{ id: String(row.id), doc }])
+        }
+      }
+      holders.set(name, found)
+    }
+    /** Whether a stored copy is in the scope the check names: the same scalar, or the field absent in both. */
+    const inScope = (holder: Obj, scope: Check['scope']) =>
+      scope.every(({ name, value }) => {
+        const other = holder[name]
+        // The locale column holds NULL for a missing locale and for null alike.
+        if (value === undefined) return name === '_locale' ? other == null : other === undefined
+        return typeof other === typeof value && other === value
+      })
     // From the last mutation back, so of two copies written together the later is the one refused.
-    for (const { index, doc, field, scope, where } of checks.sort((a, b) => b.index - a.index)) {
-      const [taken] = await all(
-        tx,
-        sql`SELECT d.id FROM ${T.documents} d WHERE d.perspective = 'published' AND d.type = ${doc._type} AND d.id <> ${doc._id} AND ${where} LIMIT 1`,
-      )
+    for (const check of checks.sort((a, b) => b.index - a.index)) {
+      const taken = holders
+        .get(groupOf(check))
+        ?.get(keyOf(check.value))
+        ?.find((holder) => holder.id !== check.doc._id && inScope(holder.doc, check.scope))
       if (taken) {
-        const within = scope.length ? ` with the same ${scope.join(', ')}` : ''
+        const within = check.scope.length
+          ? ` with the same ${check.scope.map((part) => part.name).join(', ')}`
+          : ''
         return {
-          index,
-          message: `The published ${doc._type} "${String(taken.id)}"${within} already has this value at ${field}, which must be unique. Run \`vandra check\` to list every value held twice.`,
+          index: check.index,
+          message: `The published ${check.doc._type} "${taken.id}"${within} already has this value at ${check.field}, which must be unique. Run \`vandra check\` to list every value held twice.`,
         }
       }
     }

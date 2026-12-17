@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { StoredDocument } from '@vandra/core'
+import { defineSchema, defineType, f, type StoredDocument } from '@vandra/core'
 import { afterAll, describe, expect, it } from 'vitest'
 import { runLifecycle } from '../../store-sql/test-support/lifecycle.js'
 import { runUniqueGuard } from '../../store-sql/test-support/unique.js'
@@ -32,6 +32,44 @@ const create = (id: string, fields?: Record<string, unknown>) =>
 
 runLifecycle({ name: 'sqlite', create: async () => sqliteStore({ path: ':memory:' }) })
 runUniqueGuard({ name: 'sqlite', create: async () => sqliteStore({ path: ':memory:' }) })
+
+describe('the uniqueness guard at size', () => {
+  it('looks up the unique values of a write once per field, not once per document', async () => {
+    const schema = defineSchema({
+      types: [defineType({ name: 'page', fields: { slug: f.string().unique(), code: f.number().unique() } })],
+    })
+    const database = new DatabaseSync(':memory:')
+    const lookups: string[] = []
+    const counted: SyncDatabase = {
+      exec: (text) => database.exec(text),
+      close: () => database.close(),
+      prepare(text) {
+        const statement = database.prepare(text)
+        return {
+          all(...params) {
+            if (text.includes('SELECT d.id, d.doc FROM')) lookups.push(text)
+            return statement.all(...params)
+          },
+          run: (...params) => statement.run(...params),
+        }
+      },
+    }
+    const store = sqliteStore({ database: counted, schema })
+    const page = (n: number, slug = `s${n}`) => ({
+      op: 'create' as const,
+      perspective: 'published' as const,
+      doc: { ...doc(`p${n}`), _type: 'page', slug, code: n },
+    })
+    const written = await store.write(Array.from({ length: 1200 }, (_, n) => page(n)))
+    expect(written.ok).toBe(true)
+    // 1,200 values of each of two fields, read 500 at a time.
+    expect(lookups.length).toBe(6)
+    const clash = await store.write([page(2000), page(2001, 's7')])
+    expect(clash.ok).toBe(false)
+    expect(clash.results.at(-1)).toMatchObject({ id: 'p2001', code: 'conflict' })
+    await store.close()
+  })
+})
 
 describe('sqliteStore', () => {
   it('needs a path or a database, and not both', () => {

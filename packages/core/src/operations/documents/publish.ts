@@ -3,6 +3,7 @@ import { VandraError } from '../../errors.js'
 import type { AnyTypeDef } from '../../schema/type.js'
 import type { Mutation } from '../../store.js'
 import { type ValidationIssue, type ValidationLookups, validateDocument } from '../../validation/index.js'
+import { indexedLookups } from '../../validation/lookups.js'
 import { publishFiles, unpublishFile } from '../assets.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
@@ -19,6 +20,9 @@ import {
   writeFailure,
 } from './shared.js'
 
+/** From this many documents published together, their unique values are checked against an index read once. */
+const INDEX_FROM = 50
+
 /**
  * Lookups for validating documents that are published together: each one
  * counts as published for the others, which is what lets documents that
@@ -26,7 +30,9 @@ import {
  * others in the set.
  */
 function publishLookups(ctx: OperationContext, set: ReadonlyMap<string, StoredDocument>): ValidationLookups {
-  const base = ctx.lookups
+  // One query for each document is right for a few. Many are answered from one read of each type instead.
+  const base =
+    set.size >= INDEX_FROM ? { ...ctx.lookups, isTaken: indexedLookups(ctx.store).isTaken } : ctx.lookups
   return {
     async documents(ids) {
       const found = new Map(await base.documents(ids))

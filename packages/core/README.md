@@ -60,6 +60,8 @@ These are the settled decisions that matter inside this package. What Vandra pro
 17. **An asset field's `accept` is checked when the lookup reports the asset's MIME type.** It is a structural check, rule `asset_type`. It is not a security check: the MIME type is the one the uploader declared (operations decision 50).
 18. **`min` and `max` count characters by code point**, items for arrays and blocks for rich text.
 19. **`storeLookups` checks uniqueness by reading every published document of the type.** It is correct on every store. A pushed-down check can replace it once the query engine exists.
+20. **An uploaded image is measured when the caller gives no size.** `assets.upload` reads the width and height from the bytes of a PNG, JPEG, GIF or WebP file and stores them as the asset's `width` and `height`, so `imageFrame` can apply crops and hotspots to images from the Studio, MCP or the API. Sizes the caller passes win. SVG and other formats are left without a size. A direct upload never sends its bytes through core, so the Studio measures the image in the browser before completing it.
+21. **`checkStore` and migration dry runs index unique values once per field** (decision 19 still holds for single writes). Looking each document up through the store listed the whole type again, which took minutes at a few thousand documents. They build a map per type, field and scope on first use instead.
 
 ## The query engine
 

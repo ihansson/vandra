@@ -354,6 +354,11 @@ These are the settled decisions that matter inside this package. What Vandra pro
 149. **The preview pane believes a page's address only when it is a web address on the origin the message came from.** The framed page reports where it is, for the address line, Back and Reload, and a page can report anything. `ownAddress` drops what is not `http(s)` or names another origin, so the address line never shows one site while the frame holds another.
 150. **A system actor's write is not presence.** A write by `system` or an actor whose id starts with `system:` (a webhook handler, a migration, a plugin's own actor) changes the document as before, but nobody shows as "also editing" for it. Code that writes on its own, such as a Stripe webhook, should use a `system:<name>` id for this.
 151. **A singleton with no title-like field is titled by its type** ("Site style"), not "Untitled". A singleton's title comes from `studio.title` or a field named title, name, label, heading or filename; it skips the guess at the first string field, which for a settings document is usually not a name.
+152. **The document list keeps its search at the top and its count at the bottom** while the rows scroll between them, and a short list or a "Nothing matches" note sits under the search, not at the foot of the pane. The rows scroll clear of both when reached by keyboard, so a focused row is never hidden under them.
+153. **A row with no picture shows a dashed empty frame**, not a filled square, which read as a hole in the dark scheme.
+154. **The form's section links are muted**, so they read as a way through the form rather than as headings, and the conflict screen's two choices are both drawn as buttons, the kept one with a check.
+155. **The rich text toolbar draws no rules between its groups when the field is narrow enough to wrap it**, since a rule could end up alone at the end of a line. Space keeps the groups apart.
+156. **The hidden types pane's strip and its buttons say "content"**, as the pane's header does.
 
 ## Known rough edges
 

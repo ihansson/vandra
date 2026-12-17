@@ -1301,15 +1301,15 @@ await check('on a narrow screen one region shows at a time, with a way back', as
 await check('a side pane hides with its button and shows again from the strip it leaves', async () => {
   await go('/type/post')
   await page.waitForSelector(rows)
-  await page.getByRole('button', { name: 'Hide types' }).click()
+  await page.getByRole('button', { name: 'Hide content' }).click()
   await page.locator('.vs-types').waitFor({ state: 'hidden' })
-  const strip = page.getByRole('button', { name: 'Show types' })
+  const strip = page.getByRole('button', { name: 'Show content' })
   expect(await strip.evaluate((el) => el === document.activeElement), true, 'focus on the strip')
   expect(await strip.getAttribute('aria-expanded'), 'false', 'the strip says the pane is hidden')
   await strip.click()
   await page.locator('.vs-types').waitFor()
   expect(
-    await page.getByRole('button', { name: 'Hide types' }).evaluate((el) => el === document.activeElement),
+    await page.getByRole('button', { name: 'Hide content' }).evaluate((el) => el === document.activeElement),
     true,
     'focus back on Hide',
   )

@@ -62,13 +62,18 @@ export const STYLES = /* css */ `
 .vs-rows { list-style: none; margin: 0; padding: 0; }
 .vs-rows > li { display: block; }
 .vs-pane-note { padding: var(--vs-space-2) var(--vs-pane-pad); }
-.vs-list-tools { display: flex; gap: var(--vs-space-1); align-items: center; padding: 0 var(--vs-space-2) var(--vs-space-2) var(--vs-pane-pad); }
+.vs-list-tools { display: flex; gap: var(--vs-space-1); align-items: center; padding: var(--vs-space-2) var(--vs-space-2) var(--vs-space-2) var(--vs-pane-pad); }
 .vs-list-tools .vs-input { flex: 1; min-width: 0; }
 .vs-filter-form { display: flex; flex-direction: column; gap: var(--vs-space-3); min-width: 14rem; }
 .vs-list-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vs-space-2);
   padding: var(--vs-space-2) var(--vs-pane-pad); border-top: 1px solid var(--vs-border); }
+/* The search stays at the top and the count at the bottom of a long list; a short one, or a note
+   that nothing matches, sits under the search with the count still at the bottom. */
 .vs-documents .vs-pane-body { display: flex; flex-direction: column; }
-.vs-documents .vs-rows { flex: 1; }
+.vs-documents .vs-list-tools { position: sticky; top: 0; z-index: 1; background: var(--vs-surface); }
+.vs-documents .vs-list-foot { position: sticky; bottom: 0; z-index: 1; margin-top: auto; background: var(--vs-surface); }
+/* A row reached by keyboard scrolls clear of both, so its focus is never hidden under them. */
+.vs-documents .vs-pane-body { scroll-padding-block: calc(var(--vs-control-h) + 2 * var(--vs-space-2)) calc(var(--vs-control-h) + 2 * var(--vs-space-2) + 1px); }
 
 /* The document region. */
 .vs-main { min-width: 0; }
@@ -92,6 +97,8 @@ export const STYLES = /* css */ `
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vs-doc-title .vs-status-line { flex: none; flex-wrap: nowrap; margin: 0; gap: var(--vs-space-2); white-space: nowrap; font-size: var(--vs-text-sm); }
 .vs-doc-type { color: var(--vs-text-muted); }
+/* "Saved" and "just now" read as one phrase. */
+.vs-doc-title .vs-status-line .vs-doc-ago { margin-inline-start: calc(-1 * var(--vs-space-1)); }
 .vs-doc-type::after { content: ''; display: inline-block; width: 1px; height: .8em; margin-inline-start: var(--vs-space-2); background: var(--vs-border); vertical-align: -.05em; }
 .vs-doc-head .vs-actions { flex: none; flex-wrap: nowrap; gap: var(--vs-space-1); }
 .vs-doc-views { position: sticky; top: calc(var(--vs-control-h) + 2 * var(--vs-space-3)); z-index: 2; background: var(--vs-bg); }
@@ -157,6 +164,9 @@ export const STYLES = /* css */ `
 .vs-form { display: flex; flex-direction: column; gap: var(--vs-space-5); }
 .vs-form-nav { display: flex; flex-wrap: wrap; gap: var(--vs-space-1); margin: calc(-1 * var(--vs-space-2)) 0 0 calc(-1 * var(--vs-space-2)); }
 .vs-form-nav .vs-badge { margin-inline-start: var(--vs-space-1); }
+/* The section links are a way through the form, so they are quieter than the section headings they lead to. */
+.vs-form-nav .vs-btn { color: var(--vs-text-muted); font-weight: 400; }
+.vs-form-nav .vs-btn:hover { color: var(--vs-text); }
 .vs-form-section { display: flex; flex-direction: column; gap: var(--vs-space-3); scroll-margin-top: calc(2 * var(--vs-control-h) + 2 * var(--vs-space-3) + var(--vs-control-h) + var(--vs-space-4)); }
 .vs-form-section + .vs-form-section { padding-top: var(--vs-space-5); border-top: 1px solid var(--vs-border); }
 .vs-form-section-head h2 { font-size: var(--vs-text-md); font-weight: 600; margin: 0; }
@@ -190,6 +200,7 @@ fieldset.vs-field-set > .vs-field-markers { position: absolute; inset-block-star
 .vs-locale-empty { border: 1px solid currentColor; }
 .vs-locale-problem { background: var(--vs-danger); }
 .vs-add { display: flex; flex-wrap: wrap; gap: var(--vs-space-1); }
+.vs-list + .vs-add { margin-top: var(--vs-space-1); }
 .vs-scalar-list { display: flex; flex-direction: column; gap: var(--vs-space-2); }
 .vs-scalar-item { display: flex; gap: var(--vs-space-1); align-items: flex-end; }
 .vs-scalar-item > .vs-field { flex: 1; }
@@ -272,6 +283,8 @@ fieldset.vs-field-set > .vs-field-markers { position: absolute; inset-block-star
 .vs-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .vs-asset-thumb { width: 4rem; height: 4rem; }
 .vs-row-thumb { width: 2rem; height: 2rem; }
+/* A row with no picture keeps a quiet frame, not a filled square, so it reads as empty in both schemes. */
+.vs-thumb:empty { background: transparent; border-style: dashed; }
 .vs-row-langs { display: inline-flex; gap: 2px; }
 .vs-row-lang { padding: 0 3px; border: 1px solid var(--vs-border-strong); border-radius: var(--vs-radius-sm); font-size: 11px; line-height: 15px;
   font-family: var(--vs-font-mono); color: var(--vs-text-muted); }
@@ -351,6 +364,8 @@ fieldset.vs-field-set > .vs-field-markers { position: absolute; inset-block-star
   border-bottom: 1px solid var(--vs-border); background: var(--vs-surface); border-radius: var(--vs-radius-md) var(--vs-radius-md) 0 0; }
 .vs-rt-gap { width: 1px; align-self: stretch; margin: 2px var(--vs-space-1); background: var(--vs-border); }
 .vs-rt-push { margin-inline-start: auto; background: transparent; }
+/* Where the toolbar may wrap, a rule could end up alone at the end of a line, so groups are kept apart by space only. */
+@container (max-width: 40rem) { .vs-rt-gap { background: transparent; } }
 .vs-rt-tool[aria-pressed="true"] { background: var(--vs-selected); color: var(--vs-text); }
 .vs-rt-select { width: auto; min-width: 8.5rem; height: var(--vs-control-h-sm); }
 .vs-rt-letter { font-weight: 600; font-size: var(--vs-text-sm); line-height: 1; }

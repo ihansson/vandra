@@ -3,7 +3,8 @@
  * browser and signed in as themselves, over a connection with a delay that a
  * local run never has. Nothing either of them types may be lost, moved or
  * silently written over, also when the connection goes away and they leave
- * the document. Run `pnpm build` first.
+ * the document. The last check does things at random and prints its seed.
+ * Run `pnpm build` first.
  */
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -369,6 +370,139 @@ await check('a document left after a failed save opens again with the text, or l
   await ada.open(id, id)
   await until('what Ada sees after discarding', () => ada.paragraph(0).textContent(), 'One.')
   expect(words(await stored(id))[0], 'One.', 'what is stored')
+})
+
+/** Where the text of a paragraph is. */
+const textOf = ({ _key, children }) => ['body', { _key }, 'children', { _key: children[0]._key }, 'text']
+
+await check('undo never cuts into what someone else wrote in the same paragraph', async () => {
+  const id = await post()
+  await ada.open(id, id)
+  await ada.at(0)
+  await ada.type(' See the notes.')
+  await until('what is stored', async () => words(await stored(id))[0], 'One. See the notes.')
+  const theirs = 'One, now a good deal longer. See the notes.'
+  await patch(id, textOf((await stored(id)).body[0]), theirs)
+  await until('what Ada sees', () => ada.paragraph(0).textContent(), theirs)
+  expect(await ada.focus(), 'body', 'where Ada is')
+  await ada.page.keyboard.press('ControlOrMeta+z')
+  await wait(1500)
+  expect(words(await stored(id))[0], theirs, 'what is stored after undo')
+  // From here on undo works again, and the caret is where it was.
+  await ada.type(' Mine')
+  await wait(600)
+  await ada.page.keyboard.press('ControlOrMeta+z')
+  await wait(1500)
+  await until('what is stored after typing and undo', async () => words(await stored(id))[0], theirs)
+  expect(await ada.paragraph(0).textContent(), theirs, 'what Ada sees')
+})
+
+await check('undo still works after someone else changed another paragraph', async () => {
+  const id = await post()
+  await ada.open(id, id)
+  await ada.at(0)
+  await ada.type(' Gone')
+  await until('what is stored', async () => words(await stored(id))[0], 'One. Gone')
+  await patch(id, textOf((await stored(id)).body[1]), 'By Ben.')
+  await until('what Ada sees', () => ada.paragraph(1).textContent(), 'By Ben.')
+  await ada.page.keyboard.press('ControlOrMeta+z')
+  await until('what is stored after undo', async () => words(await stored(id)), ['One.', 'By Ben.'])
+})
+
+await check('“Keep mine” puts back a paragraph someone removed while it was typed in', async () => {
+  const id = await post()
+  await ada.open(id, id)
+  await ada.at(1)
+  const { _key } = (await stored(id)).body[1]
+  await ada.type(' A new')
+  await core.call(
+    'documents.patch',
+    { id, patch: [{ remove: { path: ['body'], key: _key } }] },
+    { actor: PEOPLE.ben },
+  )
+  await ada.type(' sentence')
+  await ada.page.getByRole('button', { name: 'Save these choices' }).click()
+  await until('what is stored', async () => words(await stored(id)), ['One.', 'Two. A new sentence'])
+  await until('what Ada sees', () => ada.paragraph(1).textContent(), 'Two. A new sentence')
+})
+
+/** A different run each time; `SEED=<n>` runs one again. */
+const seed = Number(process.env.SEED ?? Math.floor(Math.random() * 1e6))
+await check(`two people do things at random and nothing is lost (SEED=${seed})`, async () => {
+  let state = seed
+  // A small linear congruential generator, so that a seed gives the same steps again.
+  const random = () => {
+    state = (state * 1103515245 + 12345) % 2147483648
+    return state / 2147483648
+  }
+  const pick = (list) => list[Math.floor(random() * list.length)]
+  for (let round = 0; round < 3; round++) {
+    // Each has paragraphs and a field of their own, so nothing may ever be a conflict.
+    const id = await post({ body: ['A0', 'B0', 'A1', 'B1'].map(paragraph) })
+    await Promise.all([ada.open(id, id), ben.open(id, id)])
+    const typed = []
+    const undone = []
+    const steps = []
+    const plan = (name) =>
+      Array.from({ length: 7 }, (_, index) => ({
+        what: pick(['type', 'type', 'type', 'enter', 'bold', 'undo', 'field', 'publish']),
+        in: `${name}${pick([0, 1])}`,
+        word: `${name.toLowerCase()}${round}n${index}.`,
+        pause: pick([0, 0, 100, 300, 700, 1200]),
+      }))
+    const run = async (who, name, field, todo) => {
+      const { keyboard } = who.page
+      for (const step of todo) {
+        steps.push(`${step.what} ${step.word}`)
+        if (step.what === 'publish') await keyboard.press('ControlOrMeta+Alt+p')
+        else if (step.what === 'field') {
+          await who.field(field).press('End')
+          await who.type(` ${step.word}`, 25)
+          typed.push([field, step.word])
+        } else {
+          await who.page
+            .locator('[data-pt-editor] p')
+            .filter({ hasText: new RegExp(`^${step.in}`) })
+            .first()
+            .click()
+          await keyboard.press('End')
+          await wait(200)
+          if (step.what === 'enter') {
+            await keyboard.press('Enter')
+            await who.type(`${name}9 ${step.word}`, 25)
+          } else if (step.what === 'bold') {
+            await keyboard.press('ControlOrMeta+b')
+            await who.type(` ${step.word}`, 25)
+            await keyboard.press('ControlOrMeta+b')
+          } else await who.type(` ${step.word}`, 25)
+          if (step.what === 'undo') {
+            await wait(400)
+            await keyboard.press('ControlOrMeta+z')
+            undone.push(step.word)
+          } else typed.push(['body', step.word])
+        }
+        await wait(step.pause)
+      }
+    }
+    const plans = [plan('A'), plan('B')]
+    await Promise.all([run(ada, 'A', 'title', plans[0]), run(ben, 'B', 'excerpt', plans[1])])
+    await Promise.all([ada.saved(), ben.saved()])
+    for (const [name, who] of [
+      ['Ada', ada],
+      ['Ben', ben],
+    ])
+      await until(
+        `what ${name} sees after ${steps.join(', ')}`,
+        async () => JSON.stringify(await who.page.locator('[data-pt-editor] p').allTextContents()),
+        JSON.stringify(words(await stored(id))),
+      )
+    const doc = await stored(id)
+    const kept = { title: doc.title, excerpt: doc.excerpt, body: words(doc).join('\n') }
+    const lost = typed.filter(([field, word]) => !kept[field].includes(word))
+    const left = undone.filter((word) => kept.body.includes(word))
+    const odd = words(doc).filter((text) => !/^[AB]\d( |$)/.test(text))
+    expect({ lost, left, odd }, { lost: [], left: [], odd: [] }, `after ${steps.join(', ')}`)
+  }
 })
 
 await browser.close()

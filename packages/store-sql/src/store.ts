@@ -24,6 +24,12 @@ import type { Row, SqlDriver, SqlExecutor } from './driver.js'
 import { searchTokens, translate, translateAggregate, Untranslatable, visible } from './query.js'
 import { join, list, raw, type Sql, sql } from './sql.js'
 
+/**
+ * The most parameters a query is sent with. SQLite takes 32,766 in one
+ * statement and Postgres 65,535. A query with longer lists goes back to core.
+ */
+const MAX_QUERY_PARAMS = 30_000
+
 /** The part of a field definition the uniqueness guard reads. */
 interface FieldDef {
   unique?: { scope?: readonly string[] } | undefined
@@ -676,6 +682,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
           if (error instanceof Untranslatable) return Unsupported
           throw error
         }
+        if (aggregate.rows.params.length > MAX_QUERY_PARAMS) return Unsupported
         const rows = await all(driver, aggregate.rows)
         const result: StoreQueryResult = {
           documents: [],
@@ -691,6 +698,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
         if (error instanceof Untranslatable) return Unsupported
         throw error
       }
+      if (translated.rows.params.length > MAX_QUERY_PARAMS) return Unsupported
       const result: StoreQueryResult = { documents: (await all(driver, translated.rows)).map(toDoc) }
       const { limit } = translated
       if (limit !== undefined && result.documents.length > limit) {

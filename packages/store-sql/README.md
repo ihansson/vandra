@@ -43,14 +43,16 @@ What is translated:
 - `$and`, `$or`, `$not`, system fields, `_status` in the draft perspective, several types in `from`.
 - `orderBy` on any sortable field with missing values last, `limit`, `offset`, cursors in core's own format, `count`, and `search`.
 
+A filter through a reference onto the target's fields (`{ author: { name: 'Ann' } }`) never reaches the store in that form. Core first asks the store which authors pass, with the caller's read rule for authors, and then sends the filter with their ids in its place.
+
 What goes back to core:
 
-- A filter through a reference onto the target's fields. It needs the target's read rule too.
+- A query with more than 30,000 parameters, because SQLite takes 32,766 in one statement.
 - Anything the translator does not recognise, and a value of the wrong type for its field.
 
 ## Tests
 
-`test/translate.test.ts` covers the statement builder and what is refused. The real proof is in the two store packages, which both run `test-support/equivalence.ts`: the same 150 documents in the SQL store and in the memory store, about 900 queries through core's engine over each (31 written by hand, the rest from a seeded generator, each under three read rules), and identical answers page by page. It also asserts that none of them was handed back as `Unsupported`, apart from the one case the engine keeps for itself. Breaking the translation on purpose (the `ne` rule, the missing-value rule for localised fields, the cursor, `_status`, lists of references) makes it fail.
+`test/translate.test.ts` covers the statement builder and what is refused. The real proof is in the two store packages, which both run `test-support/equivalence.ts`: the same 150 documents in the SQL store and in the memory store, about 1,300 queries through core's engine over each (31 written by hand, the rest from a seeded generator, each under four read rules), and identical answers page by page. The same queries run again with a few named drafts shown, as a preview link reads. It also asserts that none of them was handed back as `Unsupported`, apart from the one case the engine keeps for itself. Breaking the translation on purpose (the `ne` rule, the missing-value rule for localised fields, the cursor, `_status`, lists of references) makes it fail.
 
 ## Design decisions
 
@@ -76,4 +78,4 @@ These are the settled decisions that matter inside this package. What Vandra pro
 
 - Field indexes derived from the schema (spec section 06 calls them an optional optimisation). Every filter on content reads the JSON of each candidate row.
 - `watch`. The Studio polls.
-- A filter through a reference as a join.
+- A filter through a reference as one statement with a join. It takes two or more, and core answers from its index when more than 1,000 targets match.

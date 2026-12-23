@@ -43,6 +43,7 @@ Points that keep the interface small:
 - `query` may return `Unsupported` for a specific query it cannot translate. Core then answers that query with its own engine. A SQL store can therefore ship with partial pushdown and improve over time.
 - Access filters and locale rules arrive already merged into the query, so a store that can execute the query enforces them for free.
 - A store that translates queries can ask for the schema by implementing `bind`. It must still work without the call, answering `Unsupported` where it cannot tell what a filter means. Core only names types the filter fits, and keeps for itself a list with `includeFallback` on a document-localised type when the caller's read rule is a filter.
+- A filter through a reference reaches `query` as a filter on the ids of the targets that pass, which core asks the store for first, with the target type's read rule applied. Core answers from its index when more than 1,000 targets pass. A query made with a preview link reaches `query` as one on the published copies, and core puts the link's drafts among the rows.
 - A store that keeps reference edges implements `referencing`, and core then guards deletes and answers `documents.usedBy` from it instead of from its own index.
 - `apiVersion` lets the store interface evolve without breaking community connectors silently.
 

@@ -88,6 +88,12 @@ async function check(name, run) {
   }
 }
 
+/** Open the palette and wait for its search field: letters typed before it has focus are lost. */
+async function openPalette() {
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.waitForFunction(() => document.activeElement?.matches('.vs-palette-input'))
+}
+
 /** What has focus, as a short description: role and accessible name, or the tag. */
 const focused = () =>
   page.evaluate(() => {
@@ -279,7 +285,7 @@ for (const combo of COMBOS) {
   await check(`axe, ${tag}: overlays`, async () => {
     await go('/doc/hello-world')
     await page.waitForSelector('.vs-form')
-    await page.keyboard.press('ControlOrMeta+k')
+    await openPalette()
     await page.getByRole('combobox').waitFor()
     await axe('command palette')
     await page.keyboard.press('Escape')
@@ -291,7 +297,7 @@ for (const combo of COMBOS) {
     await axe('delete dialog')
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({ state: 'detached' })
-    await page.keyboard.press('ControlOrMeta+k')
+    await openPalette()
     await page.getByRole('combobox').fill('inspect json')
     await page.keyboard.press('Enter')
     await page.getByRole('region', { name: 'The document as JSON' }).waitFor()
@@ -460,7 +466,7 @@ await check('keyboard only: publish', async () => {
 })
 
 await check('keyboard only: find a document from the palette and edit it', async () => {
-  await page.keyboard.press('ControlOrMeta+k')
+  await openPalette()
   await page.keyboard.type('hello')
   await page
     .getByRole('option', { name: /Hello, world/ })
@@ -526,7 +532,7 @@ await check('keyboard only: a dialog keeps focus inside and gives it back on Esc
 })
 
 await check('keyboard only: restore an old version', async () => {
-  await page.keyboard.press('ControlOrMeta+k')
+  await openPalette()
   await page.keyboard.type('show history')
   await page.keyboard.press('Enter')
   await page.waitForSelector('[data-testid="history"] .vs-timeline')
@@ -549,7 +555,7 @@ await check('keyboard only: restore an old version', async () => {
 })
 
 await check('keyboard only: resolve a conflict', async () => {
-  await page.keyboard.press('ControlOrMeta+k')
+  await openPalette()
   await page.keyboard.type('grace')
   await page
     .getByRole('option', { name: /Grace Hopper/ })
@@ -633,7 +639,7 @@ await check(
 )
 
 await check('keyboard only: delete a document', async () => {
-  await page.keyboard.press('ControlOrMeta+k')
+  await openPalette()
   await page.keyboard.type('Katherine')
   await page
     .getByRole('option', { name: /Katherine Johnson/ })

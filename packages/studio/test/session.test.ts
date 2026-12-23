@@ -116,6 +116,60 @@ describe('a document session on a store with drafts', () => {
     expect(session.getState().save).toBe('saved')
   })
 
+  it('saves what an input still holds before an action on the document goes ahead', async () => {
+    const { open, stored } = await setup()
+    const session = await open('hello-world')
+    const editor = {}
+    session.hold(editor)
+    const ready = session.saveAll()
+    setTimeout(() => {
+      session.change(setStep(doc(session), ['title'], 'The last words'))
+      session.release(editor)
+    }, 20)
+    expect(await ready).toBe(true)
+    expect((await stored('hello-world'))?.title).toBe('The last words')
+  })
+
+  it('does not let an action go ahead when a held change never arrives', async () => {
+    const { api } = await setup()
+    const session = new DocumentSession({ api, id: 'hello-world', drafts: true, holdMs: 10 })
+    await session.load()
+    session.hold({})
+    expect(await session.saveAll()).toBe(false)
+  })
+
+  it('keeps what was typed while a publish ran', async () => {
+    const { api, open, stored } = await setup()
+    const session = await open('hello-world')
+    session.change(setStep(doc(session), ['title'], 'Going live'))
+    await session.saveAll()
+    await api['documents.publish']({ documents: [{ id: 'hello-world' }] })
+    session.change(setStep(doc(session), ['title'], 'Going live, and on'))
+    await session.reload()
+    expect(session.getState()).toMatchObject({ save: 'saved', hasDraft: true, hasPublished: true })
+    expect(doc(session).title).toBe('Going live, and on')
+    expect((await stored('hello-world', 'published'))?.title).toBe('Going live')
+    expect((await stored('hello-world'))?.title).toBe('Going live, and on')
+  })
+
+  it('keeps a document someone else unpublished when its text goes back to what was published', async () => {
+    for (const refreshed of [false, true]) {
+      const { api, open, stored } = await setup()
+      const session = await open('hello-world')
+      session.change(setStep(doc(session), ['title'], 'Hello, world!'))
+      await session.flush()
+      await api['documents.unpublish']({ id: 'hello-world', force: true })
+      if (refreshed) {
+        await session.refresh()
+        expect(session.getState()).toMatchObject({ hasDraft: true, hasPublished: false })
+      }
+      session.change(setStep(doc(session), ['title'], 'Hello, world'))
+      await session.flush()
+      expect(session.getState()).toMatchObject({ save: 'saved', hasDraft: true, hasPublished: false })
+      expect(await stored('hello-world')).toMatchObject({ title: 'Hello, world', _status: 'draft' })
+    }
+  })
+
   it('the server counts unpublished drafts without the uploads waiting to be used', async () => {
     const { api, open } = await setup()
     const count = async () =>

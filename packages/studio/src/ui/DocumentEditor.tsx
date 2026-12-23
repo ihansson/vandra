@@ -319,14 +319,20 @@ function LoadedDocument({
   const fields: Record<string, FieldManifest> = { ...type.fields }
   if (isAsset) for (const name of ASSET_FIXED) delete fields[name]
 
+  /** Save all that was typed, also what the rich text editor has yet to report. When it could not be, say so. */
+  const saveAll = async () => {
+    if (await session.saveAll()) return true
+    // A failed save shows its own banner.
+    if (session.getState().save !== 'failed') toast({ title: t('document.stillSaving'), tone: 'danger' })
+    return false
+  }
+
   /** Run a lifecycle operation after saving, then read the document again. `done` is the toast it ends with. */
   const act = async (run: () => Promise<unknown>, after?: () => void, done?: string) => {
     setBusy(true)
     setFailure(undefined)
     try {
-      await session.flush()
-      const current = session.getState()
-      if (current.save === 'failed') return
+      if (!(await saveAll())) return
       await run()
       bump()
       if (after) after()
@@ -379,10 +385,10 @@ function LoadedDocument({
   const publish = async (done = t('document.published')) => {
     // A new document is created first, which says what is left to fill in.
     setBusy(true)
-    await session.flush()
+    const complete = await saveAll()
     setBusy(false)
+    if (!complete) return
     const now = session.getState()
-    if (now.save === 'failed') return
     // Known problems: go to the first one, rather than ask the server to refuse.
     const blocking = blockingIssues(now.issues)
     const first = blocking[0]
@@ -459,9 +465,9 @@ function LoadedDocument({
   // A plugin's action works on the saved document, so what was typed is saved first.
   const openPluginAction = async (entry: DocumentActionEntry) => {
     setBusy(true)
-    await session.flush()
+    const complete = await saveAll()
     setBusy(false)
-    if (session.getState().save === 'failed') return
+    if (!complete) return
     setOpenAction(entry)
   }
   const pluginActionDone = (message?: string) => {
@@ -545,7 +551,7 @@ function LoadedDocument({
       label: state.isNew ? t('document.create') : t('document.save'),
       primary: true,
       disabled: busy || (state.save === 'saved' && !state.isNew),
-      run: () => void session.flush(),
+      run: () => void saveAll(),
     })
   else if (may('publish'))
     actions.push({

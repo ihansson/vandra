@@ -52,7 +52,7 @@ export interface StoredRelease {
 export declare function fromDocument(doc: StoredDocument | null | undefined): StoredRelease | undefined;
 export declare function toDocument(release: Release): StoredDocument;
 export type Write = (mutations: Mutation[]) => Promise<WriteResult>;
-export declare function releaseStore(store: () => DocumentStore): {
+export declare function releaseStore(store: () => DocumentStore, scheduling: () => boolean): {
     all: () => Promise<StoredRelease[]>;
     one: (id: string) => Promise<StoredRelease | undefined>;
     holding: (documentId: string) => Promise<StoredRelease | undefined>;

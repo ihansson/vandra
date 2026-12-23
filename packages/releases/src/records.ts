@@ -93,21 +93,49 @@ export function toDocument(release: Release): StoredDocument {
 export type Write = (mutations: Mutation[]) => Promise<WriteResult>
 
 const PUBLISHED = { perspective: 'published' as const }
+/** `@vandra/schedule`'s document type, written out so that this package does not depend on it. */
+const SCHEDULE_TYPE = 'schedule.entry'
 
 /** The releases of one store. Every read lists the type, which stays small: a site has tens of releases, not thousands. */
-export function releaseStore(store: () => DocumentStore) {
+export function releaseStore(store: () => DocumentStore, scheduling: () => boolean) {
+  /**
+   * Whether an open release is scheduled, and for when, is what its schedule
+   * says, not what the release remembers: a schedule can be moved, cancelled
+   * or dropped with a revoked token without the release being asked. One
+   * whose schedule is gone is an open release with no time.
+   */
+  async function current(found: StoredRelease[]): Promise<StoredRelease[]> {
+    const timed = found.filter(({ release }) => release.state === 'open' && release.schedule)
+    if (!timed.length || !scheduling()) return found
+    const entries = await store().get(
+      timed.map(({ release }) => release.schedule as string),
+      PUBLISHED,
+    )
+    timed.forEach(({ release }, index) => {
+      const entry = entries[index]
+      if (entry?._type === SCHEDULE_TYPE) {
+        if (typeof entry.at === 'string') release.publishAt = entry.at
+        return
+      }
+      delete release.schedule
+      delete release.publishAt
+    })
+    return found
+  }
+
   async function all(): Promise<StoredRelease[]> {
     const found: StoredRelease[] = []
     for await (const doc of store().list(RELEASE_TYPE, PUBLISHED)) {
       const stored = fromDocument(doc)
       if (stored) found.push(stored)
     }
-    return found
+    return current(found)
   }
 
   async function one(id: string): Promise<StoredRelease | undefined> {
     const [doc] = await store().get([id], PUBLISHED)
-    return fromDocument(doc)
+    const stored = fromDocument(doc)
+    return stored && (await current([stored]))[0]
   }
 
   /** The open release that holds a document, if one does. */

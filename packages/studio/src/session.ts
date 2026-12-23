@@ -82,6 +82,8 @@ export interface SessionOptions {
   warnings?: boolean
   /** How long to wait after a change before saving. Defaults to 500 ms. */
   debounceMs?: number
+  /** How long `saveAll` waits for an input to report a change it holds. Defaults to 3 seconds. */
+  holdMs?: number
   /** Called after any successful write, so lists and counts can refresh. */
   onWrite?: () => void
   onCreated?: (id: string) => void
@@ -121,6 +123,8 @@ export class DocumentSession {
   private timer: ReturnType<typeof setTimeout> | undefined
   /** Inputs holding a change they have not reported yet. */
   private readonly holds = new Set<unknown>()
+  /** Who is waiting for the last hold to end. */
+  private waiting: Array<() => void> = []
   /** What a new document is before any change. */
   private readonly blank: SessionDocument
   /** The published copy, when there is one, to tell a draft that matches it from a change. */
@@ -235,6 +239,7 @@ export class DocumentSession {
   /** The held change was reported through `change`, or there was none after all. */
   release(key: unknown): void {
     if (!this.holds.delete(key)) return
+    if (this.holds.size === 0) for (const done of this.waiting.splice(0)) done()
     if (this.state.save === 'unsaved' && !this.dirty) this.update({ save: 'saved' })
   }
 
@@ -316,6 +321,31 @@ export class DocumentSession {
     if (this.pending.length > 0 && this.state.save !== 'failed') await this.flush()
   }
 
+  /**
+   * Save everything the person has typed, also what an input still holds, as
+   * the rich text editor does for a moment after a keystroke. For anything
+   * that acts on the saved document, such as Publish. Answers whether the
+   * server has it all; if not, the action must not go ahead.
+   */
+  async saveAll(): Promise<boolean> {
+    await this.released()
+    await this.flush()
+    return this.state.save !== 'failed' && this.holds.size === 0
+  }
+
+  /** Resolves when no input holds a change, or after `holdMs`. */
+  private released(): Promise<void> {
+    // After a conflict nothing is sent, so there is nothing to wait for.
+    if (this.holds.size === 0 || this.state.error?.code === 'conflict') return Promise.resolve()
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, this.options.holdMs ?? 3000)
+      this.waiting.push(() => {
+        clearTimeout(timer)
+        resolve()
+      })
+    })
+  }
+
   private async send(): Promise<void> {
     const steps = this.pending
     this.pending = []
@@ -368,13 +398,19 @@ export class DocumentSession {
         sameContent(saved, published)
       ) {
         try {
-          await this.api['documents.discardDraft']({ id: saved._id, ifRev: saved._rev })
+          // Only while that published copy is still there: without it this would remove the whole document.
+          await this.api['documents.discardDraft']({
+            id: saved._id,
+            ifRev: saved._rev,
+            ifPublishedRev: published._rev,
+          })
           hasDraft = false
           base = published
           this.rev = published._rev
           issues = []
         } catch {
-          // Someone else wrote in between. The draft stays, and is a change after all.
+          // Someone else wrote, published or unpublished in between. The draft stays, and is a change after all.
+          await this.readPublished(saved._id).catch(() => {})
         }
       }
       // Later changes are already in the local copy. They go on top of what the server returned.
@@ -451,8 +487,20 @@ export class DocumentSession {
     if (this.options.drafts && this.pending.length > 0) await this.flush()
   }
 
-  /** After a publish, unpublish or discard made outside the queue: read the document again. */
+  /** Look at the published copy again, which someone else may have replaced or taken down. */
+  private async readPublished(id: string): Promise<void> {
+    const found = (await this.api['documents.get']({ id, perspective: 'published' })).document
+    this.published = found ? (stripStatus(found) as SessionDocument) : undefined
+    if (this.state.hasPublished !== (found !== null)) this.update({ hasPublished: found !== null })
+  }
+
+  /**
+   * After a publish, unpublish or discard made outside the queue: read the
+   * document again. What was typed while that ran is saved first, on a store
+   * with drafts.
+   */
   async reload(): Promise<void> {
+    if (this.options.drafts && this.dirty) await this.saveAll()
     while (this.running) await this.running
     await this.load()
   }
@@ -468,7 +516,11 @@ export class DocumentSession {
     if (this.id === undefined || this.state.status !== 'ready') return
     try {
       const current = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
-      if (current && current._rev === this.rev) return
+      if (current && current._rev === this.rev) {
+        // An unpublish leaves a draft as it was, so only the published copy tells.
+        if (this.state.hasDraft) await this.readPublished(this.id)
+        return
+      }
       // Who wrote it is worth knowing even when the change cannot be taken yet.
       if (current) this.noteEditor(current)
       if (this.dirty || this.running || this.state.save !== 'saved') return

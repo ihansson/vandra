@@ -234,6 +234,27 @@ try {
     await page.getByTestId('release-screen').locator('[data-state="open"]').waitFor()
   })
 
+  await check('cancelling its schedule on the Scheduled screen takes the time off the release', async () => {
+    await call('documents.create', { type: 'person', id: 'zoe', document: { name: 'Zoe' } })
+    const { release } = await call('releases.create', { title: 'Called off', documents: ['zoe'] })
+    await call('releases.schedule', { id: release.id, at: new Date(Date.now() + 3_600_000).toISOString() })
+    const page = await as('ada', '/tool/scheduled')
+    const row = page.getByTestId('scheduled-tool').getByRole('row').filter({ hasText: 'Zoe' })
+    await row.getByRole('button', { name: /cancel/i }).click()
+    await row.waitFor({ state: 'detached' })
+    await page.evaluate((id) => {
+      window.location.hash = `/tool/releases/${id}`
+    }, release.id)
+    await page.getByTestId('release-screen').waitFor()
+    await page.waitForTimeout(500)
+    expect(
+      (await page.getByTestId('release-screen').locator('[data-state="scheduled"]').count()) === 0,
+      'the release still says it is scheduled',
+    )
+    await call('releases.archive', { id: release.id })
+    await call('documents.delete', { id: 'zoe' })
+  })
+
   await check('a release that is not ready cannot be scheduled', async () => {
     const id = (await releasesNow()).find((one) => one.title === 'Autumn').id
     await call('releases.add', { id, documents: ['draft'] })

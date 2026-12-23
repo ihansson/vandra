@@ -575,6 +575,32 @@ await check('publish makes the draft live', async () => {
   expect([live.title, live.author], ['Hello again', { _ref: 'grace' }], 'published copy')
 })
 
+await check('publishing right after typing in rich text takes the last words along', async () => {
+  for (const [words, publish] of [
+    [' By button.', () => page.getByRole('button', { name: 'Publish', exact: true }).click()],
+    [' By keys.', () => page.keyboard.press('ControlOrMeta+Alt+p')],
+  ]) {
+    await editable().locator('p').first().click()
+    await page.keyboard.press('End')
+    await page.waitForTimeout(150)
+    await page.keyboard.type(words)
+    const before = (await get('hello-world', 'published'))._rev
+    await publish()
+    // The status said "Published" before too, so the store tells when it is done.
+    let live = await get('hello-world', 'published')
+    for (let i = 0; i < 40 && live._rev === before; i++) {
+      await page.waitForTimeout(100)
+      live = await get('hello-world', 'published')
+    }
+    if (!JSON.stringify(live.body).includes(words)) throw new Error(`the published copy lacks "${words}"`)
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
+    )
+    if (!(await editable().textContent()).includes(words)) throw new Error(`the editor lost "${words}"`)
+    expect((await get('hello-world'))._status, 'published', 'no draft left behind')
+  }
+})
+
 await check('the palette never puts a destructive command first', async () => {
   await page.keyboard.press('ControlOrMeta+k')
   await page.getByRole('option').first().waitFor()

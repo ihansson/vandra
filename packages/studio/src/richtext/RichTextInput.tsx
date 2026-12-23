@@ -23,8 +23,8 @@ import {
   isActiveDecorator,
   isActiveListItem,
 } from '@portabletext/editor/selectors'
-import { applyAll } from '@portabletext/patches'
-import { applyPatchSteps, type FieldManifest } from '@vandra/core'
+import { applyAll, type InsertPatch } from '@portabletext/patches'
+import { applyPatchSteps, type FieldManifest, type PatchStep } from '@vandra/core'
 import {
   Button,
   cx,
@@ -49,6 +49,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { stepPath } from '../history.js'
 import { covers, expectFrom, fieldLabel, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
 import { type StudioStringKey, type Translate, useT } from '../strings/index.js'
 import { PendingContext } from '../ui/context.js'
@@ -665,6 +666,8 @@ function Editor(props: FieldInputProps) {
   // Typed and not reported yet. Nothing from outside goes into the editor meanwhile.
   const typing = useRef(false)
   const [reports, setReports] = useState(0)
+  // The blocks the editor's undo steps may reach into.
+  const undoable = useRef(new Set<string>()).current
   const holdKey = useRef({}).current
   const hintId = useId()
   const richRef = useRef<HTMLDivElement>(null)
@@ -728,7 +731,7 @@ function Editor(props: FieldInputProps) {
       }}
     >
       <Bind sendRef={sendRef} />
-      <Follow value={value} shown={before} typing={typing} reports={reports} />
+      <Follow value={value} shown={before} typing={typing} reports={reports} undoable={undoable} />
       <FocusFromPath target={richRef} />
       <EventListenerPlugin
         on={(event) => {
@@ -739,6 +742,7 @@ function Editor(props: FieldInputProps) {
           if (event.type !== 'mutation') return
           try {
             const steps = fromEditorPatches(before.current, event.patches)
+            for (const key of touchedBlocks(steps)) undoable.add(key)
             before.current = applyAll(before.current ?? [], event.patches) as unknown[] | undefined
             // The saved document may hold more than the editor was given, which a step then expects too. Where
             // someone else changed it, the step expects what the person typing saw, so it is a conflict.
@@ -826,6 +830,48 @@ function Bind({ sendRef }: { sendRef: { current: Send } }) {
   return null
 }
 
+/** The top-level blocks that steps relative to the field write to. */
+function touchedBlocks(steps: readonly PatchStep[]): string[] {
+  return steps.flatMap((step) => {
+    const [first] = stepPath(step)
+    if (typeof first === 'object') return [first._key]
+    const added = 'insert' in step ? (step.insert.value as Obj)._key : undefined
+    return typeof added === 'string' ? [added] : []
+  })
+}
+
+/** Whether both copies hold the block alike, or neither has it. */
+function sameBlock(a: unknown[], b: unknown[], key: string): boolean {
+  const [one, other] = [a, b].map((blocks) => blocks.find((block) => (block as Obj)._key === key))
+  return covers(one, other) && covers(other, one)
+}
+
+/**
+ * Start undo over, keeping the content and the caret. The editor's undo steps
+ * are positions in the text as it was, so after someone else changes a block
+ * one of them reaches into, undoing it would cut into their words. The editor
+ * forgets its steps when a patch from elsewhere empties the field, so it is
+ * emptied and filled again in one go, before anything is drawn.
+ */
+function forgetUndo(editor: ReturnType<typeof useEditor>): void {
+  const { value, selection } = editor.getSnapshot().context
+  editor.send({
+    type: 'patches',
+    patches: [
+      { type: 'unset', path: [], origin: 'remote' },
+      {
+        type: 'insert',
+        path: [0],
+        position: 'before',
+        items: value as unknown as InsertPatch['items'],
+        origin: 'remote',
+      },
+    ],
+    snapshot: value,
+  })
+  if (selection) editor.send({ type: 'select', at: selection })
+}
+
 /**
  * Puts what someone else changed in the field into the open editor, which
  * keeps the caret, the undo steps and an open dialog. While something typed
@@ -836,6 +882,7 @@ function Follow({
   shown,
   typing,
   reports,
+  undoable,
 }: {
   value: unknown
   /** What the editor holds, as last reported or given. */
@@ -843,6 +890,8 @@ function Follow({
   typing: { current: boolean }
   /** Goes up with every report, to look again after one. */
   reports: number
+  /** The blocks changed here since undo last started over. */
+  undoable: Set<string>
 }) {
   const editor = useEditor()
   // biome-ignore lint/correctness/useExhaustiveDependencies: a report is a reason to look again
@@ -856,7 +905,10 @@ function Follow({
     editor.send({ type: 'update value', value: held as PortableTextBlock[] })
     editor.send({ type: 'update value', value: stored as PortableTextBlock[] })
     shown.current = stored
-  }, [editor, value, shown, typing, reports])
+    if (![...undoable].some((key) => !sameBlock(held, stored, key))) return
+    undoable.clear()
+    forgetUndo(editor)
+  }, [editor, value, shown, typing, reports, undoable])
   return null
 }
 

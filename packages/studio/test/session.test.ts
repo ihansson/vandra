@@ -1,4 +1,4 @@
-import type { StoredDocument } from '@vandra/core'
+import type { Path, StoredDocument } from '@vandra/core'
 import { createHandler } from '@vandra/server'
 import { memoryStore } from '@vandra/store-memory'
 import { describe, expect, it } from 'vitest'
@@ -373,6 +373,50 @@ describe('a document session two people write to', () => {
     expect(session.getState().error?.code).toBe('conflict')
     expect((await stored()).name).toBe('Theirs')
     expect(doc(session).name).toBe('Mine too')
+  })
+
+  it('puts back an item they removed when "mine" is kept for something in it', async () => {
+    const { session, other, stored } = await slow('hello-world')
+    const block = (key: string, text: string) => ({
+      _key: key,
+      _type: 'block',
+      style: 'normal',
+      markDefs: [],
+      children: [{ _key: `${key}s`, _type: 'span', text, marks: [] }],
+    })
+    const text = (key: string): Path => ['body', { _key: key }, 'children', { _key: `${key}s` }, 'text']
+    const words = (from: Record<string, unknown>) =>
+      (from.body as Array<ReturnType<typeof block>>).map((item) => item.children[0]?.text)
+    session.change(
+      setStep(
+        doc(session),
+        ['body'],
+        ['a', 'b', 'c'].map((key) => block(key, key)),
+      ),
+    )
+    await session.flush()
+    const removeB = () =>
+      other['documents.patch']({ id: 'hello-world', patch: [{ remove: { path: ['body'], key: 'b' } }] })
+    await removeB()
+    session.change([
+      ...setStep(doc(session), text('b'), 'b, by me'),
+      { insert: { path: ['body'], after: 'b', value: block('d', 'after b') } },
+      ...setStep(doc(session), ['title'], 'Mine'),
+    ])
+    await session.flush()
+    expect(session.getState().error?.code).toBe('conflict')
+    await session.resolveConflict(() => 'mine')
+    expect(session.getState()).toMatchObject({ save: 'saved' })
+    expect(words(await stored())).toEqual(['a', 'b, by me', 'after b', 'c'])
+    expect((await stored()).title).toBe('Mine')
+    expect(words(doc(session))).toEqual(['a', 'b, by me', 'after b', 'c'])
+
+    // Theirs stays the choice to let it go.
+    await removeB()
+    session.change(setStep(doc(session), text('b'), 'again'))
+    await session.flush()
+    await session.resolveConflict(() => 'theirs')
+    expect(words(await stored())).toEqual(['a', 'after b', 'c'])
   })
 
   it('takes a change it had to wait with once an input lets go', async () => {

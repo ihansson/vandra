@@ -11,6 +11,7 @@
  */
 import {
   applyPatchSteps,
+  getAtPath,
   type PatchStep,
   type Path,
   type StoredDocument,
@@ -19,7 +20,7 @@ import {
 import { type StudioError, toStudioError } from './adapter.js'
 import type { StudioApi } from './api.js'
 import { overlaps, stepPath } from './history.js'
-import { expectFrom, squashSteps, userFields } from './model.js'
+import { expectFrom, pathKey, squashSteps, userFields } from './model.js'
 
 export type SessionDocument = StoredDocument
 
@@ -539,9 +540,24 @@ export class DocumentSession {
     if (!conflict) return
     clearTimeout(this.timer)
     const dropped = conflict.paths.filter((path) => choose(path) === 'theirs')
-    const wanted = this.pending.filter((step) => !dropped.some((path) => overlaps(stepPath(step), path)))
     let doc: SessionDocument = conflict.theirs
     const kept: PatchStep[] = []
+    // Keeping "mine" inside an item they removed puts the item back, as this editor shows it.
+    const restored: Path[] = []
+    for (const path of conflict.paths) {
+      if (dropped.some((other) => overlaps(other, path))) continue
+      const back = restoreItem(doc, conflict.mine, path)
+      if (!back) continue
+      doc = applyPatchSteps(doc, [back.step])
+      kept.push(back.step)
+      restored.push(back.path)
+    }
+    const wanted = this.pending.filter(
+      (step) =>
+        !dropped.some((path) => overlaps(stepPath(step), path)) &&
+        // A restored item has these changes already.
+        !restored.some((path) => within(stepPath(step), path)),
+    )
     for (const step of wanted) {
       const [rebased] = expectFrom(doc, [step]) as [PatchStep]
       try {
@@ -684,6 +700,43 @@ export class DocumentSession {
     clearTimeout(this.timer)
     if (this.options.drafts && this.pending.length > 0) void this.flush()
   }
+}
+
+const keyOf = (item: unknown): string | undefined => (item as { _key?: string } | null)?._key
+
+/** Whether `path` is `item` or lies inside it. */
+function within(path: Path, item: Path): boolean {
+  return path.length >= item.length && pathKey(path.slice(0, item.length)) === pathKey(item)
+}
+
+/**
+ * The step that puts back the array item on `path` that `doc` no longer has,
+ * as `mine` holds it and beside the same neighbour. `undefined` when nothing
+ * on the path is missing, or `mine` does not have it either.
+ */
+function restoreItem(
+  doc: SessionDocument,
+  mine: SessionDocument,
+  path: Path,
+): { path: Path; step: PatchStep } | undefined {
+  for (let length = 1; length <= path.length; length++) {
+    const item = path.slice(0, length)
+    if (typeof item[length - 1] !== 'object' || getAtPath(doc, item) !== undefined) continue
+    const value = getAtPath(mine, item)
+    if (value === undefined) return undefined
+    const list = item.slice(0, -1)
+    const siblings = getAtPath(mine, list) as unknown[]
+    const at = siblings.indexOf(value)
+    const there = (sibling: unknown) => {
+      const key = keyOf(sibling)
+      return key !== undefined && getAtPath(doc, [...list, { _key: key }]) !== undefined
+    }
+    const after = keyOf(siblings.slice(0, at).findLast(there))
+    const before = keyOf(siblings.slice(at + 1).find(there))
+    const place = after !== undefined ? { after } : before !== undefined ? { before } : {}
+    return { path: item, step: { insert: { path: list, value: structuredClone(value), ...place } } }
+  }
+  return undefined
 }
 
 function stripStatus(document: StoredDocument): StoredDocument {

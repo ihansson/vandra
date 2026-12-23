@@ -42,6 +42,7 @@ export declare function tokenSchema(): import("@vandra/core").SchemaPlugin<reado
     readonly hash: import("@vandra/core").Field<"string", string, true, false, false>;
     readonly scope: import("@vandra/core").Field<"string", string, true, false, false>;
     readonly types: import("@vandra/core").Field<"array", import("@vandra/core").Field<"string", string, false, false, false>, false, false, false>;
+    readonly roles: import("@vandra/core").Field<"array", import("@vandra/core").Field<"string", string, false, false, false>, false, false, false>;
     readonly createdBy: import("@vandra/core").Field<"string", string, false, false, false>;
     readonly expiresAt: import("@vandra/core").Field<"datetime", string, false, false, false>;
     readonly revokedAt: import("@vandra/core").Field<"datetime", string, false, false, false>;

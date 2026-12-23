@@ -63,40 +63,60 @@ export const DEFAULT_LIMITS = {
   maxLimit: 1000,
 } as const
 
-function depthLimit(max: number): (context: ValidationContext) => ASTVisitor {
+/**
+ * Refuses a query that nests too deep, or that would hold more than
+ * `maxTokens` selections with every fragment written out where it is spread.
+ * Each fragment is measured once, so the check stays cheap for a query built
+ * to grow without end, and nothing that walks the selection later has to
+ * guard against one.
+ */
+function sizeLimit(maxDepth: number, maxTokens: number): (context: ValidationContext) => ASTVisitor {
   return (context) => {
     const fragments = new Map<string, FragmentDefinitionNode>()
     for (const definition of context.getDocument().definitions)
       if (definition.kind === Kind.FRAGMENT_DEFINITION) fragments.set(definition.name.value, definition)
-    const measure = (set: SelectionSetNode, depth: number, seen: ReadonlySet<string>): number => {
-      let deepest = depth
+    type Size = { depth: number; selections: number }
+    const measured = new Map<string, Size>()
+    const measureFragment = (name: string): Size => {
+      const known = measured.get(name)
+      if (known) return known
+      // A fragment that spreads itself finds this. Another rule refuses the query.
+      measured.set(name, { depth: 0, selections: 0 })
+      const fragment = fragments.get(name)
+      if (fragment) measured.set(name, measure(fragment.selectionSet))
+      return measured.get(name)!
+    }
+    const measure = (set: SelectionSetNode): Size => {
+      const size = { depth: 0, selections: 0 }
       for (const selection of set.selections) {
-        if (selection.kind === Kind.FIELD) {
-          // Introspection never reaches the store, and the token limit bounds it.
-          if (selection.name.value.startsWith('__')) continue
-          deepest = Math.max(
-            deepest,
-            selection.selectionSet ? measure(selection.selectionSet, depth + 1, seen) : depth + 1,
-          )
-        } else if (selection.kind === Kind.INLINE_FRAGMENT)
-          deepest = Math.max(deepest, measure(selection.selectionSet, depth, seen))
-        else {
-          const name = selection.name.value
-          const fragment = fragments.get(name)
-          if (fragment && !seen.has(name))
-            deepest = Math.max(deepest, measure(fragment.selectionSet, depth, new Set([...seen, name])))
-        }
+        const inner =
+          selection.kind === Kind.FRAGMENT_SPREAD
+            ? measureFragment(selection.name.value)
+            : selection.selectionSet
+              ? measure(selection.selectionSet)
+              : { depth: 0, selections: 0 }
+        size.selections += 1 + inner.selections
+        // Introspection never reaches the store, so only its size counts and not its depth.
+        if (selection.kind === Kind.FIELD && selection.name.value.startsWith('__')) continue
+        size.depth = Math.max(size.depth, inner.depth + (selection.kind === Kind.FIELD ? 1 : 0))
       }
-      return deepest
+      return size
     }
     return {
       OperationDefinition(node) {
-        const depth = measure(node.selectionSet, 0, new Set())
-        if (depth > max)
+        const { depth, selections } = measure(node.selectionSet)
+        if (depth > maxDepth)
           context.reportError(
-            new GraphQLError(`This query nests ${depth} levels deep. The limit is ${max}.`, {
+            new GraphQLError(`This query nests ${depth} levels deep. The limit is ${maxDepth}.`, {
               nodes: [node],
             }),
+          )
+        if (selections > maxTokens)
+          context.reportError(
+            new GraphQLError(
+              `This query selects more than ${maxTokens} fields once its fragments are written out.`,
+              { nodes: [node] },
+            ),
           )
       },
     }
@@ -130,7 +150,7 @@ export async function executeGraphQL(input: ExecuteInput): Promise<ExecuteOutput
     if (error instanceof GraphQLError) return requestError([error])
     throw error
   }
-  const rules = [...specifiedRules, depthLimit(limits.maxDepth)]
+  const rules = [...specifiedRules, sizeLimit(limits.maxDepth, limits.maxTokens)]
   if (!limits.introspection) rules.push(NoSchemaIntrospectionCustomRule)
   const invalid = validate(input.schema, document, rules)
   if (invalid.length > 0) return requestError(invalid)

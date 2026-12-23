@@ -108,7 +108,7 @@ The endpoint follows [GraphQL over HTTP](https://graphql.github.io/graphql-over-
 | --------------- | --------------- | ------------------------------------------------------------------------------- |
 | `introspection` | `true`          | Answer introspection queries                                                    |
 | `maxDepth`      | 12              | How deep a selection may nest. Introspection fields are not counted             |
-| `maxTokens`     | 5000            | Parser token limit                                                              |
+| `maxTokens`     | 5000            | Parser token limit, and the most selections with every fragment written out     |
 | `defaultLimit`  | 100             | The page size of a list with no `limit`                                         |
 | `maxLimit`      | 1000            | The largest `limit`                                                             |
 | `maxBodySize`   | 100 KB          |                                                                                 |

@@ -64,6 +64,11 @@ export interface WriteOptions {
   operation?: string
   /** The patches that produced these mutations, by document id, for history. */
   patches?: Record<string, PatchStep[]>
+  /**
+   * `false` leaves this write out of history, for records a plugin keeps for
+   * itself, such as a queue. Defaults to `true`.
+   */
+  history?: boolean
 }
 
 /**

@@ -75,6 +75,8 @@ const MAX_ERROR = 500
 const LEASE_MS = 5 * 60_000
 /** A timer never waits longer than this, so a clock change or a long sleep is noticed. */
 const MAX_WAIT_MS = 60 * 60_000
+/** How long the timer waits before it tries again after the store could not be read. */
+const TIMER_RETRY_MS = 60_000
 /** How far ahead a schedule may be: five years. */
 const MAX_AHEAD_MS = 5 * 366 * 86_400_000
 
@@ -211,24 +213,27 @@ export function schedule(options: ScheduleOptions = {}): ServerPlugin {
       () => {
         timer = undefined
         timerAt = Number.POSITIVE_INFINITY
-        runDue(50)
-          .catch(() => {})
-          .finally(() => void rearm())
+        // After a run that failed as a whole the same entries are still due, so wait before trying again.
+        runDue(50).then(rearm, () => arm(clock() + TIMER_RETRY_MS))
       },
       Math.min(MAX_WAIT_MS, Math.max(0, at - clock())),
     )
     ;(timer as { unref?: () => void }).unref?.()
   }
 
-  /** Set the timer for the next waiting schedule. */
-  async function rearm() {
+  /** Set the timer for the next waiting schedule. Never rejects: when the store cannot be read it looks again soon. */
+  async function rearm(): Promise<void> {
     if (!useTimer || !core) return
-    const waiting = (await entries.all())
-      .map(({ entry }) => entry)
-      .filter((entry) => entry.status === 'scheduled')
-      .map((entry) => Date.parse(nextTime(entry)))
-      .sort((a, b) => a - b)
-    if (waiting[0] !== undefined) arm(waiting[0])
+    try {
+      const waiting = (await entries.all())
+        .map(({ entry }) => entry)
+        .filter((entry) => entry.status === 'scheduled')
+        .map((entry) => Date.parse(nextTime(entry)))
+        .sort((a, b) => a - b)
+      if (waiting[0] !== undefined) arm(waiting[0])
+    } catch {
+      arm(clock() + TIMER_RETRY_MS)
+    }
   }
 
   // --- Carrying a schedule out --------------------------------------------
@@ -567,7 +572,7 @@ export function schedule(options: ScheduleOptions = {}): ServerPlugin {
     },
     setup(context) {
       core = context.core
-      void rearm().catch(() => {})
+      void rearm()
     },
     access: {
       // Schedules hold who set them, as their request carried them: the plugin's alone.

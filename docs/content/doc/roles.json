@@ -613,7 +613,7 @@
           "_key": "37d49ab17b07",
           "_type": "span",
           "marks": [],
-          "text": " keeps its scope. With no role it can do what its scope allows. Roles on it can narrow it, never widen it. Only "
+          "text": " keeps its scope and carries the roles of whoever made it, so it is held to the same rules per type and owner as they are. Taking a role from a person does not take it from their tokens: revoke those too. Only "
         },
         {
           "_key": "dc6fb9a13014",

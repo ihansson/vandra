@@ -4,6 +4,8 @@
  * A token is sent as `Authorization: Bearer vat_...`. It carries an action
  * scope (`read`, `draft` or `write`) and optionally the document types it is
  * limited to. The default access policy reads both from the actor's claims.
+ * It also carries the roles its creator held, so that a role plugin holds it
+ * to the same rules as them.
  * Tokens are stored hashed, as documents of the plugin's own type, and new
  * tokens default to `draft`.
  *
@@ -24,6 +26,7 @@ import {
   pluginActor,
   READ_DOCUMENTS,
   READ_DRAFTS,
+  ROLES_CLAIM,
   type ServerPlugin,
   type StoredDocument,
   s,
@@ -80,6 +83,7 @@ interface TokenRecord {
   hash: string
   scope: TokenScope
   types?: string[]
+  roles?: string[]
   createdBy?: string
   createdAt?: string
   expiresAt?: string
@@ -97,6 +101,10 @@ function isScope(value: unknown): value is TokenScope {
   return typeof value === 'string' && (SCOPES as readonly string[]).includes(value)
 }
 
+function strings(value: readonly unknown[]): string[] {
+  return value.filter((item): item is string => typeof item === 'string')
+}
+
 function fromDocument(doc: StoredDocument): TokenRecord | undefined {
   if (doc._type !== TOKEN_TYPE || typeof doc.hash !== 'string' || !isScope(doc.scope)) return undefined
   return {
@@ -104,9 +112,8 @@ function fromDocument(doc: StoredDocument): TokenRecord | undefined {
     name: typeof doc.name === 'string' ? doc.name : doc._id,
     hash: doc.hash,
     scope: doc.scope,
-    ...(Array.isArray(doc.types)
-      ? { types: doc.types.filter((t): t is string => typeof t === 'string') }
-      : {}),
+    ...(Array.isArray(doc.types) ? { types: strings(doc.types) } : {}),
+    ...(Array.isArray(doc.roles) ? { roles: strings(doc.roles) } : {}),
     ...(typeof doc.createdBy === 'string' ? { createdBy: doc.createdBy } : {}),
     ...(doc._createdAt ? { createdAt: doc._createdAt } : {}),
     ...(typeof doc.expiresAt === 'string' ? { expiresAt: doc.expiresAt } : {}),
@@ -119,7 +126,12 @@ function actorFor(token: TokenRecord): Actor {
     id: `${ACTOR_PREFIX}${token.id}`,
     kind: 'agent',
     name: token.name,
-    claims: { scope: token.scope, token: token.id, ...(token.types ? { types: [...token.types] } : {}) },
+    claims: {
+      scope: token.scope,
+      token: token.id,
+      ...(token.types ? { types: [...token.types] } : {}),
+      ...(token.roles ? { [ROLES_CLAIM]: [...token.roles] } : {}),
+    },
   }
 }
 
@@ -172,6 +184,10 @@ const tokenInfo = s.object({
   name: s.string(),
   scope: s.enum(SCOPES),
   types: s.array(s.string()).optional(),
+  roles: s
+    .array(s.string())
+    .optional()
+    .describe("Its creator's roles when it was made, which it is held to."),
   createdBy: s.string().optional(),
   createdAt: s.string().optional(),
   expiresAt: s.string().optional(),
@@ -233,6 +249,8 @@ function operations(now: () => number) {
               path: ['types'],
             },
           )
+      // The permissions above say nothing about rules per type or per owner. The roles do, so the token carries them.
+      const roles = ctx.access.roles()
       const id = newTokenId()
       const token = newToken(id)
       const stamp = ctx.now()
@@ -242,6 +260,7 @@ function operations(now: () => number) {
         hash: await hashToken(token),
         scope,
         ...(types ? { types } : {}),
+        ...(roles.length ? { roles } : {}),
         createdBy: ctx.actor.id,
         createdAt: stamp,
         ...(input.expiresInDays

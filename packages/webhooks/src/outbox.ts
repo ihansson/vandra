@@ -172,7 +172,7 @@ function toDocument(delivery: Delivery, updatedAt: string): StoredDocument {
   return doc
 }
 
-const WRITE = { actor: 'system:webhooks', operation: 'webhooks.deliver' }
+const WRITE = { actor: 'system:webhooks', operation: 'webhooks.deliver', history: false }
 
 /**
  * An outbox in the site's document store, as `webhooks.delivery` documents

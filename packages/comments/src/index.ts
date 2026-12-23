@@ -353,7 +353,8 @@ export function comments(options: CommentsOptions = {}): ServerPlugin {
 
   /** Save a changed thread over the revision it was read at, and tell whoever watches its document. */
   async function save(ctx: OperationContext, thread: Thread, rev?: string) {
-    const write = (mutations: Parameters<OperationContext['write']>[0]) => ctx.write(mutations)
+    const write = (mutations: Parameters<OperationContext['write']>[0]) =>
+      ctx.write(mutations, { history: false })
     if (!(await threads.put(write, thread, rev)))
       throw new VandraError(
         'conflict',
@@ -549,7 +550,7 @@ export function comments(options: CommentsOptions = {}): ServerPlugin {
         const ids = (await threads.about(id)).map(({ thread }) => thread.id)
         if (!ids.length) return
         await threads.remove(
-          (mutations) => store.write(mutations, { actor: self, operation: call.operation }),
+          (mutations) => store.write(mutations, { actor: self, operation: call.operation, history: false }),
           ids,
         )
         call.core.engine.invalidate(ids)

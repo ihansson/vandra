@@ -3007,6 +3007,7 @@ export interface WriteOptions {
     actor?: string;
     operation?: string;
     patches?: Record<string, PatchStep[]>;
+    history?: boolean;
 }
 export type Mutation = {
     op: 'create';

@@ -139,6 +139,53 @@ describe('sqliteStore', () => {
     expect((await revisions({ history: { keep: 5, thin: false } })).entries).toHaveLength(71)
   })
 
+  it('thins across processes that each write only a few times', async () => {
+    const at = await file()
+    for (let n = 0; n < 80; n++) {
+      const store = sqliteStore({ path: at, history: { keep: 5 } })
+      await store.write([
+        n === 0 ? create('a', { n }) : { op: 'replace', doc: doc('a', { n }), perspective: 'published' },
+      ])
+      await store.close()
+    }
+    const database = new DatabaseSync(at)
+    const { n } = database.prepare('SELECT count(*) AS n FROM vandra_history').get() as { n: number }
+    database.close()
+    expect(n).toBeLessThan(5 + 32 + 2)
+  })
+
+  it('drops the history of documents deleted more than 30 days ago, once a day', async () => {
+    const at = await file()
+    const remove = (id: string) => ({ op: 'delete', id, perspective: 'published' }) as const
+    const old = new Date(Date.now() - 31 * 86_400_000).toISOString()
+    const first = sqliteStore({ path: at })
+    await first.write([create('long-gone'), create('just-gone'), create('kept'), create('draft-only')])
+    await first.write([{ op: 'create', doc: doc('draft-only'), perspective: 'draft' }])
+    await first.write([remove('long-gone'), remove('just-gone'), remove('draft-only')])
+    await first.close()
+    const database = new DatabaseSync(at)
+    database.prepare("UPDATE vandra_history SET time = ? WHERE id <> 'just-gone'").run(old)
+    const ids = () =>
+      database
+        .prepare('SELECT DISTINCT id FROM vandra_history ORDER BY id')
+        .all()
+        .map((row) => row.id)
+    const later = async (n: number, options = {}) => {
+      const store = sqliteStore({ path: at, ...options })
+      await store.write([create(`later-${n}`)], { history: false })
+      await store.close()
+    }
+    // The first store swept today already.
+    await later(1)
+    expect(ids()).toEqual(['draft-only', 'just-gone', 'kept', 'long-gone'])
+    database.prepare("UPDATE vandra_meta SET value = ? WHERE key = 'swept'").run(old)
+    await later(2, { history: { thin: false } })
+    expect(ids()).toEqual(['draft-only', 'just-gone', 'kept', 'long-gone'])
+    await later(3)
+    expect(ids()).toEqual(['draft-only', 'just-gone', 'kept'])
+    database.close()
+  })
+
   it('lets two stores on one file take turns, as two processes would', async () => {
     const at = await file()
     const one = sqliteStore({ path: at })

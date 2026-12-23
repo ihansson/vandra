@@ -360,11 +360,16 @@ import { type Obj } from './util.js';
 export interface MatchEnv {
     target(id: string): StoredDocument | undefined;
 }
+export type FindTargets = (type: string, filter: {
+    form: WhereForm;
+    match(doc: Obj, env: MatchEnv): boolean;
+}) => Promise<string[]>;
 export interface CompiledWhere {
     match(doc: Obj, env: MatchEnv): boolean;
     targets(doc: Obj): string[];
     readonly needsTargets: boolean;
     readonly form: WhereForm;
+    resolve(find: FindTargets): Promise<WhereForm>;
 }
 export declare function compileWhere(schema: AnySchema, typeName: string, form: unknown, opts?: {
     locale?: LocaleContext | undefined;
@@ -3007,6 +3012,7 @@ export interface WriteOptions {
     actor?: string;
     operation?: string;
     patches?: Record<string, PatchStep[]>;
+    history?: boolean;
 }
 export type Mutation = {
     op: 'create';

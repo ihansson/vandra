@@ -83,7 +83,7 @@
           "_key": "248d0924be79",
           "_type": "span",
           "marks": [],
-          "text": " driver. Both keep drafts, history and full-text search in the database, and both create their tables on first start."
+          "text": " driver. Both keep drafts, history and full-text search in the database, and both create their tables on first start. A deleted document can be restored from its history for 30 days, and after that its history is dropped too."
         }
       ],
       "markDefs": [],

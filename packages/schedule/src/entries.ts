@@ -62,7 +62,7 @@ function toDocument(entry: ScheduleEntry, updatedAt: string): StoredDocument {
   return doc
 }
 
-const WRITE = { actor: `system:${PLUGIN_NAME}`, operation: 'schedule.run' }
+const WRITE = { actor: `system:${PLUGIN_NAME}`, operation: 'schedule.run', history: false }
 const READ = { perspective: 'published' as const }
 
 export interface StoredEntry {

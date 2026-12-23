@@ -14,6 +14,8 @@ export interface PgQueryable {
         rows: any[];
         rowCount?: number | null;
     }>;
+    on?(event: 'error', listener: (error: Error) => void): unknown;
+    off?(event: 'error', listener: (error: Error) => void): unknown;
 }
 export interface PgPool extends PgQueryable {
     connect(): Promise<PgQueryable & {

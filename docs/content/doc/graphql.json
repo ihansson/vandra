@@ -767,7 +767,7 @@
           "cells": [
             "`maxTokens`",
             "5000",
-            "Parser token limit"
+            "Parser token limit, and the most selections with every fragment written out"
           ]
         },
         {

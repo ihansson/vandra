@@ -178,7 +178,7 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
   const hookWrite =
     (operation: string): Write =>
     (mutations) =>
-      bound().store.write(mutations, { actor: self, operation })
+      bound().store.write(mutations, { actor: self, operation, history: false })
 
   const scheduling = () => bound().operations.has(SCHEDULE_PUBLISH)
 
@@ -326,7 +326,7 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
     rev: string | undefined,
     touched: readonly string[],
   ) {
-    const write: Write = (mutations) => ctx.write(mutations)
+    const write: Write = (mutations) => ctx.write(mutations, { history: false })
     if (!(await store.put(write, release, rev)))
       throw new VandraError(
         'conflict',
@@ -863,7 +863,9 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
           }
           if (applied.length) failed.applied = applied
           else delete failed.applied
-          await store.put((mutations) => ctx.write(mutations), failed, current.rev).catch(() => false)
+          await store
+            .put((mutations) => ctx.write(mutations, { history: false }), failed, current.rev)
+            .catch(() => false)
         }
         if (applied.length)
           throw new VandraError(

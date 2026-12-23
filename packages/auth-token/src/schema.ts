@@ -30,6 +30,9 @@ const tokenType = defineType({
     hash: f.string().required().describe('"sha256:" and the hex SHA-256 of the whole token.'),
     scope: f.string().required().describe('read, draft or write.'),
     types: f.array(f.string()).describe('The document types the token is limited to. Absent means all.'),
+    roles: f
+      .array(f.string())
+      .describe('The roles its creator held when it was made, which limit what the scope allows.'),
     createdBy: f.string().describe('The actor id that created the token.'),
     expiresAt: f.datetime(),
     revokedAt: f.datetime(),

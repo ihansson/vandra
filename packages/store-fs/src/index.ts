@@ -522,7 +522,8 @@ export function fsStore(options: FsStoreOptions): FsStore {
       // the store: by hand, by git, or before the log existed. It is recorded first, so the log
       // always holds what a write replaced.
       const found: LogLine[] = []
-      if (log) {
+      const logging = log !== undefined && opts.history !== false
+      if (logging) {
         for (const [id, held] of before) {
           for (const perspective of ['published', 'draft'] as const) {
             const root = roots[perspective]
@@ -656,7 +657,7 @@ export function fsStore(options: FsStoreOptions): FsStore {
           .catch(() => undefined)
       }
       if (log) {
-        await log.append([...found, ...lines]).catch(() => undefined)
+        if (logging) await log.append([...found, ...lines]).catch(() => undefined)
         if (!swept && locations) {
           swept = true
           const where = locations

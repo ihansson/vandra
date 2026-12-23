@@ -267,7 +267,10 @@ export class OverlaySource implements Source {
 
   async load(ids: Iterable<string>): Promise<void> {
     const list = [...ids]
-    await Promise.all([this.#published.load(list), this.#draft.load(list)])
+    await Promise.all([
+      this.#published.load(list.filter((id) => !this.#ids.has(id))),
+      this.#draft.load(list.filter((id) => this.#ids.has(id))),
+    ])
   }
   peek(id: string): StoredDocument | undefined {
     return this.#ids.has(id) ? this.#draft.peek(id) : this.#published.peek(id)

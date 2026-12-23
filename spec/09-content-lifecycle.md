@@ -96,7 +96,7 @@ On stores that declare `history`, every write appends an entry: the revision, th
 
 `documents.restore` writes an old revision's content as a new draft. History is never rewritten, so a restore can itself be undone.
 
-How history is kept depends on the store. SQL stores keep a history table, thinned by the same rule as the file store below, which the store's `history` option changes or turns off. `store-fs` never commits on its own, and its drafts are not in git, so it keeps a local revision log in `.vandra/history`: the newest 100 revisions of each document, then one an hour for 30 days. The log is local to one machine, like drafts. Git remains the history of what was committed.
+How history is kept depends on the store. SQL stores keep a history table, thinned by the same rule as the file store below, which the store's `history` option changes or turns off. On both, the history of a deleted document is kept for the same 30 days, which is how long it can be restored, and then dropped. The SQL stores look for such documents once a day, after a write. Records a plugin keeps for itself, such as webhook deliveries, schedules, releases and comment threads, are written with `history: false` and appear in none. `store-fs` never commits on its own, and its drafts are not in git, so it keeps a local revision log in `.vandra/history`: the newest 100 revisions of each document, then one an hour for 30 days. The log is local to one machine, like drafts. Git remains the history of what was committed.
 
 ## Reference integrity
 

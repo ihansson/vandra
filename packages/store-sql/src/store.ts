@@ -24,6 +24,12 @@ import type { Row, SqlDriver, SqlExecutor } from './driver.js'
 import { searchTokens, translate, translateAggregate, Untranslatable, visible } from './query.js'
 import { join, list, raw, type Sql, sql } from './sql.js'
 
+/**
+ * The most parameters a query is sent with. SQLite takes 32,766 in one
+ * statement and Postgres 65,535. A query with longer lists goes back to core.
+ */
+const MAX_QUERY_PARAMS = 30_000
+
 /** The part of a field definition the uniqueness guard reads. */
 interface FieldDef {
   unique?: { scope?: readonly string[] } | undefined
@@ -68,15 +74,25 @@ export interface SqlStoreOptions {
 export interface SqlHistoryOptions {
   /** How many of the newest revisions of each document are always kept. Default 100. */
   keep?: number
-  /** How many days older revisions are kept for, thinned to the last one of each hour. Default 30. */
+  /**
+   * How many days older revisions are kept for, thinned to the last one of
+   * each hour. Also how long the history of a deleted document is kept, and
+   * so how long it can be restored. Default 30.
+   */
   days?: number
-  /** False keeps every revision for ever, and the table then grows with every write. Default true. */
+  /**
+   * False keeps every revision for ever, those of deleted documents included,
+   * and the table then grows with every write. Default true.
+   */
   thin?: boolean
 }
 
 const HOUR_MS = 3_600_000
-/** How many writes to one document go by between two thinnings of its history. */
+const DAY_MS = 24 * HOUR_MS
+/** A document's history is thinned each time it has grown to a multiple of this many revisions. */
 const THIN_EVERY = 32
+/** The row of the meta table that says when the history of deleted documents was last cleared. */
+const SWEPT = 'swept'
 
 /**
  * Which history rows to keep, given them oldest first: the newest `keep`, and
@@ -92,7 +108,7 @@ export function retainHistory<T extends { time: string }>(
   return rows.filter((row, index) => {
     if (index >= recentFrom) return true
     const time = Date.parse(row.time)
-    if (Number.isNaN(time) || now - time > days * 24 * HOUR_MS) return false
+    if (Number.isNaN(time) || now - time > days * DAY_MS) return false
     const next = Date.parse(rows[index + 1]!.time)
     return Math.floor(time / HOUR_MS) !== Math.floor(next / HOUR_MS)
   })
@@ -192,8 +208,8 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
   const thinning = options.history?.thin !== false
   const keepNewest = Math.max(1, Math.floor(options.history?.keep ?? 100))
   const keepDays = Math.max(0, options.history?.days ?? 30)
-  /** Writes to each document since its history was last thinned, as far as this process knows. */
-  const sinceThinned = new Map<string, number>()
+  /** When this process next asks whether the history of deleted documents is due a sweep. */
+  let sweepFrom = 0
 
   let opening: Promise<{ driver: SqlDriver; d: Dialect }> | undefined
   let closed = false
@@ -434,6 +450,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     }
 
     const record = async (rev: string, doc: string | null) => {
+      if (opts.history === false) return
       const patch = opts.patches?.[id]
       await run(
         tx,
@@ -448,12 +465,10 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     /** Drop the revisions of this document that the retention rule no longer keeps. */
     const thin = async () => {
       if (!thinning) return
-      const written = (sinceThinned.get(id) ?? 0) + 1
-      if (written < THIN_EVERY) {
-        sinceThinned.set(id, written)
-        return
-      }
-      sinceThinned.delete(id)
+      // Counted in the table and not in memory: a process may live for a single write.
+      const [counted] = await all(tx, sql`SELECT count(*) AS n FROM ${T.history} WHERE id = ${id}`)
+      const count = Number(counted?.n ?? 0)
+      if (count <= keepNewest || count % THIN_EVERY !== 0) return
       const rows = (await all(tx, sql`SELECT seq, time FROM ${T.history} WHERE id = ${id} ORDER BY seq`)).map(
         (row) => ({ seq: row.seq, time: String(row.time) }),
       )
@@ -536,6 +551,34 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     }
     await record(rev, JSON.stringify({ ...content, _rev: rev }))
     return { ok: true, id, perspective, rev }
+  }
+
+  /**
+   * Once a day across every process on the database, drop the history of
+   * documents that are gone and were last written more than `days` days ago.
+   * Until then a deleted document can be restored. A sweep that fails is
+   * rolled back with its claim, and never fails the write it follows.
+   */
+  async function sweep(driver: SqlDriver): Promise<void> {
+    const now = Date.now()
+    if (!thinning || now < sweepFrom) return
+    sweepFrom = now + HOUR_MS
+    const before = (ms: number) => new Date(now - ms).toISOString()
+    try {
+      await driver.transaction(async (tx) => {
+        const claimed = await run(
+          tx,
+          sql`INSERT INTO ${T.meta} (key, value) VALUES (${SWEPT}, ${before(0)}) ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE ${T.meta}.value < ${before(DAY_MS)}`,
+        )
+        if (claimed === 0) return
+        await run(
+          tx,
+          sql`DELETE FROM ${T.history} WHERE id IN (SELECT h.id FROM ${T.history} h WHERE NOT EXISTS (SELECT 1 FROM ${T.documents} d WHERE d.id = h.id) GROUP BY h.id HAVING MAX(h.time) < ${before(keepDays * DAY_MS)})`,
+        )
+      })
+    } catch {
+      // Tried again within the hour.
+    }
   }
 
   const store: SqlStore = {
@@ -621,6 +664,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
             )
           return done
         })
+        await sweep(driver)
         return { ok: true, results }
       } catch (error) {
         if (error instanceof Abandon) return { ok: false, results: error.results }
@@ -638,6 +682,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
           if (error instanceof Untranslatable) return Unsupported
           throw error
         }
+        if (aggregate.rows.params.length > MAX_QUERY_PARAMS) return Unsupported
         const rows = await all(driver, aggregate.rows)
         const result: StoreQueryResult = {
           documents: [],
@@ -653,6 +698,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
         if (error instanceof Untranslatable) return Unsupported
         throw error
       }
+      if (translated.rows.params.length > MAX_QUERY_PARAMS) return Unsupported
       const result: StoreQueryResult = { documents: (await all(driver, translated.rows)).map(toDoc) }
       const { limit } = translated
       if (limit !== undefined && result.documents.length > limit) {

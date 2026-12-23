@@ -15,6 +15,7 @@ import {
   resolveTheme,
   type StudioConfig,
 } from '../define.js'
+import { KeptDocuments } from '../kept.js'
 import { PluginProvider } from '../plugins.js'
 import { Slot, SlotProvider } from '../slots.js'
 import { translator } from '../strings/index.js'
@@ -60,6 +61,7 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
   // What this server lacks. Asked again for another server, which comes with another adapter.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new adapter starts with nothing known
   const missing = useMemo(() => ({ preview: false, previewTypes: new Set<string>() }), [signIn])
+  const [kept] = useState(() => new KeptDocuments())
   const [route, navigate] = useHashRoute()
   const [version, setVersion] = useState(0)
   const bump = useCallback(() => setVersion((n) => n + 1), [])
@@ -154,6 +156,7 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
             permissions: held ?? new Set<string>(),
             roles: current?.roles ?? [],
             uploader,
+            kept,
             missing,
             version,
             bump,
@@ -170,6 +173,7 @@ export function Studio({ adapter: given, config, title = 'Vandra' }: StudioProps
       actors,
       signIn,
       uploader,
+      kept,
       missing,
       version,
       bump,

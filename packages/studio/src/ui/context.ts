@@ -5,6 +5,7 @@ import type { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'
 import type { StudioApi } from '../api.js'
 import type { SignInWatch } from '../auth.js'
+import type { KeptDocuments } from '../kept.js'
 import { englishStrings, translator } from '../strings/index.js'
 import type { Uploader } from '../upload.js'
 import type { FieldInputProps } from './fields.js'
@@ -33,6 +34,8 @@ export interface StudioContextValue {
   /** The person's roles, as `system.permissions` reports them. Empty in local mode. */
   roles: readonly string[]
   uploader: Uploader
+  /** Documents left with changes that are not saved yet. */
+  kept: KeptDocuments
   /** What this server turned out not to have, so it is not asked again. */
   missing: { preview: boolean; previewTypes: Set<string> }
   /** Goes up after every write, so lists and counts read again. */

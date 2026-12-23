@@ -29,6 +29,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalSt
 import { type StudioError, toStudioError } from '../adapter.js'
 import { hasWarnings, readCollapsed, schemaText, writeCollapsed } from '../conditions.js'
 import { diffDocuments } from '../history.js'
+import { keptKey } from '../kept.js'
 import {
   ASSET_TYPE,
   documentTitle,
@@ -102,9 +103,13 @@ interface ActionFailure {
 export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: DocumentEditorProps) {
   const studio = useStudio()
   const t = useT()
-  const { api, manifest, capabilities, bump } = studio
+  const { api, manifest, capabilities, bump, kept } = studio
+  // Where a document not created yet is found again, should it be left before its first save works.
+  const [startedAt] = useState(() => window.location.hash.replace(/^#/, ''))
   const [session] = useState(
     () =>
+      // Left with unsaved changes: go on with those.
+      kept.find(keptKey(studio.signIn.getState().actor.id, id, startedAt)) ??
       new DocumentSession({
         api,
         drafts: capabilities.drafts,
@@ -113,7 +118,6 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: 
         warnings: manifest.types.some((entry) => hasWarnings(entry.fields)),
         ...(id !== undefined ? { id } : {}),
         ...(create ? { create } : {}),
-        ...(onCreated ? { onCreated } : {}),
       }),
   )
   const state = useSyncExternalStore(session.subscribe, session.getState)
@@ -128,9 +132,36 @@ export function DocumentEditor({ id, create, onCreated, view = 'edit', field }: 
     void session.resume()
   }, [session, signIn, signedInEpoch])
 
+  const onCreatedRef = useRef(onCreated)
+  onCreatedRef.current = onCreated
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once for each session, with what holds when it is left
   useEffect(() => {
-    void session.load()
-    return () => session.dispose()
+    // Only while this editor is shown: a document created after it was left must not take the person back.
+    session.onCreated((created) => onCreatedRef.current?.(created))
+    if (kept.claim(session)) void session.resume().then(() => session.refresh())
+    else void session.load()
+    return () => {
+      session.onCreated(undefined)
+      const left = session.getState().doc
+      const route = session.documentId !== undefined ? docRoute(session.documentId) : startedAt
+      const actor = signIn.getState().actor.id
+      kept.leave({
+        key: keptKey(actor, session.documentId, startedAt),
+        session,
+        route,
+        title: left ? documentTitle(manifest, left, t) : '',
+        actor,
+      })
+    }
+  }, [session])
+
+  // A save that did not get through goes again when the connection is back.
+  useEffect(() => {
+    const again = () => {
+      if (session.canRetry) void session.resume()
+    }
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
   }, [session])
 
   // Content changed elsewhere, such as another tab or an agent. Take it when nothing here is unsaved.
@@ -321,6 +352,7 @@ function LoadedDocument({
 
   /** Save all that was typed, also what the rich text editor has yet to report. When it could not be, say so. */
   const saveAll = async () => {
+    commitTyped()
     if (await session.saveAll()) return true
     // A failed save shows its own banner.
     if (session.getState().save !== 'failed') toast({ title: t('document.stillSaving'), tone: 'danger' })
@@ -377,6 +409,11 @@ function LoadedDocument({
     }
   }
 
+  /** The document is gone, and with it anything typed since. */
+  const leaveFor = (route: string) => () => {
+    session.abandon()
+    navigate(route)
+  }
   const documentId = () => session.documentId as string
   const rev = () => {
     const value = session.revision
@@ -445,7 +482,7 @@ function LoadedDocument({
       run: () =>
         void act(
           () => api['documents.discardDraft']({ id: documentId(), ...rev() }),
-          gone ? () => navigate(`/type/${type.name}`) : undefined,
+          gone ? leaveFor(`/type/${type.name}`) : undefined,
           t('document.discarded'),
         ),
     })
@@ -458,7 +495,7 @@ function LoadedDocument({
       run: () =>
         void act(
           () => api['documents.delete']({ id: documentId() }),
-          () => navigate(isAsset ? '/media' : `/type/${type.name}`),
+          leaveFor(isAsset ? '/media' : `/type/${type.name}`),
           t('document.deleted', { title }),
         ),
     })
@@ -1119,6 +1156,18 @@ function LoadedDocument({
       />
     </article>
   )
+}
+
+/**
+ * Some inputs, such as JSON and tags, write what was typed when they are left.
+ * A shortcut does not leave them, so they are left and entered again.
+ */
+function commitTyped(): void {
+  const active = document.activeElement
+  if (!(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)) return
+  if (!active.closest('.vs-document-region .vs-form')) return
+  active.blur()
+  active.focus()
 }
 
 /** The issues that stop publishing. A warning does not. */

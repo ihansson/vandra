@@ -258,7 +258,8 @@ export declare function indexIssues(issues: readonly ValidationIssue[]): IssueIn
 export declare function issuesAt(index: IssueIndex, path: Path): ValidationIssue[];
 export declare function issuesUnder(index: IssueIndex, path: Path): number;
 export declare function setStep(doc: unknown, path: Path, value: unknown): PatchStep[];
-export declare function expectFrom<T extends Record<string, unknown>>(doc: T, steps: readonly PatchStep[]): PatchStep[];
+export declare function expectFrom<T extends Record<string, unknown>>(doc: T, steps: readonly PatchStep[], keepOwn?: boolean): PatchStep[];
+export declare function covers(stored: unknown, seen: unknown): boolean;
 export declare function rekey<T>(value: T, top?: boolean): T;
 export declare function insertStep(doc: unknown, path: Path, value: Record<string, unknown>, after?: string, before?: string): PatchStep[];
 export declare function moveToStep(doc: unknown, path: Path, key: string, index: number): PatchStep[];
@@ -506,19 +507,28 @@ export declare class DocumentSession {
     private published;
     private readonly others;
     private expiry;
+    private edits;
+    private reads;
+    private missed;
+    private created;
     constructor(options: SessionOptions);
     getState: () => SessionState;
     subscribe: (listener: () => void) => (() => void);
     get documentId(): string | undefined;
     get revision(): string | undefined;
     private update;
+    onCreated(created: ((id: string) => void) | undefined): void;
+    private read;
     load(): Promise<void>;
+    private take;
+    private reread;
     hold(key: unknown): void;
     release(key: unknown): void;
     private get idle();
     change(steps: readonly PatchStep[]): void;
     private schedule;
     get signedOut(): boolean;
+    get canRetry(): boolean;
     resume(): Promise<void>;
     discardKept(): Promise<void>;
     get dirty(): boolean;
@@ -534,6 +544,8 @@ export declare class DocumentSession {
     private get now();
     private noteEditor;
     private updateEditors;
+    settle(): Promise<boolean>;
+    abandon(): void;
     dispose(): void;
 }
 export declare function sameContent(a: Record<string, unknown>, b: Record<string, unknown>): boolean;
@@ -1089,6 +1101,9 @@ export declare const studioStrings: {
     readonly 'document.kept.saveAs': 'Save as {name}';
     readonly 'document.kept.discard': 'Discard them';
     readonly 'document.signedOut': 'Your sign-in has run out, so your latest changes are not saved yet. They are kept here and saved as soon as you sign in again.';
+    readonly 'kept.left': 'Your changes to “{title}” are not saved yet. They are kept while this page is open.';
+    readonly 'kept.open': 'Open it';
+    readonly 'kept.discard': 'Discard changes';
     readonly 'document.saveFailed': 'Your changes were not saved. {message}';
     readonly 'document.compare.published': 'Published now';
     readonly 'document.compare.draft': 'Your draft';

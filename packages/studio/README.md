@@ -177,6 +177,7 @@ pnpm --filter @vandra/studio dev        # the Studio on an in-memory demo projec
 pnpm --filter @vandra/studio test       # unit tests: steps, the session on core and over HTTP, the static server
 pnpm --filter @vandra/studio e2e        # 39 browser checks on the demo project; starts its own dev server
 pnpm --filter @vandra/studio e2e:bundle # the prebuilt Studio against @vandra/server in local mode, after pnpm build
+pnpm --filter @vandra/studio e2e:together # two people typing in the prebuilt Studio over a slow connection, and leaving while offline, after pnpm build
 pnpm --filter @vandra/studio e2e:hosted # the prebuilt Studio on a hosted server: login, running out, preview, direct uploads, after pnpm build
 pnpm --filter @vandra/studio e2e:strings # every screen in the pseudo-locale: fails on any text that is not from the catalogue; starts its own dev server
 pnpm --filter @vandra/studio e2e:a11y   # WCAG 2.2 AA: axe on every screen in both schemes and densities, every task by keyboard, focus and reflow; starts its own dev server
@@ -360,13 +361,19 @@ These are the settled decisions that matter inside this package. What Vandra pro
 155. **The rich text toolbar draws no rules between its groups when the field is narrow enough to wrap it**, since a rule could end up alone at the end of a line. Space keeps the groups apart.
 156. **The hidden types pane's strip and its buttons say "content"**, as the pane's header does.
 157. **An action on a document waits for what an input still holds.** The rich text editor reports typing up to a second late, so Publish, Save, a plugin's action and the rest go through `session.saveAll()`, which waits for it (three seconds at most) and stops the action if it does not come. What is typed while the action runs is saved before the document is read again. A draft typed back to the published copy is dropped with `ifPublishedRev`, so it stays when someone unpublished the document meanwhile.
+158. **Reading an open document again never replaces what is being typed.** Inputs start again (a new `epoch`) only when the whole document is replaced on purpose: the first load, "keep theirs", or dropping changes. After someone else's save or the person's own publish the new content goes into the inputs that are there, so the caret, an open dialog and full screen stay. When something is typed before the answer arrives, the answer is not shown and the next save merges it.
+159. **What an input expects is what the person saw.** When a save brings someone else's change back while more is already typed, the next save still names the revision that typing was based on, so the server compares it with their change. Rich text takes their change in place, and a step for a part it has not shown yet keeps the old expectation: a clash is a conflict, never a silent overwrite.
+160. **JSON is a change from the first keystroke.** It counts as unsaved while typed, is written when the field is left (also by leaving the document or publishing with the shortcut), and passing through it writes nothing.
+161. **A document left with unsaved changes keeps them** (`KeptDocuments`). When the last save fails, or on a store without drafts was never asked for, a notice above the page names the document with "Open it" and "Discard changes". It is tried again when the connection comes back and every 15 seconds, only as the person who typed it, and closing the tab asks first. The changes live in the page's memory, not in browser storage, so content is not left behind on a shared computer.
 
 ## Known rough edges
 
 - A dev rebuild reloads the whole page; there is no hot module replacement. The Studio saves as it goes, so only the scroll position and an open dialog are lost.
 
 - The rich text editor reports changes in batches, up to about a second after a keystroke. The page says "Unsaved" from the keystroke on, and closing the tab then asks first.
-- A rich text field remounts when its document is reloaded from outside, which loses the caret.
+- When the answer to the first save of a new document is lost on the way, trying again creates it a second time.
+- A document someone else deletes stays on screen until the next save or read, since the change feed does not announce deletions.
+- Typing within about a tenth of a second after clicking into another paragraph can put the rest of the text where the caret was before. The editor library takes up a new caret with that delay.
 - Issues shown inside a custom block's dialog are the saved ones, so they stay until the dialog is saved.
 - `@vandra/server` logs the `unsupported` (501) answer of the one `documents.preview` probe on a server without preview settings as an error.
 - The bundle is about 810 kB minified, in one chunk.

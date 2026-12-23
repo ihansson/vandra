@@ -301,6 +301,9 @@ export const STUDIO_ENGLISH = {
   'document.kept.discard': 'Discard them',
   'document.signedOut':
     'Your sign-in has run out, so your latest changes are not saved yet. They are kept here and saved as soon as you sign in again.',
+  'kept.left': 'Your changes to “{title}” are not saved yet. They are kept while this page is open.',
+  'kept.open': 'Open it',
+  'kept.discard': 'Discard changes',
   'document.saveFailed': 'Your changes were not saved. {message}',
   'document.compare.published': 'Published now',
   'document.compare.draft': 'Your draft',

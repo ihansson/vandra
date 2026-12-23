@@ -12,6 +12,7 @@
 import type { TypeManifest } from '@vandra/core'
 import {
   Avatar,
+  Button,
   ButtonLink,
   type Command,
   CommandPalette,
@@ -123,6 +124,52 @@ function useTrail(route: string, titles: Map<string, string>) {
     fromDocument.current = Date.now()
   }, [])
   return { back, markFromDocument }
+}
+
+/** How often a save that failed is tried again for a document that was left, in milliseconds. */
+const KEPT_RETRY_MS = 15_000
+
+/** The documents left with unsaved changes: they are tried again, and can be opened or let go. */
+function KeptNotice() {
+  const { kept, signIn, navigate } = useStudio()
+  const t = useT()
+  const left = useSyncExternalStore(kept.subscribe, kept.getSnapshot)
+  const { epoch, actor } = useSyncExternalStore(signIn.subscribe, signIn.getState)
+  const waiting = left.length > 0
+  useEffect(() => {
+    if (epoch > 0) kept.retry(actor.id, true)
+  }, [kept, epoch, actor.id])
+  useEffect(() => {
+    if (!waiting) return
+    const again = () => kept.retry(actor.id)
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    const timer = window.setInterval(again, KEPT_RETRY_MS)
+    window.addEventListener('online', again)
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('online', again)
+      window.removeEventListener('beforeunload', warn)
+    }
+  }, [kept, waiting, actor.id])
+  // What someone else typed before this person signed in waits for them, and is not named here.
+  const mine = left.filter((entry) => entry.actor === actor.id)
+  if (mine.length === 0) return null
+  return (
+    <div className="vs-banner vs-banner-danger vs-kept" role="alert" data-testid="kept">
+      {mine.map((entry) => (
+        <div key={entry.key} className="vs-kept-row">
+          <p>{t('kept.left', { title: entry.title || t('document.untitled') })}</p>
+          <Button size="sm" onClick={() => navigate(entry.route)}>
+            {t('kept.open')}
+          </Button>
+          <Button size="sm" variant="quiet" onClick={() => kept.discard(entry)}>
+            {t('kept.discard')}
+          </Button>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export function Shell({ title, route }: StudioSlotProps['Shell']) {
@@ -455,6 +502,7 @@ export function Shell({ title, route }: StudioSlotProps['Shell']) {
               <Slot name="Rail" Default={Rail} props={{ title, items: railItems }} />
               <div className="vs-region">
                 {expired ? <SignInAgain /> : null}
+                <KeptNotice />
                 {region}
               </div>
               <span className="vs-visually-hidden" data-testid="actor-name">

@@ -664,6 +664,12 @@ describe('unpublish, discard and delete', () => {
   it('discarding a draft leaves the published copy as it was', async () => {
     const { ed, store } = setup({ documents: [ada] })
     await ed.call('documents.patch', { id: 'ada', patch: [{ set: { path: ['name'], value: 'Changed' } }] })
+    // Someone who expects another published copy than the one that would be left is refused.
+    const kept = await failure(ed.call('documents.discardDraft', { id: 'ada', ifPublishedRev: 'seen' }))
+    expect(kept).toMatchObject({
+      code: 'conflict',
+      details: { reason: 'published_changed', publishedRev: 'rev-ada' },
+    })
     expect(await ed.call('documents.discardDraft', { id: 'ada' })).toEqual({ id: 'ada', discarded: true })
     expect(store.copies('ada')).toEqual({ draft: undefined, published: ada })
     expect(await ed.call('documents.discardDraft', { id: 'ada' })).toEqual({ id: 'ada', discarded: false })

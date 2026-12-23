@@ -266,6 +266,7 @@ export const STUDIO_ENGLISH = {
   'document.discard.neverPublished': 'This document was never published, so discarding the draft removes it.',
   'document.discard.body': 'The changes in this draft are lost. The published version stays as it is.',
   'document.discarded': 'Draft discarded',
+  'document.stillSaving': 'Your last change is not saved yet. Try again in a moment.',
   'document.delete': 'Delete',
   'document.delete.title': 'Delete this document?',
   'document.delete.body': 'Both the draft and the published version are removed.',

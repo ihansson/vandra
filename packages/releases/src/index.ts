@@ -172,7 +172,10 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
     if (core) return core
     throw new VandraError('internal', 'The releases plugin has not been set up. List it in vandra.config.')
   }
-  const store = releaseStore(() => bound().store)
+  const store = releaseStore(
+    () => bound().store,
+    () => scheduling(),
+  )
   const self = `system:${PLUGIN_NAME}`
   /** Writes from a hook, which has no operation context: straight to the store, as the plugin. */
   const hookWrite =

@@ -477,6 +477,7 @@ export interface SessionOptions {
     drafts: boolean;
     warnings?: boolean;
     debounceMs?: number;
+    holdMs?: number;
     onWrite?: () => void;
     onCreated?: (id: string) => void;
     self?: string;
@@ -500,6 +501,7 @@ export declare class DocumentSession {
     private running;
     private timer;
     private readonly holds;
+    private waiting;
     private readonly blank;
     private published;
     private readonly others;
@@ -521,9 +523,12 @@ export declare class DocumentSession {
     discardKept(): Promise<void>;
     get dirty(): boolean;
     flush(): Promise<void>;
+    saveAll(): Promise<boolean>;
+    private released;
     private send;
     get conflict(): SessionConflict | undefined;
     resolveConflict(choose: (path: Path) => ConflictChoice): Promise<void>;
+    private readPublished;
     reload(): Promise<void>;
     refresh(): Promise<void>;
     private get now();
@@ -1052,6 +1057,7 @@ export declare const studioStrings: {
     readonly 'document.discard.neverPublished': 'This document was never published, so discarding the draft removes it.';
     readonly 'document.discard.body': 'The changes in this draft are lost. The published version stays as it is.';
     readonly 'document.discarded': 'Draft discarded';
+    readonly 'document.stillSaving': 'Your last change is not saved yet. Try again in a moment.';
     readonly 'document.delete': 'Delete';
     readonly 'document.delete.title': 'Delete this document?';
     readonly 'document.delete.body': 'Both the draft and the published version are removed.';

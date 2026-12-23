@@ -359,6 +359,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 154. **The form's section links are muted**, so they read as a way through the form rather than as headings, and the conflict screen's two choices are both drawn as buttons, the kept one with a check.
 155. **The rich text toolbar draws no rules between its groups when the field is narrow enough to wrap it**, since a rule could end up alone at the end of a line. Space keeps the groups apart.
 156. **The hidden types pane's strip and its buttons say "content"**, as the pane's header does.
+157. **An action on a document waits for what an input still holds.** The rich text editor reports typing up to a second late, so Publish, Save, a plugin's action and the rest go through `session.saveAll()`, which waits for it (three seconds at most) and stops the action if it does not come. What is typed while the action runs is saved before the document is read again. A draft typed back to the published copy is dropped with `ifPublishedRev`, so it stays when someone unpublished the document meanwhile.
 
 ## Known rough edges
 

@@ -802,6 +802,7 @@ export declare const builtinOperations: readonly [import("./define.js").Operatio
 }, false>, "documents.unpublish">, import("./define.js").OperationDef<import("./input.js").InputSchema<{
     id: string;
     ifRev?: string | undefined;
+    ifPublishedRev?: string | undefined;
     force?: boolean | undefined;
     dryRun?: boolean | undefined;
 }, false>, import("./input.js").InputSchema<{

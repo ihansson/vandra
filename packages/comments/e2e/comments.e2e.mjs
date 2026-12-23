@@ -141,7 +141,9 @@ try {
     await thread.getByRole('button', { name: 'Reply' }).click()
     await page.getByRole('textbox', { name: 'Reply' }).fill('Yes, it is.')
     await page.getByTestId('comments-reply').getByRole('button', { name: 'Reply' }).click()
-    await thread.getByText('Yes, it is.').waitFor()
+    // Not the box it was written in, which closes a moment after the reply shows.
+    await thread.locator('.vsc-text', { hasText: 'Yes, it is.' }).waitFor()
+    await page.getByTestId('comments-reply').waitFor({ state: 'detached' })
     const saved = (await threads()).find((one) => one.messages[0].text === 'Is this caption right?')
     expect(
       saved?.field?.[0] === 'body' && saved.field[1]._key === 'two',
@@ -266,7 +268,9 @@ try {
     await page.keyboard.press('Enter')
     await page.keyboard.type('And again')
     await page.keyboard.press('Control+Enter')
-    await thread.getByText('And again').waitFor()
+    // Not the box it was written in, which closes a moment after the reply shows.
+    await thread.locator('.vsc-text', { hasText: 'And again' }).waitFor()
+    await page.getByTestId('comments-reply').waitFor({ state: 'detached' })
     await thread.getByRole('button', { name: 'Resolve' }).focus()
     await page.keyboard.press('Enter')
     await page.getByRole('button', { name: /resolved thread/ }).waitFor()

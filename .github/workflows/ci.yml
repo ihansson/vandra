@@ -137,6 +137,8 @@ jobs:
         run: pnpm --filter @vandra/studio exec playwright install-deps chromium
       - name: Editing, history and conflicts
         run: timeout --kill-after=10s 900s pnpm --filter @vandra/studio e2e
+      - name: Two people typing over a slow connection
+        run: timeout --kill-after=10s 300s pnpm --filter @vandra/studio e2e:together
       - name: Accessibility
         run: timeout --kill-after=10s 900s pnpm --filter @vandra/studio e2e:a11y
 

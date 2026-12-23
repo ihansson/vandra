@@ -171,21 +171,34 @@ export function setStep(doc: unknown, path: Path, value: unknown): PatchStep[] {
 export function expectFrom<T extends Record<string, unknown>>(
   doc: T,
   steps: readonly PatchStep[],
+  /** Keep what a step expects when the document holds something else there, not just something more. */
+  keepOwn = false,
 ): PatchStep[] {
   let current = doc
   const seen = (path: Path) => {
     const value = getAtPath(current, path)
     return value === undefined ? undefined : structuredClone(value)
   }
+  const expected = (own: unknown, path: Path) => {
+    const value = seen(path) ?? null
+    return keepOwn && own !== undefined && !covers(value, own) ? own : value
+  }
   const out: PatchStep[] = []
   for (const step of steps) {
     let next: PatchStep = step
-    if ('set' in step) next = { set: { ...step.set, expect: seen(step.set.path) ?? null } }
-    else if ('unset' in step) next = { unset: { ...step.unset, expect: seen(step.unset.path) ?? null } }
+    if ('set' in step) next = { set: { ...step.set, expect: expected(step.set.expect, step.set.path) } }
+    else if ('unset' in step)
+      next = { unset: { ...step.unset, expect: expected(step.unset.expect, step.unset.path) } }
     else if ('remove' in step) {
       const item = seen([...step.remove.path, { _key: step.remove.key }])
       // An item this document never had keeps what the input saw.
-      if (item !== undefined) next = { remove: { ...step.remove, expect: item } }
+      if (item !== undefined)
+        next = {
+          remove: {
+            ...step.remove,
+            expect: expected(step.remove.expect, [...step.remove.path, { _key: step.remove.key }]),
+          },
+        }
     }
     out.push(next)
     try {
@@ -196,6 +209,30 @@ export function expectFrom<T extends Record<string, unknown>>(
     }
   }
   return out
+}
+
+/**
+ * Whether `stored` is `seen`, perhaps with more filled in: the server adds
+ * defaults on saving, which an input with its own copy has not seen. Anything
+ * else that differs was written by someone else.
+ */
+export function covers(stored: unknown, seen: unknown): boolean {
+  if (Array.isArray(seen))
+    return (
+      Array.isArray(stored) &&
+      stored.length === seen.length &&
+      seen.every((item, index) => covers(stored[index], item))
+    )
+  if (seen !== null && typeof seen === 'object')
+    return (
+      stored !== null &&
+      typeof stored === 'object' &&
+      !Array.isArray(stored) &&
+      Object.entries(seen).every(
+        ([name, value]) => value === undefined || covers((stored as Record<string, unknown>)[name], value),
+      )
+    )
+  return stored === seen
 }
 
 /** Give every object inside an array a fresh `_key`, at any depth. For duplicating items. */

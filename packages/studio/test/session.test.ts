@@ -10,6 +10,7 @@ import {
   DocumentSession,
   type StudioAdapter,
 } from '../src/index.js'
+import { KeptDocuments, keptKey } from '../src/kept.js'
 import { setStep } from '../src/model.js'
 import { sameContent } from '../src/session.js'
 
@@ -303,8 +304,143 @@ describe('a document session on a store with drafts', () => {
     expect(session.getState().epoch).toBe(epoch)
     await api['documents.patch']({ id: 'ada', patch: [{ set: { path: ['name'], value: 'Ada L.' } }] })
     await session.refresh()
-    expect(session.getState().epoch).toBe(epoch + 1)
     expect(doc(session).name).toBe('Ada L.')
+    // The change is shown without starting inputs again.
+    expect(session.getState().epoch).toBe(epoch)
+  })
+})
+
+describe('a document session two people write to', () => {
+  /** A session whose requests wait for `gate`, or fail while `offline`. */
+  async function slow(id: string) {
+    const { core } = await createDemo({})
+    const direct = createCoreAdapter(core)
+    const net = { offline: false, gate: undefined as Promise<void> | undefined }
+    const adapter: StudioAdapter = {
+      ...direct,
+      async call(name, input) {
+        if (net.offline) throw new TypeError('Failed to fetch')
+        const answer = await direct.call(name, input)
+        await net.gate
+        return answer
+      },
+    }
+    const other = createApi(direct)
+    const session = new DocumentSession({ api: createApi(adapter), id, drafts: true, debounceMs: 5_000 })
+    await session.load()
+    const stored = async () =>
+      (await other['documents.get']({ id, perspective: 'draft' })).document as StoredDocument
+    return { session, other, net, stored }
+  }
+  const held = () => {
+    let open = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    return { gate, open }
+  }
+
+  it('keeps what is typed while another person’s change is read', async () => {
+    const { session, other, net, stored } = await slow('ada')
+    await other['documents.patch']({ id: 'ada', patch: [{ set: { path: ['role'], value: 'Theirs' } }] })
+    const { gate, open } = held()
+    net.gate = gate
+    const reading = session.refresh()
+    session.change(setStep(doc(session), ['name'], 'Typed meanwhile'))
+    open()
+    net.gate = undefined
+    await reading
+    expect(doc(session).name).toBe('Typed meanwhile')
+    await session.flush()
+    expect(await stored()).toMatchObject({ name: 'Typed meanwhile', role: 'Theirs' })
+    expect(doc(session)).toMatchObject({ name: 'Typed meanwhile', role: 'Theirs' })
+  })
+
+  it('reports a conflict, not an overwrite, for words typed before a merged change was seen', async () => {
+    const { session, other, net, stored } = await slow('ada')
+    const before = doc(session)
+    session.change(setStep(before, ['role'], 'Mine'))
+    await other['documents.patch']({ id: 'ada', patch: [{ set: { path: ['name'], value: 'Theirs' } }] })
+    const { gate, open } = held()
+    net.gate = gate
+    const saving = session.flush()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    // Typed while the save that brings their change back is under way.
+    session.change(setStep(doc(session), ['name'], 'Mine too'))
+    open()
+    net.gate = undefined
+    await saving
+    expect(session.getState().error?.code).toBe('conflict')
+    expect((await stored()).name).toBe('Theirs')
+    expect(doc(session).name).toBe('Mine too')
+  })
+
+  it('takes a change it had to wait with once an input lets go', async () => {
+    const { session, other } = await slow('ada')
+    const input = {}
+    session.hold(input)
+    await other['documents.patch']({ id: 'ada', patch: [{ set: { path: ['name'], value: 'Theirs' } }] })
+    await session.refresh()
+    expect(doc(session).name).not.toBe('Theirs')
+    session.release(input)
+    await expect.poll(() => doc(session).name).toBe('Theirs')
+  })
+
+  it('keeps a document that was left while its save failed, and saves it later', async () => {
+    const { session, net, stored } = await slow('ada')
+    const kept = new KeptDocuments()
+    const key = keptKey('me', 'ada', '')
+    const entry = { key, session, route: '/doc/ada', title: 'Ada', actor: 'me' }
+    net.offline = true
+    session.change(setStep(doc(session), ['name'], 'Written offline'))
+    kept.leave(entry)
+    await expect.poll(() => kept.getSnapshot()).toEqual([entry])
+    expect(kept.find(key)).toBe(session)
+    expect(kept.find(keptKey('someone else', 'ada', ''))).toBeUndefined()
+    net.offline = false
+    // Never sent for anyone but the person who typed it.
+    kept.retry('someone else')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect((await stored()).name).not.toBe('Written offline')
+    kept.retry('me')
+    await expect.poll(() => kept.getSnapshot()).toEqual([])
+    expect((await stored()).name).toBe('Written offline')
+  })
+
+  it('does not list a document left while its last save is still under way', async () => {
+    const { session, net, stored } = await slow('ada')
+    const kept = new KeptDocuments()
+    const { gate, open } = held()
+    net.gate = gate
+    session.change(setStep(doc(session), ['name'], 'On its way'))
+    void session.flush()
+    kept.leave({ key: keptKey('me', 'ada', ''), session, route: '/doc/ada', title: 'Ada', actor: 'me' })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(kept.getSnapshot()).toEqual([])
+    open()
+    await expect.poll(() => kept.find(keptKey('me', 'ada', ''))).toBeUndefined()
+    expect(kept.getSnapshot()).toEqual([])
+    expect((await stored()).name).toBe('On its way')
+  })
+
+  it('lets go of a kept document that is opened again or discarded', async () => {
+    const { session, net, stored } = await slow('ada')
+    const kept = new KeptDocuments()
+    const entry = { key: keptKey('me', 'ada', ''), session, route: '/doc/ada', title: 'Ada', actor: 'me' }
+    net.offline = true
+    session.change(setStep(doc(session), ['name'], 'Written offline'))
+    kept.leave(entry)
+    await expect.poll(() => kept.getSnapshot().length).toBe(1)
+    expect(kept.claim(session)).toBe(true)
+    expect(kept.claim(session)).toBe(false)
+    expect(kept.getSnapshot()).toEqual([])
+    kept.leave(entry)
+    await expect.poll(() => kept.getSnapshot().length).toBe(1)
+    kept.discard(entry)
+    expect(session.dirty).toBe(false)
+    net.offline = false
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect((await stored()).name).not.toBe('Written offline')
   })
 })
 

@@ -94,6 +94,7 @@ pnpm --filter @vandra/studio e2e         # the Studio on its demo project: editi
 pnpm --filter @vandra/studio e2e:a11y    # WCAG 2.2 AA with axe on every screen, every task by keyboard
 pnpm --filter @vandra/studio e2e:bundle  # the prebuilt Studio against the real server
 pnpm --filter @vandra/studio e2e:plugins # a project's vandra.studio.ts: views, tools, slot overrides, reload
+pnpm --filter @vandra/studio e2e:together # two people typing over a slow connection (after pnpm build)
 pnpm --filter @vandra/studio e2e:hosted  # sign-in, preview links and direct uploads on a hosted server
 pnpm --filter @vandra/i18n e2e           # the Translations tab and screen
 ```

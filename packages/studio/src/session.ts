@@ -132,11 +132,19 @@ export class DocumentSession {
   /** Who else changed the document, and when, while that counts as editing. */
   private readonly others = new Map<string, number>()
   private expiry: ReturnType<typeof setTimeout> | undefined
+  /** Goes up with everything typed, so a read that took a while can tell whether it is out of date. */
+  private edits = 0
+  /** The latest read of the document. An older one that answers later is dropped. */
+  private reads = 0
+  /** Someone else's change came while something here was unsaved, and has not been taken yet. */
+  private missed = false
+  private created: ((id: string) => void) | undefined
 
   constructor(options: SessionOptions) {
     this.options = options
     this.api = options.api
     this.id = options.id
+    this.created = options.onCreated
     const fresh = options.id === undefined
     this.blank = {
       ...BLANK,
@@ -179,49 +187,100 @@ export class DocumentSession {
     for (const listener of this.listeners) listener()
   }
 
-  /** Read the document from the server, dropping any unsent changes. */
+  /** What to do with the id once a new document is created. Nothing, when its editor is no longer shown. */
+  onCreated(created: ((id: string) => void) | undefined): void {
+    this.created = created
+  }
+
+  /** The document as the server holds it, or `null` when there is none. */
+  private async read(id: string) {
+    const working = (await this.api['documents.get']({ id, perspective: 'draft' })).document
+    if (!working) return null
+    const { _status, _incomplete, ...doc } = working
+    this.noteEditor(working)
+    const hasDraft = this.options.drafts && _status === 'draft'
+    // A draft may sit on top of a published copy. Only a second read can tell.
+    const published = hasDraft
+      ? (await this.api['documents.get']({ id, perspective: 'published' })).document
+      : working
+    let issues: ValidationIssue[] = []
+    let warnings: ValidationIssue[] = []
+    if (_incomplete || this.options.warnings) {
+      // An empty dry-run patch returns what is left before publishing without writing.
+      const checked = await this.api['documents.patch']({ id, patch: [], dryRun: true })
+      issues = checked.issues
+      warnings = checked.warnings ?? []
+    }
+    return {
+      doc: doc as SessionDocument,
+      hasDraft,
+      published: published ? (stripStatus(published) as SessionDocument) : undefined,
+      issues,
+      warnings,
+    }
+  }
+
+  /** Read the document from the server, dropping any unsent changes. Inputs start again from it. */
   async load(): Promise<void> {
     if (this.id === undefined) return
     clearTimeout(this.timer)
     this.pending = []
+    const turn = ++this.reads
     try {
-      const working = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
-      if (!working) {
-        this.update({ status: 'missing', doc: null })
+      const found = await this.read(this.id)
+      if (turn === this.reads) this.take(found, true)
+    } catch (error) {
+      if (turn === this.reads) this.update({ status: 'error', error: toStudioError(error) })
+    }
+  }
+
+  /** Show what was read. `restart` makes inputs that keep their own state start again. */
+  private take(found: Awaited<ReturnType<DocumentSession['read']>>, restart: boolean): void {
+    if (!found) {
+      this.update({ status: 'missing', doc: null })
+      return
+    }
+    const { doc, hasDraft, published, issues, warnings } = found
+    this.rev = doc._rev
+    this.published = published
+    const { error: _dropped, ...rest } = this.state
+    this.state = rest
+    this.update({
+      status: 'ready',
+      doc,
+      isNew: false,
+      hasDraft,
+      hasPublished: published !== undefined,
+      save: this.idle,
+      issues,
+      warnings,
+      epoch: this.state.epoch + (restart ? 1 : 0),
+    })
+  }
+
+  /**
+   * Read the document again while someone may be typing in it. Inputs are not
+   * started again, and what is typed before the answer arrives is never
+   * replaced: then only what the answer says about the published copy is
+   * taken. The next save, which still names the revision the typing was based
+   * on, merges the rest or reports a conflict.
+   */
+  private async reread(): Promise<void> {
+    for (;;) {
+      if (this.id === undefined) return
+      const turn = ++this.reads
+      const { edits } = this
+      const found = await this.read(this.id)
+      if (turn !== this.reads) return
+      if (edits === this.edits && !this.dirty && !this.running) return this.take(found, false)
+      if (this.dirty || this.running) {
+        this.missed = true
+        if (!found) return
+        this.published = found.published
+        this.update({ hasDraft: found.hasDraft, hasPublished: found.published !== undefined })
         return
       }
-      const { _status, _incomplete, ...doc } = working
-      this.noteEditor(working)
-      const hasDraft = this.options.drafts && _status === 'draft'
-      // A draft may sit on top of a published copy. Only a second read can tell.
-      const published = hasDraft
-        ? (await this.api['documents.get']({ id: this.id, perspective: 'published' })).document
-        : working
-      this.rev = doc._rev
-      this.published = published ? (stripStatus(published) as SessionDocument) : undefined
-      let issues: ValidationIssue[] = []
-      let warnings: ValidationIssue[] = []
-      if (_incomplete || this.options.warnings) {
-        // An empty dry-run patch returns what is left before publishing without writing.
-        const checked = await this.api['documents.patch']({ id: this.id, patch: [], dryRun: true })
-        issues = checked.issues
-        warnings = checked.warnings ?? []
-      }
-      const { error: _dropped, ...rest } = this.state
-      this.state = rest
-      this.update({
-        status: 'ready',
-        doc: doc as SessionDocument,
-        isNew: false,
-        hasDraft,
-        hasPublished: published !== null,
-        save: this.idle,
-        issues,
-        warnings,
-        epoch: this.state.epoch + 1,
-      })
-    } catch (error) {
-      this.update({ status: 'error', error: toStudioError(error) })
+      // Typed and saved in the meantime, so this answer is older than what is shown: ask again.
     }
   }
 
@@ -233,6 +292,7 @@ export class DocumentSession {
   hold(key: unknown): void {
     if (this.holds.has(key)) return
     this.holds.add(key)
+    this.edits++
     if (this.state.save === 'saved') this.update({ save: 'unsaved' })
   }
 
@@ -241,6 +301,8 @@ export class DocumentSession {
     if (!this.holds.delete(key)) return
     if (this.holds.size === 0) for (const done of this.waiting.splice(0)) done()
     if (this.state.save === 'unsaved' && !this.dirty) this.update({ save: 'saved' })
+    // Someone else's change waited for this.
+    if (this.missed && !this.dirty) void this.refresh()
   }
 
   /** What the save state is once nothing is queued or under way. */
@@ -260,6 +322,7 @@ export class DocumentSession {
       this.update({ error: toStudioError(error) })
       return
     }
+    this.edits++
     this.pending = squashSteps([...this.pending, ...steps])
     // After a conflict, or while nobody is signed in, saving waits. The changes are kept.
     const blocked = this.state.error?.code === 'conflict' || this.signedOut
@@ -277,11 +340,18 @@ export class DocumentSession {
     return this.state.error?.code === 'unauthenticated'
   }
 
+  /** The last save did not get through, such as while offline, so the same changes may go when sent again. */
+  get canRetry(): boolean {
+    return this.options.drafts && this.state.save === 'failed' && this.state.error?.code === 'internal'
+  }
+
   /**
-   * Someone signed in again after the sign-in ran out: send what was kept.
-   * On a store without drafts the changes wait for Save as before.
+   * Someone signed in again after the sign-in ran out, or the connection is
+   * back: send what was kept. On a store without drafts the changes wait for
+   * Save as before.
    */
   async resume(): Promise<void> {
+    if (this.canRetry) return this.flush()
     if (!this.signedOut) return
     // It ran out before the document could even be read.
     if (this.state.status === 'error') return this.load()
@@ -356,6 +426,7 @@ export class DocumentSession {
       let issues: ValidationIssue[]
       let warnings: ValidationIssue[]
       let created = false
+      let merged = false
       if (this.id === undefined) {
         // The first save of a new document creates it with everything typed so far.
         const local = applyPatchSteps(this.blank, steps)
@@ -380,9 +451,14 @@ export class DocumentSession {
         saved = result.document
         issues = result.issues
         warnings = result.warnings ?? []
+        merged = result.merged
       }
       this.sending = []
-      this.rev = saved._rev
+      // Someone else's change came along while more was typed here. What was typed is based on the copy
+      // before it, so the next save still names that revision, and the server checks it against theirs.
+      const behind = merged && (this.pending.length > 0 || this.holds.size > 0)
+      if (!behind) this.rev = saved._rev
+      this.missed = behind
       const { error: _cleared, ...rest } = this.state
       this.state = rest
       // A draft that has come back to what is published is not a change (typing a letter and
@@ -424,7 +500,7 @@ export class DocumentSession {
         issues,
         warnings,
       })
-      if (created) this.options.onCreated?.(saved._id)
+      if (created) this.created?.(saved._id)
       this.options.onWrite?.()
     } catch (error) {
       // Nothing was written. Keep the steps so the next save sends them again.
@@ -500,9 +576,18 @@ export class DocumentSession {
    * with drafts.
    */
   async reload(): Promise<void> {
+    if (this.state.error?.code === 'conflict' || this.state.status !== 'ready') {
+      while (this.running) await this.running
+      return this.load()
+    }
     if (this.options.drafts && this.dirty) await this.saveAll()
     while (this.running) await this.running
-    await this.load()
+    try {
+      await this.reread()
+    } catch {
+      // What is shown stays. The next save or change reads again.
+      this.missed = true
+    }
   }
 
   /**
@@ -514,6 +599,7 @@ export class DocumentSession {
   async refresh(): Promise<void> {
     while (this.running) await this.running
     if (this.id === undefined || this.state.status !== 'ready') return
+    this.missed = false
     try {
       const current = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
       if (current && current._rev === this.rev) {
@@ -523,8 +609,11 @@ export class DocumentSession {
       }
       // Who wrote it is worth knowing even when the change cannot be taken yet.
       if (current) this.noteEditor(current)
-      if (this.dirty || this.running || this.state.save !== 'saved') return
-      await this.load()
+      if (this.dirty || this.running || this.state.save !== 'saved') {
+        this.missed = true
+        return
+      }
+      await this.reread()
     } catch {
       // The next save will report whatever is wrong.
     }
@@ -568,7 +657,28 @@ export class DocumentSession {
     if (oldest) this.expiry = setTimeout(() => this.updateEditors(), oldest.at + PRESENCE_MS - now + 50)
   }
 
-  /** The editor is going away: send unsent changes now, in the background. */
+  /**
+   * The editor is no longer shown: save what is left, also what an input still
+   * reports as it goes. On a store without drafts nothing is sent, since a
+   * write there is live and waits for Save. Answers whether anything is left.
+   */
+  async settle(): Promise<boolean> {
+    await this.released()
+    // An input that goes away reports its last change just after it lets go.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    while (this.running) await this.running
+    if (this.options.drafts && this.pending.length > 0) await this.flush()
+    return !this.dirty
+  }
+
+  /** Forget every unsent change, for a document that was deleted or changes nobody wants. */
+  abandon(): void {
+    clearTimeout(this.timer)
+    this.pending = []
+    this.holds.clear()
+  }
+
+  /** The editor is going away and everything is saved. */
   dispose(): void {
     clearTimeout(this.expiry)
     clearTimeout(this.timer)

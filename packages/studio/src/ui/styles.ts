@@ -495,6 +495,9 @@ fieldset.vs-field-set > .vs-field-markers { position: absolute; inset-block-star
 .vs-table tr:last-child td { border-bottom: 0; }
 .vs-pager { display: flex; justify-content: space-between; align-items: center; margin-top: .75rem; }
 .vs-signin-again { margin: 0; border-radius: 0; border-width: 0 0 1px; }
+.vs-kept { margin: 0; border-radius: 0; border-width: 0 0 1px; display: grid; gap: var(--vs-space-2); }
+.vs-kept-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vs-space-2); }
+.vs-kept-row p { margin: 0; flex: 1 1 16rem; }
 .vs-signin-again p { margin: 0 0 .5rem; }
 
 /* Older class names: the M2 screens not yet reworked, and the inputs of @vandra/fields. */

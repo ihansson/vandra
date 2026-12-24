@@ -1,10 +1,10 @@
-# @vandra/store-fs
+# @vandracms/store-fs
 
 The file system document store (spec section 06): one JSON file per document, published content in a folder you commit, and drafts as local working copies in a folder git ignores.
 
 ```ts
 // vandra.config.ts
-import { fsStore } from '@vandra/store-fs'
+import { fsStore } from '@vandracms/store-fs'
 
 export default defineConfig({
   schema,
@@ -62,7 +62,7 @@ Beyond the store interface, the store has `contentDir`, `draftsDir`, `count()` (
 
 Queries are answered by core's engine over its lean index. The benchmark in `benchmarks/store-fs` has the numbers for 10,000 documents.
 
-The store passes `@vandra/connector-testkit` in four set-ups: the default, without drafts, without watching, and with drafts inside the content folder.
+The store passes `@vandracms/connector-testkit` in four set-ups: the default, without drafts, without watching, and with drafts inside the content folder.
 
 ## One server, one machine
 
@@ -97,6 +97,8 @@ These are the settled decisions that matter inside this package. What Vandra pro
 19. **The on-disk cache in `.vandra/cache` is not built.** The benchmark chose its format, one JSON file, and found that start-up at 10,000 documents does not need it yet. See `benchmarks/store-fs/README.md`.
 20. **`_updatedAt` and `_updatedBy` are kept beside the files, not in them** (spec section 06). In the file they change on every save, so two git branches that edit one document always conflicted on those lines, and `local:<name>` ids ended up in committed content. The store keeps them in `.vandra/stamps.json`: one record per copy with the revision it was written for, the time and the actor. A record is believed only while the file still has that revision, so a hand edit or a `git pull` falls back to decision 3 instead of showing an older writer. The record is written after the files, like the log, and a record that cannot be written does not fail the write. `_rev` is the hash of what is in the file, so a save that changes only the stamps keeps its revision; it still updates the record and is reported as a change. `_createdAt` stays in the file, since it never changes.
 21. **Files written before decision 20 still read as they are**, with the stamps they hold. Any write rewrites a file without them. `upgrade()` rewrites all of them at once, and `vandra migrate` calls it before running migrations (`--dry-run` lists the files). A draft whose `_baseRev` names the published copy's old revision is pointed at the new one, as a content migration does, so publishing it is not taken for a conflict. Drafts are rewritten before published copies, so a run cut short is finished by the next.
+22. **`upgrade()` writes history** for every copy it rewrites, as the operation `store.upgrade` by `system:upgrade`. Without it the next write took each upgraded copy for an outside edit and recorded it as `external`, by the editor and at the time the old file held.
+23. **A dry run of `upgrade()` takes no lock and writes nothing**, not even the `.vandra` folder, so `vandra check` and `vandra migrate --status`, which use it to say that old files are waiting, work on a checkout that cannot be written to.
 
 ## History
 

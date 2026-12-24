@@ -1,5 +1,5 @@
 /**
- * `@vandra/store-fs` (spec section 06): documents as JSON files on disk, one
+ * `@vandracms/store-fs` (spec section 06): documents as JSON files on disk, one
  * per document, with drafts kept as local working copies in a folder git
  * ignores.
  *
@@ -27,7 +27,7 @@ import {
   VandraError,
   type WriteOptions,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { EXTERNAL_OPERATION, HistoryLog, type HistoryOptions, type LogLine } from './history.js'
 import {
   clearJournal,
@@ -60,6 +60,10 @@ import { type Stamp, Stamps } from './stamps.js'
 
 export { EXTERNAL_OPERATION, type HistoryOptions } from './history.js'
 export { FILE_ACTOR, type FsProblem } from './layout.js'
+
+/** Who and what history names for a copy `upgrade()` rewrote. */
+const UPGRADE_ACTOR = 'system:upgrade'
+const UPGRADE_OPERATION = 'store.upgrade'
 
 /** What `upgrade()` changed, or would change on a dry run. */
 export interface FsUpgradeReport {
@@ -518,7 +522,8 @@ export function fsStore(options: FsStoreOptions): FsStore {
       // the store: by hand, by git, or before the log existed. It is recorded first, so the log
       // always holds what a write replaced.
       const found: LogLine[] = []
-      if (log) {
+      const logging = log !== undefined && opts.history !== false
+      if (logging) {
         for (const [id, held] of before) {
           for (const perspective of ['published', 'draft'] as const) {
             const root = roots[perspective]
@@ -652,7 +657,7 @@ export function fsStore(options: FsStoreOptions): FsStore {
           .catch(() => undefined)
       }
       if (log) {
-        await log.append([...found, ...lines]).catch(() => undefined)
+        if (logging) await log.append([...found, ...lines]).catch(() => undefined)
         if (!swept && locations) {
           swept = true
           const where = locations
@@ -719,11 +724,19 @@ export function fsStore(options: FsStoreOptions): FsStore {
 
     upgrade(upgradeOptions: { dryRun?: boolean } = {}): Promise<FsUpgradeReport> {
       const dryRun = upgradeOptions.dryRun ?? false
-      return exclusive(async () => {
+      // A dry run only reads, so it takes no lock and works in a folder that cannot be written to.
+      return (dryRun ? serial : exclusive)(async () => {
         const { locations: where, problems: found } = await scan(roots)
         if (found.length > 0) refuse(found)
         await stamps.refresh()
-        type Change = { perspective: Perspective; id: string; file: string; bytes: Buffer; stamp: Stamp }
+        type Change = {
+          perspective: Perspective
+          id: string
+          file: string
+          bytes: Buffer
+          stamp: Stamp
+          doc: StoredDocument
+        }
         const changes: Change[] = []
         /** The new revision of each published copy that is rewritten, by its old one. */
         const moved = new Map<string, { from: string; to: string }>()
@@ -756,6 +769,7 @@ export function fsStore(options: FsStoreOptions): FsStore {
               file,
               bytes: serialize(doc),
               stamp: { rev, at: doc._updatedAt, by: doc._updatedBy },
+              doc: { ...doc, _rev: rev },
             })
           }
         }
@@ -771,6 +785,23 @@ export function fsStore(options: FsStoreOptions): FsStore {
             seen.set(change.file, revOf(change.bytes))
           }
           await stamps.update(changes.map(({ perspective, id, stamp }) => ({ perspective, id, stamp })))
+          // The new revisions go in the log, so the next write does not take them for edits made outside the store.
+          if (log) {
+            const time = new Date().toISOString()
+            await log
+              .append(
+                changes.map(({ perspective, id, stamp, doc }) => ({
+                  id,
+                  perspective,
+                  rev: stamp.rev,
+                  actor: UPGRADE_ACTOR,
+                  time,
+                  operation: UPGRADE_OPERATION,
+                  doc,
+                })),
+              )
+              .catch(() => undefined)
+          }
           dirty = true
           notify(changes.map((change) => change.id))
         }

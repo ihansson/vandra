@@ -4,7 +4,7 @@
  * to it while the server runs.
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import type { Host } from '@vandra/core'
+import type { Host } from '@vandracms/core'
 import { createMcpServer, type HostSource, type McpServerOptions, type VandraMcpServer } from './server.js'
 
 export interface StdioOptions extends Omit<McpServerOptions, 'root'> {

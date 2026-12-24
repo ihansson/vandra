@@ -11,7 +11,7 @@ import {
   type SchemaManifest,
   type StudioTypeGroup,
   type TypeManifest,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 type Values = Readonly<Record<string, unknown>>
 

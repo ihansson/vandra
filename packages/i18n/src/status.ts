@@ -4,7 +4,7 @@
  * missing translations screen. The Studio half draws these; tests and
  * scripts can use them on their own.
  */
-import type { FieldManifest, SchemaManifest, TranslationsResult, TypeManifest } from '@vandra/core'
+import type { FieldManifest, SchemaManifest, TranslationsResult, TypeManifest } from '@vandracms/core'
 
 type Doc = Record<string, unknown>
 

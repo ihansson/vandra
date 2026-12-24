@@ -2,7 +2,7 @@
  * Who an in-process client runs as, and in which host mode. Worked out when
  * the client is made, so a mistake fails at once and not at the first read.
  */
-import { type Actor, type HostMode, LOCAL_ACTOR } from '@vandra/core'
+import { type Actor, type HostMode, LOCAL_ACTOR } from '@vandracms/core'
 
 export interface InProcessOptions {
   actor?: Actor | 'local'

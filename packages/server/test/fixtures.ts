@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fsAssets } from '@vandra/assets-fs'
+import { fsAssets } from '@vandracms/assets-fs'
 import {
   type Actor,
   defineConfig,
@@ -10,8 +10,8 @@ import {
   defineType,
   f,
   VandraError,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 
 export const schema = defineSchema({
   types: [

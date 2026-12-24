@@ -1,4 +1,4 @@
-import type { PortableText } from '@vandra/core'
+import type { PortableText } from '@vandracms/core'
 
 /** The article body from spec section 03. */
 export const article: PortableText = [

@@ -14,7 +14,7 @@
  * `BlockItem` are drawn for the Studio's own inputs; a custom input
  * registered for a field type draws its own frame.
  */
-import type { FieldManifest, Path, TypeManifest, ValidationIssue } from '@vandra/core'
+import type { FieldManifest, Path, TypeManifest, ValidationIssue } from '@vandracms/core'
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react'
 import type { SignInWatch } from './auth.js'
 

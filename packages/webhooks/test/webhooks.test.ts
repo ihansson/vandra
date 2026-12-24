@@ -1,6 +1,6 @@
-import { type Actor, createHost, defineSchema, defineType, f, VandraError } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import { type Actor, createHost, defineSchema, defineType, f, VandraError } from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import {
   changesPublished,
@@ -173,7 +173,7 @@ describe('config', () => {
         { schema, store, plugins: [webhooks({ endpoints: [], outbox: storeOutbox(store) })] },
         { mode: 'local' },
       ),
-    ).toThrow("import { webhooksSchema } from '@vandra/webhooks/schema'")
+    ).toThrow("import { webhooksSchema } from '@vandracms/webhooks/schema'")
     expect(() =>
       createHost({ schema, store, plugins: [webhooks({ endpoints: [] })] }, { mode: 'local' }),
     ).not.toThrow()

@@ -1,4 +1,4 @@
-import { stegaEncode } from '@vandra/core/stega'
+import { stegaEncode } from '@vandracms/core/stega'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createOverlay, editRoute, enablePreview, morphDocument } from '../src/index.js'
 

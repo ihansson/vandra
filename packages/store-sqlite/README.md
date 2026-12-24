@@ -1,10 +1,10 @@
-# @vandra/store-sqlite
+# @vandracms/store-sqlite
 
 The SQLite document store (spec section 06): every document in one database file, with queries, drafts, history and full-text search run by the database.
 
 ```ts
 // vandra.config.ts
-import { sqliteStore } from '@vandra/store-sqlite'
+import { sqliteStore } from '@vandracms/store-sqlite'
 
 export default defineConfig({
   schema,
@@ -12,21 +12,21 @@ export default defineConfig({
 })
 ```
 
-A single SQLite file on a small server is a complete production setup for most sites, run as one instance. For several server instances use `@vandra/store-postgres`.
+A single SQLite file on a small server is a complete production setup for most sites, run as one instance. For several server instances use `@vandracms/store-postgres`.
 
-The tables, how queries are translated and what is handed back to core are described in [`@vandra/store-sql`](../store-sql/README.md), which this package and the Postgres store share.
+The tables, how queries are translated and what is handed back to core are described in [`@vandracms/store-sql`](../store-sql/README.md), which this package and the Postgres store share.
 
 ## Options
 
-| Option         | Default                   | Meaning                                                                                                                         |
-| -------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `path`         |                           | The database file. Its folder is created when missing. `:memory:` keeps everything in the process                               |
-| `database`     |                           | An open database to use instead of `path`: `node:sqlite`, `better-sqlite3` or `bun:sqlite`. Not closed by the store             |
-| `tablePrefix`  | `vandra_`                 | Put in front of every table name                                                                                                |
-| `createTables` | `true`                    | Create the tables on first use                                                                                                  |
-| `search`       | `true`                    | Keep an FTS5 index and declare `search`                                                                                         |
-| `schema`       |                           | Only for use without core, which passes the schema itself                                                                       |
-| `history`      | `{ keep: 100, days: 30 }` | The newest `keep` revisions of each document are kept, then one an hour for `days` days. `{ thin: false }` keeps every revision |
+| Option         | Default                   | Meaning                                                                                                                                                                              |
+| -------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `path`         |                           | The database file. Its folder is created when missing. `:memory:` keeps everything in the process                                                                                    |
+| `database`     |                           | An open database to use instead of `path`: `node:sqlite`, `better-sqlite3` or `bun:sqlite`. Not closed by the store                                                                  |
+| `tablePrefix`  | `vandra_`                 | Put in front of every table name                                                                                                                                                     |
+| `createTables` | `true`                    | Create the tables on first use                                                                                                                                                       |
+| `search`       | `true`                    | Keep an FTS5 index and declare `search`                                                                                                                                              |
+| `schema`       |                           | Only for use without core, which passes the schema itself                                                                                                                            |
+| `history`      | `{ keep: 100, days: 30 }` | The newest `keep` revisions of each document are kept, then one an hour for `days` days. A deleted document's history goes after `days` days. `{ thin: false }` keeps every revision |
 
 Give `path` or `database`, not both. Beyond the store interface the store has `ready()`, which creates the tables now instead of on first use, and `referencing(id, { perspective })`.
 

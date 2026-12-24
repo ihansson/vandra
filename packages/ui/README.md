@@ -1,4 +1,4 @@
-# @vandra/ui
+# @vandracms/ui
 
 The design system the Studio and its plugins are built from: tokens in three tiers, light and dark schemes with a system default, a compact and a comfortable density, and accessible primitives on [Base UI](https://base-ui.com). The Studio uses it, and a plugin that builds an input, a document view or a tool uses it too, so plugin screens look like the rest of the Studio.
 
@@ -7,7 +7,7 @@ There is no key colour. Primary buttons, selection, focus rings and links use th
 ## Use it
 
 ```tsx
-import { Button, Field, TextInput, ThemeProvider } from '@vandra/ui'
+import { Button, Field, TextInput, ThemeProvider } from '@vandracms/ui'
 
 export function Panel() {
   return (
@@ -26,14 +26,14 @@ export function Panel() {
 To avoid a flash of the wrong scheme, put `schemeHead()` in the page's `<head>`. It is a small inline script and style that read the stored choice before anything paints.
 
 ```ts
-import { schemeHead } from '@vandra/ui/theme'
+import { schemeHead } from '@vandracms/ui/theme'
 const head = `<head>${schemeHead()}</head>`
 ```
 
 ## Themes
 
 ```ts
-import { defineTheme } from '@vandra/ui/theme'
+import { defineTheme } from '@vandracms/ui/theme'
 
 export const theme = defineTheme({
   accent: '#7c3aed', // optional: adds an accent scale and uses it for primary actions
@@ -95,11 +95,11 @@ The few words the primitives say themselves, such as a dialog's Close or a selec
 | `PaneGroup`      | A splitter takes focus; arrows resize by 16 px (Shift for 64), Enter collapses and restores                                                              |
 | `Dialog`         | Focus moves in and is trapped; Escape closes and returns focus                                                                                           |
 | `Calendar`       | Opens on the chosen day; arrows move a day or a week, Page Up and Down a month (Shift: a year), Home and End the week's ends, Enter picks, Escape closes |
-| `CommandPalette` | Cmd+K or Ctrl+K opens; typing filters; arrows move; Enter runs                                                                                           |
+| `CommandPalette` | Cmd+K or Ctrl+K opens, with focus in the search at once; typing filters; arrows move; Enter runs                                                         |
 
 ## Gallery and checks
 
-`pnpm --filter @vandra/ui dev` serves the gallery on port 5176: every primitive in light and dark side by side, a theme picker, both densities and a contrast table. `pnpm --filter @vandra/ui test` runs the contrast test (WCAG 2 ratios: 4.5:1 for text, 3:1 for borders, focus rings and state marks, in both schemes, for the default theme and a set of accent themes) and checks that no component style holds a raw colour.
+`pnpm --filter @vandracms/ui dev` serves the gallery on port 5176: every primitive in light and dark side by side, a theme picker, both densities and a contrast table. `pnpm --filter @vandracms/ui test` runs the contrast test (WCAG 2 ratios: 4.5:1 for text, 3:1 for borders, focus rings and state marks, in both schemes, for the default theme and a set of accent themes) and checks that no component style holds a raw colour.
 
 ## Licences
 

@@ -17,6 +17,16 @@ export interface MatchEnv {
   target(id: string): StoredDocument | undefined
 }
 
+/**
+ * Finds the documents of one type that a filter through a reference may see
+ * and that pass it. Only `form` and `match` of the inner filter are needed,
+ * since it never goes through a reference itself.
+ */
+export type FindTargets = (
+  type: string,
+  filter: { form: WhereForm; match(doc: Obj, env: MatchEnv): boolean },
+) => Promise<string[]>
+
 export interface CompiledWhere {
   match(doc: Obj, env: MatchEnv): boolean
   /** The ids `match` will ask `env.target` for. Empty unless the filter goes through a reference. */
@@ -24,6 +34,12 @@ export interface CompiledWhere {
   readonly needsTargets: boolean
   /** The filter with values normalised, for example datetimes in the stored form. */
   readonly form: WhereForm
+  /**
+   * `form` with each filter through a reference replaced by the ids of the
+   * targets that pass it, which a store can run. It means the same, whatever
+   * `$not` or `$or` it sits under, because a missing target never passes.
+   */
+  resolve(find: FindTargets): Promise<WhereForm>
 }
 
 type Test = (value: unknown, env: MatchEnv) => boolean
@@ -33,6 +49,8 @@ interface Part {
   test: Test
   collect?: Collect
   form: unknown
+  /** Set when the form goes through a reference. See `CompiledWhere.resolve`. */
+  resolve?: (find: FindTargets) => Promise<unknown>
 }
 
 interface Context {
@@ -292,6 +310,16 @@ function referencePart(
       if (id !== undefined) out.add(id)
     },
     form,
+    async resolve(find) {
+      const found = await Promise.all(
+        [...byType].map(([type, inner]) => find(type, { form: inner.form, match: inner.test })),
+      )
+      const ids = found.flat()
+      const given = idPart?.form
+      const ops = isObj(given) ? given : given === undefined ? {} : { eq: given }
+      const among = Array.isArray(ops.in) ? ops.in : undefined
+      return { _id: { ...ops, in: among ? ids.filter((id) => among.includes(id)) : ids } }
+    },
   }
 }
 
@@ -311,6 +339,7 @@ function fieldPart(ctx: Context, def: Readonly<FieldDef>, value: unknown, path: 
         test: (stored, env) => inner.test(isObj(stored) ? stored : {}, env),
         collect: (stored, out) => inner.collect(isObj(stored) ? stored : {}, out),
         form: inner.form,
+        ...(inner.needsTargets ? { resolve: inner.resolve } : {}),
       }
     }
     case 'array':
@@ -349,6 +378,7 @@ function localised(ctx: Context, part: Part): Part {
     out.collect = (stored, ids) => {
       for (const value of candidates(stored)) collect(value, ids)
     }
+  if (part.resolve) out.resolve = part.resolve
   return out
 }
 
@@ -361,6 +391,7 @@ interface Group {
   collect(container: Obj, out: Set<string>): void
   form: WhereForm
   needsTargets: boolean
+  resolve(find: FindTargets): Promise<WhereForm>
 }
 
 interface GroupOptions {
@@ -382,6 +413,8 @@ function group(
   const tests: Array<(container: Obj, env: MatchEnv) => boolean> = []
   const collectors: Array<(container: Obj, out: Set<string>) => void> = []
   const out: Obj = {}
+  /** The keys whose form goes through a reference, with what replaces it. */
+  const resolvers: Array<[string, (find: FindTargets) => Promise<unknown>]> = []
   const sub = (value: unknown, at: Path): Group => {
     const inner = group(ctx, fields, value, at, opts)
     if (inner.needsTargets) collectors.push(inner.collect)
@@ -401,11 +434,14 @@ function group(
           : (container, env) => inner.some((item) => item.test(container, env)),
       )
       out[key] = inner.map((item) => item.form)
+      if (inner.some((item) => item.needsTargets))
+        resolvers.push([key, (find) => Promise.all(inner.map((item) => item.resolve(find)))])
     } else if (key === '$not') {
       if (!opts.combinators) bad('"$not" can only be used at the top level of a filter.', at)
       const inner = sub(value, at)
       tests.push((container, env) => !inner.test(container, env))
       out[key] = inner.form
+      if (inner.needsTargets) resolvers.push([key, inner.resolve])
     } else if (key.startsWith('$')) {
       bad(`"${key}" is not a filter combinator. Use $and, $or or $not.`, at)
     } else if (opts.system && Object.hasOwn(SYSTEM_FIELDS, key)) {
@@ -421,6 +457,7 @@ function group(
       const { collect } = part
       if (collect) collectors.push((container, ids) => collect(container[key], ids))
       out[key] = part.form
+      if (part.resolve) resolvers.push([key, part.resolve])
     }
   }
 
@@ -431,6 +468,12 @@ function group(
     },
     form: out as WhereForm,
     needsTargets: collectors.length > 0,
+    async resolve(find) {
+      const replaced = await Promise.all(
+        resolvers.map(async ([key, resolve]) => [key, await resolve(find)] as const),
+      )
+      return { ...out, ...Object.fromEntries(replaced) } as WhereForm
+    },
   }
 }
 
@@ -463,6 +506,7 @@ export function compileWhere(
     },
     needsTargets: compiled.needsTargets,
     form: compiled.form,
+    resolve: compiled.resolve,
   }
 }
 

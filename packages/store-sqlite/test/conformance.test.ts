@@ -1,4 +1,4 @@
-import { runStoreConformance } from '@vandra/connector-testkit'
+import { runStoreConformance } from '@vandracms/connector-testkit'
 import { sqliteStore } from '../src/index.js'
 
 runStoreConformance(() => sqliteStore({ path: ':memory:' }), { name: 'sqlite' })

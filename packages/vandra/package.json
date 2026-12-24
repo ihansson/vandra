@@ -34,12 +34,12 @@
   },
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./cli": {
-      "@vandra/source": "./src/cli/index.ts",
+      "@vandracms/source": "./src/cli/index.ts",
       "types": "./dist/cli/index.d.ts",
       "default": "./dist/cli/index.js"
     }
@@ -56,16 +56,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vandra/core": "workspace:*",
-    "@vandra/mcp": "workspace:*",
-    "@vandra/server": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/mcp": "workspace:*",
+    "@vandracms/server": "workspace:*",
     "jiti": "2.7.0"
   },
   "devDependencies": {
-    "@vandra/assets-fs": "workspace:*",
-    "@vandra/auth-token": "workspace:*",
-    "@vandra/store-fs": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/assets-fs": "workspace:*",
+    "@vandracms/auth-token": "workspace:*",
+    "@vandracms/store-fs": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "vitest": "^5.1.2"
   }
 }

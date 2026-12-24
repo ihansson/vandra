@@ -10,7 +10,7 @@
  *   Several signatures, separated by spaces, while a secret is being rotated.
  *
  * This module imports nothing from Vandra, so a receiving site can use it
- * alone: `import { verifyWebhook } from '@vandra/webhooks/verify'`. Only Web
+ * alone: `import { verifyWebhook } from '@vandracms/webhooks/verify'`. Only Web
  * Crypto is used, so it runs on Node, Deno, Bun and Workers.
  */
 

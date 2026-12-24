@@ -73,7 +73,7 @@ function report(name) {
       { stdio: ['ignore', 'pipe', 'inherit'] },
     )
     const entries = Object.entries(pkg.exports).flatMap(([path, target]) => {
-      const source = typeof target === 'object' ? target['@vandra/source'] : undefined
+      const source = typeof target === 'object' ? target['@vandracms/source'] : undefined
       if (typeof source !== 'string' || !/\.tsx?$/.test(source)) return []
       return [[path, join(out, relative('src', source).replace(/\.tsx?$/, '.d.ts'))]]
     })

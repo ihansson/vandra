@@ -1,6 +1,6 @@
 # 11. Packages and repository
 
-Vandra is developed in one public monorepo, `github.com/ihansson/vandra`, as a set of small packages under the `@vandra` scope, with one unscoped `vandra` package that most users install. Nothing is published to npm yet. The first publish is part of 1.0 ([section 12](12-roadmap.md)).
+Vandra is developed in one public monorepo, `github.com/ihansson/vandra`, as a set of small packages under the `@vandracms` scope, with one unscoped `vandra` package that most users install. The scope is `@vandracms` because `@vandra` on npm belongs to someone else; the product, the CLI and the unscoped packages are all named Vandra. Nothing is published to npm yet. The first publish is part of 1.0 ([section 12](12-roadmap.md)).
 
 ## Packages
 
@@ -8,26 +8,26 @@ Vandra is developed in one public monorepo, `github.com/ihansson/vandra`, as a s
 | --- | --- | --- |
 | `vandra` | The CLI, plus re-exports of `defineConfig`, `defineSchema`, `defineType`, `f`, `definePlugin`, `defineMigration` | Node, Bun, Deno |
 | `create-vandra` | The `npm create vandra` scaffolder | Node, Bun, Deno |
-| `@vandra/core` | Schema builder, type inference, validation, operations, query engine, plugin host. Markdown rich text at `@vandra/core/markdown`, loaded only when used | Anywhere |
-| `@vandra/client` | Typed query builder and operation client, over HTTP or in-process | Anywhere, including browsers |
-| `@vandra/server` | HTTP surface: `createHandler`, and at `@vandra/server/node` a `serve` helper and the address-pinned URL downloader | Anywhere with `Request` and `Response`; `/node` on Node |
-| `@vandra/mcp` | MCP surface over stdio and streamable HTTP | Server runtimes |
-| `@vandra/studio` | The editing UI: a prebuilt bundle, `defineStudio`, `defineStudioPlugin`, and the build for a project's own Studio | Browsers |
-| `@vandra/preview` | Live preview and click to edit for a site, in the browser: `enablePreview`, the default morph refresh, and a Next.js adapter at `@vandra/preview/next` | Browsers |
-| `@vandra/ui` | The Studio's design system: tokens, themes and accessible React primitives, for the Studio and for Studio plugins | Browsers |
-| `@vandra/store-memory`, `-fs`, `-sqlite`, `-postgres` | Document stores | By store |
-| `@vandra/assets-fs`, `-s3`, `-vercel-blob` | Asset stores | By store |
-| `@vandra/auth-token`, `-github`, `-oidc` | Reference auth plugins | Server runtimes |
-| `@vandra/access-roles`, `@vandra/webhooks`, `@vandra/i18n`, `@vandra/fields`, `@vandra/schedule`, `@vandra/comments`, `@vandra/images`, `@vandra/releases` | First-party plugins | Server runtimes and Studio |
-| `@vandra/graphql` | Optional GraphQL surface generated from the manifest | Server runtimes |
-| `@vandra/connector-testkit` | Conformance tests for stores and asset stores | Test runners |
+| `@vandracms/core` | Schema builder, type inference, validation, operations, query engine, plugin host. Markdown rich text at `@vandracms/core/markdown`, loaded only when used | Anywhere |
+| `@vandracms/client` | Typed query builder and operation client, over HTTP or in-process | Anywhere, including browsers |
+| `@vandracms/server` | HTTP surface: `createHandler`, and at `@vandracms/server/node` a `serve` helper and the address-pinned URL downloader | Anywhere with `Request` and `Response`; `/node` on Node |
+| `@vandracms/mcp` | MCP surface over stdio and streamable HTTP | Server runtimes |
+| `@vandracms/studio` | The editing UI: a prebuilt bundle, `defineStudio`, `defineStudioPlugin`, and the build for a project's own Studio | Browsers |
+| `@vandracms/preview` | Live preview and click to edit for a site, in the browser: `enablePreview`, the default morph refresh, and a Next.js adapter at `@vandracms/preview/next` | Browsers |
+| `@vandracms/ui` | The Studio's design system: tokens, themes and accessible React primitives, for the Studio and for Studio plugins | Browsers |
+| `@vandracms/store-memory`, `-fs`, `-sqlite`, `-postgres` | Document stores | By store |
+| `@vandracms/assets-fs`, `-s3`, `-vercel-blob` | Asset stores | By store |
+| `@vandracms/auth-token`, `-github`, `-oidc` | Reference auth plugins | Server runtimes |
+| `@vandracms/access-roles`, `@vandracms/webhooks`, `@vandracms/i18n`, `@vandracms/fields`, `@vandracms/schedule`, `@vandracms/comments`, `@vandracms/images`, `@vandracms/releases` | First-party plugins | Server runtimes and Studio |
+| `@vandracms/graphql` | Optional GraphQL surface generated from the manifest | Server runtimes |
+| `@vandracms/connector-testkit` | Conformance tests for stores and asset stores | Test runners |
 
-One package is published only because two others depend on it: `@vandra/store-sql`, the shared implementation behind the SQLite and Postgres stores. It is not for direct use and promises nothing about its exports.
+One package is published only because two others depend on it: `@vandracms/store-sql`, the shared implementation behind the SQLite and Postgres stores. It is not for direct use and promises nothing about its exports.
 
 Dependency rules:
 
-- `core` depends on nothing in the workspace. Surfaces, the client and connectors depend on `core`. Nothing depends on the Studio, and `@vandra/ui` depends on neither the Studio nor core, so a plugin's Studio half can use it alone.
-- A frontend that only reads content installs `@vandra/client` and nothing else at runtime. Live preview adds `@vandra/preview`, which a build does not load.
+- `core` depends on nothing in the workspace. Surfaces, the client and connectors depend on `core`. Nothing depends on the Studio, and `@vandracms/ui` depends on neither the Studio nor core, so a plugin's Studio half can use it alone.
+- A frontend that only reads content installs `@vandracms/client` and nothing else at runtime. Live preview adds `@vandracms/preview`, which a build does not load.
 - A plugin with several halves exposes them as separate entry points (`/schema`, the default server entry, `/studio`). Nothing yet stops a schema or Studio entry from importing the server entry: a plugin starter with a lint rule for it is on the list for later ([section 12](12-roadmap.md)).
 
 The package names are checked before the first npm publish, as part of 1.0.
@@ -51,7 +51,7 @@ Every CLI command is a thin wrapper over operations, so each is also reachable o
 
 The CLI loads the project from the working directory, with no search up the folder tree. `vandra dev` has no option to bind beyond loopback.
 
-The server package does not depend on `@vandra/mcp`. `/mcp` is a mount point that the CLI fills in, so an embedded server pays for MCP only when it mounts it.
+The server package does not depend on `@vandracms/mcp`. `/mcp` is a mount point that the CLI fills in, so an embedded server pays for MCP only when it mounts it.
 
 ## What `npm create vandra` produces
 
@@ -83,10 +83,10 @@ vandra/
 | Workspace | pnpm workspaces with a task runner that caches builds |
 | Studio | React, bundled with Vite when Studio plugins are present |
 | Rich text | The Portable Text format, with its editor and Markdown libraries behind Vandra's own interfaces, pinned exact |
-| Studio primitives | Base UI under `@vandra/ui`'s own components, so it can be replaced |
+| Studio primitives | Base UI under `@vandracms/ui`'s own components, so it can be replaced |
 | Tests | Vitest for runtime tests, type-level tests with `expectTypeOf`, Playwright for the Studio, with axe for accessibility. One command, `pnpm check`, runs lint, the API reports, typecheck, tests, every build and the type benchmark. The Studio's browser checks are run separately |
 | Type performance | A benchmark that compiles reference schemas of 20, 100 and 200 types and fails `pnpm check` over budget. CI runners are slower than a developer's machine, so CI reports its timings without failing |
-| Releases | Changesets, with all `@vandra/*` packages versioned together until 1.0 |
+| Releases | Changesets, with all `@vandracms/*` packages versioned together until 1.0 |
 | Supply chain | To be published from CI with npm provenance. No install scripts in any package. Third-party code in the Studio bundle is listed with its licence texts in `THIRD-PARTY-NOTICES.md` |
 | Public API | Each package with a frozen API keeps an `api.md` report of its exports. `pnpm check` fails when the code and the report differ, so every API change is a deliberate one |
 

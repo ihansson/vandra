@@ -11,15 +11,16 @@
  */
 import {
   applyPatchSteps,
+  getAtPath,
   type PatchStep,
   type Path,
   type StoredDocument,
   type ValidationIssue,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type StudioError, toStudioError } from './adapter.js'
 import type { StudioApi } from './api.js'
 import { overlaps, stepPath } from './history.js'
-import { expectFrom, squashSteps, userFields } from './model.js'
+import { expectFrom, pathKey, squashSteps, userFields } from './model.js'
 
 export type SessionDocument = StoredDocument
 
@@ -82,6 +83,8 @@ export interface SessionOptions {
   warnings?: boolean
   /** How long to wait after a change before saving. Defaults to 500 ms. */
   debounceMs?: number
+  /** How long `saveAll` waits for an input to report a change it holds. Defaults to 3 seconds. */
+  holdMs?: number
   /** Called after any successful write, so lists and counts can refresh. */
   onWrite?: () => void
   onCreated?: (id: string) => void
@@ -121,6 +124,8 @@ export class DocumentSession {
   private timer: ReturnType<typeof setTimeout> | undefined
   /** Inputs holding a change they have not reported yet. */
   private readonly holds = new Set<unknown>()
+  /** Who is waiting for the last hold to end. */
+  private waiting: Array<() => void> = []
   /** What a new document is before any change. */
   private readonly blank: SessionDocument
   /** The published copy, when there is one, to tell a draft that matches it from a change. */
@@ -128,11 +133,19 @@ export class DocumentSession {
   /** Who else changed the document, and when, while that counts as editing. */
   private readonly others = new Map<string, number>()
   private expiry: ReturnType<typeof setTimeout> | undefined
+  /** Goes up with everything typed, so a read that took a while can tell whether it is out of date. */
+  private edits = 0
+  /** The latest read of the document. An older one that answers later is dropped. */
+  private reads = 0
+  /** Someone else's change came while something here was unsaved, and has not been taken yet. */
+  private missed = false
+  private created: ((id: string) => void) | undefined
 
   constructor(options: SessionOptions) {
     this.options = options
     this.api = options.api
     this.id = options.id
+    this.created = options.onCreated
     const fresh = options.id === undefined
     this.blank = {
       ...BLANK,
@@ -175,49 +188,100 @@ export class DocumentSession {
     for (const listener of this.listeners) listener()
   }
 
-  /** Read the document from the server, dropping any unsent changes. */
+  /** What to do with the id once a new document is created. Nothing, when its editor is no longer shown. */
+  onCreated(created: ((id: string) => void) | undefined): void {
+    this.created = created
+  }
+
+  /** The document as the server holds it, or `null` when there is none. */
+  private async read(id: string) {
+    const working = (await this.api['documents.get']({ id, perspective: 'draft' })).document
+    if (!working) return null
+    const { _status, _incomplete, ...doc } = working
+    this.noteEditor(working)
+    const hasDraft = this.options.drafts && _status === 'draft'
+    // A draft may sit on top of a published copy. Only a second read can tell.
+    const published = hasDraft
+      ? (await this.api['documents.get']({ id, perspective: 'published' })).document
+      : working
+    let issues: ValidationIssue[] = []
+    let warnings: ValidationIssue[] = []
+    if (_incomplete || this.options.warnings) {
+      // An empty dry-run patch returns what is left before publishing without writing.
+      const checked = await this.api['documents.patch']({ id, patch: [], dryRun: true })
+      issues = checked.issues
+      warnings = checked.warnings ?? []
+    }
+    return {
+      doc: doc as SessionDocument,
+      hasDraft,
+      published: published ? (stripStatus(published) as SessionDocument) : undefined,
+      issues,
+      warnings,
+    }
+  }
+
+  /** Read the document from the server, dropping any unsent changes. Inputs start again from it. */
   async load(): Promise<void> {
     if (this.id === undefined) return
     clearTimeout(this.timer)
     this.pending = []
+    const turn = ++this.reads
     try {
-      const working = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
-      if (!working) {
-        this.update({ status: 'missing', doc: null })
+      const found = await this.read(this.id)
+      if (turn === this.reads) this.take(found, true)
+    } catch (error) {
+      if (turn === this.reads) this.update({ status: 'error', error: toStudioError(error) })
+    }
+  }
+
+  /** Show what was read. `restart` makes inputs that keep their own state start again. */
+  private take(found: Awaited<ReturnType<DocumentSession['read']>>, restart: boolean): void {
+    if (!found) {
+      this.update({ status: 'missing', doc: null })
+      return
+    }
+    const { doc, hasDraft, published, issues, warnings } = found
+    this.rev = doc._rev
+    this.published = published
+    const { error: _dropped, ...rest } = this.state
+    this.state = rest
+    this.update({
+      status: 'ready',
+      doc,
+      isNew: false,
+      hasDraft,
+      hasPublished: published !== undefined,
+      save: this.idle,
+      issues,
+      warnings,
+      epoch: this.state.epoch + (restart ? 1 : 0),
+    })
+  }
+
+  /**
+   * Read the document again while someone may be typing in it. Inputs are not
+   * started again, and what is typed before the answer arrives is never
+   * replaced: then only what the answer says about the published copy is
+   * taken. The next save, which still names the revision the typing was based
+   * on, merges the rest or reports a conflict.
+   */
+  private async reread(): Promise<void> {
+    for (;;) {
+      if (this.id === undefined) return
+      const turn = ++this.reads
+      const { edits } = this
+      const found = await this.read(this.id)
+      if (turn !== this.reads) return
+      if (edits === this.edits && !this.dirty && !this.running) return this.take(found, false)
+      if (this.dirty || this.running) {
+        this.missed = true
+        if (!found) return
+        this.published = found.published
+        this.update({ hasDraft: found.hasDraft, hasPublished: found.published !== undefined })
         return
       }
-      const { _status, _incomplete, ...doc } = working
-      this.noteEditor(working)
-      const hasDraft = this.options.drafts && _status === 'draft'
-      // A draft may sit on top of a published copy. Only a second read can tell.
-      const published = hasDraft
-        ? (await this.api['documents.get']({ id: this.id, perspective: 'published' })).document
-        : working
-      this.rev = doc._rev
-      this.published = published ? (stripStatus(published) as SessionDocument) : undefined
-      let issues: ValidationIssue[] = []
-      let warnings: ValidationIssue[] = []
-      if (_incomplete || this.options.warnings) {
-        // An empty dry-run patch returns what is left before publishing without writing.
-        const checked = await this.api['documents.patch']({ id: this.id, patch: [], dryRun: true })
-        issues = checked.issues
-        warnings = checked.warnings ?? []
-      }
-      const { error: _dropped, ...rest } = this.state
-      this.state = rest
-      this.update({
-        status: 'ready',
-        doc: doc as SessionDocument,
-        isNew: false,
-        hasDraft,
-        hasPublished: published !== null,
-        save: this.idle,
-        issues,
-        warnings,
-        epoch: this.state.epoch + 1,
-      })
-    } catch (error) {
-      this.update({ status: 'error', error: toStudioError(error) })
+      // Typed and saved in the meantime, so this answer is older than what is shown: ask again.
     }
   }
 
@@ -229,13 +293,17 @@ export class DocumentSession {
   hold(key: unknown): void {
     if (this.holds.has(key)) return
     this.holds.add(key)
+    this.edits++
     if (this.state.save === 'saved') this.update({ save: 'unsaved' })
   }
 
   /** The held change was reported through `change`, or there was none after all. */
   release(key: unknown): void {
     if (!this.holds.delete(key)) return
+    if (this.holds.size === 0) for (const done of this.waiting.splice(0)) done()
     if (this.state.save === 'unsaved' && !this.dirty) this.update({ save: 'saved' })
+    // Someone else's change waited for this.
+    if (this.missed && !this.dirty) void this.refresh()
   }
 
   /** What the save state is once nothing is queued or under way. */
@@ -255,6 +323,7 @@ export class DocumentSession {
       this.update({ error: toStudioError(error) })
       return
     }
+    this.edits++
     this.pending = squashSteps([...this.pending, ...steps])
     // After a conflict, or while nobody is signed in, saving waits. The changes are kept.
     const blocked = this.state.error?.code === 'conflict' || this.signedOut
@@ -272,11 +341,18 @@ export class DocumentSession {
     return this.state.error?.code === 'unauthenticated'
   }
 
+  /** The last save did not get through, such as while offline, so the same changes may go when sent again. */
+  get canRetry(): boolean {
+    return this.options.drafts && this.state.save === 'failed' && this.state.error?.code === 'internal'
+  }
+
   /**
-   * Someone signed in again after the sign-in ran out: send what was kept.
-   * On a store without drafts the changes wait for Save as before.
+   * Someone signed in again after the sign-in ran out, or the connection is
+   * back: send what was kept. On a store without drafts the changes wait for
+   * Save as before.
    */
   async resume(): Promise<void> {
+    if (this.canRetry) return this.flush()
     if (!this.signedOut) return
     // It ran out before the document could even be read.
     if (this.state.status === 'error') return this.load()
@@ -316,6 +392,31 @@ export class DocumentSession {
     if (this.pending.length > 0 && this.state.save !== 'failed') await this.flush()
   }
 
+  /**
+   * Save everything the person has typed, also what an input still holds, as
+   * the rich text editor does for a moment after a keystroke. For anything
+   * that acts on the saved document, such as Publish. Answers whether the
+   * server has it all; if not, the action must not go ahead.
+   */
+  async saveAll(): Promise<boolean> {
+    await this.released()
+    await this.flush()
+    return this.state.save !== 'failed' && this.holds.size === 0
+  }
+
+  /** Resolves when no input holds a change, or after `holdMs`. */
+  private released(): Promise<void> {
+    // After a conflict nothing is sent, so there is nothing to wait for.
+    if (this.holds.size === 0 || this.state.error?.code === 'conflict') return Promise.resolve()
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, this.options.holdMs ?? 3000)
+      this.waiting.push(() => {
+        clearTimeout(timer)
+        resolve()
+      })
+    })
+  }
+
   private async send(): Promise<void> {
     const steps = this.pending
     this.pending = []
@@ -326,6 +427,7 @@ export class DocumentSession {
       let issues: ValidationIssue[]
       let warnings: ValidationIssue[]
       let created = false
+      let merged = false
       if (this.id === undefined) {
         // The first save of a new document creates it with everything typed so far.
         const local = applyPatchSteps(this.blank, steps)
@@ -350,9 +452,14 @@ export class DocumentSession {
         saved = result.document
         issues = result.issues
         warnings = result.warnings ?? []
+        merged = result.merged
       }
       this.sending = []
-      this.rev = saved._rev
+      // Someone else's change came along while more was typed here. What was typed is based on the copy
+      // before it, so the next save still names that revision, and the server checks it against theirs.
+      const behind = merged && (this.pending.length > 0 || this.holds.size > 0)
+      if (!behind) this.rev = saved._rev
+      this.missed = behind
       const { error: _cleared, ...rest } = this.state
       this.state = rest
       // A draft that has come back to what is published is not a change (typing a letter and
@@ -368,13 +475,19 @@ export class DocumentSession {
         sameContent(saved, published)
       ) {
         try {
-          await this.api['documents.discardDraft']({ id: saved._id, ifRev: saved._rev })
+          // Only while that published copy is still there: without it this would remove the whole document.
+          await this.api['documents.discardDraft']({
+            id: saved._id,
+            ifRev: saved._rev,
+            ifPublishedRev: published._rev,
+          })
           hasDraft = false
           base = published
           this.rev = published._rev
           issues = []
         } catch {
-          // Someone else wrote in between. The draft stays, and is a change after all.
+          // Someone else wrote, published or unpublished in between. The draft stays, and is a change after all.
+          await this.readPublished(saved._id).catch(() => {})
         }
       }
       // Later changes are already in the local copy. They go on top of what the server returned.
@@ -388,7 +501,7 @@ export class DocumentSession {
         issues,
         warnings,
       })
-      if (created) this.options.onCreated?.(saved._id)
+      if (created) this.created?.(saved._id)
       this.options.onWrite?.()
     } catch (error) {
       // Nothing was written. Keep the steps so the next save sends them again.
@@ -417,9 +530,9 @@ export class DocumentSession {
   /**
    * Settle a conflict. Where `choose` says "theirs" the refused changes on
    * that path are dropped. Everything else this editor changed is put on top
-   * of their version, now expecting what they wrote, and saved. A change that
-   * no longer fits their version, such as one inside a block they removed, is
-   * dropped too.
+   * of their version, now expecting what they wrote, and saved. An item kept
+   * or added here goes in beside the neighbour it had, or over their copy when
+   * they have one. A change that no longer fits their version is dropped.
    */
   async resolveConflict(choose: (path: Path) => ConflictChoice): Promise<void> {
     while (this.running) await this.running
@@ -427,11 +540,26 @@ export class DocumentSession {
     if (!conflict) return
     clearTimeout(this.timer)
     const dropped = conflict.paths.filter((path) => choose(path) === 'theirs')
-    const wanted = this.pending.filter((step) => !dropped.some((path) => overlaps(stepPath(step), path)))
     let doc: SessionDocument = conflict.theirs
     const kept: PatchStep[] = []
+    // Keeping "mine" inside an item they removed puts the item back, as this editor shows it.
+    const restored: Path[] = []
+    for (const path of conflict.paths) {
+      if (dropped.some((other) => overlaps(other, path))) continue
+      const back = restoreItem(doc, conflict.mine, path)
+      if (!back) continue
+      doc = applyPatchSteps(doc, [back.step])
+      kept.push(back.step)
+      restored.push(back.path)
+    }
+    const wanted = this.pending.filter(
+      (step) =>
+        !dropped.some((path) => overlaps(writtenPath(step), path)) &&
+        // A restored item has these changes already.
+        !restored.some((path) => within(writtenPath(step), path)),
+    )
     for (const step of wanted) {
-      const [rebased] = expectFrom(doc, [step]) as [PatchStep]
+      const [rebased] = expectFrom(doc, [refitInsert(step, doc, conflict.mine)]) as [PatchStep]
       try {
         doc = applyPatchSteps(doc, [rebased])
         kept.push(rebased)
@@ -451,10 +579,31 @@ export class DocumentSession {
     if (this.options.drafts && this.pending.length > 0) await this.flush()
   }
 
-  /** After a publish, unpublish or discard made outside the queue: read the document again. */
+  /** Look at the published copy again, which someone else may have replaced or taken down. */
+  private async readPublished(id: string): Promise<void> {
+    const found = (await this.api['documents.get']({ id, perspective: 'published' })).document
+    this.published = found ? (stripStatus(found) as SessionDocument) : undefined
+    if (this.state.hasPublished !== (found !== null)) this.update({ hasPublished: found !== null })
+  }
+
+  /**
+   * After a publish, unpublish or discard made outside the queue: read the
+   * document again. What was typed while that ran is saved first, on a store
+   * with drafts.
+   */
   async reload(): Promise<void> {
+    if (this.state.error?.code === 'conflict' || this.state.status !== 'ready') {
+      while (this.running) await this.running
+      return this.load()
+    }
+    if (this.options.drafts && this.dirty) await this.saveAll()
     while (this.running) await this.running
-    await this.load()
+    try {
+      await this.reread()
+    } catch {
+      // What is shown stays. The next save or change reads again.
+      this.missed = true
+    }
   }
 
   /**
@@ -466,13 +615,21 @@ export class DocumentSession {
   async refresh(): Promise<void> {
     while (this.running) await this.running
     if (this.id === undefined || this.state.status !== 'ready') return
+    this.missed = false
     try {
       const current = (await this.api['documents.get']({ id: this.id, perspective: 'draft' })).document
-      if (current && current._rev === this.rev) return
+      if (current && current._rev === this.rev) {
+        // An unpublish leaves a draft as it was, so only the published copy tells.
+        if (this.state.hasDraft) await this.readPublished(this.id)
+        return
+      }
       // Who wrote it is worth knowing even when the change cannot be taken yet.
       if (current) this.noteEditor(current)
-      if (this.dirty || this.running || this.state.save !== 'saved') return
-      await this.load()
+      if (this.dirty || this.running || this.state.save !== 'saved') {
+        this.missed = true
+        return
+      }
+      await this.reread()
     } catch {
       // The next save will report whatever is wrong.
     }
@@ -516,12 +673,106 @@ export class DocumentSession {
     if (oldest) this.expiry = setTimeout(() => this.updateEditors(), oldest.at + PRESENCE_MS - now + 50)
   }
 
-  /** The editor is going away: send unsent changes now, in the background. */
+  /**
+   * The editor is no longer shown: save what is left, also what an input still
+   * reports as it goes. On a store without drafts nothing is sent, since a
+   * write there is live and waits for Save. Answers whether anything is left.
+   */
+  async settle(): Promise<boolean> {
+    await this.released()
+    // An input that goes away reports its last change just after it lets go.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    while (this.running) await this.running
+    if (this.options.drafts && this.pending.length > 0) await this.flush()
+    return !this.dirty
+  }
+
+  /** Forget every unsent change, for a document that was deleted or changes nobody wants. */
+  abandon(): void {
+    clearTimeout(this.timer)
+    this.pending = []
+    this.holds.clear()
+  }
+
+  /** The editor is going away and everything is saved. */
   dispose(): void {
     clearTimeout(this.expiry)
     clearTimeout(this.timer)
     if (this.options.drafts && this.pending.length > 0) void this.flush()
   }
+}
+
+const keyOf = (item: unknown): string | undefined => (item as { _key?: string } | null)?._key
+
+/** Whether `path` is `item` or lies inside it. */
+function within(path: Path, item: Path): boolean {
+  return path.length >= item.length && pathKey(path.slice(0, item.length)) === pathKey(item)
+}
+
+/** What a step writes to: for an insert the new item, not the whole list it goes into. */
+function writtenPath(step: PatchStep): Path {
+  const key = 'insert' in step ? keyOf(step.insert.value) : undefined
+  return 'insert' in step && key !== undefined ? [...step.insert.path, { _key: key }] : stepPath(step)
+}
+
+/** Where `item` of `mine` goes in the same list of `doc`: beside the nearest neighbour both have. */
+function placeOf(
+  doc: SessionDocument,
+  mine: SessionDocument,
+  list: Path,
+  item: unknown,
+): { after?: string; before?: string } | undefined {
+  const siblings = getAtPath(mine, list)
+  if (!Array.isArray(siblings)) return undefined
+  const at = siblings.findIndex((sibling) => keyOf(sibling) === keyOf(item))
+  if (at < 0) return undefined
+  const there = (sibling: unknown) => {
+    const key = keyOf(sibling)
+    return key !== undefined && getAtPath(doc, [...list, { _key: key }]) !== undefined
+  }
+  const after = keyOf(siblings.slice(0, at).findLast(there))
+  if (after !== undefined) return { after }
+  const before = keyOf(siblings.slice(at + 1).find(there))
+  return before !== undefined ? { before } : {}
+}
+
+/**
+ * An insert as it fits `doc`. An item `doc` already has, such as one they
+ * removed and put back, is written over. One whose neighbour is gone goes
+ * beside the nearest one left. Any other step stays as it is.
+ */
+function refitInsert(step: PatchStep, doc: SessionDocument, mine: SessionDocument): PatchStep {
+  if (!('insert' in step)) return step
+  const { path, value, before, after } = step.insert
+  if (keyOf(value) === undefined) return step
+  const item = writtenPath(step)
+  if (getAtPath(doc, item) !== undefined) return { set: { path: item, value } }
+  const beside = before ?? after
+  if (beside === undefined || getAtPath(doc, [...path, { _key: beside }]) !== undefined) return step
+  const place = placeOf(doc, mine, path, value)
+  return place ? { insert: { path, value, ...place } } : step
+}
+
+/**
+ * The step that puts back the array item on `path` that `doc` no longer has,
+ * as `mine` holds it and beside the same neighbour. `undefined` when nothing
+ * on the path is missing, or `mine` does not have it either.
+ */
+function restoreItem(
+  doc: SessionDocument,
+  mine: SessionDocument,
+  path: Path,
+): { path: Path; step: PatchStep } | undefined {
+  for (let length = 1; length <= path.length; length++) {
+    const item = path.slice(0, length)
+    if (typeof item[length - 1] !== 'object' || getAtPath(doc, item) !== undefined) continue
+    const value = getAtPath(mine, item)
+    if (value === undefined) return undefined
+    const list = item.slice(0, -1)
+    const place = placeOf(doc, mine, list, value) ?? {}
+    return { path: item, step: { insert: { path: list, value: structuredClone(value), ...place } } }
+  }
+  return undefined
 }
 
 function stripStatus(document: StoredDocument): StoredDocument {

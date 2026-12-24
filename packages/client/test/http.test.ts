@@ -1,5 +1,5 @@
 /** Which routes the HTTP client uses, and how it reads failures. */
-import { decodeQuery, encodeQuery, isVandraError } from '@vandra/core'
+import { decodeQuery, encodeQuery, isVandraError } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { createClient, GET_QUERY_LIMIT } from '../src/index.js'
 import { EDITOR_TOKEN, makeCore, type Schema, testServer } from './fixtures.js'

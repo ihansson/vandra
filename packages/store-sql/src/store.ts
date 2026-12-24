@@ -18,11 +18,35 @@ import {
   VandraError,
   type WriteOptions,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type Dialect, dialectOf, pgQuery, type TableNames } from './dialect.js'
 import type { Row, SqlDriver, SqlExecutor } from './driver.js'
 import { searchTokens, translate, translateAggregate, Untranslatable, visible } from './query.js'
 import { join, list, raw, type Sql, sql } from './sql.js'
+
+/**
+ * The most parameters a query is sent with. SQLite takes 32,766 in one
+ * statement and Postgres 65,535. A query with longer lists goes back to core.
+ */
+const MAX_QUERY_PARAMS = 30_000
+
+/** The part of a field definition the uniqueness guard reads. */
+interface FieldDef {
+  unique?: { scope?: readonly string[] } | undefined
+}
+
+/** The JSON type to compare a scalar as, or nothing for any other value. */
+function baseOf(value: unknown): 'str' | 'num' | 'bool' | undefined {
+  if (typeof value === 'string') return 'str'
+  if (typeof value === 'number' && Number.isFinite(value)) return 'num'
+  if (typeof value === 'boolean') return 'bool'
+  return undefined
+}
+
+/** A scalar as the typed expressions give it back: booleans as 1 and 0. */
+function scalarOf(value: unknown): string | number {
+  return typeof value === 'boolean' ? (value ? 1 : 0) : (value as string | number)
+}
 
 export interface SqlStoreOptions {
   /** The store's `name`. */
@@ -50,15 +74,25 @@ export interface SqlStoreOptions {
 export interface SqlHistoryOptions {
   /** How many of the newest revisions of each document are always kept. Default 100. */
   keep?: number
-  /** How many days older revisions are kept for, thinned to the last one of each hour. Default 30. */
+  /**
+   * How many days older revisions are kept for, thinned to the last one of
+   * each hour. Also how long the history of a deleted document is kept, and
+   * so how long it can be restored. Default 30.
+   */
   days?: number
-  /** False keeps every revision for ever, and the table then grows with every write. Default true. */
+  /**
+   * False keeps every revision for ever, those of deleted documents included,
+   * and the table then grows with every write. Default true.
+   */
   thin?: boolean
 }
 
 const HOUR_MS = 3_600_000
-/** How many writes to one document go by between two thinnings of its history. */
+const DAY_MS = 24 * HOUR_MS
+/** A document's history is thinned each time it has grown to a multiple of this many revisions. */
 const THIN_EVERY = 32
+/** The row of the meta table that says when the history of deleted documents was last cleared. */
+const SWEPT = 'swept'
 
 /**
  * Which history rows to keep, given them oldest first: the newest `keep`, and
@@ -74,7 +108,7 @@ export function retainHistory<T extends { time: string }>(
   return rows.filter((row, index) => {
     if (index >= recentFrom) return true
     const time = Date.parse(row.time)
-    if (Number.isNaN(time) || now - time > days * 24 * HOUR_MS) return false
+    if (Number.isNaN(time) || now - time > days * DAY_MS) return false
     const next = Date.parse(rows[index + 1]!.time)
     return Math.floor(time / HOUR_MS) !== Math.floor(next / HOUR_MS)
   })
@@ -174,8 +208,8 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
   const thinning = options.history?.thin !== false
   const keepNewest = Math.max(1, Math.floor(options.history?.keep ?? 100))
   const keepDays = Math.max(0, options.history?.days ?? 30)
-  /** Writes to each document since its history was last thinned, as far as this process knows. */
-  const sinceThinned = new Map<string, number>()
+  /** When this process next asks whether the history of deleted documents is due a sweep. */
+  let sweepFrom = 0
 
   let opening: Promise<{ driver: SqlDriver; d: Dialect }> | undefined
   let closed = false
@@ -232,6 +266,155 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     return wanted
   }
 
+  /**
+   * Core checks `.unique()` before it writes, which leaves a gap: two servers
+   * on one database can each find a value free and both publish it. Once every
+   * mutation of a write is applied, and before it commits, each unique value of
+   * the published copies it wrote is looked up among the other published
+   * copies. Checking at the end, not after each mutation, lets one write move a
+   * value from one document to another. The values of one field are looked up
+   * together, so a write of many documents reads the table once per unique
+   * field and not once per document. On Postgres a lock is held on each value,
+   * taken in a fixed order so two writes cannot deadlock (SQLite's write
+   * transaction already holds the whole database). Returns the index of the
+   * mutation that clashes and the message, or nothing. Only scalar values and
+   * scopes are checked here; core's own check covers the rest.
+   */
+  async function uniqueClash(
+    tx: SqlExecutor,
+    d: Dialect,
+    mutations: readonly Mutation[],
+  ): Promise<{ index: number; message: string } | undefined> {
+    if (!schema) return
+    // The last write to each published copy is the one that stays.
+    const last = new Map<string, number>()
+    mutations.forEach((mutation, index) => {
+      const id = mutation.op === 'delete' ? mutation.id : mutation.doc._id
+      if (perspectiveOf(mutation.perspective) === 'published') last.set(id, index)
+    })
+    type Check = {
+      index: number
+      doc: StoredDocument
+      field: string
+      isRef: boolean
+      value: string | number | boolean
+      scope: Array<{ name: string; value: unknown }>
+      lock: string
+    }
+    /** The value a unique field holds, as it is compared: a reference by the id it points to. */
+    const held = (doc: Obj, field: string): { value: unknown; isRef: boolean } => {
+      const found = doc[field]
+      const isRef =
+        typeof found === 'object' && found !== null && typeof (found as { _ref?: unknown })._ref === 'string'
+      return { value: isRef ? (found as { _ref: string })._ref : found, isRef }
+    }
+    const checks: Check[] = []
+    for (const index of last.values()) {
+      const mutation = mutations[index]!
+      if (mutation.op === 'delete') continue
+      const doc = mutation.doc
+      const type = schema.types[doc._type]
+      if (!type) continue
+      for (const [field, definition] of Object.entries(type.fields as Record<string, { def: FieldDef }>)) {
+        const unique = definition.def.unique
+        if (!unique) continue
+        const { value, isRef } = held(doc, field)
+        if (!baseOf(value)) continue
+        const scope: Array<{ name: string; value: unknown }> = (unique.scope ?? []).map((name) => ({
+          name,
+          value: doc[name],
+        }))
+        if (type.localized && !unique.scope) scope.push({ name: '_locale', value: doc._locale })
+        // A scope value that is not a scalar is left to core's check.
+        if (!scope.every((part) => part.value === undefined || baseOf(part.value))) continue
+        checks.push({
+          index,
+          doc,
+          field,
+          isRef,
+          value: value as string | number | boolean,
+          scope,
+          lock: JSON.stringify([doc._type, field, value, ...scope.map((part) => part.value ?? null)]),
+        })
+      }
+    }
+    if (checks.length === 0) return
+    if (d.name === 'postgres') {
+      const locks = [...new Set(checks.map((check) => check.lock))].sort()
+      // One statement for many locks. The numbered rows keep the order the same for every writer.
+      for (let start = 0; start < locks.length; start += CHUNK) {
+        const rows = locks
+          .slice(start, start + CHUNK)
+          .map((lock, n) => sql`(${raw(String(n))}, ${lock}::text)`)
+        await all(
+          tx,
+          sql`SELECT pg_advisory_xact_lock(7262012, hashtext(l.v)) FROM (SELECT v FROM (VALUES ${join(rows, ', ')}) AS t(n, v) ORDER BY n) l`,
+        )
+      }
+    }
+
+    // Every published copy that holds one of the values, read once for each type, field and kind of value.
+    type Holder = { id: string; doc: Obj }
+    const holders = new Map<string, Map<string, Holder[]>>()
+    const groupOf = (check: Check) =>
+      JSON.stringify([check.doc._type, check.field, check.isRef, baseOf(check.value)])
+    const keyOf = (value: unknown) => `${typeof value}:${String(value)}`
+    const groups = new Map<string, Check[]>()
+    for (const check of checks) {
+      const group = groups.get(groupOf(check))
+      if (group) group.push(check)
+      else groups.set(groupOf(check), [check])
+    }
+    for (const [name, group] of groups) {
+      const first = group[0]!
+      const base = baseOf(first.value)!
+      const expr = d.typed({ path: first.isRef ? [first.field, '_ref'] : [first.field] }, base)
+      const values = [...new Set(group.map((check) => scalarOf(check.value)))]
+      const found = new Map<string, Holder[]>()
+      for (let start = 0; start < values.length; start += CHUNK) {
+        const rows = await all(
+          tx,
+          sql`SELECT d.id, d.doc FROM ${T.documents} d WHERE d.perspective = 'published' AND d.type = ${first.doc._type} AND ${expr} IN (${list(
+            values.slice(start, start + CHUNK),
+          )})`,
+        )
+        for (const row of rows) {
+          const doc = parse<Obj>(row.doc)
+          const key = keyOf(held(doc, first.field).value)
+          const list = found.get(key)
+          if (list) list.push({ id: String(row.id), doc })
+          else found.set(key, [{ id: String(row.id), doc }])
+        }
+      }
+      holders.set(name, found)
+    }
+    /** Whether a stored copy is in the scope the check names: the same scalar, or the field absent in both. */
+    const inScope = (holder: Obj, scope: Check['scope']) =>
+      scope.every(({ name, value }) => {
+        const other = holder[name]
+        // The locale column holds NULL for a missing locale and for null alike.
+        if (value === undefined) return name === '_locale' ? other == null : other === undefined
+        return typeof other === typeof value && other === value
+      })
+    // From the last mutation back, so of two copies written together the later is the one refused.
+    for (const check of checks.sort((a, b) => b.index - a.index)) {
+      const taken = holders
+        .get(groupOf(check))
+        ?.get(keyOf(check.value))
+        ?.find((holder) => holder.id !== check.doc._id && inScope(holder.doc, check.scope))
+      if (taken) {
+        const within = check.scope.length
+          ? ` with the same ${check.scope.map((part) => part.name).join(', ')}`
+          : ''
+        return {
+          index: check.index,
+          message: `The published ${check.doc._type} "${taken.id}"${within} already has this value at ${check.field}, which must be unique. Run \`vandra check\` to list every value held twice.`,
+        }
+      }
+    }
+    return
+  }
+
   /** Write one mutation inside the transaction. */
   async function apply(
     tx: SqlExecutor,
@@ -267,6 +450,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     }
 
     const record = async (rev: string, doc: string | null) => {
+      if (opts.history === false) return
       const patch = opts.patches?.[id]
       await run(
         tx,
@@ -281,12 +465,10 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     /** Drop the revisions of this document that the retention rule no longer keeps. */
     const thin = async () => {
       if (!thinning) return
-      const written = (sinceThinned.get(id) ?? 0) + 1
-      if (written < THIN_EVERY) {
-        sinceThinned.set(id, written)
-        return
-      }
-      sinceThinned.delete(id)
+      // Counted in the table and not in memory: a process may live for a single write.
+      const [counted] = await all(tx, sql`SELECT count(*) AS n FROM ${T.history} WHERE id = ${id}`)
+      const count = Number(counted?.n ?? 0)
+      if (count <= keepNewest || count % THIN_EVERY !== 0) return
       const rows = (await all(tx, sql`SELECT seq, time FROM ${T.history} WHERE id = ${id} ORDER BY seq`)).map(
         (row) => ({ seq: row.seq, time: String(row.time) }),
       )
@@ -371,6 +553,34 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
     return { ok: true, id, perspective, rev }
   }
 
+  /**
+   * Once a day across every process on the database, drop the history of
+   * documents that are gone and were last written more than `days` days ago.
+   * Until then a deleted document can be restored. A sweep that fails is
+   * rolled back with its claim, and never fails the write it follows.
+   */
+  async function sweep(driver: SqlDriver): Promise<void> {
+    const now = Date.now()
+    if (!thinning || now < sweepFrom) return
+    sweepFrom = now + HOUR_MS
+    const before = (ms: number) => new Date(now - ms).toISOString()
+    try {
+      await driver.transaction(async (tx) => {
+        const claimed = await run(
+          tx,
+          sql`INSERT INTO ${T.meta} (key, value) VALUES (${SWEPT}, ${before(0)}) ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE ${T.meta}.value < ${before(DAY_MS)}`,
+        )
+        if (claimed === 0) return
+        await run(
+          tx,
+          sql`DELETE FROM ${T.history} WHERE id IN (SELECT h.id FROM ${T.history} h WHERE NOT EXISTS (SELECT 1 FROM ${T.documents} d WHERE d.id = h.id) GROUP BY h.id HAVING MAX(h.time) < ${before(keepDays * DAY_MS)})`,
+        )
+      })
+    } catch {
+      // Tried again within the hour.
+    }
+  }
+
   const store: SqlStore = {
     name: options.name,
     apiVersion: STORE_API_VERSION,
@@ -434,6 +644,19 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
             done.push(result)
             if (!result.ok) throw new Abandon(done)
           }
+          const clash = await uniqueClash(tx, d, mutations)
+          if (clash) {
+            const failed = done[clash.index]!
+            done[clash.index] = {
+              ok: false,
+              id: failed.id,
+              perspective: failed.perspective,
+              code: 'conflict',
+              message: clash.message,
+            }
+            // As for any refused mutation, the results end at the one refused.
+            throw new Abandon(done.slice(0, clash.index + 1))
+          }
           if (done.length > 0)
             await run(
               tx,
@@ -441,6 +664,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
             )
           return done
         })
+        await sweep(driver)
         return { ok: true, results }
       } catch (error) {
         if (error instanceof Abandon) return { ok: false, results: error.results }
@@ -458,6 +682,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
           if (error instanceof Untranslatable) return Unsupported
           throw error
         }
+        if (aggregate.rows.params.length > MAX_QUERY_PARAMS) return Unsupported
         const rows = await all(driver, aggregate.rows)
         const result: StoreQueryResult = {
           documents: [],
@@ -473,6 +698,7 @@ export function createSqlStore(options: SqlStoreOptions): SqlStore {
         if (error instanceof Untranslatable) return Unsupported
         throw error
       }
+      if (translated.rows.params.length > MAX_QUERY_PARAMS) return Unsupported
       const result: StoreQueryResult = { documents: (await all(driver, translated.rows)).map(toDoc) }
       const { limit } = translated
       if (limit !== undefined && result.documents.length > limit) {

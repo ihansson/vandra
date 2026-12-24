@@ -1,5 +1,5 @@
 /**
- * `@vandra/auth-oidc`: sign in with any OpenID Connect provider (spec
+ * `@vandracms/auth-oidc`: sign in with any OpenID Connect provider (spec
  * sections 08 and 10).
  *
  * The authorization code flow with `state`, `nonce` and PKCE. The provider is
@@ -21,7 +21,7 @@
  *   }),
  * ]
  * // schema.ts
- * plugins: [oidcSchema()]   // from '@vandra/auth-oidc/schema'
+ * plugins: [oidcSchema()]   // from '@vandracms/auth-oidc/schema'
  * ```
  */
 import {
@@ -39,7 +39,7 @@ import {
   s,
   sessionCookie,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import {
   type Algorithm,
   candidateKeys,

@@ -23,8 +23,8 @@ import {
   isActiveDecorator,
   isActiveListItem,
 } from '@portabletext/editor/selectors'
-import { applyAll } from '@portabletext/patches'
-import { applyPatchSteps, type FieldManifest } from '@vandra/core'
+import { applyAll, type InsertPatch } from '@portabletext/patches'
+import { applyPatchSteps, type FieldManifest, type PatchStep } from '@vandracms/core'
 import {
   Button,
   cx,
@@ -38,7 +38,7 @@ import {
   Select,
   Toolbar as ToolRow,
   VisuallyHidden,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import {
   createElement,
   type KeyboardEvent,
@@ -49,7 +49,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { expectFrom, fieldLabel, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
+import { stepPath } from '../history.js'
+import { covers, expectFrom, fieldLabel, humanize, issuesWithin, prefixSteps, summarize } from '../model.js'
 import { type StudioStringKey, type Translate, useT } from '../strings/index.js'
 import { PendingContext } from '../ui/context.js'
 import { blankValue, type FieldInputProps, FieldSet, isMac } from '../ui/fields.js'
@@ -609,6 +610,7 @@ function BlockDialog({
     snapshot.context.value.find((block) => block._key === blockKey),
   ) as Obj | undefined
   const member = node ? config.blocks[String(node._type)] : undefined
+  const opened = useRef<Obj>(undefined)
   if (!node || !member) return null
   // The saved copy may hold values the editor was never given, such as a default the server computed.
   const saved = getAt(props.doc, [...props.path, { _key: blockKey }])
@@ -616,6 +618,9 @@ function BlockDialog({
     ...(typeof saved === 'object' && saved !== null ? ownFields(saved as Obj) : {}),
     ...ownFields(node),
   }
+  // Only what is changed in the dialog is written, so a change someone else makes to the block meanwhile stays.
+  opened.current ??= before
+  const initial = opened.current
   return (
     <ValueDialog
       title={t('richText.edit', {
@@ -623,16 +628,19 @@ function BlockDialog({
         kindLower: humanize(String(node._type)).toLowerCase(),
       })}
       fields={member.fields ?? {}}
-      initial={before}
+      initial={initial}
       props={props}
       issues={issuesWithin(props.issues, [...props.path, { _key: blockKey }])}
       applyLabel={t('richText.apply.save')}
       onClose={onClose}
       onApply={(value) => {
         const at = [{ _key: blockKey }]
-        const gone = Object.keys(before).filter((key) => !(key in value))
+        const gone = Object.keys(initial).filter((key) => !(key in value))
         if (gone.length) send({ type: 'block.unset', at, props: gone })
-        if (Object.keys(value).length) send({ type: 'block.set', at, props: value })
+        const changed = Object.fromEntries(
+          Object.entries(value).filter(([key, entry]) => entry !== initial[key]),
+        )
+        if (Object.keys(changed).length) send({ type: 'block.set', at, props: changed })
         onClose()
       }}
     />
@@ -643,7 +651,7 @@ function Editor(props: FieldInputProps) {
   const { field, path, value, onChange, readOnly } = props
   const config = useMemo(() => richTextConfig(field), [field])
   const schemaDefinition = useMemo(() => toSchemaDefinition(field), [field])
-  // The editor owns the value from here. It is given the stored one once.
+  // The editor owns the value from here. A change by someone else reaches it through `Follow`.
   const initial = useRef(Array.isArray(value) ? (value as unknown[]) : undefined).current
   const before = useRef<unknown[] | undefined>(initial)
   const [editing, setEditing] = useState<string>()
@@ -655,6 +663,11 @@ function Editor(props: FieldInputProps) {
   const docRef = useRef(props.doc)
   docRef.current = props.doc
   const pending = useContext(PendingContext)
+  // Typed and not reported yet. Nothing from outside goes into the editor meanwhile.
+  const typing = useRef(false)
+  const [reports, setReports] = useState(0)
+  // The blocks the editor's undo steps may reach into.
+  const undoable = useRef(new Set<string>()).current
   const holdKey = useRef({}).current
   const hintId = useId()
   const richRef = useRef<HTMLDivElement>(null)
@@ -718,19 +731,27 @@ function Editor(props: FieldInputProps) {
       }}
     >
       <Bind sendRef={sendRef} />
+      <Follow value={value} shown={before} typing={typing} reports={reports} undoable={undoable} />
       <FocusFromPath target={richRef} />
       <EventListenerPlugin
         on={(event) => {
-          if (event.type === 'patch') pending.hold(holdKey)
+          if (event.type === 'patch') {
+            typing.current = true
+            pending.hold(holdKey)
+          }
           if (event.type !== 'mutation') return
           try {
             const steps = fromEditorPatches(before.current, event.patches)
+            for (const key of touchedBlocks(steps)) undoable.add(key)
             before.current = applyAll(before.current ?? [], event.patches) as unknown[] | undefined
-            // What each step expects comes from the saved document, which may hold more than the editor was given.
-            onChange(expectFrom(docRef.current, prefixSteps(path, steps)))
+            // The saved document may hold more than the editor was given, which a step then expects too. Where
+            // someone else changed it, the step expects what the person typing saw, so it is a conflict.
+            onChange(expectFrom(docRef.current, prefixSteps(path, steps), true))
           } catch (error) {
             setBroken(error instanceof Error ? error.message : String(error))
           } finally {
+            typing.current = false
+            setReports((count) => count + 1)
             pending.release(holdKey)
           }
         }}
@@ -809,6 +830,88 @@ function Bind({ sendRef }: { sendRef: { current: Send } }) {
   return null
 }
 
+/** The top-level blocks that steps relative to the field write to. */
+function touchedBlocks(steps: readonly PatchStep[]): string[] {
+  return steps.flatMap((step) => {
+    const [first] = stepPath(step)
+    if (typeof first === 'object') return [first._key]
+    const added = 'insert' in step ? (step.insert.value as Obj)._key : undefined
+    return typeof added === 'string' ? [added] : []
+  })
+}
+
+/** Whether both copies hold the block alike, or neither has it. */
+function sameBlock(a: unknown[], b: unknown[], key: string): boolean {
+  const [one, other] = [a, b].map((blocks) => blocks.find((block) => (block as Obj)._key === key))
+  return covers(one, other) && covers(other, one)
+}
+
+/**
+ * Start undo over, keeping the content and the caret. The editor's undo steps
+ * are positions in the text as it was, so after someone else changes a block
+ * one of them reaches into, undoing it would cut into their words. The editor
+ * forgets its steps when a patch from elsewhere empties the field, so it is
+ * emptied and filled again in one go, before anything is drawn.
+ */
+function forgetUndo(editor: ReturnType<typeof useEditor>): void {
+  const { value, selection } = editor.getSnapshot().context
+  editor.send({
+    type: 'patches',
+    patches: [
+      { type: 'unset', path: [], origin: 'remote' },
+      {
+        type: 'insert',
+        path: [0],
+        position: 'before',
+        items: value as unknown as InsertPatch['items'],
+        origin: 'remote',
+      },
+    ],
+    snapshot: value,
+  })
+  if (selection) editor.send({ type: 'select', at: selection })
+}
+
+/**
+ * Puts what someone else changed in the field into the open editor, which
+ * keeps the caret, the undo steps and an open dialog. While something typed
+ * has not been reported yet it waits for the report.
+ */
+function Follow({
+  value,
+  shown,
+  typing,
+  reports,
+  undoable,
+}: {
+  value: unknown
+  /** What the editor holds, as last reported or given. */
+  shown: { current: unknown[] | undefined }
+  typing: { current: boolean }
+  /** Goes up with every report, to look again after one. */
+  reports: number
+  /** The blocks changed here since undo last started over. */
+  undoable: Set<string>
+}) {
+  const editor = useEditor()
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a report is a reason to look again
+  useEffect(() => {
+    if (typing.current) return
+    const stored = Array.isArray(value) ? (value as unknown[]) : []
+    const held = shown.current ?? []
+    if (covers(stored, held) && covers(held, stored)) return
+    // The editor skips a value equal to the last one it was given, whatever was typed since. So it is
+    // told what it holds first, which changes nothing.
+    editor.send({ type: 'update value', value: held as PortableTextBlock[] })
+    editor.send({ type: 'update value', value: stored as PortableTextBlock[] })
+    shown.current = stored
+    if (![...undoable].some((key) => !sameBlock(held, stored, key))) return
+    undoable.clear()
+    forgetUndo(editor)
+  }, [editor, value, shown, typing, reports, undoable])
+  return null
+}
+
 /**
  * A click on a paragraph in the preview names the block and the span (spec
  * section 09): `[{_key: block}, 'children', {_key: span}, 'text']` under the
@@ -854,6 +957,6 @@ function FocusFromPath({ target }: { target: { current: HTMLElement | null } }) 
 }
 
 export function RichTextInput(props: FieldInputProps) {
-  // A new epoch means the document was replaced from outside, so the editor starts again from it.
+  // A new epoch means the document was replaced, as after a conflict, so the editor starts again from it.
   return <Editor key={props.epoch} {...props} />
 }

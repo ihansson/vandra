@@ -17,7 +17,7 @@
  */
 import { appendFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { type HistoryEntry, isValidId, type Perspective } from '@vandra/core'
+import { type HistoryEntry, isValidId, type Perspective } from '@vandracms/core'
 
 export interface HistoryOptions {
   /** How many of the newest revisions of each document are always kept. Default 100. */

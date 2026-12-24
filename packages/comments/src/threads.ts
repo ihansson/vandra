@@ -3,9 +3,9 @@
  * of the site's own store, one per thread. They are written straight to the
  * store, as schedules are, so they appear in no document's history, run no
  * validation and are never drafts. The operations write through their
- * context, so `committed` hooks (and so `@vandra/webhooks`) hear of them.
+ * context, so `committed` hooks (and so `@vandracms/webhooks`) hear of them.
  */
-import type { Mutation, Path, QueryEngine, StoredDocument, WriteResult } from '@vandra/core'
+import type { Mutation, Path, QueryEngine, StoredDocument, WriteResult } from '@vandracms/core'
 import { PLUGIN_NAME, THREAD_TYPE } from './schema.js'
 import { isPath } from './text.js'
 

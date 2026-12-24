@@ -1,5 +1,12 @@
-import { createCore, defineSchema, defineType, f, LOCAL_ACTOR, type TranslationsResult } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import {
+  createCore,
+  defineSchema,
+  defineType,
+  f,
+  LOCAL_ACTOR,
+  type TranslationsResult,
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import {
   comparedFields,

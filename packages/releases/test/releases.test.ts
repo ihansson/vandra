@@ -8,10 +8,10 @@ import {
   defineType,
   f,
   type ServerPlugin,
-} from '@vandra/core'
-import { schedule } from '@vandra/schedule'
-import { scheduleSchema } from '@vandra/schedule/schema'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { schedule } from '@vandracms/schedule'
+import { scheduleSchema } from '@vandracms/schedule/schema'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { MAX_DOCUMENTS, RELEASE_TYPE, releases } from '../src/index.js'
 import { releasesSchema } from '../src/schema.js'
@@ -411,6 +411,34 @@ describe('scheduling a release', () => {
     expect((await t.call('schedule.list', { status: 'scheduled' })).schedules).toEqual([])
   })
 
+  it('follows its schedule when that is cancelled or moved on its own', async () => {
+    const t = setup()
+    await t.launch()
+    const { release } = await t.call('releases.create', {
+      title: 'Launch',
+      documents: ['grace', 'hello', 'home'],
+    })
+    await t.call('releases.schedule', { id: release.id, at: t.at(60) })
+    const [entry] = (await t.call('schedule.list', { status: 'scheduled' })).schedules
+    await t.call('schedule.publish', { id: entry.id, documents: entry.documents, at: t.at(30) })
+    expect((await t.call('releases.get', { id: release.id })).release).toMatchObject({
+      state: 'scheduled',
+      publishAt: t.at(30),
+    })
+
+    await t.call('schedule.cancel', { id: entry.id })
+    const after = (await t.call('releases.get', { id: release.id })).release
+    expect(after.state).toBe('open')
+    expect(after).not.toHaveProperty('publishAt')
+    expect((await t.call('releases.list', { state: 'scheduled' })).releases).toEqual([])
+    // It can still be changed, and scheduled again.
+    await t.call('releases.remove', { id: release.id, documents: ['home'] })
+    await t.call('releases.schedule', { id: release.id, at: t.at(10) })
+    t.advance(11)
+    await t.call('schedule.run', {}, cron)
+    expect((await t.call('releases.get', { id: release.id })).release.state).toBe('published')
+  })
+
   it('is changed only by whoever may publish it while it is scheduled', async () => {
     const noPublish: AccessPolicy = {
       name: 'ben-writes',
@@ -435,7 +463,7 @@ describe('scheduling a release', () => {
     expect(error.message).toContain('publish schedule of its own')
   })
 
-  it('publishes on demand only without @vandra/schedule', async () => {
+  it('publishes on demand only without @vandracms/schedule', async () => {
     const t = setup({ scheduling: false })
     await t.launch()
     const { release } = await t.call('releases.create', { title: 'Launch', documents: ['grace'] })

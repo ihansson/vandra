@@ -1,12 +1,12 @@
 /**
  * What the Studio hands the plugin's view, badge and marker, written out
- * here so this package never imports `@vandra/studio` (spec section 11).
+ * here so this package never imports `@vandracms/studio` (spec section 11).
  * The Studio's `DocumentViewProps`, `DocumentBadgeProps` and
  * `FieldMarkerProps` fit these. Also the calls to the plugin's operations,
  * typed.
  */
-import type { FieldManifest, Path, SchemaManifest, TypeManifest } from '@vandra/core'
-import type { Strings } from '@vandra/ui'
+import type { FieldManifest, Path, SchemaManifest, TypeManifest } from '@vandracms/core'
+import type { Strings } from '@vandracms/ui'
 
 /** The operations the Studio half calls: its own, and a few of core's, through the Studio's generic `call`. */
 export interface CommentsApi {

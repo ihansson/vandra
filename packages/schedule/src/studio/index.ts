@@ -1,18 +1,18 @@
 /**
- * The Studio half of `@vandra/schedule`: "Schedule…" in every document's
+ * The Studio half of `@vandracms/schedule`: "Schedule…" in every document's
  * actions, a badge in the header while a document is scheduled, and a
  * "Scheduled" screen on the rail. Register it in the Studio config:
  *
  * ```ts
- * import { scheduleStudio } from '@vandra/schedule/studio'
+ * import { scheduleStudio } from '@vandracms/schedule/studio'
  * export default defineStudio({ plugins: [scheduleStudio()] })
  * ```
  *
- * It depends on React, `@vandra/ui` and core's plugin contract, never on
- * `@vandra/studio`, which nothing may depend on (spec section 11).
+ * It depends on React, `@vandracms/ui` and core's plugin contract, never on
+ * `@vandracms/studio`, which nothing may depend on (spec section 11).
  */
-import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
-import { icons } from '@vandra/ui'
+import { defineStudioPlugin, type StudioPlugin } from '@vandracms/core'
+import { icons } from '@vandracms/ui'
 import type { ComponentType } from 'react'
 import { ScheduleAction } from './ScheduleAction.js'
 import { ScheduleBadge } from './ScheduleBadge.js'

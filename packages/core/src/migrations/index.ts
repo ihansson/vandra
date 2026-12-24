@@ -10,7 +10,8 @@ import { type Actor, type Perspective, type StoredDocument, toDatetime } from '.
 import { VandraError } from '../errors.js'
 import type { AnySchema } from '../schema/schema.js'
 import type { DocumentStore, Mutation } from '../store.js'
-import { storeLookups, type ValidationIssue, validateDocument } from '../validation/index.js'
+import { type ValidationIssue, validateDocument } from '../validation/index.js'
+import { indexedLookups } from '../validation/lookups.js'
 
 /** The document type migration records are stored as. It is not a schema type, so no query lists it. */
 export const MIGRATION_TYPE = 'vandra.migration'
@@ -248,7 +249,6 @@ export async function runMigrations(
   const actor = options.actor ?? MIGRATION_ACTOR
   const now = () => toDatetime(options.now ? options.now() : Date.now())
   const perspectives: Perspective[] = store.capabilities.drafts ? ['published', 'draft'] : ['published']
-  const lookups = storeLookups(store)
   const records = await recordsOf(store, migrations)
   // In a dry run, what the earlier migrations would have left, so the later ones see it.
   const overlay = new Map<string, StoredDocument>()
@@ -276,10 +276,17 @@ export async function runMigrations(
     }
 
     const time = now()
+    // Each changed copy is checked against the store as the migration would leave it, so two
+    // copies given one unique value clash, and two that swap their values do not.
+    const pending: Array<{ perspective: Perspective; before: StoredDocument; after: StoredDocument }> = []
+    const left: StoredDocument[] = []
     for (const perspective of perspectives)
       for (const type of migration.types)
         for await (const stored of store.list(type, { perspective })) {
           const before = overlay.get(keyOf(stored._id, perspective)) ?? stored
+          const keep = () => {
+            if (perspective === 'published') left.push(before)
+          }
           let returned: Record<string, unknown> | undefined
           try {
             returned = await migration.up(structuredClone(before), { perspective, schema })
@@ -289,37 +296,50 @@ export async function runMigrations(
               perspective,
               message: `up threw: ${error instanceof Error ? error.message : String(error)}`,
             })
+            keep()
             continue
           }
-          if (returned === undefined) continue
+          if (returned === undefined) {
+            keep()
+            continue
+          }
           if (typeof returned !== 'object' || returned === null || Array.isArray(returned)) {
             outcome.problems.push({
               id: before._id,
               perspective,
               message: 'up must return the document as an object, or undefined to leave it as it is.',
             })
+            keep()
             continue
           }
           const next = normalise(before, returned)
-          if (sameValue(next, before)) continue
+          if (sameValue(next, before)) {
+            keep()
+            continue
+          }
           const after = { ...next, _updatedAt: time, _updatedBy: actor.id }
-          const result = await validateDocument(schema, after, { level: 'complete', lookups })
-          const issues =
-            perspective === 'published'
-              ? result.issues
-              : result.issues.filter((issue) => issue.level === 'structural')
-          if (issues.length)
-            outcome.problems.push({
-              id: after._id,
-              perspective,
-              message:
-                perspective === 'published'
-                  ? 'The published copy would not pass complete validation.'
-                  : 'The draft would not pass structural validation.',
-              issues,
-            })
-          else outcome.changes.push({ id: after._id, type: after._type, perspective, before, after })
+          if (perspective === 'published') left.push(after)
+          pending.push({ perspective, before, after })
         }
+    const lookups = indexedLookups(store, left)
+    for (const { perspective, before, after } of pending) {
+      const result = await validateDocument(schema, after, { level: 'complete', lookups })
+      const issues =
+        perspective === 'published'
+          ? result.issues
+          : result.issues.filter((issue) => issue.level === 'structural')
+      if (issues.length)
+        outcome.problems.push({
+          id: after._id,
+          perspective,
+          message:
+            perspective === 'published'
+              ? 'The published copy would not pass complete validation.'
+              : 'The draft would not pass structural validation.',
+          issues,
+        })
+      else outcome.changes.push({ id: after._id, type: after._type, perspective, before, after })
+    }
 
     if (outcome.problems.length) {
       outcome.status = 'failed'

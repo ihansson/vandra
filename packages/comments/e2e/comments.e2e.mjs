@@ -5,7 +5,7 @@
  * comments through the change feed, axe on the view and the composer in
  * light and dark and both densities, and every word from a catalogue.
  * Starts its own Vite server on a free port, so nothing needs to be running.
- * `pnpm --filter @vandra/comments e2e`
+ * `pnpm --filter @vandracms/comments e2e`
  */
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -141,7 +141,9 @@ try {
     await thread.getByRole('button', { name: 'Reply' }).click()
     await page.getByRole('textbox', { name: 'Reply' }).fill('Yes, it is.')
     await page.getByTestId('comments-reply').getByRole('button', { name: 'Reply' }).click()
-    await thread.getByText('Yes, it is.').waitFor()
+    // Not the box it was written in, which closes a moment after the reply shows.
+    await thread.locator('.vsc-text', { hasText: 'Yes, it is.' }).waitFor()
+    await page.getByTestId('comments-reply').waitFor({ state: 'detached' })
     const saved = (await threads()).find((one) => one.messages[0].text === 'Is this caption right?')
     expect(
       saved?.field?.[0] === 'body' && saved.field[1]._key === 'two',
@@ -266,7 +268,9 @@ try {
     await page.keyboard.press('Enter')
     await page.keyboard.type('And again')
     await page.keyboard.press('Control+Enter')
-    await thread.getByText('And again').waitFor()
+    // Not the box it was written in, which closes a moment after the reply shows.
+    await thread.locator('.vsc-text', { hasText: 'And again' }).waitFor()
+    await page.getByTestId('comments-reply').waitFor({ state: 'detached' })
     await thread.getByRole('button', { name: 'Resolve' }).focus()
     await page.keyboard.press('Enter')
     await page.getByRole('button', { name: /resolved thread/ }).waitFor()

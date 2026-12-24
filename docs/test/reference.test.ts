@@ -19,7 +19,7 @@ function packagesWithOperations(): string[] {
         return false
       }
     })
-    .map((name) => `@vandra/${name}`)
+    .map((name) => `@vandracms/${name}`)
     .sort()
 }
 

@@ -3,8 +3,8 @@
  * contracts: an auth plugin whose session the test can end, and an asset
  * store that signs uploads.
  */
-import { type AssetStore, type Core, createHost, definePlugin, type StoredDocument } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { type AssetStore, type Core, createHost, definePlugin, type StoredDocument } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { schema } from '../app/demo.js'
 import {

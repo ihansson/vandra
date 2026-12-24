@@ -3,7 +3,7 @@
  * that makes one and shows it once, and a button that revokes one. It calls
  * the plugin's own operations, so the server decides who may do any of it.
  */
-import type { SchemaManifest } from '@vandra/core'
+import type { SchemaManifest } from '@vandracms/core'
 import {
   Badge,
   Banner,
@@ -19,7 +19,7 @@ import {
   TextInput,
   type Tone,
   useStrings,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SCOPES, type TokenScope } from '../schema.js'
 import {
@@ -39,7 +39,7 @@ import {
   tokenState,
 } from './tokens.js'
 
-/** What the Studio hands a tool, written out so this package never imports `@vandra/studio` (spec section 11). */
+/** What the Studio hands a tool, written out so this package never imports `@vandracms/studio` (spec section 11). */
 export interface TokensToolProps {
   manifest: SchemaManifest
   api: TokensApi

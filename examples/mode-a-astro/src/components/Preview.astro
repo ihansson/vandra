@@ -9,7 +9,7 @@ import { vandraUrl } from '../lib/vandra'
 <vandra-live data-server={vandraUrl} hidden></vandra-live>
 
 <script>
-  import { enablePreview } from '@vandra/preview'
+  import { enablePreview } from '@vandracms/preview'
 
   enablePreview({ server: document.querySelector('vandra-live')?.getAttribute('data-server') ?? undefined })
 </script>

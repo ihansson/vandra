@@ -2,7 +2,7 @@
  * Browser checks for scheduled publishing, on the harness in `dev/`.
  * Starts its own Vite server on a free port, so nothing needs to be running.
  * Every check reads the result back from the store through an operation.
- * `pnpm --filter @vandra/schedule e2e`
+ * `pnpm --filter @vandracms/schedule e2e`
  */
 import { join } from 'node:path'
 import { chromium } from 'playwright'

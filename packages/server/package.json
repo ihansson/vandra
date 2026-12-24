@@ -1,7 +1,7 @@
 {
-  "name": "@vandra/server",
+  "name": "@vandracms/server",
   "version": "0.0.0",
-  "description": "The HTTP surface of Vandra: createHandler, a function from Request to Response, and serve for Node at @vandra/server/node",
+  "description": "The HTTP surface of Vandra: createHandler, a function from Request to Response, and serve for Node at @vandracms/server/node",
   "license": "MIT",
   "author": "The Vandra contributors",
   "homepage": "https://github.com/ihansson/vandra/tree/main/packages/server#readme",
@@ -27,12 +27,12 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./node": {
-      "@vandra/source": "./src/node.ts",
+      "@vandracms/source": "./src/node.ts",
       "types": "./dist/node.d.ts",
       "default": "./dist/node.js"
     }
@@ -48,13 +48,13 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@vandra/assets-fs": "workspace:*",
-    "@vandra/client": "workspace:*",
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/assets-fs": "workspace:*",
+    "@vandracms/client": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

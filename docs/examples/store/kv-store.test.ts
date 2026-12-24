@@ -1,4 +1,4 @@
-import { runStoreConformance } from '@vandra/connector-testkit'
+import { runStoreConformance } from '@vandracms/connector-testkit'
 import { kvStore, memoryKv } from './kv-store.js'
 
 // A new, empty store for every check.

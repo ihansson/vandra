@@ -12,7 +12,7 @@ import {
   VandraError,
   type WriteOptions,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 export interface MemoryStoreOptions {
   /** Documents to start with, as published copies. */
@@ -177,7 +177,7 @@ export function memoryStore(options: MemoryStoreOptions = {}): MemoryStore {
       const applied = ok || !capabilities.transactions
       if (applied) {
         copies = target
-        if (capabilities.history)
+        if (capabilities.history && opts.history !== false)
           for (const entry of entries) history.set(entry.id, [entry, ...(history.get(entry.id) ?? [])])
         if (entries.length > 0) {
           version++

@@ -1,6 +1,6 @@
 /**
- * `@vandra/images`: a server plugin that serves an asset resized, cropped
- * and re-encoded, at the address `@vandra/client/image` writes
+ * `@vandracms/images`: a server plugin that serves an asset resized, cropped
+ * and re-encoded, at the address `@vandracms/client/image` writes
  * (`/plugins/images/<asset id>?t=<token>`), and fills `width`, `height` and
  * `lqip` for uploads made outside the Studio. sharp does the work; it is an
  * optional peer dependency, loaded on first use.
@@ -14,7 +14,7 @@ import {
   type VandraImageTransform,
   vandraImageTransform,
   vandraImageUrl,
-} from '@vandra/client/image'
+} from '@vandracms/client/image'
 import {
   type Actor,
   createSigner,
@@ -24,7 +24,7 @@ import {
   type PluginContext,
   type ServerPlugin,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type ImageCache, memoryCache } from './cache.js'
 import { CONTENT_TYPES, checkTransform, loadSharp, measure, runTransform, type Sharp } from './transform.js'
 

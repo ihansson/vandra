@@ -4,7 +4,7 @@
  * local host and prints what happened.
  */
 import { parseArgs } from 'node:util'
-import { createHost } from '@vandra/core'
+import { createHost } from '@vandracms/core'
 import { build } from './commands/build.js'
 import { check } from './commands/check.js'
 import { startDev } from './commands/dev.js'

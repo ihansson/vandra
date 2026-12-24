@@ -1,5 +1,5 @@
 /**
- * `@vandra/releases`: a named group of drafts that is previewed together and
+ * `@vandracms/releases`: a named group of drafts that is previewed together and
  * published together, now or at a set time (spec section 09, "Releases").
  *
  * A release is a list of documents whose current drafts it will publish. Each
@@ -8,11 +8,11 @@
  *
  * ```ts
  * // vandra.config.ts
- * import { releases } from '@vandra/releases'
+ * import { releases } from '@vandracms/releases'
  * plugins: [releases()]          // with schedule() too, for a timed publish
  *
  * // schema.ts
- * import { releasesSchema } from '@vandra/releases/schema'
+ * import { releasesSchema } from '@vandracms/releases/schema'
  * defineSchema({ types: [...], plugins: [releasesSchema()] })
  * ```
  */
@@ -26,7 +26,7 @@ import {
   type ServerPlugin,
   s,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type Release, releaseStore, type StoredRelease, type Write } from './records.js'
 import {
   PLUGIN_NAME,
@@ -54,7 +54,7 @@ const MAX_DESCRIPTION = 2000
 const MAX_ERROR = 500
 const ID_ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz'
 
-/** `@vandra/schedule`'s operations, written out so that this plugin does not depend on it. */
+/** `@vandracms/schedule`'s operations, written out so that this plugin does not depend on it. */
 const SCHEDULE_PUBLISH = 'schedule.publish'
 const SCHEDULE_CANCEL = 'schedule.cancel'
 const SCHEDULE_LIST = 'schedule.list'
@@ -160,7 +160,7 @@ const DOCUMENTS_INPUT = s.array(ID_INPUT).min(1).max(MAX_DOCUMENTS)
  * build a release; `releases.list`, `.get` and `.check` show it;
  * `releases.preview` makes one link that shows all of it; `releases.publish`
  * publishes it, all or nothing; `releases.schedule` and `.unschedule` set it
- * to publish later, with `@vandra/schedule`; `releases.archive` puts it away.
+ * to publish later, with `@vandracms/schedule`; `releases.archive` puts it away.
  */
 export function releases(options: ReleasesOptions = {}): ServerPlugin {
   if (typeof options !== 'object' || options === null) invalid('the options must be an object.')
@@ -172,13 +172,16 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
     if (core) return core
     throw new VandraError('internal', 'The releases plugin has not been set up. List it in vandra.config.')
   }
-  const store = releaseStore(() => bound().store)
+  const store = releaseStore(
+    () => bound().store,
+    () => scheduling(),
+  )
   const self = `system:${PLUGIN_NAME}`
   /** Writes from a hook, which has no operation context: straight to the store, as the plugin. */
   const hookWrite =
     (operation: string): Write =>
     (mutations) =>
-      bound().store.write(mutations, { actor: self, operation })
+      bound().store.write(mutations, { actor: self, operation, history: false })
 
   const scheduling = () => bound().operations.has(SCHEDULE_PUBLISH)
 
@@ -326,7 +329,7 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
     rev: string | undefined,
     touched: readonly string[],
   ) {
-    const write: Write = (mutations) => ctx.write(mutations)
+    const write: Write = (mutations) => ctx.write(mutations, { history: false })
     if (!(await store.put(write, release, rev)))
       throw new VandraError(
         'conflict',
@@ -491,14 +494,14 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
           edit: s.boolean(),
           publish: s.boolean().describe('You may publish every document in it.'),
           preview: s.boolean(),
-          schedule: s.boolean().describe('You may publish it, and @vandra/schedule is installed.'),
+          schedule: s.boolean().describe('You may publish it, and @vandracms/schedule is installed.'),
           archive: s.boolean(),
         })
         .describe('What to offer. Every operation still checks.'),
       schedule: s
         .object({ status: s.string(), lastError: s.string().optional() })
         .optional()
-        .describe('The state of its schedule, as @vandra/schedule has it, while it is scheduled.'),
+        .describe('The state of its schedule, as @vandracms/schedule has it, while it is scheduled.'),
     }),
     permission: READ_RELEASES,
     mutates: false,
@@ -863,7 +866,9 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
           }
           if (applied.length) failed.applied = applied
           else delete failed.applied
-          await store.put((mutations) => ctx.write(mutations), failed, current.rev).catch(() => false)
+          await store
+            .put((mutations) => ctx.write(mutations, { history: false }), failed, current.rev)
+            .catch(() => false)
         }
         if (applied.length)
           throw new VandraError(
@@ -879,7 +884,7 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
   const scheduleRelease = defineOperation({
     name: 'releases.schedule',
     description:
-      'Publish an open release at a later time, with @vandra/schedule. The drafts are published as they are then. Refused while publishing it now would fail, so fix what releases.check names first. Give a new time to move it.',
+      'Publish an open release at a later time, with @vandracms/schedule. The drafts are published as they are then. Refused while publishing it now would fail, so fix what releases.check names first. Give a new time to move it.',
     input: s.object({
       id: ID_INPUT,
       at: s.string().describe('When, as an ISO 8601 time with a zone, such as 2027-01-15T09:00:00Z.'),
@@ -893,7 +898,7 @@ export function releases(options: ReleasesOptions = {}): ServerPlugin {
       if (!scheduling())
         throw new VandraError(
           'unsupported',
-          'Scheduling a release needs @vandra/schedule. Add schedule() to the plugins, or publish the release now.',
+          'Scheduling a release needs @vandracms/schedule. Add schedule() to the plugins, or publish the release now.',
           { details: { missing: ['schedule'] } },
         )
       const { release, rev } = await load(input.id)

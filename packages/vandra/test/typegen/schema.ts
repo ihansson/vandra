@@ -1,5 +1,5 @@
 /** A schema with every field kind, for `vandra typegen`. */
-import { defineFieldType, defineSchema, defineSchemaPlugin, defineType, f } from '@vandra/core'
+import { defineFieldType, defineSchema, defineSchemaPlugin, defineType, f } from '@vandracms/core'
 
 const seo = defineFieldType(
   'seo.meta',

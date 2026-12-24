@@ -8,9 +8,9 @@ import {
   defineType,
   f,
   s,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
-import { describe, expect, it } from 'vitest'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
+import { describe, expect, it, vi } from 'vitest'
 import { ENTRY_TYPE, type ScheduleOptions, schedule } from '../src/index.js'
 import { scheduleSchema } from '../src/schema.js'
 
@@ -278,6 +278,61 @@ describe('schedule.run', () => {
     expect((await call('documents.get', { id: 'hello', perspective: 'published' })) as any).toMatchObject({
       document: { title: 'Hi' },
     })
+  })
+})
+
+describe('the timer when the store fails', () => {
+  it('survives a failed read and publishes once the store is back', async () => {
+    vi.useFakeTimers({ now: START })
+    try {
+      const store = memoryStore({ capabilities: { drafts: true } })
+      let down = false
+      const flaky: typeof store = {
+        ...store,
+        async *list(type, opts) {
+          if (down) throw new Error('connection lost')
+          yield* store.list(type, opts)
+        },
+      }
+      const host = createHost({ schema, store: flaky, plugins: [schedule()] }, { mode: 'local' })
+      const call = (name: string, input: unknown) => host.core.call(name, input, { actor: ada })
+      await call('documents.create', { type: 'post', id: 'hello', document: { title: 'Hi' } })
+      await call('schedule.publish', { documents: ['hello'], at: new Date(START + 60_000).toISOString() })
+      const published = async () => (await store.get(['hello'], { perspective: 'published' }))[0]
+      down = true
+      // An unhandled rejection here fails the test run.
+      await vi.advanceTimersByTimeAsync(3 * 60_000)
+      expect(await published()).toBeNull()
+      down = false
+      await vi.advanceTimersByTimeAsync(2 * 60_000)
+      expect(await published()).toMatchObject({ title: 'Hi' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('looks again when the store is down as the server starts', async () => {
+    vi.useFakeTimers({ now: START })
+    try {
+      const store = memoryStore({ capabilities: { drafts: true } })
+      const first = createHost({ schema, store, plugins: [schedule({ timer: false })] }, { mode: 'local' })
+      const call = (name: string, input: unknown) => first.core.call(name, input, { actor: ada })
+      await call('documents.create', { type: 'post', id: 'hello', document: { title: 'Hi' } })
+      await call('schedule.publish', { documents: ['hello'], at: new Date(START + 60_000).toISOString() })
+      let failures = 1
+      const flaky: typeof store = {
+        ...store,
+        async *list(type, opts) {
+          if (failures-- > 0) throw new Error('connection lost')
+          yield* store.list(type, opts)
+        },
+      }
+      createHost({ schema, store: flaky, plugins: [schedule()] }, { mode: 'local' })
+      await vi.advanceTimersByTimeAsync(3 * 60_000)
+      expect((await store.get(['hello'], { perspective: 'published' }))[0]).toMatchObject({ title: 'Hi' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

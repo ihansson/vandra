@@ -1,8 +1,8 @@
-import { type Actor, definePlugin, type ServerPlugin, VandraError } from '@vandra/core'
+import { type Actor, definePlugin, type ServerPlugin, VandraError } from '@vandracms/core'
 
 export interface Person {
   name: string
-  /** Read by an access plugin such as `@vandra/access-roles`. */
+  /** Read by an access plugin such as `@vandracms/access-roles`. */
   roles?: string[]
 }
 

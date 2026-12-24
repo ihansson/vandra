@@ -11,14 +11,14 @@
  * needs a capability says which.
  */
 
-import { githubAuth } from '@vandra/auth-github'
-import { githubSchema } from '@vandra/auth-github/schema'
-import { oidcAuth } from '@vandra/auth-oidc'
-import { oidcSchema } from '@vandra/auth-oidc/schema'
-import { tokenAuth } from '@vandra/auth-token'
-import { tokenSchema } from '@vandra/auth-token/schema'
-import { comments } from '@vandra/comments'
-import { commentsSchema } from '@vandra/comments/schema'
+import { githubAuth } from '@vandracms/auth-github'
+import { githubSchema } from '@vandracms/auth-github/schema'
+import { oidcAuth } from '@vandracms/auth-oidc'
+import { oidcSchema } from '@vandracms/auth-oidc/schema'
+import { tokenAuth } from '@vandracms/auth-token'
+import { tokenSchema } from '@vandracms/auth-token/schema'
+import { comments } from '@vandracms/comments'
+import { commentsSchema } from '@vandracms/comments/schema'
 import {
   type AssetStore,
   createHost,
@@ -29,14 +29,14 @@ import {
   type OperationInfo,
   type SchemaPlugin,
   type ServerPlugin,
-} from '@vandra/core'
-import { releases } from '@vandra/releases'
-import { releasesSchema } from '@vandra/releases/schema'
-import { schedule } from '@vandra/schedule'
-import { scheduleSchema } from '@vandra/schedule/schema'
-import { memoryStore } from '@vandra/store-memory'
-import { webhooks } from '@vandra/webhooks'
-import { webhooksSchema } from '@vandra/webhooks/schema'
+} from '@vandracms/core'
+import { releases } from '@vandracms/releases'
+import { releasesSchema } from '@vandracms/releases/schema'
+import { schedule } from '@vandracms/schedule'
+import { scheduleSchema } from '@vandracms/schedule/schema'
+import { memoryStore } from '@vandracms/store-memory'
+import { webhooks } from '@vandracms/webhooks'
+import { webhooksSchema } from '@vandracms/webhooks/schema'
 
 /** One group of the reference: core, or a package that adds operations. */
 export interface ReferenceGroup {
@@ -75,13 +75,13 @@ interface Source {
 
 /**
  * The first-party packages with operations. A package whose operations
- * depend on another's (releases scheduling through @vandra/schedule) is read
+ * depend on another's (releases scheduling through @vandracms/schedule) is read
  * with that one, and only its own operations are listed under it.
  */
 const SOURCES: Source[] = [
   {
     slug: 'auth-token',
-    package: '@vandra/auth-token',
+    package: '@vandracms/auth-token',
     title: 'API tokens',
     summary: 'Make, list and revoke API tokens.',
     guide: 'logins-and-tokens',
@@ -90,7 +90,7 @@ const SOURCES: Source[] = [
   },
   {
     slug: 'auth-github',
-    package: '@vandra/auth-github',
+    package: '@vandracms/auth-github',
     title: 'GitHub sign-in',
     summary: 'End the sessions of a person who signed in with GitHub.',
     guide: 'logins-and-tokens',
@@ -106,7 +106,7 @@ const SOURCES: Source[] = [
   },
   {
     slug: 'auth-oidc',
-    package: '@vandra/auth-oidc',
+    package: '@vandracms/auth-oidc',
     title: 'OpenID Connect sign-in',
     summary: 'End the sessions of a person who signed in through an OpenID Connect provider.',
     guide: 'oidc-sign-in',
@@ -123,7 +123,7 @@ const SOURCES: Source[] = [
   },
   {
     slug: 'schedule',
-    package: '@vandra/schedule',
+    package: '@vandracms/schedule',
     title: 'Scheduled publishing',
     summary: 'Publish or unpublish documents at a set time.',
     guide: 'scheduled-publishing',
@@ -132,7 +132,7 @@ const SOURCES: Source[] = [
   },
   {
     slug: 'releases',
-    package: '@vandra/releases',
+    package: '@vandracms/releases',
     title: 'Releases',
     summary: 'Named sets of drafts, previewed and published together.',
     guide: 'releases',
@@ -141,7 +141,7 @@ const SOURCES: Source[] = [
   },
   {
     slug: 'comments',
-    package: '@vandra/comments',
+    package: '@vandracms/comments',
     title: 'Comments',
     summary: 'Threads on a document or on one of its fields.',
     guide: 'comments',
@@ -150,7 +150,7 @@ const SOURCES: Source[] = [
   },
   {
     slug: 'webhooks',
-    package: '@vandra/webhooks',
+    package: '@vandracms/webhooks',
     title: 'Webhooks',
     summary: 'The delivery log, and sending deliveries that are due.',
     guide: 'webhooks',
@@ -248,7 +248,7 @@ export function referenceGroups(): ReferenceGroup[] {
   const groups: ReferenceGroup[] = [
     {
       slug: 'core',
-      package: '@vandra/core',
+      package: '@vandracms/core',
       title: 'Core',
       summary: 'Documents, assets, the schema, actors and the system. Every server has these.',
       operations: core,

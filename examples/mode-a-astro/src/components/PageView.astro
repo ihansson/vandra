@@ -1,6 +1,6 @@
 ---
 import { escapeHTML, type PortableTextComponents, toHTML } from '@portabletext/to-html'
-import { cssFrame, imageFrame, styleText } from '@vandra/client/image'
+import { cssFrame, imageFrame, styleText } from '@vandracms/client/image'
 import type { Page } from '../lib/vandra'
 
 // How the body's custom blocks are shown. Text, lists and links need nothing here.
@@ -29,7 +29,7 @@ const { page } = Astro.props
 // The page's image at 16:9, cut by the crop set in the Studio and framed on
 // its focus point. This static site has no image service, so CSS does the
 // cutting; with one, pass the frame to its adapter instead (see the
-// @vandra/client README).
+// @vandracms/client README).
 const frame = page.image && imageFrame(page.image, { width: 1200, height: 675 })
 const cover = frame && cssFrame(frame)
 ---

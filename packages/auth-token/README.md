@@ -1,14 +1,14 @@
-# @vandra/auth-token
+# @vandracms/auth-token
 
 API and agent tokens for Vandra (spec sections 07, 08 and 10). A token has an action scope, `read`, `draft` or `write`, and optionally a list of document types it is limited to. Tokens are stored hashed, and new tokens default to `draft`.
 
 ```ts
 // vandra.config.ts
-import { tokenAuth } from '@vandra/auth-token'
+import { tokenAuth } from '@vandracms/auth-token'
 export default defineConfig({ schema, store, plugins: [tokenAuth(), githubAuth({ ... })] })
 
 // schema.ts
-import { tokenSchema } from '@vandra/auth-token/schema'
+import { tokenSchema } from '@vandracms/auth-token/schema'
 export default defineSchema({ types, plugins: [tokenSchema()] })
 ```
 
@@ -28,11 +28,11 @@ In the Studio, the plugin's third half adds an "API tokens" screen to the rail: 
 
 ```ts
 // vandra.studio.ts
-import { tokenStudio } from '@vandra/auth-token/studio'
+import { tokenStudio } from '@vandracms/auth-token/studio'
 export default defineStudio({ plugins: [tokenStudio()] })
 ```
 
-The screen calls the same three operations, so the server decides who may use it. It needs `react` and `@vandra/ui`, which a project with a `vandra.studio.ts` already has, and never imports `@vandra/studio`.
+The screen calls the same three operations, so the server decides who may use it. It needs `react` and `@vandracms/ui`, which a project with a `vandra.studio.ts` already has, and never imports `@vandracms/studio`.
 
 Tokens from the config, for a store you cannot write to or a token kept in the environment:
 
@@ -62,7 +62,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 11. **Static tokens are checked before stored ones**, and a static id that matches a stored one wins. `stored: false` removes the operations and the need for the schema half.
 12. **`resolveActors` names `token:<id>` actors by the token's name.**
 13. **No "last used" time is recorded**, since it would mean a write on every request.
-14. **Nobody hands out more than they hold.** A `read` token needs the creator to hold `documents.read`, `draft` also the draft permissions, and `write` also `documents.publish` and `documents.delete`. A typed token needs the creator to read those types. So a role plugin's limits carry over to the tokens a person makes.
+14. **Nobody hands out more than they hold.** A `read` token needs the creator to hold `documents.read`, `draft` also the draft permissions, and `write` also `documents.publish` and `documents.delete`. A typed token needs the creator to read those types. Rules per type or per owner cannot be checked by permission, so the token also stores the roles its creator held, as the access policies name them, and carries them in `claims.roles`. A role plugin then holds the token to the same rules as the person, within its scope. An access plugin of your own that decides by actor id, and does not say which roles an actor has, must decide about `token:<id>` actors itself.
 15. **The token screen's words are a catalogue** (`AUTH_TOKEN_ENGLISH`, keys `auth-token.*`), given to the Studio as the plugin's `strings`. `describeState` and `problemOf` take the Studio's `t` and default to English. The scopes are shown by name ("Read", "Draft", "Write", keys `auth-token.scopeName.*`) under the heading "Scope"; the API still takes `read`, `draft` and `write`.
 16. **Dates are the Studio's locale's medium date, and the maker is a name.** The screen asks `actors.resolve` for the makers' ids once per load and shows the id where no name comes back, as history does. `describeState` takes a date writer and defaults to the ISO day outside a Studio.
 17. **Revoke is a quiet button in each row**, named with the token's name for screen readers, and it asks first. The red is kept for the button in that question.

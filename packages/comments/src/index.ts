@@ -1,5 +1,5 @@
 /**
- * `@vandra/comments`: comments on a document and on a field of it, with
+ * `@vandracms/comments`: comments on a document and on a field of it, with
  * replies, resolving and mentions (spec section 09, "Comments"). Threads are
  * kept as `comments.thread` documents in the site's own store, so they need
  * no service, and they are notes about content, not content: they appear in
@@ -7,11 +7,11 @@
  *
  * ```ts
  * // vandra.config.ts
- * import { comments } from '@vandra/comments'
+ * import { comments } from '@vandracms/comments'
  * plugins: [comments()]
  *
  * // schema.ts
- * import { commentsSchema } from '@vandra/comments/schema'
+ * import { commentsSchema } from '@vandracms/comments/schema'
  * defineSchema({ types: [...], plugins: [commentsSchema()] })
  * ```
  *
@@ -19,7 +19,7 @@
  * their own. Only a message's author edits it, and whoever may write the
  * document resolves a thread or opens it again. A mention sends no email:
  * each change to a thread is a `document.created` or `document.updated`
- * event of type `comments.thread`, which `@vandra/webhooks` can deliver, and
+ * event of type `comments.thread`, which `@vandracms/webhooks` can deliver, and
  * `mentionFilter` picks out the ones that mention someone new.
  */
 import {
@@ -36,7 +36,7 @@ import {
   type TypeManifest,
   typeManifest,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { PLUGIN_NAME, PREFIX, SCHEMA_IMPORT, THREAD_TYPE } from './schema.js'
 import { cleanText, isPath, MAX_MENTIONS, MAX_TEXT, mentionsOf } from './text.js'
 import { fromDocument, type StoredMessage, type Thread, threadStore } from './threads.js'
@@ -353,7 +353,8 @@ export function comments(options: CommentsOptions = {}): ServerPlugin {
 
   /** Save a changed thread over the revision it was read at, and tell whoever watches its document. */
   async function save(ctx: OperationContext, thread: Thread, rev?: string) {
-    const write = (mutations: Parameters<OperationContext['write']>[0]) => ctx.write(mutations)
+    const write = (mutations: Parameters<OperationContext['write']>[0]) =>
+      ctx.write(mutations, { history: false })
     if (!(await threads.put(write, thread, rev)))
       throw new VandraError(
         'conflict',
@@ -549,7 +550,7 @@ export function comments(options: CommentsOptions = {}): ServerPlugin {
         const ids = (await threads.about(id)).map(({ thread }) => thread.id)
         if (!ids.length) return
         await threads.remove(
-          (mutations) => store.write(mutations, { actor: self, operation: call.operation }),
+          (mutations) => store.write(mutations, { actor: self, operation: call.operation, history: false }),
           ids,
         )
         call.core.engine.invalidate(ids)

@@ -404,6 +404,14 @@ export function CommandPalette({
       setActive(0)
     }
   }, [open])
+  const inputRef = useRef<HTMLInputElement>(null)
+  // Left to itself the dialog moves focus a frame after it opens, and letters
+  // typed in that frame go to whatever had focus before. It asks this once it
+  // has noted where focus returns to, so the search can take focus right then.
+  const focusSearch = () => {
+    inputRef.current?.focus()
+    return inputRef.current
+  }
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' })
@@ -429,10 +437,15 @@ export function CommandPalette({
     <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <BaseDialog.Portal container={container}>
         <BaseDialog.Backdrop className="vs-backdrop" />
-        <BaseDialog.Popup className="vs-popup vs-palette" aria-label={t('ui.palette')}>
+        <BaseDialog.Popup
+          className="vs-popup vs-palette"
+          aria-label={t('ui.palette')}
+          initialFocus={focusSearch}
+        >
           <div className="vs-palette-search">
             <icons.Search />
             <input
+              ref={inputRef}
               className="vs-palette-input"
               role="combobox"
               aria-expanded="true"

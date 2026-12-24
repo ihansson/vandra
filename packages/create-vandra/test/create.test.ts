@@ -63,7 +63,7 @@ describe('createProject', () => {
     const pkg = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'))
     expect(pkg.scripts.studio).toBe('vandra dev')
     expect(pkg.dependencies.vandra).toMatch(/^\^\d/)
-    expect(pkg.devDependencies['@vandra/studio']).toBe(pkg.dependencies.vandra)
+    expect(pkg.devDependencies['@vandracms/studio']).toBe(pkg.dependencies.vandra)
     const readme = await readFile(path.join(dir, 'README.md'), 'utf8')
     expect(readme).not.toMatch(/\{\{/)
     expect(readme).toMatch(/^# my-site$/m)
@@ -107,7 +107,7 @@ describe('createProject', () => {
     const dir = path.join(await temp(), 'site')
     await createProject({ dir, starter: 'next', vandraSpec: (name) => `link:/x/${name}` })
     const pkg = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'))
-    expect(pkg.dependencies['@vandra/client']).toBe('link:/x/@vandra/client')
+    expect(pkg.dependencies['@vandracms/client']).toBe('link:/x/@vandracms/client')
     expect(pkg.dependencies.next).toMatch(/^\^/)
   })
 
@@ -180,7 +180,7 @@ describe('the CLI', () => {
     ).toBe(0)
     const a = JSON.parse(await readFile(path.join(cwd, 'a', 'package.json'), 'utf8'))
     const b = JSON.parse(await readFile(path.join(cwd, 'b', 'package.json'), 'utf8'))
-    expect(a.dependencies['@vandra/store-fs']).toBe('file:/repo/packages/store-fs')
+    expect(a.dependencies['@vandracms/store-fs']).toBe('file:/repo/packages/store-fs')
     expect(b.dependencies.vandra).toBe('link:/repo/packages/vandra')
   })
 

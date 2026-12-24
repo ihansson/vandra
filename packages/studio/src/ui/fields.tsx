@@ -1,6 +1,6 @@
 /**
  * The form editor, generated from the schema manifest. One input per core
- * field kind, drawn with the `@vandra/ui` controls. Every input reports its
+ * field kind, drawn with the `@vandracms/ui` controls. Every input reports its
  * change as patch steps, never as a new whole value, so concurrent edits to
  * other fields merge (spec section 09).
  *
@@ -8,7 +8,7 @@
  * the `FieldLabel` slot, and each item of a block list is the `BlockItem`
  * slot, so a project can restyle these without rewriting the inputs.
  */
-import type { FieldManifest, PatchStep, Path, ValidationIssue } from '@vandra/core'
+import type { FieldManifest, PatchStep, Path, ValidationIssue } from '@vandracms/core'
 import {
   Badge,
   Button,
@@ -26,7 +26,7 @@ import {
   Tooltip,
   useStrings,
   VisuallyHidden,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import {
   createContext,
   type KeyboardEvent,
@@ -57,7 +57,7 @@ import { RichTextInput } from '../richtext/RichTextInput.js'
 import { type BlockItemActions, Slot, type StudioSlotProps } from '../slots.js'
 import { useT } from '../strings/index.js'
 import { AddMenu, type AddOption, DragHandle, dropMark, useListDrag } from './blocks.js'
-import { StudioContext, useStudio } from './context.js'
+import { PendingContext, StudioContext, useStudio } from './context.js'
 import { AssetInput, ReferenceInput } from './pickers.js'
 import { PluginBoundary } from './plugin-screens.js'
 
@@ -145,7 +145,7 @@ export function FieldLabel({ label }: StudioSlotProps['FieldLabel']) {
 
 /**
  * The default `FieldWrapper`. A single control is a `Field` from
- * `@vandra/ui`, which wires its id, help and errors to the control. A group
+ * `@vandracms/ui`, which wires its id, help and errors to the control. A group
  * of controls is a `fieldset` named by its label as the legend.
  */
 export function FieldWrapper({
@@ -397,14 +397,56 @@ function EnumInput(props: FieldInputProps) {
 function JsonInput(props: FieldInputProps) {
   const { value, doc, path, onChange, readOnly, epoch } = props
   const format = (v: unknown) => (v === undefined ? '' : JSON.stringify(v, null, 2))
-  const [text, setText] = useState(() => format(value))
+  const stored = format(value)
+  const [text, setText] = useState(stored)
   const [problem, setProblem] = useState<string>()
   const t = useT()
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only an outside change replaces what was typed
+  // What the text started from. Until the field is left, the text is a change the document has not heard of.
+  const base = useRef({ text: stored, value })
+  const pending = useContext(PendingContext)
+  const holdKey = useRef({}).current
+  const lastEpoch = useRef(epoch)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `stored` stands for the value
   useEffect(() => {
-    setText(format(value))
+    // Someone else's change shows at once, unless something is typed here: then it is settled on leaving the field.
+    if (epoch === lastEpoch.current && text !== base.current.text) return
+    lastEpoch.current = epoch
+    base.current = { text: stored, value }
+    setText(stored)
     setProblem(undefined)
-  }, [epoch])
+  }, [epoch, stored])
+  /** Write a value typed here, expecting what the text started from. */
+  const write = (next: unknown) => {
+    const expect = base.current.value ?? null
+    base.current = { text, value: next }
+    onChange(
+      setStep(doc, path, next).map((step) =>
+        'set' in step
+          ? { set: { ...step.set, expect } }
+          : 'unset' in step
+            ? { unset: { ...step.unset, expect } }
+            : step,
+      ),
+    )
+  }
+  /** The field is left: write what was typed. */
+  const commit = () => {
+    setProblem(undefined)
+    // Only passing through writes nothing.
+    if (text === base.current.text) return
+    try {
+      const parsed: unknown = text.trim() === '' ? undefined : JSON.parse(text)
+      write(parsed ?? undefined)
+    } catch {
+      setProblem(t('field.json.invalid'))
+    } finally {
+      pending.release(holdKey)
+    }
+  }
+  const commitRef = useRef(commit)
+  commitRef.current = commit
+  // An input that is taken away, as on opening another document, is not blurred first.
+  useEffect(() => () => commitRef.current(), [])
   return (
     <FieldShell props={props}>
       <TextArea
@@ -413,21 +455,12 @@ function JsonInput(props: FieldInputProps) {
         value={text}
         readOnly={readOnly}
         spellCheck={false}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => {
-          if (text.trim() === '') {
-            setProblem(undefined)
-            return onChange(setStep(doc, path, undefined))
-          }
-          try {
-            const parsed: unknown = JSON.parse(text)
-            setProblem(undefined)
-            if (parsed === null) return onChange(setStep(doc, path, undefined))
-            onChange(setStep(doc, path, parsed))
-          } catch {
-            setProblem(t('field.json.invalid'))
-          }
+        onChange={(event) => {
+          setText(event.target.value)
+          if (event.target.value === base.current.text) pending.release(holdKey)
+          else pending.hold(holdKey)
         }}
+        onBlur={commit}
       />
       {problem ? (
         <p className="vs-field-note vs-text-danger" role="alert">

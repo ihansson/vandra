@@ -1,7 +1,7 @@
 # RFC 0001: The conformance report
 
 - Status: proposed, 15 December 2026
-- Affects: `@vandra/connector-testkit`, the community directory in `docs/`
+- Affects: `@vandracms/connector-testkit`, the community directory in `docs/`
 - Spec: section 06 (conformance kit), section 11 (directory)
 
 ## Summary
@@ -50,7 +50,7 @@ The file goes in the package, not in a registry of our own, so it is versioned w
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `format`                                 | `1`. A reader refuses formats it does not know                                                                   |
 | `package`, `version`                     | The package this report is for. The directory gives no badge when they do not match the published `package.json` |
-| `kit`                                    | The version of `@vandra/connector-testkit` that ran                                                              |
+| `kit`                                    | The version of `@vandracms/connector-testkit` that ran                                                           |
 | `generatedAt`                            | When it ran, as an ISO time                                                                                      |
 | `reports`                                | One entry per store and asset store the package exports. A package may export both                               |
 | `reports[].kind`                         | `store` or `assets`                                                                                              |
@@ -64,9 +64,9 @@ The badge is given when the format is known, `package` and `version` match, ther
 
 ## What the kit should add
 
-Today the guide "Publish a package" gives a helper of about 80 lines, `docs/examples/store/conformance-file.ts`, built on `checkStore` and `checkAssetStore` from `@vandra/connector-testkit/checks`. It has to read the kit's version from `node_modules`, because the kit exports no version. Proposed, for the stream that owns the kit:
+Today the guide "Publish a package" gives a helper of about 80 lines, `docs/examples/store/conformance-file.ts`, built on `checkStore` and `checkAssetStore` from `@vandracms/connector-testkit/checks`. It has to read the kit's version from `node_modules`, because the kit exports no version. Proposed, for the stream that owns the kit:
 
-1. **`conformanceFile({ pkg, stores, assets })`** in `@vandra/connector-testkit/checks`, returning the format above with `kit` filled in by the kit itself.
+1. **`conformanceFile({ pkg, stores, assets })`** in `@vandracms/connector-testkit/checks`, returning the format above with `kit` filled in by the kit itself.
 2. **`writeConformance(options, dir)`** that reads `package.json` from `dir` and writes `conformance.json` beside it.
 3. **A `vandra-conformance` bin**, or a `vandra conformance` CLI command, for `prepublishOnly`.
 4. **`checkStore` binds the kit's schema**, as `runStoreConformance` does (`store.bind?.({ schema: KIT_SCHEMA })`). It does not today, so a store that pushes queries down can answer differently under `checkStore` than under the test suite.

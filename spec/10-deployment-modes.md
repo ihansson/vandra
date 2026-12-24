@@ -44,7 +44,7 @@ What it does not do is stated in the docs page "Limits of local files": drafts, 
 
 ## Mode C: server and database
 
-- `@vandra/server` runs on Node, Bun, Deno or a Workers-style runtime with `@vandra/store-sqlite` or `@vandra/store-postgres` and an asset store.
+- `@vandracms/server` runs on Node, Bun, Deno or a Workers-style runtime with `@vandracms/store-sqlite` or `@vandracms/store-postgres` and an asset store.
 - Frontends fetch content at build time or at request time, through the typed client or plain HTTP.
 - The webhooks plugin triggers rebuilds for static frontends. CDN caching with cache tags covers dynamic ones.
 - MCP is served at `/mcp` for agents with tokens.
@@ -58,8 +58,8 @@ The server is a function from `Request` to `Response`, so it mounts inside an ex
 
 ```ts
 // app/cms/[...vandra]/route.ts in a Next.js project
-import { createHandler } from '@vandra/server'
-import { downloadUrl } from '@vandra/server/node'
+import { createHandler } from '@vandracms/server'
+import { downloadUrl } from '@vandracms/server/node'
 import config from '@/vandra.config'
 
 const handler = createHandler(config, { basePath: '/cms', download: downloadUrl })
@@ -111,7 +111,7 @@ Vandra has no built-in notion of datasets or environments. An environment is a d
 - **Requests authenticated by cookie** must have a JSON content type (or, for uploads, a custom header that a plain HTML form cannot send) and an `Origin` that matches the allowed list. Session cookies are `HttpOnly`, `Secure` and `SameSite=Lax`. Together these prevent another site from acting as a logged-in editor. Requests authenticated by a token in the `Authorization` header are not subject to the origin rule. The same rule applies to a plugin's own routes.
 - **A hosted server binds wherever it is told.** Behind a proxy that ends TLS it is given its public address (`publicUrl`, or `--url`), and each request is read as addressed to that origin. `X-Forwarded-*` headers are not read, because trusting them depends on the proxy.
 - Cross-origin requests are denied unless origins are listed in the config.
-- Asset uploads by URL only fetch public addresses, pin the address they checked, and enforce a size limit. A hosted handler that was given no downloader refuses upload by URL and names the one to pass, `downloadUrl` from `@vandra/server/node`.
+- Asset uploads by URL only fetch public addresses, pin the address they checked, and enforce a size limit. A hosted handler that was given no downloader refuses upload by URL and names the one to pass, `downloadUrl` from `@vandracms/server/node`.
 - Uploads are buffered whole, because the key is the hash of the file, so the default limit is 25 MB. Larger media belongs on an asset store with signed direct upload.
 - Uploaded files are served from the asset store with their stored content type and never executed.
 - Rate limiting is left to the host or a plugin, since the right answer depends on the platform.

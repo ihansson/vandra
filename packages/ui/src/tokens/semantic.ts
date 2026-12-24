@@ -136,8 +136,8 @@ export const SHADOWS: Record<Scheme, { 'shadow-1': string; 'shadow-2': string }>
 export const refCss = (ref: TokenRef) => (typeof ref === 'string' ? ref : `var(--vs-${ref[0]}-${ref[1]})`)
 
 /**
- * The names `@vandra/studio` used before M3, kept for one milestone because
- * `@vandra/fields/studio` and outside inputs read them. Remove after M3.
+ * The names `@vandracms/studio` used before M3, kept for one milestone because
+ * `@vandracms/fields/studio` and outside inputs read them. Remove after M3.
  */
 export const LEGACY_ALIASES: Record<string, string> = {
   muted: 'var(--vs-text-muted)',

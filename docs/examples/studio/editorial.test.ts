@@ -1,5 +1,5 @@
-import { createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { editorialStudio, outline, staleDraftsQuery } from './editorial.js'
 

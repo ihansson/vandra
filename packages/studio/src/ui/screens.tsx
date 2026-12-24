@@ -14,7 +14,7 @@ import {
   TextInput,
   useStrings,
   useToast,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import { type ReactNode, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { ASSET_TYPE, documentTitle, findType, typeLabel } from '../model.js'

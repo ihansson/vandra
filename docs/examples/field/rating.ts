@@ -1,4 +1,4 @@
-import { defineFieldType, type Field, type FieldOptions, f, type StandardSchemaV1 } from '@vandra/core'
+import { defineFieldType, type Field, type FieldOptions, f, type StandardSchemaV1 } from '@vandracms/core'
 
 /** The name the manifest shows and the Studio picks the input by. It starts with the plugin's prefix. */
 export const RATING = 'reviews.rating'

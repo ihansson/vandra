@@ -4,7 +4,14 @@
  * carries those calls somewhere. `createCoreAdapter` runs them in-process on a
  * core instance. An HTTP adapter with the same shape arrives with the server.
  */
-import { type Actor, type Core, type ErrorCode, type ErrorShape, LOCAL_ACTOR, type Path } from '@vandra/core'
+import {
+  type Actor,
+  type Core,
+  type ErrorCode,
+  type ErrorShape,
+  LOCAL_ACTOR,
+  type Path,
+} from '@vandracms/core'
 
 export interface StudioAdapter {
   /**

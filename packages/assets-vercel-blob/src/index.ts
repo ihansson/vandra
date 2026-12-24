@@ -1,9 +1,9 @@
 /**
- * `@vandra/assets-vercel-blob` (spec section 06): an asset store that keeps
+ * `@vandracms/assets-vercel-blob` (spec section 06): an asset store that keeps
  * files in Vercel Blob.
  *
  * ```ts
- * import { vercelBlobAssets } from '@vandra/assets-vercel-blob'
+ * import { vercelBlobAssets } from '@vandracms/assets-vercel-blob'
  * export default defineConfig({
  *   assets: vercelBlobAssets({
  *     access: 'public',
@@ -21,7 +21,7 @@
  * store's `url` is a presigned, expiring `GET` (`signedRead`).
  */
 import { createHash } from 'node:crypto'
-import { type AssetMeta, type AssetStore, type SignedUpload, VandraError } from '@vandra/core'
+import { type AssetMeta, type AssetStore, type SignedUpload, VandraError } from '@vandracms/core'
 import * as sdk from '@vercel/blob'
 
 /** How the store reaches one Blob store. Each field defaults as in `@vercel/blob`. */
@@ -127,7 +127,7 @@ export const BLOB_API_VERSION = '13'
 /** A key is one file name: letters, digits, `.`, `_` and `-`, never a path. */
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/
 
-/** The kinds of file accepted by default, as `@vandra/assets-fs` accepts them. */
+/** The kinds of file accepted by default, as `@vandracms/assets-fs` accepts them. */
 export const DEFAULT_EXTENSIONS: readonly string[] = Object.freeze([
   // Images
   'avif',

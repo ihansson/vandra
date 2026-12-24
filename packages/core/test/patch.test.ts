@@ -578,6 +578,19 @@ describe('revisions and concurrent edits', () => {
       { step: 0, path: ['title'], reason: 'no_expectation' },
       { step: 1, path: ['publishedAt'], reason: 'no_expectation' },
     ])
+    // The message says why, rather than claiming the edits overlap.
+    let message = ''
+    try {
+      applyPatch(current, {
+        id: 'hello-world',
+        ifRev: 'rev-1',
+        patch: [{ set: { path: ['title'], value: 'Mine' } }],
+      })
+    } catch (error) {
+      message = (error as Error).message
+    }
+    expect(message).toContain('state no expected value (`expect`)')
+    expect(message).not.toContain('overlap')
   })
 
   it('treats expect: null as "this field was absent"', () => {

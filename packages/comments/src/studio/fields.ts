@@ -2,7 +2,7 @@
  * Fields in words: the places in a document a thread can be about, for the
  * view's "On" choice, and a path's label, such as "Body, item 2, Caption".
  */
-import type { FieldManifest, Path, TypeManifest } from '@vandra/core'
+import type { FieldManifest, Path, TypeManifest } from '@vandracms/core'
 import { pathKey } from '../text.js'
 import type { Say } from './strings.js'
 

@@ -2,7 +2,7 @@
  * The site's pages, rendered on each request from published content. A real
  * app would use its framework's templates; plain strings keep this short.
  */
-import type { Client } from '@vandra/client'
+import type { Client } from '@vandracms/client'
 import type { Schema } from '../schema.ts'
 
 const escapeHtml = (value: string): string =>

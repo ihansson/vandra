@@ -3,8 +3,8 @@
  * query the store runs, the delete guard, history and restore. Both SQL
  * stores run it.
  */
-import { type Actor, createCore, type DocumentStore, Unsupported, type VandraError } from '@vandra/core'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { type Actor, createCore, type DocumentStore, Unsupported, type VandraError } from '@vandracms/core'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { schema } from './equivalence.js'
 
 const editor: Actor = { id: 'test:editor', kind: 'person', name: 'Ed', claims: {} }
@@ -105,6 +105,28 @@ export function runLifecycle(options: { name: string; create(): Promise<Document
       expect((await call('documents.get', { id: 'ada', perspective: 'draft' })).document).toBeNull()
       expect(asked.queries).toBeGreaterThan(0)
       expect(asked.unsupported).toBe(0)
+    })
+
+    it('restores a deleted document for 30 days, and then forgets it', async () => {
+      const person = (id: string) =>
+        call('documents.create', { type: 'person', id, document: { name: id, age: 1 } })
+      const revisions = async () => (await call('documents.history', { id: 'gone' })).entries.length
+      const days = (n: number) => vi.setSystemTime(Date.now() + n * 86_400_000)
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        await person('gone')
+        await person('stays')
+        await call('documents.delete', { id: 'gone' })
+        days(29)
+        await person('day-29')
+        expect(await revisions()).toBe(2)
+        days(2)
+        await person('day-31')
+        await expect(revisions()).rejects.toMatchObject({ code: 'not_found' })
+        expect((await call('documents.history', { id: 'stays' })).entries).toHaveLength(1)
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 }

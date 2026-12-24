@@ -1,12 +1,12 @@
-# @vandra/access-roles
+# @vandracms/access-roles
 
 Named roles for Vandra, with rules per document type and per operation. It is a server plugin with an access policy and nothing else, built only on the public plugin API.
 
 ```ts
 // vandra.config.ts
-import { roles } from '@vandra/access-roles'
-import { githubAuth } from '@vandra/auth-github'
-import { tokenAuth } from '@vandra/auth-token'
+import { roles } from '@vandracms/access-roles'
+import { githubAuth } from '@vandracms/auth-github'
+import { tokenAuth } from '@vandracms/auth-token'
 
 export default defineConfig({
   schema,
@@ -83,7 +83,7 @@ A permission under a core prefix (`documents.`, `assets.`, `actors.`, `schema.`,
 
 ## API tokens
 
-A token from `@vandra/auth-token` (an agent with a `claims.scope`) keeps its scope. With no role it can do what its scope allows, as without this plugin. Roles on it can narrow it, never widen it. A person with a `claims.scope` is held to its roles, and the scope narrows them too, so a claim copied from an identity provider cannot stand in for a role. Only `admin` holds `authToken.manage`, so only admins mint tokens.
+A token from `@vandracms/auth-token` (an agent with a `claims.scope`) keeps its scope. It also carries the roles its creator held when they made it, so every rule here, per type and per owner, holds for the token as it does for them. The scope and the roles both apply, and neither widens the other. Under an `'own'` rule a token owns what names its own id (`token:<id>`), not its creator's. The names are fixed when the token is made: changing what a role may do changes its tokens too, but taking a role from a person does not, so revoke their tokens as well. A token whose roles are no longer in the config can do nothing. A token with no role, such as one from the config or one made before this plugin was added, can do what its scope allows; give it a role by id in `members` to narrow it. A person with a `claims.scope` is held to its roles, and the scope narrows them too, so a claim copied from an identity provider cannot stand in for a role. Only `admin` holds `authToken.manage`, so only admins mint tokens.
 
 `system.permissions` answers from this policy, so the Studio hides what a role cannot do.
 

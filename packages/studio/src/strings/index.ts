@@ -13,17 +13,17 @@ import {
   type Strings,
   uiStrings,
   useStrings,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import { type ReactNode, useMemo } from 'react'
 import { STUDIO_ENGLISH } from './en.js'
 
 /**
- * Every built-in message in English, the Studio's and `@vandra/ui`'s: the
+ * Every built-in message in English, the Studio's and `@vandracms/ui`'s: the
  * names a translation gives, and the English it translates.
  */
 export const studioStrings = { ...uiStrings, ...STUDIO_ENGLISH } as const
 
-/** The name of a built-in Studio or `@vandra/ui` message. */
+/** The name of a built-in Studio or `@vandracms/ui` message. */
 export type StudioStringKey = keyof typeof studioStrings
 
 /** Messages for a locale, keyed by the names of the built-in English ones (plus a plugin's own). */

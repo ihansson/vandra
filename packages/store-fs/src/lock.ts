@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdir, open, readFile, stat, unlink, utimes } from 'node:fs/promises'
 import { hostname } from 'node:os'
 import path from 'node:path'
-import { VandraError } from '@vandra/core'
+import { VandraError } from '@vandracms/core'
 
 /**
  * How long a lock may go without a sign of life before it is taken to be left

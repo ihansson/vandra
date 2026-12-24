@@ -1,5 +1,5 @@
-import { defineConfig, definePlugin, type WaitUntil } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { defineConfig, definePlugin, type WaitUntil } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { createHandler } from '../src/index.js'
 import { LOCAL, post, schema } from './fixtures.js'

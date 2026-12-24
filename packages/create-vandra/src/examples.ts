@@ -44,7 +44,7 @@ export async function writeExample(starter: StarterName, dir: string): Promise<v
   await createProject({
     dir,
     starter,
-    name: `@vandra/example-${EXAMPLES[starter]}`,
+    name: `vandra-example-${EXAMPLES[starter]}`,
     vandraSpec: () => 'workspace:*',
     allowExisting: KEEP,
   })

@@ -1,10 +1,10 @@
 /**
- * The schema half of `@vandra/comments`: the document type that holds a
+ * The schema half of `@vandracms/comments`: the document type that holds a
  * thread of comments. The plugin needs it, since comments have to be kept
  * somewhere and the site's own store is the one place every mode has:
  *
  * ```ts
- * import { commentsSchema } from '@vandra/comments/schema'
+ * import { commentsSchema } from '@vandracms/comments/schema'
  * export default defineSchema({ types: [...], plugins: [commentsSchema()] })
  * ```
  *
@@ -13,13 +13,13 @@
  * queries or in tool lists. `comments.list` shows the threads of a document
  * to whoever may read its draft.
  */
-import { defineSchemaPlugin, defineType, f } from '@vandra/core'
+import { defineSchemaPlugin, defineType, f } from '@vandracms/core'
 
 export const PLUGIN_NAME = 'comments'
 export const PREFIX = 'comments'
 export const THREAD_TYPE = 'comments.thread'
 /** The line the startup error asks for when the schema half is missing. */
-export const SCHEMA_IMPORT = "import { commentsSchema } from '@vandra/comments/schema'"
+export const SCHEMA_IMPORT = "import { commentsSchema } from '@vandracms/comments/schema'"
 
 const threadType = defineType({
   name: THREAD_TYPE,

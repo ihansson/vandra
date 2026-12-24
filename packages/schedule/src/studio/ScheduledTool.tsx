@@ -4,8 +4,8 @@
  * waiting schedule can be cancelled here and a finished one removed. Each
  * document opens in the editor.
  */
-import type { SchemaManifest } from '@vandra/core'
-import { Badge, Banner, Button, DataTable, EmptyState, icons, Stack, type Tone } from '@vandra/ui'
+import type { SchemaManifest } from '@vandracms/core'
+import { Badge, Banner, Button, DataTable, EmptyState, icons, Stack, type Tone } from '@vandracms/ui'
 import { useCallback, useEffect, useState } from 'react'
 import {
   cancelSchedule,

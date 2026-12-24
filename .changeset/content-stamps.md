@@ -1,6 +1,6 @@
 ---
-"@vandra/store-fs": minor
-"@vandra/connector-testkit": minor
+"@vandracms/store-fs": minor
+"@vandracms/connector-testkit": minor
 "vandra": minor
 ---
 

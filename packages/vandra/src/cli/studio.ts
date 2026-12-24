@@ -1,10 +1,10 @@
 /**
  * How `vandra dev` finds the Studio. The CLI does not depend on
- * `@vandra/studio` (nothing does, spec section 11). It looks for it in the
+ * `@vandracms/studio` (nothing does, spec section 11). It looks for it in the
  * project, and when it is installed loads its `serve` entry point:
  *
  * ```ts
- * // @vandra/studio/serve
+ * // @vandracms/studio/serve
  * export function createStudioServer(options: StudioServeOptions): StudioMount | Promise<StudioMount>
  * ```
  *
@@ -13,7 +13,7 @@
  * the Studio with Vite from `vandra.studio.ts` when `studioConfig` is set:
  * in watch mode for `vandra dev`, once for `vandra start`.
  *
- * `vandra build` loads `@vandra/studio/build` the same way and calls
+ * `vandra build` loads `@vandracms/studio/build` the same way and calls
  * `buildStudio({ projectDir, studioConfig, outDir })`.
  */
 import { access } from 'node:fs/promises'
@@ -21,8 +21,8 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export const STUDIO_PACKAGE = '@vandra/studio'
-export const STUDIO_ENTRY = '@vandra/studio/serve'
+export const STUDIO_PACKAGE = '@vandracms/studio'
+export const STUDIO_ENTRY = '@vandracms/studio/serve'
 export const STUDIO_BASE_PATH = '/studio'
 
 export interface StudioServeOptions {
@@ -48,7 +48,7 @@ export interface StudioModule {
   createStudioServer(options: StudioServeOptions): StudioMount | Promise<StudioMount>
 }
 
-export const STUDIO_BUILD_ENTRY = '@vandra/studio/build'
+export const STUDIO_BUILD_ENTRY = '@vandracms/studio/build'
 
 export interface StudioBuildModule {
   buildStudio(options: {
@@ -107,7 +107,7 @@ export function welcomePage(studio: boolean): Response {
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem}code{background:#f2f2f2;padding:0 .25em}</style>
 <h1>Vandra is running</h1>
 <p>The API is at <code>/v1/</code>: every operation is <code>POST /v1/op/&lt;name&gt;</code>, and content can be read with <code>GET /v1/query</code>.</p>
-<p>The Studio is not installed in this project. Add it with <code>npm install @vandra/studio</code> and restart <code>vandra dev</code>.</p>`
+<p>The Studio is not installed in this project. Add it with <code>npm install @vandracms/studio</code> and restart <code>vandra dev</code>.</p>`
   if (studio) return new Response(null, { status: 302, headers: { location: `${STUDIO_BASE_PATH}/` } })
   return new Response(body, {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },

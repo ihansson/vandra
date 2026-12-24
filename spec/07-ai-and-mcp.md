@@ -1,6 +1,6 @@
 # 07. AI and MCP
 
-An AI agent is a first-class client with exactly the same reach as the Studio. `@vandra/mcp` exposes the operation registry as an MCP server, so anything a person can do in the UI an agent can do through tools.
+An AI agent is a first-class client with exactly the same reach as the Studio. `@vandracms/mcp` exposes the operation registry as an MCP server, so anything a person can do in the UI an agent can do through tools.
 
 ## How it is exposed
 

@@ -3,7 +3,7 @@
  * own, without a host. It has no vitest in it, so any test runner can use it.
  *
  * ```ts
- * import { testPluginContext } from '@vandra/connector-testkit/plugins'
+ * import { testPluginContext } from '@vandracms/connector-testkit/plugins'
  * const context = testPluginContext({ core, actor: editor, path: '/plugins/seo/report' })
  * const response = await plugin.routes['/plugins/seo/report']!(request, context)
  * ```
@@ -15,7 +15,7 @@ import {
   type HostMode,
   type PluginContext,
   type WaitUntil,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 export interface TestPluginContextOptions {
   core: Core

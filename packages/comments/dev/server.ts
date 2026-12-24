@@ -6,9 +6,9 @@
  * so two browser windows signed in as two people see each other's comments
  * through the change feed.
  */
-import { type Actor, defaultAccess, definePlugin, defineSchema, defineType, f } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import { type Actor, defaultAccess, definePlugin, defineSchema, defineType, f } from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { comments } from '../src/index.js'
 import { commentsSchema } from '../src/schema.js'
 

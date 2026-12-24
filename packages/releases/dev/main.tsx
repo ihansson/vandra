@@ -3,12 +3,12 @@
  * `server.ts`, which the Vite config mounts. `?as=ben` (or `ada`) picks who
  * is signed in: Ada may do anything, Ben may write but not publish. The
  * server starts afresh only when the Vite server does.
- * `pnpm --filter @vandra/releases dev`, and the browser checks in `e2e/`
+ * `pnpm --filter @vandracms/releases dev`, and the browser checks in `e2e/`
  * run against it.
  */
-import { scheduleStudio } from '@vandra/schedule/studio'
-import { createHttpAdapter, defineStudio, Studio, studioStrings } from '@vandra/studio'
-import { pseudoCatalogue } from '@vandra/ui'
+import { scheduleStudio } from '@vandracms/schedule/studio'
+import { createHttpAdapter, defineStudio, Studio, studioStrings } from '@vandracms/studio'
+import { pseudoCatalogue } from '@vandracms/ui'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RELEASES_ENGLISH, releasesStudio } from '../src/studio/index.js'

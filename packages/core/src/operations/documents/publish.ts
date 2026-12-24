@@ -3,6 +3,7 @@ import { VandraError } from '../../errors.js'
 import type { AnyTypeDef } from '../../schema/type.js'
 import type { Mutation } from '../../store.js'
 import { type ValidationIssue, type ValidationLookups, validateDocument } from '../../validation/index.js'
+import { indexedLookups } from '../../validation/lookups.js'
 import { publishFiles, unpublishFile } from '../assets.js'
 import { defineOperation, type OperationContext } from '../define.js'
 import { s } from '../input.js'
@@ -19,6 +20,9 @@ import {
   writeFailure,
 } from './shared.js'
 
+/** From this many documents published together, their unique values are checked against an index read once. */
+const INDEX_FROM = 50
+
 /**
  * Lookups for validating documents that are published together: each one
  * counts as published for the others, which is what lets documents that
@@ -26,7 +30,9 @@ import {
  * others in the set.
  */
 function publishLookups(ctx: OperationContext, set: ReadonlyMap<string, StoredDocument>): ValidationLookups {
-  const base = ctx.lookups
+  // One query for each document is right for a few. Many are answered from one read of each type instead.
+  const base =
+    set.size >= INDEX_FROM ? { ...ctx.lookups, isTaken: indexedLookups(ctx.store).isTaken } : ctx.lookups
   return {
     async documents(ids) {
       const found = new Map(await base.documents(ids))
@@ -270,6 +276,12 @@ export const discardDraft = defineOperation({
   input: s.object({
     id: idInput(),
     ifRev: s.string().optional().describe('The revision of the draft you last saw.'),
+    ifPublishedRev: s
+      .string()
+      .optional()
+      .describe(
+        'The revision of the published copy you expect to be left with. Refused when there is no published copy or it has changed, so a document someone unpublished meanwhile is not removed.',
+      ),
     force: forceInput('Discard a never-published document even when other documents reference it.'),
     dryRun: dryRunInput(),
   }),
@@ -292,6 +304,20 @@ export const discardDraft = defineOperation({
     if (!draft) return { id: input.id, discarded: false }
     if (input.ifRev !== undefined && input.ifRev !== draft._rev)
       throw revConflict(input.id, input.ifRev, draft._rev)
+    if (input.ifPublishedRev !== undefined && input.ifPublishedRev !== copies.published?._rev)
+      throw new VandraError(
+        'conflict',
+        copies.published
+          ? `The published copy of "${input.id}" has changed since you last saw it, so its draft was kept.`
+          : `"${input.id}" is no longer published, so discarding its draft would remove the document. The draft was kept.`,
+        {
+          details: {
+            id: input.id,
+            reason: 'published_changed',
+            publishedRev: copies.published?._rev ?? null,
+          },
+        },
+      )
     ctx.access.assertWrite(ctx.operation, {
       id: input.id,
       type: draft._type,

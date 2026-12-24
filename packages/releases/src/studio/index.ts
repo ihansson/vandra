@@ -1,18 +1,18 @@
 /**
- * The Studio half of `@vandra/releases`: "Add to release…" in every
+ * The Studio half of `@vandracms/releases`: "Add to release…" in every
  * document's actions, a badge in the header naming the release a document
  * is in, and a "Releases" screen on the rail. Register it in the Studio
  * config:
  *
  * ```ts
- * import { releasesStudio } from '@vandra/releases/studio'
+ * import { releasesStudio } from '@vandracms/releases/studio'
  * export default defineStudio({ plugins: [releasesStudio()] })
  * ```
  *
- * It depends on React, `@vandra/ui` and core's plugin contract, never on
- * `@vandra/studio`, which nothing may depend on (spec section 11).
+ * It depends on React, `@vandracms/ui` and core's plugin contract, never on
+ * `@vandracms/studio`, which nothing may depend on (spec section 11).
  */
-import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
+import { defineStudioPlugin, type StudioPlugin } from '@vandracms/core'
 import type { ComponentType } from 'react'
 import { ReleaseIcon } from './icon.js'
 import { ReleaseAction } from './ReleaseAction.js'

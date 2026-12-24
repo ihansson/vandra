@@ -1,4 +1,4 @@
-# @vandra/assets-vercel-blob
+# @vandracms/assets-vercel-blob
 
 An asset store that keeps uploaded files in [Vercel Blob](https://vercel.com/docs/vercel-blob) (spec section 06). It is the asset store for a project whose server and Studio run on Vercel, where a function cannot keep files on disk and cannot take a request body over 4.5 MB.
 
@@ -6,7 +6,7 @@ A Blob store is public or private as a whole, chosen when it is created. Use a p
 
 ```ts
 // vandra.config.ts
-import { vercelBlobAssets } from '@vandra/assets-vercel-blob'
+import { vercelBlobAssets } from '@vandracms/assets-vercel-blob'
 
 export default defineConfig({
   schema,
@@ -36,9 +36,9 @@ vercelBlobAssets({ access: 'private' })
 | `uploadExpiresIn`               | Seconds a direct-upload URL works. Default 900                                                                                                                                                                                     |
 | `readExpiresIn`                 | Private store: seconds a read URL works when `url` is not given `expiresIn`. Default 3600                                                                                                                                          |
 | `cacheMaxAge`                   | Seconds browsers and the CDN may cache a file. Default one year; Blob's minimum is 60                                                                                                                                              |
-| `allowSvg`, `extensions`        | As in `@vandra/assets-fs`: SVG is refused by default, and more extensions can be added                                                                                                                                             |
+| `allowSvg`, `extensions`        | As in `@vandracms/assets-fs`: SVG is refused by default, and more extensions can be added                                                                                                                                          |
 
-It declares `signedUpload` (unless `directUploads: false`), `staging` (unless `staging: false`) and `signedRead` (for a private store). It has `stat`, `isPublished` and `keys`, so `vandra check` finds missing, unused and unpublished files. It passes the asset store conformance kit in `@vandra/connector-testkit` in four set-ups (private store, public store with a drafts store, public store without staging, private store with neither staging nor direct uploads) against a stand-in for the Blob API in `test/fake-blob.ts`, which keeps files in memory, refuses what Blob refuses and checks presigned URLs as Blob does. It has not been run against a real Blob store.
+It declares `signedUpload` (unless `directUploads: false`), `staging` (unless `staging: false`) and `signedRead` (for a private store). It has `stat`, `isPublished` and `keys`, so `vandra check` finds missing, unused and unpublished files. It passes the asset store conformance kit in `@vandracms/connector-testkit` in four set-ups (private store, public store with a drafts store, public store without staging, private store with neither staging nor direct uploads) against a stand-in for the Blob API in `test/fake-blob.ts`, which keeps files in memory, refuses what Blob refuses and checks presigned URLs as Blob does. It has not been run against a real Blob store.
 
 ## Setting up the stores
 
@@ -69,5 +69,5 @@ These are the settled decisions that matter inside this package. What Vandra pro
 7. **A public URL is built, not looked up.** It is `https://<store id>.public.blob.vercel-storage.com/<prefix><key>`, with the store id read from the credentials as `@vercel/blob` reads it, so `url` costs no request. `publicUrl` replaces the origin, for a domain in front of the store. Without a store id or a `publicUrl` a public store refuses to start.
 8. **A private store's `url` is a presigned `GET`**, an hour by default. One read grant for the whole store (`issueSignedToken` with `pathname: '*'`) is fetched and reused until it would expire, and each URL is signed for its own path locally, so listing a page of assets asks Blob once. Static sites that bake URLs into pages should use a public store.
 9. **Server reads skip the CDN cache** (`useCache: false`), so a file deleted, published or unpublished a moment ago is not read from a stale copy. Public readers still go through the CDN.
-10. **The stored content type cannot make a file render as a page**, and extensions are checked, as in `@vandra/assets-s3` (its decision 6). Files are cached for a year, since a key never changes. From 100 MB a file is sent with the SDK's multipart upload, which retries each part.
-11. **What Blob said goes to whoever runs the server, not to the caller.** A failed call throws a `VercelBlobError` that names what was being done, with the SDK's error as its `cause`. It is not a `VandraError`, so `@vandra/server` logs it and answers a plain internal error. A missing file is `null` from `get` and `stat`, not an error.
+10. **The stored content type cannot make a file render as a page**, and extensions are checked, as in `@vandracms/assets-s3` (its decision 6). Files are cached for a year, since a key never changes. From 100 MB a file is sent with the SDK's multipart upload, which retries each part.
+11. **What Blob said goes to whoever runs the server, not to the caller.** A failed call throws a `VercelBlobError` that names what was being done, with the SDK's error as its `cause`. It is not a `VandraError`, so `@vandracms/server` logs it and answers a plain internal error. A missing file is `null` from `get` and `stat`, not an error.

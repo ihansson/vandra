@@ -1,5 +1,5 @@
 /**
- * `@vandra/auth-github`: sign in with GitHub (spec sections 08 and 10).
+ * `@vandracms/auth-github`: sign in with GitHub (spec sections 08 and 10).
  *
  * The OAuth web flow with `state` and PKCE. The `state` lives in its own
  * short signed cookie, and the session in core's `sessionCookie`. GitHub's
@@ -17,7 +17,7 @@
  *   }),
  * ]
  * // schema.ts
- * plugins: [githubSchema()]   // from '@vandra/auth-github/schema'
+ * plugins: [githubSchema()]   // from '@vandracms/auth-github/schema'
  * ```
  */
 import {
@@ -34,7 +34,7 @@ import {
   s,
   sessionCookie,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { ACCOUNT_TYPE, PLUGIN_NAME, PREFIX, SCHEMA_IMPORT } from './schema.js'
 
 export { ACCOUNT_TYPE } from './schema.js'

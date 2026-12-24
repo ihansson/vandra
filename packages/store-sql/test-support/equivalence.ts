@@ -18,8 +18,8 @@ import {
   type StoredDocument,
   Unsupported,
   type WhereForm,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 export const schema = defineSchema({
@@ -267,6 +267,14 @@ const PAGE: Shape = {
   _updatedAt: 'datetime',
 }
 
+/** What a filter through each reference field can name on its target. */
+const TARGETS: Record<string, Shape> = {
+  author: { name: 'string', age: 'number', _createdAt: 'datetime' },
+  owner: { name: 'string', age: 'number', rating: 'string' },
+  parent: { title: 'string', slug: 'string', rating: 'number', parent: 'ref', labels: 'strings' },
+  related: { title: 'string', status: 'enum', publishedAt: 'datetime', tags: 'strings', _locale: 'id' },
+}
+
 function generator(seed: number) {
   const r = random(seed)
   const value = (kind: Kind): string | number | boolean => {
@@ -330,7 +338,15 @@ function generator(seed: number) {
     for (let n = r.chance(0.7) ? 1 : 2; n > 0; n--) {
       const name = r.pick(names)
       const kind = shape[name]!
-      out[name] = typeof kind === 'string' ? atom(kind) : fields(kind, false)
+      const target = kind === 'ref' && r.chance(0.5) ? TARGETS[name] : undefined
+      if (target) {
+        // Through the reference, on the target's own fields and now and then its id.
+        const field = r.pick(Object.keys(target))
+        out[name] = {
+          [field]: atom(target[field] as Kind),
+          ...(r.chance(0.2) ? { _id: r.pick([value('ref'), { ne: value('ref') }]) } : {}),
+        }
+      } else out[name] = typeof kind === 'string' ? atom(kind) : fields(kind, false)
     }
     return out as WhereForm
   }
@@ -509,6 +525,17 @@ const RULES: Array<[string, ReadRule | undefined]> = [
           ? { $not: { parent: 'g3' } }
           : true,
   ],
+  [
+    'read rules that go through references',
+    (type) =>
+      type === 'article'
+        ? { $or: [{ author: { age: { gte: 22 } } }, { owner: { name: { exists: true } } }] }
+        : type === 'page'
+          ? { $not: { parent: { slug: { contains: '1' } } } }
+          : type === 'person'
+            ? { name: { ne: 'Alpha' } }
+            : true,
+  ],
 ]
 
 export interface EquivalenceOptions {
@@ -541,6 +568,8 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
     let engine: ReturnType<typeof createQueryEngine>
     let unsupported: Query[] = []
     let grouped = 0
+    /** How often the whole store was listed, which is what an answer from core's index costs. */
+    let listed = 0
 
     beforeAll(async () => {
       store = await options.create()
@@ -560,6 +589,11 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
         else if (answer.groups) grouped++
         return answer
       }
+      const list = store.list.bind(store)
+      store.list = (type, opts) => {
+        listed++
+        return list(type, opts)
+      }
       engine = createQueryEngine({ schema, store })
     })
     afterAll(async () => {
@@ -569,8 +603,8 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
     })
 
     /** Both engines answer the query, and every page of it, the same. Returns how many rows there were. */
-    async function same(q: Query, read: ReadRule | undefined): Promise<void> {
-      const opts = read ? { read } : {}
+    async function same(q: Query, read: ReadRule | undefined, draftIds?: ReadonlySet<string>): Promise<void> {
+      const opts = { ...(read ? { read } : {}), ...(draftIds ? { draftIds } : {}) }
       let page = selecting(q)
       for (let pages = 0; pages < 50; pages++) {
         const [expected, actual] = await Promise.all([
@@ -608,8 +642,12 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
     }
 
     /** Both engines group the same, page by page. Sums of fractions may differ in the last digits, so figures are rounded. */
-    async function sameGroups(q: Query, read: ReadRule | undefined): Promise<void> {
-      const opts = read ? { read } : {}
+    async function sameGroups(
+      q: Query,
+      read: ReadRule | undefined,
+      draftIds?: ReadonlySet<string>,
+    ): Promise<void> {
+      const opts = { ...(read ? { read } : {}), ...(draftIds ? { draftIds } : {}) }
       const round = (value: unknown): unknown =>
         JSON.parse(
           JSON.stringify(value, (_key, item) =>
@@ -646,16 +684,122 @@ export function runQueryEquivalence(options: EquivalenceOptions): void {
         expect(unsupported.every((q) => q.aggregate === undefined || allowed(q))).toBe(true)
       })
 
-    it('hands a filter through a reference back to core, and the answer is still right', async () => {
+    it('answers a filter through a reference without listing the store, after a write too', async () => {
       unsupported = []
+      engine.invalidate()
+      listed = 0
       const q: Query = {
         from: 'article',
         where: { author: { age: { gte: 22 } } },
         orderBy: [{ field: 'slug' }],
+        count: true,
       }
       await same(q, undefined)
+      await same({ ...q, perspective: 'draft', limit: 3 }, undefined)
+      const [person] = await store.get(['p0'], { perspective: 'published' })
+      await store.write([{ op: 'replace', doc: person!, perspective: 'published' }])
+      await same(q, undefined)
+      expect(unsupported).toEqual([])
+      expect(listed).toBe(0)
+    })
+
+    it('lets core answer when a filter through a reference matches too many documents', async () => {
+      const many = Array.from({ length: 1001 }, (_, n) => ({
+        op: 'create' as const,
+        perspective: 'published' as const,
+        doc: { ...content.published.find((doc) => doc._type === 'org')!, _id: `many-${n}`, rating: 'many' },
+      }))
+      const drop = many.map(({ doc }) => ({
+        op: 'delete' as const,
+        id: doc._id,
+        perspective: 'published' as const,
+      }))
+      await Promise.all([store.write(many), memory.write(many)])
+      engine.invalidate()
+      listed = 0
+      await same({ from: 'article', where: { $not: { owner: { rating: 'many' } } } }, undefined)
+      expect(listed).toBeGreaterThan(0)
+      await Promise.all([store.write(drop), memory.write(drop)])
+      engine.invalidate()
+      listed = 0
+      await same({ from: 'article', where: { $not: { owner: { rating: 'many' } } } }, undefined)
+      expect(listed).toBe(0)
+    })
+
+    it('hands back a query with more values than a statement takes', async () => {
+      unsupported = []
+      const ids = Array.from({ length: 40_000 }, (_, n) => `a${n}-en`)
+      await same({ from: 'article', where: { _id: { in: ids } } }, undefined)
       expect(unsupported).toHaveLength(1)
     })
+
+    it('joins documents as core does when a few named drafts are shown', async () => {
+      const shown = new Set(content.drafts.slice(0, 6).map((doc) => doc._id))
+      const queries: Query[] = [
+        {
+          from: 'article',
+          perspective: 'draft',
+          locale: { code: 'de' },
+          select: { title: true, author: { name: true }, owner: true },
+        } as Query,
+        {
+          from: 'person',
+          perspective: 'draft',
+          select: {
+            name: true,
+            articles: {
+              $referencedBy: { type: 'article', field: 'author', select: { title: true, slug: true } },
+            },
+          },
+        } as Query,
+        {
+          from: 'page',
+          perspective: 'draft',
+          select: { parent: { slug: true, parent: { slug: true } } },
+        } as Query,
+      ]
+      for (const [, read] of RULES)
+        for (const q of queries) {
+          const opts = { ...(read ? { read } : {}), draftIds: shown }
+          engine.invalidate()
+          listed = 0
+          const outcome = (run: Promise<unknown>) =>
+            run.then(strip, (error: Error) => ({ error: error.message }))
+          const [expected, actual] = await Promise.all([
+            outcome(reference.execute(q, opts)),
+            outcome(engine.execute(q, opts)),
+          ])
+          expect(expected, JSON.stringify(q)).toHaveProperty('items')
+          expect(actual, JSON.stringify(q)).toEqual(expected)
+          expect(listed).toBe(0)
+        }
+    })
+
+    // What a preview link reads: the drafts it was made for, and every other document as published.
+    for (const [label, read] of RULES)
+      it(`shows a few named drafts as core does, with ${label}`, async () => {
+        unsupported = []
+        listed = 0
+        let expectedLists = false
+        const make = generator(23 + label.length)
+        const drafts = [...content.drafts.map((doc) => doc._id), 'nothing-here']
+        for (let n = options.generated ?? 300; n > 0; n--) {
+          const aggregate = n % 5 === 0
+          const q: Query = { ...(aggregate ? make.aggregate() : make.query()), perspective: 'draft' }
+          const shown = new Set([drafts[n % drafts.length]!, drafts[(n * 7) % drafts.length]!])
+          // Core keeps a list with fallback versions, and one filtered by status.
+          const kept = q.locale?.includeFallback || Object.hasOwn(q.where ?? {}, '_status')
+          // An index kept from an earlier query would hide that this one needed it.
+          engine.invalidate()
+          const before = listed
+          if (aggregate) await sameGroups(q, read, shown)
+          else await same(q, read, shown)
+          if (!kept) expect(listed, JSON.stringify(q)).toBe(before)
+          else expectedLists ||= listed > before
+        }
+        expect(unsupported).toEqual([])
+        expect(expectedLists).toBe(true)
+      })
 
     it('searches by word, as a prefix, within the perspective and the types asked for', async () => {
       const find = async (q: Query) =>

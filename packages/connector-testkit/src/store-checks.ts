@@ -3,6 +3,7 @@ import {
   createQueryEngine,
   type DocumentStore,
   isDatetime,
+  type Mutation,
   type MutationResult,
   type PatchStep,
   type Query,
@@ -11,7 +12,7 @@ import {
   type StoredDocument,
   Unsupported,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { check, equal, fail, rejects } from './assert.js'
 import {
   collect,
@@ -680,6 +681,26 @@ const optional: StoreCheck[] = [
         equal(newest!.patch, patch, 'A recorded patch must be the one written.')
       if (newest!.doc !== undefined) equal(newest!.doc.n, 2, 'The document at a revision is wrong.')
       equal(await collect(store.history!('never-written')), [], 'An unknown id must have no history.')
+    },
+  },
+  {
+    id: 'history-off',
+    group: 'history',
+    title: 'leaves a write with `history: false` out of history, and still applies it',
+    applies: (caps) => caps.history,
+    async run(store) {
+      const options = { actor: 'system:queue', operation: 'queue.run', history: false }
+      const write = async (mutation: Mutation) => {
+        const { ok } = await store.write([mutation], options)
+        check(ok, 'A write with `history: false` must be applied.')
+      }
+      const read = () => store.get(['a'], { perspective: 'published' })
+      await write({ op: 'create', doc: makeDoc('a', 'post', { n: 1 }), perspective: 'published' })
+      await write({ op: 'replace', doc: makeDoc('a', 'post', { n: 2 }), perspective: 'published' })
+      equal((await read())[0]?.n, 2, 'A write with `history: false` was lost.')
+      await write({ op: 'delete', id: 'a', perspective: 'published' })
+      equal(await read(), [null], 'A delete with `history: false` was lost.')
+      equal(await collect(store.history!('a')), [], 'A write with `history: false` was recorded.')
     },
   },
   {

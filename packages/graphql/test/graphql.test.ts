@@ -7,9 +7,9 @@ import {
   defineType,
   f,
   VandraError,
-} from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import {
   buildGraphQLSchema,
@@ -470,6 +470,30 @@ describe('limits', () => {
     const { gql } = await setup({ plugin: graphql({ maxDepth: 3, onError: () => {} }) })
     const { body } = await gql('{ post(id: "one") { blocks { ... on Post_Blocks_Quote { by { name } } } } }')
     expect(body.errors?.[0]?.message).toMatch(/levels deep/)
+  })
+
+  it('refuses fragments that multiply, at once', async () => {
+    const { gql } = await setup()
+    const chain = (count: number) =>
+      Array.from({ length: count }, (_, n) =>
+        n === count - 1
+          ? `fragment F${n} on Post { title }`
+          : `fragment F${n} on Post { ...F${n + 1} ...F${n + 1} }`,
+      ).join(' ')
+    const started = Date.now()
+    const { body } = await gql(`{ post(id: "one") { ...F0 } } ${chain(60)}`)
+    expect(body.errors?.[0]?.message).toMatch(/once its fragments are written out/)
+    expect(Date.now() - started).toBeLessThan(1000)
+    // A few levels of the same shape are an ordinary query.
+    expect((await gql(`{ post(id: "one") { ...F0 } } ${chain(6)}`)).body.errors).toBeUndefined()
+  })
+
+  it('counts the depth of a fragment where it is spread', async () => {
+    const { gql } = await setup({ plugin: graphql({ maxDepth: 3, onError: () => {} }) })
+    const { body } = await gql(
+      '{ post(id: "one") { blocks { ...Q } } } fragment Q on Post_Blocks_Quote { by { name } }',
+    )
+    expect(body.errors?.[0]?.message).toMatch(/nests 4 levels deep/)
   })
 
   it('refuses documents past the token limit', async () => {

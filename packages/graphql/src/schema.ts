@@ -15,7 +15,7 @@ import {
   type SchemaManifest,
   type TypeManifest,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import {
   GraphQLBoolean,
   GraphQLEnumType,
@@ -379,7 +379,7 @@ class Builder {
     if (other !== undefined)
       throw new VandraError(
         'invalid_schema',
-        `GraphQL: ${owner} and ${other} would both be named "${name}". Rename one of them to use @vandra/graphql.`,
+        `GraphQL: ${owner} and ${other} would both be named "${name}". Rename one of them to use @vandracms/graphql.`,
       )
     this.#owners.set(name, owner)
     return name
@@ -423,7 +423,7 @@ class Builder {
       if (other !== undefined)
         throw new VandraError(
           'invalid_schema',
-          `GraphQL: ${owner} and ${other} would both use the query field "${field}". Rename one of them to use @vandra/graphql.`,
+          `GraphQL: ${owner} and ${other} would both use the query field "${field}". Rename one of them to use @vandracms/graphql.`,
         )
       rootOwners.set(field, owner)
       query[field] = config
@@ -554,7 +554,7 @@ class Builder {
       if (Object.hasOwn(fields, name))
         throw new VandraError(
           'invalid_schema',
-          `GraphQL: the reverse lookup "${name}" on "${entry.manifest.name}" has the name of one of its fields. Rename the field to use @vandra/graphql.`,
+          `GraphQL: the reverse lookup "${name}" on "${entry.manifest.name}" has the name of one of its fields. Rename the field to use @vandracms/graphql.`,
         )
       fields[name] = config
     }

@@ -4,7 +4,7 @@
  * disagree. Each check returns a message, or `undefined` when the value is
  * fine. An absent value is left to `required()`.
  */
-import type { StandardSchemaV1 } from '@vandra/core'
+import type { StandardSchemaV1 } from '@vandracms/core'
 
 /** Wrap a check as a Standard Schema validator, which is what core's `.validate()` takes. */
 export function standard(check: (value: string) => string | undefined): StandardSchemaV1<string> {
@@ -178,7 +178,14 @@ export interface UrlRules {
 
 export function checkUrl(value: string, rules: UrlRules = {}): string | undefined {
   const { schemes = ['https', 'http'], relative = false } = rules
-  if (value.trim() !== value || /\s/.test(value)) return 'Must not contain spaces.'
+  const full = relative
+    ? 'Use a full address, such as https://example.com, or a path such as /pricing.'
+    : 'Use a full address, such as https://example.com.'
+  if (value.trim() !== value || /\s/.test(value)) {
+    // "see our site" is not an address with a stray space, so say what an address is.
+    const start = value.trim()
+    return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(start) || /^[/?#]/.test(start) ? 'Must not contain spaces.' : full
+  }
   if (value === '') return 'Must not be empty.'
   if (/^[/?#]/.test(value)) {
     if (!relative) return 'Use a full address, such as https://example.com.'
@@ -186,11 +193,7 @@ export function checkUrl(value: string, rules: UrlRules = {}): string | undefine
     return undefined
   }
   const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(value)?.[1]?.toLowerCase()
-  if (!scheme || !URL.canParse(value)) {
-    return relative
-      ? 'Use a full address, such as https://example.com, or a path such as /pricing.'
-      : 'Use a full address, such as https://example.com.'
-  }
+  if (!scheme || !URL.canParse(value)) return full
   if (!schemes.includes(scheme)) return `Addresses starting ${scheme}: are not allowed here.`
   if ((scheme === 'http' || scheme === 'https') && !/^https?:\/\/[^/?#]/i.test(value))
     return 'The address needs a host, such as https://example.com.'

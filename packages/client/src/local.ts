@@ -3,7 +3,7 @@
  * import, so that a browser bundle that only talks HTTP does not carry the
  * plugin host, operations, validation and query engine.
  */
-import { type AnyConfig, type ConfigInput, createHost } from '@vandra/core'
+import { type AnyConfig, type ConfigInput, createHost } from '@vandracms/core'
 import type { InProcessSetup } from './in-process.js'
 import { coreTransport, type Transport } from './transport.js'
 

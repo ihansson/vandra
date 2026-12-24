@@ -1,28 +1,28 @@
-# @vandra/core
+# @vandracms/core
 
 The contracts everything else builds on. Core depends on nothing in the workspace and uses only web standard APIs. Its only dependencies are the Portable Text Markdown converter and schema, loaded when a call asks for rich text as Markdown.
 
-| Area          | Entry points                                                                     | Source                   |
-| ------------- | -------------------------------------------------------------------------------- | ------------------------ |
-| Schema        | `f`, `defineType`, `defineSchema`, `defineSchemaPlugin`, `defineFieldType`       | `src/schema`             |
-| Inference     | `Doc`, `AnyDoc`, `AssetDoc`, `DocInput`, `ResolvedAsset`, `TypeName`, `LocaleOf` | `src/schema/infer.ts`    |
-| Manifest      | `schema.toJSON()`, `SchemaManifest`                                              | `src/schema/manifest.ts` |
-| Primitives    | `StoredDocument`, `Ref`, `AssetRef`, `Actor`, ids, keys, dates, revisions        | `src/document.ts`        |
-| Query form    | `Query`, `WhereForm`, `SelectForm`, `QueryResponse`                              | `src/query/form.ts`      |
-| Typed queries | `createQueryApi`, `QueryBuilder`, `referencedBy`, `Where`, `QueryRow`            | `src/query`              |
-| GET encoding  | `encodeQuery`, `decodeQuery`, `canonicalJson` for `GET /v1/query?q=`             | `src/query/encode.ts`    |
-| Connectors    | `DocumentStore`, `Mutation`, `StoreCapabilities`, `AssetStore`, `Unsupported`    | `src/store.ts`           |
-| Query engine  | `createQueryEngine`, `checkQuery`, `ReadRule`                                    | `src/engine`             |
-| Patches       | `Patch`, `PatchStep`                                                             | `src/patch.ts`           |
-| Patch merging | `applyPatch`, `applyPatchSteps`, `findPatchConflicts`, `getAtPath`               | `src/patch`              |
-| Errors        | `VandraError`, `ErrorCode`                                                       | `src/errors.ts`          |
-| Validation    | `validateDocument`, `validateValue`, `storeLookups`, `assertValid`               | `src/validation`         |
-| Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                        | `src/operations`         |
-| Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                | `src/operations`         |
-| Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`               | `src/plugins`            |
-| Migrations    | `defineMigration`, `runMigrations`, `migrationStatus`                            | `src/migrations`         |
-| Roles         | `actorRoles`, `listPermissions`, `system.permissions`                            | `src/operations`         |
-| Rich text     | `richText: 'markdown'`, `diffBlocks`, `markdownBlocks`, `@vandra/core/markdown`  | `src/rich-text`          |
+| Area          | Entry points                                                                       | Source                   |
+| ------------- | ---------------------------------------------------------------------------------- | ------------------------ |
+| Schema        | `f`, `defineType`, `defineSchema`, `defineSchemaPlugin`, `defineFieldType`         | `src/schema`             |
+| Inference     | `Doc`, `AnyDoc`, `AssetDoc`, `DocInput`, `ResolvedAsset`, `TypeName`, `LocaleOf`   | `src/schema/infer.ts`    |
+| Manifest      | `schema.toJSON()`, `SchemaManifest`                                                | `src/schema/manifest.ts` |
+| Primitives    | `StoredDocument`, `Ref`, `AssetRef`, `Actor`, ids, keys, dates, revisions          | `src/document.ts`        |
+| Query form    | `Query`, `WhereForm`, `SelectForm`, `QueryResponse`                                | `src/query/form.ts`      |
+| Typed queries | `createQueryApi`, `QueryBuilder`, `referencedBy`, `Where`, `QueryRow`              | `src/query`              |
+| GET encoding  | `encodeQuery`, `decodeQuery`, `canonicalJson` for `GET /v1/query?q=`               | `src/query/encode.ts`    |
+| Connectors    | `DocumentStore`, `Mutation`, `StoreCapabilities`, `AssetStore`, `Unsupported`      | `src/store.ts`           |
+| Query engine  | `createQueryEngine`, `checkQuery`, `ReadRule`                                      | `src/engine`             |
+| Patches       | `Patch`, `PatchStep`                                                               | `src/patch.ts`           |
+| Patch merging | `applyPatch`, `applyPatchSteps`, `findPatchConflicts`, `getAtPath`                 | `src/patch`              |
+| Errors        | `VandraError`, `ErrorCode`                                                         | `src/errors.ts`          |
+| Validation    | `validateDocument`, `validateValue`, `storeLookups`, `assertValid`                 | `src/validation`         |
+| Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                          | `src/operations`         |
+| Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                  | `src/operations`         |
+| Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`                 | `src/plugins`            |
+| Migrations    | `defineMigration`, `runMigrations`, `migrationStatus`                              | `src/migrations`         |
+| Roles         | `actorRoles`, `listPermissions`, `system.permissions`                              | `src/operations`         |
+| Rich text     | `richText: 'markdown'`, `diffBlocks`, `markdownBlocks`, `@vandracms/core/markdown` | `src/rich-text`          |
 
 ## More in this package
 
@@ -60,6 +60,8 @@ These are the settled decisions that matter inside this package. What Vandra pro
 17. **An asset field's `accept` is checked when the lookup reports the asset's MIME type.** It is a structural check, rule `asset_type`. It is not a security check: the MIME type is the one the uploader declared (operations decision 50).
 18. **`min` and `max` count characters by code point**, items for arrays and blocks for rich text.
 19. **`storeLookups` checks uniqueness by reading every published document of the type.** It is correct on every store. A pushed-down check can replace it once the query engine exists.
+20. **An uploaded image is measured when the caller gives no size.** `assets.upload` reads the width and height from the bytes of a PNG, JPEG, GIF or WebP file and stores them as the asset's `width` and `height`, so `imageFrame` can apply crops and hotspots to images from the Studio, MCP or the API. A JPEG's size is the size as shown, after its EXIF orientation, which is how the Studio and `@vandracms/images` measure it. Sizes the caller passes win, and `@vandracms/images`, when installed, measures first. SVG and other formats are left without a size. The Studio measures every image in the browser before it uploads it, so a direct upload, whose bytes never pass through core, has its size too.
+21. **`checkStore` and migration dry runs index unique values once per field** (decision 19 still holds for single writes). Looking each document up through the store listed the whole type again, which took minutes at a few thousand documents. They build a map per type, field and scope on first use instead. `documents.publish` does the same from 50 documents published together. A migration checks each changed copy against the published copies as it would leave them, so two copies given one value are refused and two that swap their values are not.
 
 ## The query engine
 
@@ -79,7 +81,7 @@ How the engine decides the cases the query language leaves to it. These are sett
 10. **Union members, custom blocks and annotations the schema no longer knows** are returned as stored when a wildcard or `true` covers them.
 11. **`includeFallback` chooses versions before the filter runs**, so a fallback version never stands in for a requested-locale version the filter removed. Reverse lookups on a localised type return the requested locale only.
 12. **`_status` is added to top-level rows** in the draft perspective. `_incomplete` needs the `isComplete` option, which validation will supply. On a store without drafts the draft perspective reads published copies. A filter may name `_status` (`draft` or `published`) at its top level in the draft perspective, which is how the Studio counts unpublished drafts without reading them. A store that declares `query` is handed the filter with `_status` at the top level of `where`, beside any read rule and never inside `$and`, and applies it or answers `Unsupported` (changed in M2, so a SQL store counts drafts itself).
-    12a. **`execute(query, { draftIds })` narrows the draft perspective** to the named documents: they are read as drafts and every other document as published. It is how a preview token reads. Such a query is answered by the engine, never by a store's own `query` or `search`.
+    12a. **`execute(query, { draftIds })` narrows the draft perspective** to the named documents: they are read as drafts and every other document as published. It is how a preview token reads. A store with `query` is asked for the published copies without the documents that have a draft shown, and the engine puts those drafts among the rows and cuts the page. The index still answers a search, a filter on `_status`, and a list with `includeFallback` on a document-localised type.
 13. **Read rules** are passed per call as `execute(query, { read })`, already bound to the actor. They apply to the queried types, reference expansion, reverse lookups, assets and filters through references. A hidden type returns no rows instead of an error. Checking the permission to read drafts is left to the operations layer.
 14. **Search without a search-capable store** is a case-insensitive match of every word against the document's strings. Results keep the query's order, not a relevance order.
 15. **The index is lean.** It keeps system fields, scalar fields, references, lists of scalars or references, the scalar parts of objects and each use of an asset. Rich text, unions, `json` fields, lists of objects and an asset document's `lqip` are left out, and so are fields the schema does not know. A filter can only ask whether a left-out field exists, which the index still answers. The index stays current through `watch`, else the store's version token, else `engine.invalidate(ids)`.
@@ -88,7 +90,7 @@ How the engine decides the cases the query language leaves to it. These are sett
 18. **Reference edges are taken from the whole document** when it is indexed, so references inside rich text and blocks still count for reverse lookups.
 19. **Text search without a search-capable store reads every candidate document**, 200 at a time, since most text is in the values the index leaves out. It is correct and slow: about 0.4 s for 8,000 posts on the file store.
 20. **A document that has left the store since it was indexed** is returned without its left-out fields until the index hears of the change.
-21. **A store that runs queries is told the schema, and asked less.** The engine calls the store's optional `bind({ schema })` when it is created. It pushes a query only for the types the filter fits, so a store never judges that, and answers at once when none do. It keeps a list with `includeFallback` on a document-localised type when the read rule is a filter, because versions are picked among readable documents before the filter applies.
+21. **A store that runs queries is told the schema, and asked less.** The engine calls the store's optional `bind({ schema })` when it is created. It pushes a query only for the types the filter fits, so a store never judges that, and answers at once when none do. It keeps a list with `includeFallback` on a document-localised type when the read rule is a filter, because versions are picked among readable documents before the filter applies. A filter through a reference is resolved to ids for a store that runs queries. The engine asks the store which documents of the target type pass, adding the target type's read rule, and puts their ids in the filter. A read rule that looks through a reference is resolved the same way, and its own targets are tested as stored, as in the index. When more than 1,000 targets of one type pass, the index answers instead. The steps are separate reads, so a write between them can show in one and not the other.
 22. **A store with `referencing` answers for reference edges.** `engine.referencing` asks it, once for each perspective, and does not build the index to guard a delete or to answer `documents.usedBy`.
 
 Aggregates (spec section 05, "Aggregates"), added before 1.0:

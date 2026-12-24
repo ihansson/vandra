@@ -25,7 +25,7 @@ import {
   stableStringify,
   TYPE_NAME_PATTERN,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 import type { StampLookup } from './stamps.js'
 

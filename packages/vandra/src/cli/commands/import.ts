@@ -12,7 +12,7 @@ import {
   type Mutation,
   type Perspective,
   type StoredDocument,
-} from '@vandra/core'
+} from '@vandracms/core'
 import {
   ARCHIVE_FORMAT,
   ARCHIVE_VERSION,

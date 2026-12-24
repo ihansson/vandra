@@ -3,14 +3,14 @@
  * criterion of M2): every request it makes is a registered operation. Checked
  * two ways. The source is read for every way out of the page, and every
  * operation name in it. Then everything the Studio does is run over HTTP
- * against `@vandra/server`, and each request is matched to the operation
+ * against `@vandracms/server`, and each request is matched to the operation
  * behind its route.
  */
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { type AssetStore, createHost, definePlugin } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import { type AssetStore, createHost, definePlugin } from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { resolveActors, schema } from '../app/demo.js'
 import {

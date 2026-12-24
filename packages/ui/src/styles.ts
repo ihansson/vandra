@@ -212,6 +212,12 @@ export const COMPONENT_CSS_ONLY = /* css */ `
   transition: border-color var(--vs-duration);
 }
 .vs-input:hover:not(:disabled, [readonly], [data-readonly]) { border-color: var(--vs-text-faint); }
+/* The browser's own clear button on a search input is drawn in its key colour; this one is a cross in the muted text colour. */
+.vs-input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 10px; height: 10px; margin-inline-start: var(--vs-space-1); cursor: pointer;
+  color: var(--vs-text-muted);
+  background: linear-gradient(45deg, transparent calc(50% - .75px), currentColor calc(50% - .75px) calc(50% + .75px), transparent calc(50% + .75px)),
+    linear-gradient(-45deg, transparent calc(50% - .75px), currentColor calc(50% - .75px) calc(50% + .75px), transparent calc(50% + .75px)); }
+.vs-input[type="search"]::-webkit-search-cancel-button:hover { color: var(--vs-text); }
 .vs-input:focus-visible, .vs-input:focus-within:has(:focus-visible) { outline: var(--vs-focus-width) solid var(--vs-focus); outline-offset: -1px; }
 .vs-input:disabled, .vs-input[data-disabled] { color: var(--vs-text-faint); background: var(--vs-surface); border-color: var(--vs-border); }
 /* Read-only keeps the text at full contrast, so it can be read and copied, but drops the field colour that says "type here". */

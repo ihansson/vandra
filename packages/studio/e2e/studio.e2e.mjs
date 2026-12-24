@@ -1,6 +1,6 @@
 /**
  * Browser checks for the Studio on the demo project. `pnpm --filter
- * @vandra/studio e2e` starts the demo's dev server itself, or uses the one
+ * @vandracms/studio e2e` starts the demo's dev server itself, or uses the one
  * at `STUDIO_URL`. Every check reads the result back from the store
  * through an operation, not from the page.
  */
@@ -214,6 +214,40 @@ await check('the command palette finds documents and runs commands', async () =>
   await page.getByRole('combobox').fill('colour scheme system')
   await page.keyboard.press('Enter')
   await go('/doc/hello-world')
+})
+
+await check('letters typed the instant the palette opens reach its search, not the document', async () => {
+  // Sent to the browser without waiting for each other, as fast fingers do.
+  const keys = await page.context().newCDPSession(page)
+  const key = (letter, modifiers = 0) => {
+    const at = { key: letter, code: `Key${letter.toUpperCase()}`, modifiers }
+    at.windowsVirtualKeyCode = letter.toUpperCase().charCodeAt(0)
+    return [
+      keys.send('Input.dispatchKeyEvent', {
+        ...at,
+        type: modifiers ? 'rawKeyDown' : 'keyDown',
+        text: modifiers ? undefined : letter,
+      }),
+      keys.send('Input.dispatchKeyEvent', { ...at, type: 'keyUp' }),
+    ]
+  }
+  const title = field('title').locator('input')
+  const before = await title.inputValue()
+  for (let round = 0; round < 5; round++) {
+    await title.focus()
+    await Promise.all([
+      ...key('k', process.platform === 'darwin' ? 4 : 2),
+      ...[...'grace'].flatMap((l) => key(l)),
+    ])
+    await page.waitForFunction(() => document.activeElement?.matches('.vs-palette-input'))
+    expect(await page.locator('.vs-palette-input').inputValue(), 'grace', `search, round ${round + 1}`)
+    expect(await title.inputValue(), before, 'title')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.vs-palette', { state: 'detached' })
+    // Closing puts focus back where it was.
+    await page.waitForFunction(() => document.activeElement?.closest('[data-field="title"]'))
+  }
+  await keys.detach()
 })
 
 await check('typing saves a draft and leaves the published copy alone', async () => {
@@ -573,6 +607,32 @@ await check('publish makes the draft live', async () => {
   )
   const live = await get('hello-world', 'published')
   expect([live.title, live.author], ['Hello again', { _ref: 'grace' }], 'published copy')
+})
+
+await check('publishing right after typing in rich text takes the last words along', async () => {
+  for (const [words, publish] of [
+    [' By button.', () => page.getByRole('button', { name: 'Publish', exact: true }).click()],
+    [' By keys.', () => page.keyboard.press('ControlOrMeta+Alt+p')],
+  ]) {
+    await editable().locator('p').first().click()
+    await page.keyboard.press('End')
+    await page.waitForTimeout(150)
+    await page.keyboard.type(words)
+    const before = (await get('hello-world', 'published'))._rev
+    await publish()
+    // The status said "Published" before too, so the store tells when it is done.
+    let live = await get('hello-world', 'published')
+    for (let i = 0; i < 40 && live._rev === before; i++) {
+      await page.waitForTimeout(100)
+      live = await get('hello-world', 'published')
+    }
+    if (!JSON.stringify(live.body).includes(words)) throw new Error(`the published copy lacks "${words}"`)
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="status"]')?.textContent === 'Published',
+    )
+    if (!(await editable().textContent()).includes(words)) throw new Error(`the editor lost "${words}"`)
+    expect((await get('hello-world'))._status, 'published', 'no draft left behind')
+  }
 })
 
 await check('the palette never puts a destructive command first', async () => {
@@ -1301,15 +1361,15 @@ await check('on a narrow screen one region shows at a time, with a way back', as
 await check('a side pane hides with its button and shows again from the strip it leaves', async () => {
   await go('/type/post')
   await page.waitForSelector(rows)
-  await page.getByRole('button', { name: 'Hide types' }).click()
+  await page.getByRole('button', { name: 'Hide content' }).click()
   await page.locator('.vs-types').waitFor({ state: 'hidden' })
-  const strip = page.getByRole('button', { name: 'Show types' })
+  const strip = page.getByRole('button', { name: 'Show content' })
   expect(await strip.evaluate((el) => el === document.activeElement), true, 'focus on the strip')
   expect(await strip.getAttribute('aria-expanded'), 'false', 'the strip says the pane is hidden')
   await strip.click()
   await page.locator('.vs-types').waitFor()
   expect(
-    await page.getByRole('button', { name: 'Hide types' }).evaluate((el) => el === document.activeElement),
+    await page.getByRole('button', { name: 'Hide content' }).evaluate((el) => el === document.activeElement),
     true,
     'focus back on Hide',
   )

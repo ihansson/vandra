@@ -1,6 +1,6 @@
 # {{name}}
 
-A site whose content lives in this repository, edited with [Vandra](https://github.com/vandra-cms/vandra). No account, server or database is needed.
+A site whose content lives in this repository, edited with [Vandra](https://github.com/ihansson/vandra). No account, server or database is needed.
 
 {{run}}
 

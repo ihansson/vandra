@@ -1,5 +1,5 @@
 /**
- * `@vandra/access-roles`: named roles with per-type and per-operation rules
+ * `@vandracms/access-roles`: named roles with per-type and per-operation rules
  * (spec section 08). It is a server plugin with an `access` policy and
  * nothing else, built only on the public plugin API.
  *
@@ -28,7 +28,7 @@ import {
   VandraError,
   type WhereForm,
   type WriteTarget,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 /**
  * A permission or operation name (`documents.publish`), every name under a
@@ -397,8 +397,9 @@ const isLocal = (actor: Actor) => actor.id === 'local' || actor.id.startsWith('l
 /** Any actor with a `claims.scope`, which core's default policy reads as a token scope. */
 const hasScope = (actor: Actor) => typeof actor.claims.scope === 'string'
 /**
- * An API token, such as one from `@vandra/auth-token`: an agent with a
- * scope. With no role it does what its scope allows. A person with a scope
+ * An API token, such as one from `@vandracms/auth-token`: an agent with a
+ * scope. With no role it does what its scope allows, and with a role this
+ * config does not define it holds nothing. A person with a scope
  * claim is held to its roles as well, so a claim copied from an identity
  * provider cannot stand in for a role.
  */
@@ -456,7 +457,8 @@ export function rolesPolicy(options: RolesOptions = {}): AccessPolicy & {
     return [...found]
   }
   const of = (actor: Actor) => rolesOf(actor).map((name) => roles.get(name)!)
-  const scopeOnly = (actor: Actor) => isToken(actor) && rolesOf(actor).length === 0
+  const scopeOnly = (actor: Actor) =>
+    isToken(actor) && actorRoles(actor).length === 0 && rolesOf(actor).length === 0
   const scopePermits = defaultAccess().permits!
   const anonymousRoles = anonymous.map((name) => roles.get(name)!)
 

@@ -2,7 +2,7 @@
  * The count in the document's header: how many threads are open on it. It
  * draws nothing when none are, or for someone who may not read comments.
  */
-import { Badge, icons } from '@vandra/ui'
+import { Badge, icons } from '@vandracms/ui'
 import type { CommentsBadgeProps } from './api.js'
 import { useThreads } from './store.js'
 import { useCommentsStrings } from './strings.js'

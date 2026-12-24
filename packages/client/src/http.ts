@@ -19,7 +19,7 @@ import {
   type Query,
   type QueryResponse,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import type { Transport } from './transport.js'
 
 /** The longest `q` parameter sent with `GET`. Longer queries are sent with `POST`. */

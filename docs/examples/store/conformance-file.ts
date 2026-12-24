@@ -4,15 +4,15 @@ import {
   checkAssetStore,
   checkStore,
   type Factory,
-} from '@vandra/connector-testkit/checks'
-import type { AssetStore, DocumentStore } from '@vandra/core'
+} from '@vandracms/connector-testkit/checks'
+import type { AssetStore, DocumentStore } from '@vandracms/core'
 
 /** `conformance.json`, format 1: what the directory reads to give a package its badge. */
 export interface ConformanceFile {
   format: 1
   package: string
   version: string
-  /** The version of `@vandra/connector-testkit` that ran the checks. */
+  /** The version of `@vandracms/connector-testkit` that ran the checks. */
   kit: string
   generatedAt: string
   reports: ConformanceEntry[]
@@ -83,7 +83,7 @@ export async function conformanceFile(input: ConformanceInput): Promise<Conforma
 export async function writeConformance(input: Omit<ConformanceInput, 'pkg' | 'kit'>, dir = '.') {
   const json = async (path: string) => JSON.parse(await readFile(path, 'utf8'))
   const pkg = await json(`${dir}/package.json`)
-  const kit = (await json(`${dir}/node_modules/@vandra/connector-testkit/package.json`)).version
+  const kit = (await json(`${dir}/node_modules/@vandracms/connector-testkit/package.json`)).version
   const file = await conformanceFile({ ...input, pkg, kit })
   await writeFile(`${dir}/conformance.json`, `${JSON.stringify(file, null, 2)}\n`)
   return file

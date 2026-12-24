@@ -2,8 +2,8 @@
  * Two panels beside a document: the preview of its draft on the project's own
  * site (spec section 09), and the documents that use it (spec section 08).
  */
-import { type BuiltinOutput, PREVIEW_TOKEN_PREFIX, type StegaSource } from '@vandra/core'
-import { isPageMessage, type PageMessage, PROTOCOL, type StudioMessage } from '@vandra/preview'
+import { type BuiltinOutput, PREVIEW_TOKEN_PREFIX, type StegaSource } from '@vandracms/core'
+import { isPageMessage, type PageMessage, PROTOCOL, type StudioMessage } from '@vandracms/preview'
 import {
   Banner,
   ButtonLink,
@@ -14,7 +14,7 @@ import {
   Select,
   StatusDot,
   TextInput,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import { findType, typeLabel } from '../model.js'
@@ -139,7 +139,7 @@ function studioMessage(message: { kind: 'hello' } | { kind: 'changed'; ids: stri
  * pane or of a tablet or phone, with a way to open it in a tab and to load
  * it again.
  *
- * A page that runs `@vandra/preview` says so when it loads. From then on a
+ * A page that runs `@vandracms/preview` says so when it loads. From then on a
  * save does not load the frame again: the page is told which document
  * changed and updates itself in place, and a click on its text opens the
  * field here (`onEdit`). A page without it is loaded again after each save.

@@ -1,6 +1,6 @@
 /**
  * A small writable store for the operation tests. Core depends on no other
- * workspace package, so it cannot use `@vandra/store-memory` here. This one
+ * workspace package, so it cannot use `@vandracms/store-memory` here. This one
  * follows the same rules: exact perspectives, revisions assigned on write,
  * and all-or-nothing writes when `transactions` is on.
  */

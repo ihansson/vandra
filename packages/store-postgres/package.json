@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/store-postgres",
+  "name": "@vandracms/store-postgres",
   "version": "0.0.0",
   "description": "Postgres document store for Vandra: queries, drafts, history, search and several server instances",
   "license": "MIT",
@@ -32,7 +32,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -48,18 +48,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vandra/store-sql": "workspace:*",
+    "@vandracms/store-sql": "workspace:*",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "@types/pg": "8.23.1",
-    "@vandra/connector-testkit": "workspace:*",
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/connector-testkit": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

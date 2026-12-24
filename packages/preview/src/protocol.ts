@@ -18,7 +18,7 @@
  * Every message carries `vandra: 1`, and each side only listens to the other
  * window, so a message from anywhere else is ignored.
  */
-import type { StegaSource } from '@vandra/core/stega'
+import type { StegaSource } from '@vandracms/core/stega'
 
 export const PROTOCOL = 1
 

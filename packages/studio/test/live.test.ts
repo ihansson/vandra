@@ -2,9 +2,9 @@
  * Live updates: the change feed as the Studio hears it, and the "also
  * editing" presence a document session learns from other people's writes.
  */
-import { type Actor, LOCAL_ACTOR } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import { type Actor, LOCAL_ACTOR } from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDemo, schema } from '../app/demo.js'
 import { ChangeFeed } from '../src/events.js'

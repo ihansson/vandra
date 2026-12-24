@@ -1,10 +1,10 @@
 /**
- * `@vandra/graphql`: an optional, read-only GraphQL surface (spec section 05,
+ * `@vandracms/graphql`: an optional, read-only GraphQL surface (spec section 05,
  * "GraphQL"). The schema is generated from the Vandra schema's manifest and
  * every query is answered through `documents.query`, so access rules, drafts
  * and locales work as on every other surface.
  */
-import type { AnySchema } from '@vandra/core'
+import type { AnySchema } from '@vandracms/core'
 import { printSchema } from 'graphql'
 import { graphqlSchemaOf, type SchemaOptions } from './schema.js'
 

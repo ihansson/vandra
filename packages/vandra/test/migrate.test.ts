@@ -1,6 +1,6 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { type Actor, createHost, MIGRATION_TYPE, migrationRecordId } from '@vandra/core'
+import { type Actor, createHost, MIGRATION_TYPE, migrationRecordId } from '@vandracms/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { diffLines, main, migrationFiles } from '../src/cli/index.js'
 import { importConfigModule } from '../src/cli/project.js'
@@ -54,6 +54,30 @@ describe('vandra migrate', () => {
     expect(io.text).toContain('No migrations to run')
   })
 
+  it('checks a project it cannot write to, and still says an upgrade is waiting', async () => {
+    const p = await project()
+    await writeFile(
+      path.join(p.dir, 'content', 'person', 'grace.json'),
+      `${JSON.stringify({ _id: 'grace', _type: 'person', _createdAt: '2026-12-01T00:00:00.000Z', _updatedAt: '2026-12-02T00:00:00.000Z', _updatedBy: 'local:grace', name: 'Grace' }, null, 2)}\n`,
+    )
+    // Every folder read-only, as a checkout mounted that way is.
+    const folders = [p.dir]
+    for (const entry of await readdir(p.dir, { recursive: true, withFileTypes: true }))
+      if (entry.isDirectory()) folders.push(path.join(entry.parentPath, entry.name))
+    for (const folder of folders) await chmod(folder, 0o555)
+    try {
+      const { code, io } = await p.run(['check'])
+      expect(io.text).toContain('No errors.')
+      expect(io.text).toContain('1 file written by an older version of Vandra')
+      expect(code).toBe(0)
+      const status = await p.run(['migrate', '--status'])
+      expect(status.code).toBe(0)
+      expect(status.io.text).toContain('pending  store upgrade of 1 file')
+    } finally {
+      for (const folder of folders) await chmod(folder, 0o755)
+    }
+  })
+
   it('moves _updatedAt and _updatedBy out of files written before they were kept beside them', async () => {
     const p = await project()
     const file = path.join(p.dir, 'content/person/grace.json')
@@ -61,7 +85,13 @@ describe('vandra migrate', () => {
       file,
       `${JSON.stringify({ _id: 'grace', _type: 'person', _createdAt: '2026-12-01T00:00:00.000Z', _updatedAt: '2026-12-02T00:00:00.000Z', _updatedBy: 'local:grace', name: 'Grace' }, null, 2)}\n`,
     )
-    let { code, io } = await p.run(['migrate', '--dry-run'])
+    // check and --status say an upgrade is waiting, since nothing else would.
+    let { code, io } = await p.run(['check'])
+    expect(io.text).toContain('1 file written by an older version of Vandra')
+    ;({ code, io } = await p.run(['migrate', '--status']))
+    expect(io.text).toContain('pending  store upgrade of 1 file')
+
+    ;({ code, io } = await p.run(['migrate', '--dry-run']))
     expect(code).toBe(0)
     expect(io.text).toContain('Would move _updatedAt and _updatedBy out of 1 file')
     expect(io.text).toContain(path.join('content', 'person', 'grace.json'))
@@ -76,6 +106,8 @@ describe('vandra migrate', () => {
 
     ;({ code, io } = await p.run(['migrate']))
     expect(io.text).not.toContain('_updatedAt')
+    ;({ code, io } = await p.run(['check']))
+    expect(io.text).not.toContain('older version')
   })
 
   it('previews with --dry-run, applies, records, and skips what has run', async () => {

@@ -10,7 +10,7 @@
  * The overlay draws in a shadow root, so the site's styles cannot reach it
  * and its styles cannot reach the site.
  */
-import { hasStega, type StegaSource, stegaSources } from '@vandra/core/stega'
+import { hasStega, type StegaSource, stegaSources } from '@vandracms/core/stega'
 import { KEEP_ATTRIBUTE } from './morph.js'
 
 /** Attributes that people read, and may hold marked text. */

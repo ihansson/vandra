@@ -4,7 +4,7 @@
  * webhooks outbox does, so these writes appear in no history, fire no hooks
  * and send no webhooks.
  */
-import type { Actor, DocumentStore, StoredDocument } from '@vandra/core'
+import type { Actor, DocumentStore, StoredDocument } from '@vandracms/core'
 import { ENTRY_TYPE, PLUGIN_NAME, type ScheduleAction, type ScheduleStatus } from './schema.js'
 
 export interface ScheduleEntry {
@@ -62,7 +62,7 @@ function toDocument(entry: ScheduleEntry, updatedAt: string): StoredDocument {
   return doc
 }
 
-const WRITE = { actor: `system:${PLUGIN_NAME}`, operation: 'schedule.run' }
+const WRITE = { actor: `system:${PLUGIN_NAME}`, operation: 'schedule.run', history: false }
 const READ = { perspective: 'published' as const }
 
 export interface StoredEntry {

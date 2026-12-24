@@ -1,5 +1,5 @@
 /**
- * `@vandra/ui`: Vandra's design system. Tokens in three tiers, light, dark
+ * `@vandracms/ui`: Vandra's design system. Tokens in three tiers, light, dark
  * and system schemes with no flash, compact and comfortable density, and
  * the primitives the Studio and its plugins are built from. React is the
  * only peer dependency; overlays and listboxes sit on Base UI.

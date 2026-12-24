@@ -1,5 +1,5 @@
-import { tokenAuth } from '@vandra/auth-token'
-import { tokenSchema } from '@vandra/auth-token/schema'
+import { tokenAuth } from '@vandracms/auth-token'
+import { tokenSchema } from '@vandracms/auth-token/schema'
 import {
   type Actor,
   createHost,
@@ -9,8 +9,8 @@ import {
   type HostOptions,
   LOCAL_ACTOR,
   VandraError,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_ROLES, type RolesOptions, roles, rolesPolicy } from '../src/index.js'
 
@@ -331,6 +331,54 @@ describe('tokens', () => {
     expect((await failure(as(widened)('documents.publish', { documents: [{ id: 'theirs' }] }))).code).toBe(
       'forbidden',
     )
+  })
+
+  it('holds a new token to the type and owner rules of whoever made it', async () => {
+    const minter = { extends: 'editor', can: ['authToken.manage'] }
+    const { host, as } = await setup({
+      roles: {
+        barred: { ...minter, types: { form: false } },
+        published: { ...minter, types: { post: 'published' } },
+        readonly: { ...minter, types: { post: 'read' } },
+        owned: { ...minter, types: { post: { read: 'own', write: 'own' } } },
+      },
+      // Roles given by id reach the token too, not only those in the claims.
+      members: { 'test:barred': 'barred' },
+    })
+    const tokenOf = async (maker: Actor) => {
+      const made = (await as(maker)('authToken.create', { name: 'x', scope: 'write' })) as { token: string }
+      return as(
+        await host.authenticate(
+          new Request('https://cms.example.com/', { headers: { authorization: `Bearer ${made.token}` } }),
+        ),
+      )
+    }
+    const read = async (call: ReturnType<typeof as>, id: string, perspective = 'published') =>
+      ((await call('documents.get', { id, perspective })) as { document: unknown }).document
+
+    const barred = await tokenOf(person('test:barred'))
+    expect(await read(barred, 'entry')).toBeNull()
+    expect(await read(barred, 'mine')).toMatchObject({ title: 'Alan' })
+
+    await as(ada)('documents.patch', { id: 'mine', ...title('Secret draft') })
+    const published = await tokenOf(person('test:p', { roles: ['published'] }))
+    expect(JSON.stringify(await read(published, 'mine', 'draft'))).not.toContain('Secret draft')
+
+    const readonly = await tokenOf(person('test:r', { roles: ['readonly'] }))
+    expect(await read(readonly, 'mine')).toMatchObject({ title: 'Alan' })
+    expect((await failure(readonly('documents.patch', { id: 'mine', ...title('x') }))).code).toBe('forbidden')
+
+    const owned = await tokenOf(person('test:o', { roles: ['owned'] }))
+    expect(await read(owned, 'mine')).toBeNull()
+  })
+
+  it('gives a token nothing when its roles are no longer defined', () => {
+    const token: Actor = { id: 'token:abc', kind: 'agent', claims: { scope: 'write', roles: ['renamed'] } }
+    const policy = rolesPolicy()
+    expect(policy.permits!(token, 'documents.read')).toBe(false)
+    expect(policy.read!(token, 'post', { perspective: 'published' })).toBe(false)
+    const plain: Actor = { ...token, claims: { scope: 'write' } }
+    expect(policy.permits!(plain, 'documents.read')).toBe(true)
   })
 
   it('holds a person with a scope claim to their roles', async () => {

@@ -1,10 +1,10 @@
 /**
  * The History view, the conflict screen, and the side-by-side comparison
- * both of them draw. Built on `@vandra/ui`: the timeline is a list of
+ * both of them draw. Built on `@vandracms/ui`: the timeline is a list of
  * `ListRow`s with roving focus, the comparison is a `DataTable`, and a
  * restore asks in a `Dialog` and answers with a toast.
  */
-import { getAtPath, type Path } from '@vandra/core'
+import { getAtPath, type Path } from '@vandracms/core'
 import {
   Avatar,
   Badge,
@@ -21,7 +21,7 @@ import {
   type Strings,
   useStrings,
   useToast,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { toStudioError } from '../adapter.js'
 import {
@@ -117,7 +117,8 @@ export function Compare({
         {onChoose ? (
           <Button
             size="sm"
-            variant={chosen ? 'default' : 'quiet'}
+            // Both choices look like buttons; the kept one carries the check.
+            variant="default"
             {...(chosen ? { icon: icons.Check } : {})}
             aria-pressed={chosen}
             aria-label={t('conflict.keepField', { choice: words, field: label(difference) })}

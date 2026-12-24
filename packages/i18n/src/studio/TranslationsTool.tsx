@@ -4,8 +4,8 @@
  * holds the filter and the language, `#/tool/translations/<filter>/<locale>`,
  * so a link to "everything missing in German" can be shared.
  */
-import type { TypeManifest } from '@vandra/core'
-import { Banner, DataTable, EmptyState, Inline, Select } from '@vandra/ui'
+import type { TypeManifest } from '@vandracms/core'
+import { Banner, DataTable, EmptyState, Inline, Select } from '@vandracms/ui'
 import {
   countStates,
   documentRows,

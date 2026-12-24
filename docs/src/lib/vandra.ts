@@ -1,5 +1,5 @@
 import { escapeHTML, toHTML } from '@portabletext/to-html'
-import { createClient } from '@vandra/client'
+import { createClient } from '@vandracms/client'
 import config from '../../vandra.config'
 
 /** Reads the docs from content/ while the site builds. Published content only. */

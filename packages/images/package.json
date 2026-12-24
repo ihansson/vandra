@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/images",
+  "name": "@vandracms/images",
   "version": "0.0.0",
   "description": "Resized, cropped and re-encoded images from a Vandra server, at signed addresses",
   "license": "MIT",
@@ -29,7 +29,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -45,10 +45,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vandra/client": "workspace:*"
+    "@vandracms/client": "workspace:*"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^",
+    "@vandracms/core": "workspace:^",
     "sharp": "^0.35.5"
   },
   "peerDependenciesMeta": {
@@ -57,11 +57,11 @@
     }
   },
   "devDependencies": {
-    "@vandra/assets-fs": "workspace:*",
-    "@vandra/auth-token": "workspace:*",
-    "@vandra/core": "workspace:*",
-    "@vandra/server": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/assets-fs": "workspace:*",
+    "@vandracms/auth-token": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/server": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "sharp": "^0.35.5"
   }
 }

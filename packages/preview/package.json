@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/preview",
+  "name": "@vandracms/preview",
   "version": "0.0.0",
   "description": "Live preview for a Vandra site: updates the page in place as the Studio saves, and lets editors click any text through to its field",
   "license": "MIT",
@@ -27,12 +27,12 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./next": {
-      "@vandra/source": "./src/next.tsx",
+      "@vandracms/source": "./src/next.tsx",
       "types": "./dist/next.d.ts",
       "default": "./dist/next.js"
     }
@@ -48,7 +48,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^",
+    "@vandracms/core": "workspace:^",
     "next": ">=14",
     "react": "^18.0.0 || ^19.0.0"
   },
@@ -62,7 +62,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
-    "@vandra/core": "workspace:*",
+    "@vandracms/core": "workspace:*",
     "happy-dom": "21.0.4",
     "next": "^16.5.1",
     "react": "^19.3.1",

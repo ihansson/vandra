@@ -1,10 +1,10 @@
 /**
  * The plugin's icon: a stack of sheets, for a group of drafts that goes out
- * together. Drawn as `@vandra/ui`'s icons are, so it takes their place on
- * the rail and in a badge, and kept here rather than in `@vandra/ui`, whose
+ * together. Drawn as `@vandracms/ui`'s icons are, so it takes their place on
+ * the rail and in a badge, and kept here rather than in `@vandracms/ui`, whose
  * `Inbox` the Studio already uses on its rail.
  */
-import type { IconProps } from '@vandra/ui'
+import type { IconProps } from '@vandracms/ui'
 
 export function ReleaseIcon({ label, size = 16, ...rest }: IconProps) {
   return (

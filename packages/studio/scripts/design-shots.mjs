@@ -1,7 +1,7 @@
 /**
  * Screenshots of every Studio screen, for a design review. Start the dev
  * server first (`pnpm --filter
- * @vandra/studio dev`), then run `pnpm --filter @vandra/studio shots`.
+ * @vandracms/studio dev`), then run `pnpm --filter @vandracms/studio shots`.
  *
  * Each screen is taken in the light and dark scheme at three widths: 1440
  * (desktop), 1024 (laptop) and 390 (phone). The files go to
@@ -67,7 +67,7 @@ const SCREENS = [
       await page.getByRole('button', { name: 'Preview' }).click()
       const heading = page.frameLocator('[data-testid="preview"] iframe').locator('h1')
       await heading.waitFor()
-      // The demo page runs `@vandra/preview`: the shot shows the click to edit outline and tag.
+      // The demo page runs `@vandracms/preview`: the shot shows the click to edit outline and tag.
       await heading.hover()
     },
   ],

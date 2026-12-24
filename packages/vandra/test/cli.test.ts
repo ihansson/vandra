@@ -1,9 +1,9 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import path from 'node:path'
-import { type Actor, type AnyConfig, createHost, defineConfig, definePlugin } from '@vandra/core'
-import { fsStore } from '@vandra/store-fs'
-import { memoryStore } from '@vandra/store-memory'
+import { type Actor, type AnyConfig, createHost, defineConfig, definePlugin } from '@vandracms/core'
+import { fsStore } from '@vandracms/store-fs'
+import { memoryStore } from '@vandracms/store-memory'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   type CheckReport,
@@ -736,7 +736,7 @@ describe('check and asset files', () => {
 describe('vandra mcp and schema changes', () => {
   it('loads the config again after a change, and says so while it does not load', async () => {
     const { PassThrough } = await import('node:stream')
-    const { defineSchema, defineType, f } = await import('@vandra/core')
+    const { defineSchema, defineType, f } = await import('@vandracms/core')
     const { mcp, isSchemaCode } = await import('../src/cli/commands/mcp.js')
     const dir = await tempDir()
     const configFile = path.join(dir, 'vandra.config.ts')

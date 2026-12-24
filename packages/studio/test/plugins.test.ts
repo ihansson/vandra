@@ -1,4 +1,4 @@
-import type { TypeManifest } from '@vandra/core'
+import type { TypeManifest } from '@vandracms/core'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -211,7 +211,7 @@ describe('Studio plugins', () => {
     expect(seen).toEqual({ post: ['everywhere', 'posts'], author: ['everywhere'], tools: ['audit'] })
   })
 
-  it('adds the inputs of @vandra/fields unless the config has them', () => {
+  it('adds the inputs of @vandracms/fields unless the config has them', () => {
     expect(withBuiltins({}).plugins?.map((plugin) => plugin.name)).toEqual(['fields'])
     const own = defineStudioPlugin({ name: 'fields', inputs: {} })
     expect(withBuiltins({ plugins: [own] }).plugins).toEqual([own])

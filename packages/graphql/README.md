@@ -1,10 +1,10 @@
-# @vandra/graphql
+# @vandracms/graphql
 
 An optional, read-only GraphQL surface (spec section 05, "GraphQL"). The GraphQL schema is generated from the Vandra schema's manifest, and every query is answered by the same query engine as `/v1/query`, as the same actor. Access rules, the permission to read drafts, locales and the reference depth limit all apply exactly as on the HTTP and MCP surfaces. It exists for tools and languages that expect GraphQL. Nothing else in Vandra depends on it, and the JSON query form stays the one query interface.
 
 ```ts
 // vandra.config.ts
-import { graphql } from '@vandra/graphql'
+import { graphql } from '@vandracms/graphql'
 
 export default defineConfig({
   schema,
@@ -108,7 +108,7 @@ The endpoint follows [GraphQL over HTTP](https://graphql.github.io/graphql-over-
 | --------------- | --------------- | ------------------------------------------------------------------------------- |
 | `introspection` | `true`          | Answer introspection queries                                                    |
 | `maxDepth`      | 12              | How deep a selection may nest. Introspection fields are not counted             |
-| `maxTokens`     | 5000            | Parser token limit                                                              |
+| `maxTokens`     | 5000            | Parser token limit, and the most selections with every fragment written out     |
 | `defaultLimit`  | 100             | The page size of a list with no `limit`                                         |
 | `maxLimit`      | 1000            | The largest `limit`                                                             |
 | `maxBodySize`   | 100 KB          |                                                                                 |

@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/mcp",
+  "name": "@vandracms/mcp",
   "version": "0.0.0",
   "description": "MCP surface for Vandra: the operation registry as MCP tools, over stdio and streamable HTTP",
   "license": "MIT",
@@ -33,7 +33,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -50,15 +50,15 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@vandra/server": "workspace:*",
+    "@vandracms/server": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@vandra/assets-fs": "workspace:*",
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*"
+    "@vandracms/assets-fs": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

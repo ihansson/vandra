@@ -1,6 +1,14 @@
-import { type Actor, createHost, definePlugin, defineSchema, defineType, f, VandraError } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import {
+  type Actor,
+  createHost,
+  definePlugin,
+  defineSchema,
+  defineType,
+  f,
+  VandraError,
+} from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { hashToken, newToken, parseToken, tokenAuth } from '../src/index.js'
 import { tokenSchema } from '../src/schema.js'
@@ -252,6 +260,25 @@ describe('creating tokens', () => {
   })
 })
 
+describe('the roles of whoever made it', () => {
+  it('are kept on the token and put in its claims', async () => {
+    const naming = definePlugin({ name: 'roles', access: { roles: () => ['editor', 'author'] } })
+    const host = createHost(
+      { schema, store: memoryStore(), plugins: [tokenAuth(), naming] },
+      { mode: 'hosted' },
+    )
+    const made = (await host.core.call('authToken.create', { name: 'x' }, { actor: owner })) as {
+      token: string
+      info: unknown
+    }
+    expect(made.info).toMatchObject({ roles: ['editor', 'author'] })
+    const actor = await host.authenticate(
+      new Request('https://cms.example.com/', { headers: { authorization: `Bearer ${made.token}` } }),
+    )
+    expect(actor.claims).toMatchObject({ scope: 'draft', roles: ['editor', 'author'] })
+  })
+})
+
 describe('type limits', () => {
   it('carry over to a preview token made from a typed token', async () => {
     const host = createHost(
@@ -329,7 +356,7 @@ describe('static tokens', () => {
         },
         { mode: 'hosted' },
       ),
-    ).toThrow(/@vandra\/auth-token\/schema/)
+    ).toThrow(/@vandracms\/auth-token\/schema/)
   })
 })
 

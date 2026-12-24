@@ -1,5 +1,5 @@
 /**
- * `@vandra/schedule`: scheduled publishing (spec section 09). A document's
+ * `@vandracms/schedule`: scheduled publishing (spec section 09). A document's
  * draft is published, or its published copy taken down, at a time someone
  * picked. A static deployment has no clock, so the work is done by
  * `schedule.run`, which any cron can call, a free CI schedule included. A
@@ -7,11 +7,11 @@
  *
  * ```ts
  * // vandra.config.ts
- * import { schedule } from '@vandra/schedule'
+ * import { schedule } from '@vandracms/schedule'
  * plugins: [schedule()]
  *
  * // schema.ts
- * import { scheduleSchema } from '@vandra/schedule/schema'
+ * import { scheduleSchema } from '@vandracms/schedule/schema'
  * defineSchema({ types: [...], plugins: [scheduleSchema()] })
  * ```
  */
@@ -24,7 +24,7 @@ import {
   type ServerPlugin,
   s,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type EntryStore, entryStore, type ScheduleEntry, type StoredEntry } from './entries.js'
 import {
   ENTRY_TYPE,
@@ -75,6 +75,8 @@ const MAX_ERROR = 500
 const LEASE_MS = 5 * 60_000
 /** A timer never waits longer than this, so a clock change or a long sleep is noticed. */
 const MAX_WAIT_MS = 60 * 60_000
+/** How long the timer waits before it tries again after the store could not be read. */
+const TIMER_RETRY_MS = 60_000
 /** How far ahead a schedule may be: five years. */
 const MAX_AHEAD_MS = 5 * 366 * 86_400_000
 
@@ -211,24 +213,27 @@ export function schedule(options: ScheduleOptions = {}): ServerPlugin {
       () => {
         timer = undefined
         timerAt = Number.POSITIVE_INFINITY
-        runDue(50)
-          .catch(() => {})
-          .finally(() => void rearm())
+        // After a run that failed as a whole the same entries are still due, so wait before trying again.
+        runDue(50).then(rearm, () => arm(clock() + TIMER_RETRY_MS))
       },
       Math.min(MAX_WAIT_MS, Math.max(0, at - clock())),
     )
     ;(timer as { unref?: () => void }).unref?.()
   }
 
-  /** Set the timer for the next waiting schedule. */
-  async function rearm() {
+  /** Set the timer for the next waiting schedule. Never rejects: when the store cannot be read it looks again soon. */
+  async function rearm(): Promise<void> {
     if (!useTimer || !core) return
-    const waiting = (await entries.all())
-      .map(({ entry }) => entry)
-      .filter((entry) => entry.status === 'scheduled')
-      .map((entry) => Date.parse(nextTime(entry)))
-      .sort((a, b) => a - b)
-    if (waiting[0] !== undefined) arm(waiting[0])
+    try {
+      const waiting = (await entries.all())
+        .map(({ entry }) => entry)
+        .filter((entry) => entry.status === 'scheduled')
+        .map((entry) => Date.parse(nextTime(entry)))
+        .sort((a, b) => a - b)
+      if (waiting[0] !== undefined) arm(waiting[0])
+    } catch {
+      arm(clock() + TIMER_RETRY_MS)
+    }
   }
 
   // --- Carrying a schedule out --------------------------------------------
@@ -543,7 +548,7 @@ export function schedule(options: ScheduleOptions = {}): ServerPlugin {
   })
 
   const self = `system:${PLUGIN_NAME}`
-  // `@vandra/auth-token`'s names, written out so that this plugin does not depend on it.
+  // `@vandracms/auth-token`'s names, written out so that this plugin does not depend on it.
   const TOKEN_REVOKE = 'authToken.revoke'
   const TOKEN_ACTOR_PREFIX = 'token:'
   return definePlugin({
@@ -567,7 +572,7 @@ export function schedule(options: ScheduleOptions = {}): ServerPlugin {
     },
     setup(context) {
       core = context.core
-      void rearm().catch(() => {})
+      void rearm()
     },
     access: {
       // Schedules hold who set them, as their request carried them: the plugin's alone.

@@ -13,7 +13,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/graphql"
+          "text": "@vandracms/graphql"
         },
         {
           "_key": "6028cd6b18f2",
@@ -42,7 +42,7 @@
     {
       "_key": "59fa44206af4",
       "_type": "code",
-      "code": "// vandra.config.ts\nimport { graphql } from '@vandra/graphql'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [tokenAuth(), graphql()],\n})",
+      "code": "// vandra.config.ts\nimport { graphql } from '@vandracms/graphql'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [tokenAuth(), graphql()],\n})",
       "language": "ts"
     },
     {
@@ -767,7 +767,7 @@
           "cells": [
             "`maxTokens`",
             "5000",
-            "Parser token limit"
+            "Parser token limit, and the most selections with every fragment written out"
           ]
         },
         {

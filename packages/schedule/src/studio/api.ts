@@ -1,10 +1,10 @@
 /**
  * What the Studio hands the plugin's action, badge and tool, written out
- * here so this package never imports `@vandra/studio` (spec section 11).
+ * here so this package never imports `@vandracms/studio` (spec section 11).
  * The Studio's `DocumentActionProps`, `DocumentBadgeProps` and `ToolProps`
  * fit these. Also the calls to the plugin's operations, typed.
  */
-import type { BuiltinInput, BuiltinOutput, SchemaManifest, TypeManifest } from '@vandra/core'
+import type { BuiltinInput, BuiltinOutput, SchemaManifest, TypeManifest } from '@vandracms/core'
 import type { ScheduleAction, ScheduleStatus } from '../schema.js'
 
 type Operation = 'documents.get' | 'system.permissions'

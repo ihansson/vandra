@@ -342,3 +342,149 @@ describe('what an asset says about its file', () => {
     expect(restored.document).toMatchObject({ alt: 'Forged', hash: asset.hash, mimeType: asset.mimeType })
   })
 })
+
+describe('image sizes', () => {
+  const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]
+  const u16le = (n: number) => [n & 255, (n >>> 8) & 255]
+  const u24le = (n: number) => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255]
+  const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0))
+  const files = {
+    'a.png': [
+      0x89,
+      ...ascii('PNG\r\n\x1a\n'),
+      ...u32(13),
+      ...ascii('IHDR'),
+      ...u32(640),
+      ...u32(480),
+      8,
+      2,
+      0,
+      0,
+      0,
+    ],
+    'a.gif': [...ascii('GIF89a'), ...u16le(320), ...u16le(200), 0, 0, 0],
+    // An APP0 segment before the frame, which the reader has to step over.
+    'a.jpg': [
+      0xff,
+      0xd8,
+      0xff,
+      0xe0,
+      0,
+      16,
+      ...ascii('JFIF\0'),
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0xff,
+      0xc0,
+      0,
+      17,
+      8,
+      ...[3, 0],
+      ...[4, 0],
+      3,
+      0,
+      0,
+      0,
+    ],
+    'a.webp': [
+      ...ascii('RIFF'),
+      0,
+      0,
+      0,
+      0,
+      ...ascii('WEBPVP8X'),
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      ...u24le(1919),
+      ...u24le(1079),
+    ],
+    'l.webp': [
+      ...ascii('RIFF'),
+      0,
+      0,
+      0,
+      0,
+      ...ascii('WEBPVP8L'),
+      0,
+      0,
+      0,
+      0,
+      0x2f,
+      ...u32le((99 & 0x3fff) | ((49 & 0x3fff) << 14)),
+      ...[0, 0, 0, 0, 0],
+    ],
+  } as Record<string, number[]>
+  // A phone photo stored on its side: an EXIF segment saying "turn it" before the same frame.
+  const exif = (big: boolean, turn: number) => {
+    const u16 = (n: number) => (big ? [(n >>> 8) & 255, n & 255] : [n & 255, (n >>> 8) & 255])
+    const u32 = (n: number) => (big ? [0, 0, (n >>> 8) & 255, n & 255] : [n & 255, (n >>> 8) & 255, 0, 0])
+    const tiff = [
+      ...ascii(big ? 'MM' : 'II'),
+      ...u16(42),
+      ...u32(8),
+      ...u16(1),
+      ...u16(0x0112),
+      ...u16(3),
+      ...u32(1),
+      ...u16(turn),
+      0,
+      0,
+      ...u32(0),
+    ]
+    return [0xff, 0xe1, 0, 2 + 6 + tiff.length, ...ascii('Exif\0\0'), ...tiff]
+  }
+  const jpeg = files['a.jpg']!
+  files['r.jpg'] = [...jpeg.slice(0, 2), ...exif(true, 6), ...jpeg.slice(2)]
+  files['u.jpg'] = [...jpeg.slice(0, 2), ...exif(false, 3), ...jpeg.slice(2)]
+  function u32le(n: number) {
+    return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]
+  }
+  const sizes: Record<string, [number, number]> = {
+    'a.png': [640, 480],
+    'a.gif': [320, 200],
+    'a.jpg': [1024, 768],
+    'r.jpg': [768, 1024],
+    'u.jpg': [1024, 768],
+    'a.webp': [1920, 1080],
+    'l.webp': [100, 50],
+  }
+
+  it('are read from the file when the upload gives none', async () => {
+    const { ed } = withAssets()
+    for (const [filename, data] of Object.entries(files)) {
+      const { asset } = await ed.call('assets.upload', { filename, body: new Uint8Array(data) })
+      expect([asset.width, asset.height], filename).toEqual(sizes[filename])
+    }
+  })
+
+  it('are left as given, and left out for a file that cannot be read', async () => {
+    const { ed } = withAssets()
+    const given = await ed.call('assets.upload', {
+      filename: 'b.png',
+      body: new Uint8Array(files['a.png']!),
+      fields: { width: 64, height: 48 },
+    })
+    expect([given.asset.width, given.asset.height]).toEqual([64, 48])
+    const unknown = await ed.call('assets.upload', { filename: 'c.png', body: png })
+    expect(unknown.asset.width).toBeUndefined()
+    const text = await ed.call('assets.upload', {
+      filename: 'a.txt',
+      body: new Uint8Array(files['a.png']!.slice(0, 30)),
+      mimeType: 'text/plain',
+    })
+    expect(text.asset.width).toBeUndefined()
+  })
+})

@@ -1,14 +1,14 @@
 /**
- * `@vandra/store-postgres` (spec section 06): documents in Postgres, with
+ * `@vandracms/store-postgres` (spec section 06): documents in Postgres, with
  * queries, drafts, history and search run by the database, and safe to write
  * from several server instances.
  *
  * ```ts
- * import { postgresStore } from '@vandra/store-postgres'
+ * import { postgresStore } from '@vandracms/store-postgres'
  * export default defineConfig({ schema, store: postgresStore({ url: process.env.DATABASE_URL! }) })
  * ```
  */
-import type { AnySchema } from '@vandra/core'
+import type { AnySchema } from '@vandracms/core'
 import {
   createSqlStore,
   numbered,
@@ -17,10 +17,13 @@ import {
   type SqlExecutor,
   type SqlHistoryOptions,
   type SqlStore,
-} from '@vandra/store-sql'
+} from '@vandracms/store-sql'
 
 export interface PgQueryable {
   query(text: string, values?: any[]): Promise<{ rows: any[]; rowCount?: number | null }>
+  /** `pg`'s pools and clients raise `error` when a connection is lost, and Node exits when nobody listens. */
+  on?(event: 'error', listener: (error: Error) => void): unknown
+  off?(event: 'error', listener: (error: Error) => void): unknown
 }
 
 /** A connection pool, as `pg`'s `Pool` and the pools of serverless Postgres clients provide it. */
@@ -51,7 +54,7 @@ export interface PostgresStoreOptions {
 }
 
 export type PostgresStore = SqlStore
-export type { SqlDriver, SqlHistoryOptions } from '@vandra/store-sql'
+export type { SqlDriver, SqlHistoryOptions } from '@vandracms/store-sql'
 
 /** Deadlock and serialisation failures, which Postgres asks the client to try again. */
 const RETRY = new Set(['40P01', '40001'])
@@ -73,6 +76,11 @@ export function poolDriver(pool: PgPool, options: { close?: boolean } = {}): Sql
       for (let attempt = 1; ; attempt++) {
         const client = await pool.connect()
         let broken: Error | undefined
+        // The pool listens only while a client is idle. The query under way, or the next one, fails by itself.
+        const lost = (error: Error) => {
+          broken = error
+        }
+        client.on?.('error', lost)
         try {
           await client.query('BEGIN')
           const result = await fn(executor(client))
@@ -83,11 +91,12 @@ export function poolDriver(pool: PgPool, options: { close?: boolean } = {}): Sql
             await client.query('ROLLBACK')
           } catch (failed) {
             // A connection that cannot roll back is not handed to the next caller.
-            broken = failed instanceof Error ? failed : new Error(String(failed))
+            broken ??= failed instanceof Error ? failed : new Error(String(failed))
           }
           const code = (error as { code?: unknown } | null)?.code
           if (typeof code !== 'string' || !RETRY.has(code) || attempt >= 4) throw error
         } finally {
+          client.off?.('error', lost)
           client.release(broken)
         }
       }
@@ -101,7 +110,11 @@ export function poolDriver(pool: PgPool, options: { close?: boolean } = {}): Sql
 async function openPool(url: string): Promise<SqlDriver> {
   const pg = await import('pg')
   const Pool = pg.default?.Pool ?? pg.Pool
-  return poolDriver(new Pool({ connectionString: url }) as unknown as PgPool)
+  const pool = new Pool({ connectionString: url })
+  // A restart or a failover closes idle connections. The pool has already dropped the one that
+  // failed and opens another for the next query, so there is nothing to do but listen.
+  pool.on('error', () => {})
+  return poolDriver(pool as unknown as PgPool)
 }
 
 /**

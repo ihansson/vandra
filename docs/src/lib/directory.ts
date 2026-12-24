@@ -7,7 +7,7 @@
  * that decides what is listed and what badge it gets is here, so it is tested
  * without the network.
  */
-import { STORE_API_VERSION } from '@vandra/core'
+import { STORE_API_VERSION } from '@vandracms/core'
 
 export type Kind = 'store' | 'assets' | 'plugin'
 
@@ -29,7 +29,7 @@ export interface DirectoryEntry {
   version: string
   description: string
   kind: Kind
-  /** Published under `@vandra/`. */
+  /** Published under `@vandracms/`. */
   firstParty: boolean
   /** When this version was published, as an ISO time. */
   published?: string
@@ -58,11 +58,11 @@ export interface PackageManifest {
 /**
  * The kind of package, from its name (spec section 08): `vandra-store-*`,
  * `vandra-assets-*` and `vandra-plugin-*`, with or without a scope, and
- * `@vandra/store-*`, `@vandra/assets-*` and the other first-party plugins.
+ * `@vandracms/store-*`, `@vandracms/assets-*` and the other first-party plugins.
  * Anything else is not listed.
  */
 export function kindOf(name: string): Kind | undefined {
-  const first = /^@vandra\/([a-z0-9-]+)$/.exec(name)?.[1]
+  const first = /^@vandracms\/([a-z0-9-]+)$/.exec(name)?.[1]
   if (first) {
     if (first.startsWith('store-')) return 'store'
     if (first.startsWith('assets-')) return 'assets'
@@ -79,7 +79,7 @@ export function kindOf(name: string): Kind | undefined {
 /** A package is listed only if it depends on Vandra, so an unrelated package with the keyword is left out. */
 export function usesVandra(manifest: PackageManifest): boolean {
   const deps = { ...manifest.dependencies, ...manifest.peerDependencies }
-  return 'vandra' in deps || '@vandra/core' in deps
+  return 'vandra' in deps || '@vandracms/core' in deps
 }
 
 /** Check a package's `conformance.json` against the package it came with. */

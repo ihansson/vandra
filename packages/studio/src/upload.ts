@@ -5,7 +5,7 @@
  * `assets.completeUpload`, so a large file never passes through the Vandra
  * server. Otherwise the file goes through `assets.upload`.
  */
-import type { BuiltinOutput } from '@vandra/core'
+import type { BuiltinOutput } from '@vandracms/core'
 import type { StudioAdapter } from './adapter.js'
 import { toStudioError } from './adapter.js'
 import type { StudioApi } from './api.js'

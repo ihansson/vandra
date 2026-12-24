@@ -26,6 +26,6 @@ export default defineConfig({
       },
     },
   ],
-  resolve: { conditions: ['@vandra/source'] },
+  resolve: { conditions: ['@vandracms/source'] },
   build: { outDir: '../../dist/app', emptyOutDir: true, chunkSizeWarningLimit: 1000 },
 })

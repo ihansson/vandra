@@ -1,5 +1,5 @@
-import { defineSchema, defineType, type FieldManifest, f } from '@vandra/core'
-import { defineStudio, type StudioInput, type FieldInputProps as StudioProps } from '@vandra/studio'
+import { defineSchema, defineType, type FieldManifest, f } from '@vandracms/core'
+import { defineStudio, type StudioInput, type FieldInputProps as StudioProps } from '@vandracms/studio'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, expectTypeOf, it } from 'vitest'

@@ -102,7 +102,7 @@
           "_key": "r7",
           "cells": [
             "`vandra import <dir>`",
-            "Loads such a folder into the configured store. `--overwrite` to replace documents that already exist"
+            "Loads such a folder into the configured store. `--overwrite` to replace documents that already exist. It copies the documents as they are, without validating them, so run `vandra check` afterwards"
           ]
         },
         {

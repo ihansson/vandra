@@ -113,7 +113,7 @@ No command was run and no file was written to get these types. Editing `schema.t
 
 `unique()` on a document-localised type is scoped to the locale, so `/en/about` and `/de/about` can share the slug `about`. Any other scope is stated explicitly: `f.string().unique({ scope: ['section'] })` makes the value unique among documents with the same `section`.
 
-Core checks uniqueness with a query before the write. On stores without transactions that check can race under concurrent writers, and the connector capability table says so.
+Core checks uniqueness with a query before the write. The SQL stores check it again inside the write's transaction, so concurrent writers on one database cannot both publish a value. `vandra import` copies an archive as it is and runs neither check; `vandra check` afterwards lists any value held twice. On other stores the check can race under concurrent writers, and the connector capability table says so.
 
 ### Conditional fields
 

@@ -1,5 +1,5 @@
 /**
- * `@vandra/webhooks`: signed HTTP callbacks on document events (spec
+ * `@vandracms/webhooks`: signed HTTP callbacks on document events (spec
  * sections 08 and 09). Built on core's `committed` hook, which hands over
  * each changed document with its copies before and after, once the store has
  * the write.
@@ -25,7 +25,7 @@ import {
   type ServerPlugin,
   s,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type Delivery, memoryOutbox, type WebhookOutbox } from './outbox.js'
 import { DELIVERY_STATUSES, DELIVERY_TYPE, PLUGIN_NAME, PREFIX, SCHEMA_IMPORT } from './schema.js'
 import { secretBytes, signatureHeaders } from './signature.js'

@@ -2,11 +2,19 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fsAssets } from '@vandra/assets-fs'
-import { imageFrame, vandraImageTransform, vandraImageUrl } from '@vandra/client/image'
-import { type Actor, createHost, createSigner, definePlugin, defineSchema, defineType, f } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import { fsAssets } from '@vandracms/assets-fs'
+import { imageFrame, vandraImageTransform, vandraImageUrl } from '@vandracms/client/image'
+import {
+  type Actor,
+  createHost,
+  createSigner,
+  definePlugin,
+  defineSchema,
+  defineType,
+  f,
+} from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import {

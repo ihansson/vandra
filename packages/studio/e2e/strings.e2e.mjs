@@ -4,7 +4,7 @@
  * each screen every text and every accessible name, title and placeholder
  * is read. A plain word outside ⟦ ⟧ that is not the content's own (type and
  * field names, document titles, values) is a string the catalogue misses.
- * `pnpm --filter @vandra/studio e2e:strings`.
+ * `pnpm --filter @vandracms/studio e2e:strings`.
  */
 import { chromium } from 'playwright'
 import { devServer } from './dev-server.mjs'

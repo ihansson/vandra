@@ -179,7 +179,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/auth-github"
+          "text": "@vandracms/auth-github"
         },
         {
           "_key": "62a8f296e938",
@@ -208,7 +208,7 @@
     {
       "_key": "2a98d9a7c10e",
       "_type": "code",
-      "code": "import { githubAuth } from '@vandra/auth-github'\n\ngithubAuth({\n  clientId: process.env.GITHUB_CLIENT_ID!,\n  clientSecret: process.env.GITHUB_CLIENT_SECRET!,\n  secret: process.env.VANDRA_SECRET!, // 32 characters or more: openssl rand -base64 32\n  allow: { orgs: ['acme'] },\n})",
+      "code": "import { githubAuth } from '@vandracms/auth-github'\n\ngithubAuth({\n  clientId: process.env.GITHUB_CLIENT_ID!,\n  clientSecret: process.env.GITHUB_CLIENT_SECRET!,\n  secret: process.env.VANDRA_SECRET!, // 32 characters or more: openssl rand -base64 32\n  allow: { orgs: ['acme'] },\n})",
       "language": "ts"
     },
     {
@@ -263,7 +263,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/auth-github/schema"
+          "text": "@vandracms/auth-github/schema"
         },
         {
           "_key": "914599abce8e",
@@ -333,7 +333,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/auth-token"
+          "text": "@vandracms/auth-token"
         },
         {
           "_key": "420e95459a73",
@@ -395,7 +395,7 @@
           "_key": "c6b9f26a5673",
           "_type": "span",
           "marks": [],
-          "text": " operation, and the token is shown once. Only people can manage tokens: a token can never make another. From a terminal on a machine that can reach the store, vandra token create --name \"Site build\" --scope read does the same, and vandra token list and vandra token revoke <id> manage them. In the Studio, tokenStudio() from @vandra/auth-token/studio in vandra.studio.ts adds an API tokens screen that does all three."
+          "text": " operation, and the token is shown once. Only people can manage tokens: a token can never make another. From a terminal on a machine that can reach the store, vandra token create --name \"Site build\" --scope read does the same, and vandra token list and vandra token revoke <id> manage them. In the Studio, tokenStudio() from @vandracms/auth-token/studio in vandra.studio.ts adds an API tokens screen that does all three."
         }
       ],
       "markDefs": [],
@@ -424,7 +424,7 @@
     {
       "_key": "56a7b08cf0e5",
       "_type": "code",
-      "code": "node -e \"import('@vandra/auth-token').then(async (t) => { const token = t.newToken('admin'); console.log(token); console.log(await t.hashToken(token)) })\"",
+      "code": "node -e \"import('@vandracms/auth-token').then(async (t) => { const token = t.newToken('admin'); console.log(token); console.log(await t.hashToken(token)) })\"",
       "language": "sh"
     },
     {

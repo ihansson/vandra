@@ -61,7 +61,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/fields"
+          "text": "@vandracms/fields"
         },
         {
           "_key": "e0602426b7c0",
@@ -140,7 +140,7 @@
     {
       "_key": "ce0d500188b9",
       "_type": "code",
-      "code": "// src/rating.ts\nimport { defineFieldType, type Field, type FieldOptions, f, type StandardSchemaV1 } from '@vandra/core'\n\n/** The name the manifest shows and the Studio picks the input by. It starts with the plugin's prefix. */\nexport const RATING = 'reviews.rating'\n\nexport interface RatingOptions extends FieldOptions {\n  /** The most stars. Default 5. */\n  max?: number\n}\n\n/** A whole number. `min` and `max` are core rules, so only this check is custom. */\nconst wholeNumber: StandardSchemaV1<number> = {\n  '~standard': {\n    version: 1,\n    vendor: 'vandra-plugin-reviews',\n    validate(value) {\n      if (value === undefined || value === null) return { value: value as unknown as number }\n      return Number.isInteger(value)\n        ? { value: value as number }\n        : { issues: [{ message: 'Use whole stars.' }] }\n    },\n  },\n}\n\n/** A rating from 1 to `max` stars, stored as a number. */\nexport function rating(options: RatingOptions = {}): Field<'number', number> {\n  const { max = 5, studio, ...rest } = options\n  return defineFieldType(\n    RATING,\n    f\n      .number({\n        description: `From 1 to ${max} stars.`,\n        ...rest,\n        // Hints are plain data in the manifest, for the input to read.\n        studio: { ...studio, stars: max },\n      })\n      .min(1)\n      .max(max)\n      .validate(wholeNumber),\n  )\n}",
+      "code": "// src/rating.ts\nimport { defineFieldType, type Field, type FieldOptions, f, type StandardSchemaV1 } from '@vandracms/core'\n\n/** The name the manifest shows and the Studio picks the input by. It starts with the plugin's prefix. */\nexport const RATING = 'reviews.rating'\n\nexport interface RatingOptions extends FieldOptions {\n  /** The most stars. Default 5. */\n  max?: number\n}\n\n/** A whole number. `min` and `max` are core rules, so only this check is custom. */\nconst wholeNumber: StandardSchemaV1<number> = {\n  '~standard': {\n    version: 1,\n    vendor: 'vandra-plugin-reviews',\n    validate(value) {\n      if (value === undefined || value === null) return { value: value as unknown as number }\n      return Number.isInteger(value)\n        ? { value: value as number }\n        : { issues: [{ message: 'Use whole stars.' }] }\n    },\n  },\n}\n\n/** A rating from 1 to `max` stars, stored as a number. */\nexport function rating(options: RatingOptions = {}): Field<'number', number> {\n  const { max = 5, studio, ...rest } = options\n  return defineFieldType(\n    RATING,\n    f\n      .number({\n        description: `From 1 to ${max} stars.`,\n        ...rest,\n        // Hints are plain data in the manifest, for the input to read.\n        studio: { ...studio, stars: max },\n      })\n      .min(1)\n      .max(max)\n      .validate(wholeNumber),\n  )\n}",
       "language": "ts"
     },
     {
@@ -443,7 +443,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/ui"
+          "text": "@vandracms/ui"
         },
         {
           "_key": "5dfad3084399",
@@ -458,7 +458,7 @@
     {
       "_key": "e9b834e9f886",
       "_type": "code",
-      "code": "// src/rating-input.tsx\nimport { defineStudioPlugin, getAtPath, type PatchStep, type Path } from '@vandra/core'\nimport type { FieldInputProps } from '@vandra/studio'\nimport { Button, Field, RadioGroup } from '@vandra/ui'\nimport type { ComponentType } from 'react'\nimport { RATING } from './rating.js'\n\n/** The key the Studio files validation issues under. */\nconst keyOf = (path: Path) =>\n  path.map((part) => (typeof part === 'object' ? `[${part._key}]` : String(part))).join('/')\n\n/**\n * The step that writes `value`, or removes the field. `expect` is the value\n * the editor saw, so the change merges with other people's edits.\n */\nexport function ratingStep(doc: unknown, path: Path, value: number | undefined): PatchStep[] {\n  const current = getAtPath(doc, path)\n  const expect = current === undefined ? null : current\n  if (value === undefined) return current === undefined ? [] : [{ unset: { path, expect } }]\n  return value === current ? [] : [{ set: { path, value, expect } }]\n}\n\nexport function RatingInput({\n  name,\n  field,\n  path,\n  value,\n  doc,\n  onChange,\n  issues,\n  readOnly,\n  label,\n}: FieldInputProps) {\n  const stars = typeof field.studio?.stars === 'number' ? field.studio.stars : 5\n  const current = typeof value === 'number' ? String(value) : null\n  const options = Array.from({ length: stars }, (_, i) => ({\n    value: String(i + 1),\n    label: '★'.repeat(i + 1),\n  }))\n  return (\n    <Field\n      label={label ?? name}\n      help={field.description}\n      required={field.required === true}\n      disabled={readOnly}\n      error={(issues.get(keyOf(path)) ?? []).map((issue) => issue.message)}\n      actions={\n        current !== null && !readOnly ? (\n          <Button size=\"sm\" variant=\"quiet\" onClick={() => onChange(ratingStep(doc, path, undefined))}>\n            Clear\n          </Button>\n        ) : null\n      }\n    >\n      <RadioGroup\n        value={current}\n        options={options}\n        onChange={(next) => onChange(ratingStep(doc, path, Number(next)))}\n      />\n    </Field>\n  )\n}\n\n/** The Studio half of the plugin. Its `name` is the same as the other halves'. */\nexport function reviewsStudio() {\n  return defineStudioPlugin<ComponentType<any>>({\n    name: 'reviews',\n    inputs: { [RATING]: RatingInput },\n  })\n}",
+      "code": "// src/rating-input.tsx\nimport { defineStudioPlugin, getAtPath, type PatchStep, type Path } from '@vandracms/core'\nimport type { FieldInputProps } from '@vandracms/studio'\nimport { Button, Field, RadioGroup } from '@vandracms/ui'\nimport type { ComponentType } from 'react'\nimport { RATING } from './rating.js'\n\n/** The key the Studio files validation issues under. */\nconst keyOf = (path: Path) =>\n  path.map((part) => (typeof part === 'object' ? `[${part._key}]` : String(part))).join('/')\n\n/**\n * The step that writes `value`, or removes the field. `expect` is the value\n * the editor saw, so the change merges with other people's edits.\n */\nexport function ratingStep(doc: unknown, path: Path, value: number | undefined): PatchStep[] {\n  const current = getAtPath(doc, path)\n  const expect = current === undefined ? null : current\n  if (value === undefined) return current === undefined ? [] : [{ unset: { path, expect } }]\n  return value === current ? [] : [{ set: { path, value, expect } }]\n}\n\nexport function RatingInput({\n  name,\n  field,\n  path,\n  value,\n  doc,\n  onChange,\n  issues,\n  readOnly,\n  label,\n}: FieldInputProps) {\n  const stars = typeof field.studio?.stars === 'number' ? field.studio.stars : 5\n  const current = typeof value === 'number' ? String(value) : null\n  const options = Array.from({ length: stars }, (_, i) => ({\n    value: String(i + 1),\n    label: '★'.repeat(i + 1),\n  }))\n  return (\n    <Field\n      label={label ?? name}\n      help={field.description}\n      required={field.required === true}\n      disabled={readOnly}\n      error={(issues.get(keyOf(path)) ?? []).map((issue) => issue.message)}\n      actions={\n        current !== null && !readOnly ? (\n          <Button size=\"sm\" variant=\"quiet\" onClick={() => onChange(ratingStep(doc, path, undefined))}>\n            Clear\n          </Button>\n        ) : null\n      }\n    >\n      <RadioGroup\n        value={current}\n        options={options}\n        onChange={(next) => onChange(ratingStep(doc, path, Number(next)))}\n      />\n    </Field>\n  )\n}\n\n/** The Studio half of the plugin. Its `name` is the same as the other halves'. */\nexport function reviewsStudio() {\n  return defineStudioPlugin<ComponentType<any>>({\n    name: 'reviews',\n    inputs: { [RATING]: RatingInput },\n  })\n}",
       "language": "tsx"
     },
     {
@@ -491,7 +491,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/studio"
+          "text": "@vandracms/studio"
         },
         {
           "_key": "d6e389cc11a2",
@@ -505,7 +505,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/studio"
+          "text": "@vandracms/studio"
         },
         {
           "_key": "2efc1450220b",
@@ -533,7 +533,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/ui"
+          "text": "@vandracms/ui"
         },
         {
           "_key": "a69c23e79602",
@@ -576,7 +576,7 @@
     {
       "_key": "4bbd3b34b773",
       "_type": "code",
-      "code": "import { defineStudio } from '@vandra/studio'\nimport { reviewsStudio } from 'vandra-plugin-reviews/studio'\n\nexport default defineStudio({ plugins: [reviewsStudio()] })",
+      "code": "import { defineStudio } from '@vandracms/studio'\nimport { reviewsStudio } from 'vandra-plugin-reviews/studio'\n\nexport default defineStudio({ plugins: [reviewsStudio()] })",
       "language": "ts"
     },
     {
@@ -750,7 +750,7 @@
     {
       "_key": "8a8d3795841e",
       "_type": "code",
-      "code": "// src/rating.test.ts\nimport { createHost, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'\nimport { memoryStore } from '@vandra/store-memory'\nimport { describe, expect, it } from 'vitest'\nimport { RATING, rating } from './rating.js'\nimport { ratingStep, reviewsStudio } from './rating-input.js'\n\nconst schema = defineSchema({\n  types: [defineType({ name: 'review', fields: { title: f.string(), score: rating().required() } })],\n})\nconst host = createHost({ schema, store: memoryStore() }, { mode: 'local' })\nconst call = (name: string, input: unknown) => host.core.call(name, input, { actor: LOCAL_ACTOR })\n\nlet next = 0\nasync function publish(score: unknown) {\n  const id = `review-${next++}`\n  await call('documents.create', { type: 'review', id, document: { title: 'Soup', score } })\n  return call('documents.publish', { documents: [{ id }] })\n}\n\ndescribe('rating', () => {\n  it('shows its type name and hint in the manifest, on a plain number field', () => {\n    expect(schema.toJSON().types[0]!.fields.score).toMatchObject({\n      kind: 'number',\n      typeName: RATING,\n      required: true,\n      min: 1,\n      max: 5,\n      studio: { stars: 5 },\n    })\n  })\n\n  it('publishes a whole number of stars and refuses anything else', async () => {\n    await expect(publish(4)).resolves.toBeDefined()\n    const problem = (score: number) =>\n      publish(score).then(\n        () => undefined,\n        (error) => error.details.issues.map((issue: { message: string }) => issue.message),\n      )\n    expect(await problem(6)).toHaveLength(1)\n    expect(await problem(2.5)).toEqual(['Use whole stars.'])\n  })\n\n  it('writes and clears through patch steps that carry what the editor saw', () => {\n    const doc = { score: 3 }\n    expect(ratingStep(doc, ['score'], 5)).toEqual([{ set: { path: ['score'], value: 5, expect: 3 } }])\n    expect(ratingStep(doc, ['score'], undefined)).toEqual([{ unset: { path: ['score'], expect: 3 } }])\n    expect(ratingStep({}, ['score'], undefined)).toEqual([])\n  })\n\n  it('registers its input under the type name', () => {\n    expect(Object.keys(reviewsStudio().inputs)).toEqual([RATING])\n  })\n})",
+      "code": "// src/rating.test.ts\nimport { createHost, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandracms/core'\nimport { memoryStore } from '@vandracms/store-memory'\nimport { describe, expect, it } from 'vitest'\nimport { RATING, rating } from './rating.js'\nimport { ratingStep, reviewsStudio } from './rating-input.js'\n\nconst schema = defineSchema({\n  types: [defineType({ name: 'review', fields: { title: f.string(), score: rating().required() } })],\n})\nconst host = createHost({ schema, store: memoryStore() }, { mode: 'local' })\nconst call = (name: string, input: unknown) => host.core.call(name, input, { actor: LOCAL_ACTOR })\n\nlet next = 0\nasync function publish(score: unknown) {\n  const id = `review-${next++}`\n  await call('documents.create', { type: 'review', id, document: { title: 'Soup', score } })\n  return call('documents.publish', { documents: [{ id }] })\n}\n\ndescribe('rating', () => {\n  it('shows its type name and hint in the manifest, on a plain number field', () => {\n    expect(schema.toJSON().types[0]!.fields.score).toMatchObject({\n      kind: 'number',\n      typeName: RATING,\n      required: true,\n      min: 1,\n      max: 5,\n      studio: { stars: 5 },\n    })\n  })\n\n  it('publishes a whole number of stars and refuses anything else', async () => {\n    await expect(publish(4)).resolves.toBeDefined()\n    const problem = (score: number) =>\n      publish(score).then(\n        () => undefined,\n        (error) => error.details.issues.map((issue: { message: string }) => issue.message),\n      )\n    expect(await problem(6)).toHaveLength(1)\n    expect(await problem(2.5)).toEqual(['Use whole stars.'])\n  })\n\n  it('writes and clears through patch steps that carry what the editor saw', () => {\n    const doc = { score: 3 }\n    expect(ratingStep(doc, ['score'], 5)).toEqual([{ set: { path: ['score'], value: 5, expect: 3 } }])\n    expect(ratingStep(doc, ['score'], undefined)).toEqual([{ unset: { path: ['score'], expect: 3 } }])\n    expect(ratingStep({}, ['score'], undefined)).toEqual([])\n  })\n\n  it('registers its input under the type name', () => {\n    expect(Object.keys(reviewsStudio().inputs)).toEqual([RATING])\n  })\n})",
       "language": "ts"
     },
     {

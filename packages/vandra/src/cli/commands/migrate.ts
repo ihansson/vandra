@@ -20,7 +20,7 @@ import {
   type MigrationRecord,
   migrationStatus,
   runMigrations,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { describeError, Failed, type Io, plural, UsageError } from '../io.js'
 import { importConfigModule, type ModuleImporter, type Project } from '../project.js'
 
@@ -179,6 +179,19 @@ export async function upgradeStore(config: AnyConfig, options: { dryRun?: boolea
   return (await config.store.upgrade({ dryRun: options.dryRun ?? false })).files
 }
 
+/**
+ * The files an upgrade is still waiting to rewrite, for a notice. A store that
+ * cannot say, for instance because it is unsound, gives none: the command that
+ * asks reports that itself.
+ */
+export async function pendingUpgrade(config: AnyConfig): Promise<string[]> {
+  try {
+    return await upgradeStore(config, { dryRun: true })
+  } catch {
+    return []
+  }
+}
+
 function printUpgrade(files: readonly string[], dryRun: boolean, project: Project, io: Io): void {
   if (!files.length) return
   io.out(
@@ -199,6 +212,9 @@ export async function migrate(project: Project, io: Io, options: MigrateOptions 
       io.out(JSON.stringify(status, null, 2))
       return
     }
+    const old = await pendingUpgrade(project.config)
+    if (old.length)
+      io.out(`pending  store upgrade of ${plural(old.length, 'file')} written by an older version of Vandra`)
     if (!status.length) io.out(`No migrations in ${MIGRATIONS_DIR}/.`)
     for (const entry of status)
       io.out(

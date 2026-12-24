@@ -1,9 +1,9 @@
-# @vandra/studio
+# @vandracms/studio
 
 The editing UI (spec section 14, and section 08 for Studio plugins). A React 19 single-page app that draws its forms from the schema manifest and does everything through registered operations.
 
 ```tsx
-import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
+import { createCoreAdapter, createHttpAdapter, Studio } from '@vandracms/studio'
 
 // Against a running server, which is how the prebuilt Studio runs:
 <Studio adapter={createHttpAdapter({ url: 'https://cms.example.com' })} />
@@ -12,7 +12,7 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 <Studio adapter={createCoreAdapter(core)} />
 ```
 
-`vandra dev` serves the prebuilt Studio at `/studio/` once this package is installed in the project. It finds `@vandra/studio/serve`, which answers requests under that path with the static files from `dist/app`. A project with a `vandra.studio.ts` gets a Studio built for it with Vite instead (see "Studio plugins" below).
+`vandra dev` serves the prebuilt Studio at `/studio/` once this package is installed in the project. It finds `@vandracms/studio/serve`, which answers requests under that path with the static files from `dist/app`. A project with a `vandra.studio.ts` gets a Studio built for it with Vite instead (see "Studio plugins" below).
 
 | Piece                             | Entry points                                                                           | Source                                                  |
 | --------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -27,8 +27,8 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 | Forms                             | `FieldInputProps`                                                                      | `src/ui/fields.tsx`, `src/ui/pickers.tsx`               |
 | Rich text                         |                                                                                        | `src/richtext/`                                         |
 | Screens                           | `Studio`, `mountStudio`                                                                | `src/ui/`                                               |
-| The prebuilt Studio               | `@vandra/studio/serve`: `createStudioServer`                                           | `src/bundle/`, `src/serve.ts`                           |
-| A project's Studio build          | `@vandra/studio/build`: `buildStudio`; `@vandra/studio/boot`: `bootStudio`             | `src/build.ts`, `src/boot.tsx`                          |
+| The prebuilt Studio               | `@vandracms/studio/serve`: `createStudioServer`                                        | `src/bundle/`, `src/serve.ts`                           |
+| A project's Studio build          | `@vandracms/studio/build`: `buildStudio`; `@vandracms/studio/boot`: `bootStudio`       | `src/build.ts`, `src/boot.tsx`                          |
 | Studio config                     | `defineStudio`, `defineStudioPlugin`                                                   | `src/define.ts`                                         |
 | Plugin views and tools            | `useDocumentViews`, `useStudioTools`, `DocumentViewProps`, `ToolProps`                 | `src/plugins.tsx`, `src/ui/plugin-screens.tsx`          |
 | Plugin actions and badges         | `useDocumentActions`, `useDocumentBadges`, `DocumentActionProps`, `DocumentBadgeProps` | `src/plugins.tsx`, `src/ui/DocumentEditor.tsx`          |
@@ -40,7 +40,7 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 - **Document views** as tabs under the title: Edit, History, Used by (with a count), Problems (with a count, shown only when there are any, each problem a way to its field) and the views plugins add. Each is an address, `#/doc/<id>`, `#/doc/<id>/history`, `#/doc/<id>/used-by`, `#/doc/<id>/problems`, `#/doc/<id>/view/<key>`.
 - **A command palette** on Cmd or Ctrl + K: go to a type, a tool or any document by search, recently opened documents, the open document's actions and views, new documents, and the scheme and density settings.
 - **Document lists** per type: search, then a filter and sort popover (any plain field, enum and boolean fields, language, published only), state marks that tell a draft never published from a published document with changes, the `studio.subtitle` or `studio.columns` hint as the second line, 50 at a time with "Show more" and a count.
-- **A generated form** on the `@vandra/ui` controls (text, number with steps, select, checkbox, date), with an input for every core field kind, field descriptions as help text, and the issues that block publishing shown beside the field they belong to. Short fields (number, boolean, date, enum) sit two to a row where the form is wide enough; `studio({ width: 'half' | 'full' })` on a field overrides that.
+- **A generated form** on the `@vandracms/ui` controls (text, number with steps, select, checkbox, date), with an input for every core field kind, field descriptions as help text, and the issues that block publishing shown beside the field they belong to. Short fields (number, boolean, date, enum) sit two to a row where the form is wide enough; `studio({ width: 'half' | 'full' })` on a field overrides that.
 - **Form groups** from the type's `studio.groups` hint: one titled section per group in order, the fields in no group last under "Other", and a row of links to the sections with a problem count on each.
 - **List-based block editing** for arrays and unions: add, reorder (also Alt + Up and Alt + Down from an item's head), duplicate, remove and edit in place, at any depth, with icon buttons and tooltips. More than three kinds of block go in an "Add" menu.
 - **Rich text** on `@portabletext/editor`, configured by the styles, lists, decorators, annotations and custom blocks the field allows. The toolbar is one Tab stop with arrow keys inside: a style select, icon buttons for marks and lists with the editor's own shortcuts in their tooltips (Cmd or Ctrl + B, I, U and '), the link icon, and "Insert" buttons for custom blocks (a menu past two). Annotations and custom blocks are edited with the same generated form, in a dialog.
@@ -51,7 +51,7 @@ import { createCoreAdapter, createHttpAdapter, Studio } from '@vandra/studio'
 - **A login screen** with a button for every login `system.info` lists. **A sign-in that runs out mid-edit loses nothing**: the next refused call shows a banner, the editor keeps its unsaved changes and stops sending them, the login opens in a window of its own, and once `system.info` names a person again everything kept is saved.
 - **A preview** that splits the document region, for types with a preview URL in the config: the project's own site in a frame, with the token from `documents.preview`, loaded again after every save. The frame can fill the pane or take a tablet (768 px) or phone (390 px) width, and be loaded again by hand. It stays open from one document to the next.
 - **A "used by" view** for every document and asset, from `documents.usedBy`, which follows references anywhere inside a document, rich text and asset fields included.
-- **The inputs of `@vandra/fields`** (slug, colour, URL, SEO) are built into the prebuilt Studio.
+- **The inputs of `@vandracms/fields`** (slug, colour, URL, SEO) are built into the prebuilt Studio.
 - **Draft and publish controls**: every change is saved to the draft as it is made, with publish, unpublish, discard and delete, a count of unpublished drafts on the rail, and a screen that publishes everything that is ready. Linked documents that must go live together can be published together.
 - **Localisation as core has it**: one input per locale for a field localised per field, and a language per document, with "Translate to", for a type localised per document.
 - **Singletons** open straight into their one document.
@@ -72,11 +72,11 @@ What the Studio does for it:
 - **Focus is never dropped on the page.** When the focused control goes away (a deleted document, Publish turning off once published, a conflict replacing the form, Restore returning to Edit), focus moves to the region's marked target, else its heading, else the region (`src/ui/focus.ts`). A click on empty space is left alone.
 - **A new document starts at its first field**, from the New button or the palette.
 - **Tab leaves rich text.** `@portabletext/editor` keeps Tab to indent list items, and also swallows it when its selection is not yet in step with the page. The Studio lets Tab through except in a list item, and Escape then Tab always moves on. The editor's description says so to screen readers.
-- Colour pairs are checked against AA for every theme in `@vandra/ui`'s tests; splitters have a focus ring, not only a hover line.
+- Colour pairs are checked against AA for every theme in `@vandracms/ui`'s tests; splitters have a focus ring, not only a hover line.
 
 ## How it is put together
 
-**The Studio has no private API.** Everything is `adapter.call(operation, input)`. `STUDIO_OPERATIONS` lists every operation it uses, and `test/routes.test.ts` (part of `pnpm check`) checks it three ways: the source names no other operation and has no other way out of the page, every listed operation is registered, and a run of everything the Studio does over HTTP against `@vandra/server` sends no request whose route is not a registered operation. The prebuilt bundle check does the same for the real page. Over HTTP the adapter is `@vandra/client`'s transport, so the Studio and a frontend talk to the server the same way.
+**The Studio has no private API.** Everything is `adapter.call(operation, input)`. `STUDIO_OPERATIONS` lists every operation it uses, and `test/routes.test.ts` (part of `pnpm check`) checks it three ways: the source names no other operation and has no other way out of the page, every listed operation is registered, and a run of everything the Studio does over HTTP against `@vandracms/server` sends no request whose route is not a registered operation. The prebuilt bundle check does the same for the real page. Over HTTP the adapter is `@vandracms/client`'s transport, so the Studio and a frontend talk to the server the same way.
 
 **Every change is patch steps.** An input never sends a new whole value. It sends `set`, `unset`, `insert`, `move` and `remove` steps, each `set` and `unset` with the value it expects to replace and each `remove` with the item it expects to take out, so two people editing different fields or blocks merge and two editing the same field get a clear conflict (spec section 09).
 
@@ -84,12 +84,12 @@ What the Studio does for it:
 
 **The editor library is used only in `src/richtext/`.** `schema.ts` maps a manifest field to the editor's schema, and `patches.ts` translates the editor's patches into Vandra steps. Both come from the M0 prototype in `prototypes/portable-text`. The versions are pinned exactly, as that prototype's findings recommend.
 
-**Looks come from `@vandra/ui`.** The Studio renders inside its `ThemeProvider`, which brings the tokens, the light, dark and system schemes, the compact and comfortable densities and the primitives. `src/ui/styles.ts` lays out the current screens on those tokens in the `vandra.screens` cascade layer. The pages in `app/` and `src/bundle/` put `schemeHead()` in their head, so a reload never flashes the wrong scheme. `pnpm --filter @vandra/studio shots` takes a screenshot of every screen in both schemes at three widths, for a design review, with the dev server running.
+**Looks come from `@vandracms/ui`.** The Studio renders inside its `ThemeProvider`, which brings the tokens, the light, dark and system schemes, the compact and comfortable densities and the primitives. `src/ui/styles.ts` lays out the current screens on those tokens in the `vandra.screens` cascade layer. The pages in `app/` and `src/bundle/` put `schemeHead()` in their head, so a reload never flashes the wrong scheme. `pnpm --filter @vandracms/studio shots` takes a screenshot of every screen in both schemes at three widths, for a design review, with the dev server running.
 
 **A project can theme the Studio and replace parts of it** through `defineStudio`:
 
 ```tsx
-import { defineStudio, defineTheme } from '@vandra/studio'
+import { defineStudio, defineTheme } from '@vandracms/studio'
 
 export default defineStudio({
   theme: defineTheme({ radius: 'sm', brand: { name: 'Acme' } }),
@@ -111,7 +111,7 @@ export default defineStudio({
 
 ```tsx
 // vandra.studio.tsx
-import { defineStudio, defineStudioPlugin, type DocumentViewProps, type ToolProps } from '@vandra/studio'
+import { defineStudio, defineStudioPlugin, type DocumentViewProps, type ToolProps } from '@vandracms/studio'
 import { seoStudio } from 'vandra-plugin-seo/studio'
 
 function WordCount({ document }: DocumentViewProps) {
@@ -145,15 +145,15 @@ export default defineStudio({
 })
 ```
 
-- **A view is a tab under a document's title**, beside Edit, at `#/doc/<id>/view/<key>`. It gets the document as the editor sees it (the draft, else the published version), the published version, the type from the manifest, the operations (`api`) and `navigate`. `api` has every built-in operation, typed, such as `api['documents.translations']` for `@vandra/i18n`, and `api.call(name, input)` for a plugin's own operations. `types` limits it to some document types.
+- **A view is a tab under a document's title**, beside Edit, at `#/doc/<id>/view/<key>`. It gets the document as the editor sees it (the draft, else the published version), the published version, the type from the manifest, the operations (`api`) and `navigate`. `api` has every built-in operation, typed, such as `api['documents.translations']` for `@vandracms/i18n`, and `api.call(name, input)` for a plugin's own operations. `types` limits it to some document types.
 - **A tool is a screen of its own** with a button on the rail, at `#/tool/<key>`. Everything after that in the address is the tool's: it gets it as `route` and changes it with `navigateTool`.
-- **Plugin components get what they need as props**, so a plugin package does not have to import `@vandra/studio`, and each is drawn inside an error boundary: one that throws shows its error in its own place and the rest of the Studio keeps working.
+- **Plugin components get what they need as props**, so a plugin package does not have to import `@vandracms/studio`, and each is drawn inside an error boundary: one that throws shows its error in its own place and the rest of the Studio keeps working.
 - **A command is a line in the command palette.** `run` gets a `StudioCommandContext`: the manifest, capabilities, `api`, `navigate`, `strings` and `notify(message, tone)` for a toast. One with `scope: 'document'` is listed under the open document's commands, only while a document (of `types`, if given) is open, and also gets `documentId`, `schemaType` and `document`. A command that names a `permission` is left out for anyone without it. When `run` throws or its promise rejects, the Studio shows the error in a toast and logs it.
 - **The rail and the view tabs read `useStudioTools` and `useDocumentViews`**, as a replacement `Rail` or `DocumentViews` slot can.
 
 ## Words and languages
 
-Every word the Studio shows is a message in a catalogue: English is in `src/strings/en.ts`, and `@vandra/ui`'s own words (`uiStrings`) are merged under it. Components read them with `useT()` (`src/strings/index.ts`), which returns `t(key, values)` and `t.rich(key, values)` for messages that hold React elements. A project picks the language and adds catalogues in its config:
+Every word the Studio shows is a message in a catalogue: English is in `src/strings/en.ts`, and `@vandracms/ui`'s own words (`uiStrings`) are merged under it. Components read them with `useT()` (`src/strings/index.ts`), which returns `t(key, values)` and `t.rich(key, values)` for messages that hold React elements. A project picks the language and adds catalogues in its config:
 
 ```ts
 export default defineStudio({
@@ -168,27 +168,28 @@ export default defineStudio({
 })
 ```
 
-`studioStrings` lists every key with its English. A plugin passes `strings: { en: { '<name>.<key>': '…' } }` to `defineStudioPlugin`, and its components get the Studio's strings as the `strings` prop; `useStrings(english)` from `@vandra/ui` does the same for a component that uses the UI package. `?locale=pseudo` on the demo shows the pseudo-locale, and `pnpm --filter @vandra/studio e2e:strings` walks the screens on it and fails on text that did not come from a catalogue.
+`studioStrings` lists every key with its English. A plugin passes `strings: { en: { '<name>.<key>': '…' } }` to `defineStudioPlugin`, and its components get the Studio's strings as the `strings` prop; `useStrings(english)` from `@vandracms/ui` does the same for a component that uses the UI package. `?locale=pseudo` on the demo shows the pseudo-locale, and `pnpm --filter @vandracms/studio e2e:strings` walks the screens on it and fails on text that did not come from a catalogue.
 
 ## Running it
 
 ```sh
-pnpm --filter @vandra/studio dev        # the Studio on an in-memory demo project, http://localhost:5175
-pnpm --filter @vandra/studio test       # unit tests: steps, the session on core and over HTTP, the static server
-pnpm --filter @vandra/studio e2e        # 39 browser checks on the demo project; starts its own dev server
-pnpm --filter @vandra/studio e2e:bundle # the prebuilt Studio against @vandra/server in local mode, after pnpm build
-pnpm --filter @vandra/studio e2e:hosted # the prebuilt Studio on a hosted server: login, running out, preview, direct uploads, after pnpm build
-pnpm --filter @vandra/studio e2e:strings # every screen in the pseudo-locale: fails on any text that is not from the catalogue; starts its own dev server
-pnpm --filter @vandra/studio e2e:a11y   # WCAG 2.2 AA: axe on every screen in both schemes and densities, every task by keyboard, focus and reflow; starts its own dev server
-pnpm --filter @vandra/studio notices    # regenerate THIRD-PARTY-NOTICES.md after changing dependencies
-pnpm --filter @vandra/studio shots      # the design review screenshots, light and dark at three widths, with the dev server running
+pnpm --filter @vandracms/studio dev        # the Studio on an in-memory demo project, http://localhost:5175
+pnpm --filter @vandracms/studio test       # unit tests: steps, the session on core and over HTTP, the static server
+pnpm --filter @vandracms/studio e2e        # 39 browser checks on the demo project; starts its own dev server
+pnpm --filter @vandracms/studio e2e:bundle # the prebuilt Studio against @vandracms/server in local mode, after pnpm build
+pnpm --filter @vandracms/studio e2e:together # two people typing in the prebuilt Studio over a slow connection, and leaving while offline, after pnpm build
+pnpm --filter @vandracms/studio e2e:hosted # the prebuilt Studio on a hosted server: login, running out, preview, direct uploads, after pnpm build
+pnpm --filter @vandracms/studio e2e:strings # every screen in the pseudo-locale: fails on any text that is not from the catalogue; starts its own dev server
+pnpm --filter @vandracms/studio e2e:a11y   # WCAG 2.2 AA: axe on every screen in both schemes and densities, every task by keyboard, focus and reflow; starts its own dev server
+pnpm --filter @vandracms/studio notices    # regenerate THIRD-PARTY-NOTICES.md after changing dependencies
+pnpm --filter @vandracms/studio shots      # the design review screenshots, light and dark at three widths, with the dev server running
 ```
 
 `http://localhost:5175/?drafts=off` runs the demo on a store without drafts. The demo's asset store takes direct uploads, and its "site" for the preview pane is `app/preview.html`, which reads the draft with the token as a frontend would. The browser checks are not part of `pnpm check`. `e2e` and `e2e:a11y` start the demo's dev server on a free port, or use the one at `STUDIO_URL` (such as `STUDIO_URL=http://localhost:5175` with `dev` running).
 
 ## Third-party code
 
-`THIRD-PARTY-NOTICES.md` lists every package in the bundle with its licence text, `@vandra/ui`'s dependencies included, and is copied into `dist/app`. `@vercel/stega` is MPL-2.0 and comes in through `@portabletext/html`. It must be used unmodified from npm: do not patch or vendor it.
+`THIRD-PARTY-NOTICES.md` lists every package in the bundle with its licence text, `@vandracms/ui`'s dependencies included, and is copied into `dist/app`. `@vercel/stega` is MPL-2.0 and comes in through `@portabletext/html`. It must be used unmodified from npm: do not patch or vendor it.
 
 ## Not here yet
 
@@ -224,7 +225,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 21. **The comparison goes down to the deepest path that means something on its own**: a field, a field of an object, or a keyed array item. A list whose items only moved is one change to the whole list. System fields are left out. Rich text is shown as plain paragraphs.
 22. **By default a version is compared with the one before it.** Any other version can be chosen. Versions whose content the store did not keep (a delete) are listed and cannot be chosen.
 23. **Restore asks first**, and is disabled on the current version. It then opens the document.
-24. **A conflict starts with "keep mine" chosen on every field**, since the person was in the middle of typing. Keeping theirs drops the refused changes on that path. Every other unsaved change is put on top of their version, now expecting what they wrote, and saved at once on a store with drafts. A change that no longer fits their version, such as one inside a block they removed, is dropped.
+24. **A conflict starts with "keep mine" chosen on every field**, since the person was in the middle of typing. Keeping theirs drops the refused changes on that path. Every other unsaved change is put on top of their version, now expecting what they wrote, and saved at once on a store with drafts. Keeping mine for something inside an item they removed, such as a paragraph or a block, puts the item back beside the neighbour it had, or over their copy when they have put it back themselves. An item added here stays, also when theirs is kept for another item of the list. Any other change that no longer fits their version is dropped.
 25. **A conflict without the current document in its details** (one that is not from a patch) still offers only "Load their version".
 26. **A login link carries `?return=<Studio address>`** as a hint for the auth plugin. A plugin that has no use for it ignores it. The start route is resolved against where the API is mounted, through `adapter.loginUrl`.
 27. **A sign-in counts as run out on the first `unauthenticated` answer**, and only when someone signed in through a login at start. In local mode, or with no login, nothing can run out.
@@ -234,12 +235,12 @@ These are the settled decisions that matter inside this package. What Vandra pro
 31. **The file sent to the signed address is the one request that is not an operation.** The route test checks that it goes only to the address the server returned, and without credentials.
 32. **Whether a type has a preview is learnt from the first answer.** The Studio asks `documents.preview` once when a document opens, and shows the button only if the answer is a URL or a reason the page cannot be shown yet (such as a missing slug). An `unsupported` answer hides it for that type, or for every type when the config has no preview at all, until reload. While the pane is open the link is asked again after every save, which also renews the token.
 33. **"Used by" lists the first 50**, with the title `documents.usedBy` gives (from the type's `studio.title` hint) or else the id. It is open by default when it lists one to five documents.
-34. **`@vandra/studio` depends on `@vandra/fields`** for the prebuilt bundle, and `@vandra/fields` keeps its dev dependency on the Studio for its tests and harness. The build cycle that makes is broken in `packages/studio/turbo.json`, whose `build` waits only for core and the client. Both packages are read from source by the bundle, so neither needs the other built.
+34. **`@vandracms/studio` depends on `@vandracms/fields`** for the prebuilt bundle, and `@vandracms/fields` keeps its dev dependency on the Studio for its tests and harness. The build cycle that makes is broken in `packages/studio/turbo.json`, whose `build` waits only for core and the client. Both packages are read from source by the bundle, so neither needs the other built.
 
 35. **A project's Studio build always uses this package's own Studio and React**, by alias, whatever else the project has installed, so a plugin's components and the Studio share one copy of each and their contexts meet. A plugin that brings its own React is given the Studio's.
 36. **The generated entry and the dev build live in `node_modules/.vandra/`**, so they are never committed: `studio-entry/` holds the page and a `main.tsx` that imports `vandra.studio.ts` and calls `bootStudio`, and `studio/` the files `vandra dev` serves.
-37. **`bootStudio` adds `@vandra/fields`'s inputs first** unless the config already has a plugin named `fields`, as the prebuilt Studio has them, so a project does not lose them by adding a `vandra.studio.ts`.
-38. **The page head is written with the project's theme**, so its page background is right before the Studio's code loads. The theme is read by running `vandra.studio.ts` in Node through Vite, with stand-ins for `@vandra/studio` and React, since only the plain config is wanted. When that fails, as for a plugin that touches `window` as it loads, the head keeps the default backgrounds and the Studio applies the theme as it starts. `theme.brand.name` also becomes the page title, "Acme Studio", and the name in the header.
+37. **`bootStudio` adds `@vandracms/fields`'s inputs first** unless the config already has a plugin named `fields`, as the prebuilt Studio has them, so a project does not lose them by adding a `vandra.studio.ts`.
+38. **The page head is written with the project's theme**, so its page background is right before the Studio's code loads. The theme is read by running `vandra.studio.ts` in Node through Vite, with stand-ins for `@vandracms/studio` and React, since only the plain config is wanted. When that fails, as for a plugin that touches `window` as it loads, the head keeps the default backgrounds and the Studio applies the theme as it starts. `theme.brand.name` also becomes the page title, "Acme Studio", and the name in the header.
 39. **Live reload is a server-sent event stream under the Studio's own path** (`/studio/__vandra/events`), only in watch mode. The route test allows that one listener in `serve.ts`.
 40. **View and tool keys must be lowercase words joined by hyphens**, since they go into addresses, and two plugins with the same key are refused when the config loads.
 41. **Vite and `@vitejs/plugin-react` are dependencies**, not optional, so a project that adds a `vandra.studio.ts` needs nothing more installed.
@@ -262,20 +263,20 @@ These are the settled decisions that matter inside this package. What Vandra pro
 58. **History groups writes by local day** ("Today", "Yesterday", then the date) and shows only the time on each row; the chosen version's header has the full date. A write that kept no content is listed but cannot be chosen.
 59. **Restore asks in a dialog and says what it did in a toast**, like discard and delete (decision 54). After a restore the Studio goes back to Edit, which reads the document again.
 60. **"Compared with" offers an empty document** as well as every other version with content, so the first version can be read as "everything that was set". By default the comparison is with the version just before the chosen one.
-61. **`DataTable` in `@vandra/ui` takes `rowProps`** (attributes for each `<tr>`) and passes other attributes to the `<table>`, which the comparison uses for its `data-path` and `data-testid` hooks.
+61. **`DataTable` in `@vandracms/ui` takes `rowProps`** (attributes for each `<tr>`) and passes other attributes to the `<table>`, which the comparison uses for its `data-path` and `data-testid` hooks.
 62. **axe-core runs from the e2e scripts** (`e2e/axe.mjs`, pinned 4.14.0, a dev dependency, MPL-2.0 and unmodified, not in the bundle), not through `@axe-core/playwright`, which would bring a second Playwright API. Best-practice rules are left out; every WCAG A and AA violation fails.
 63. **The skip link is a button**, because the hash is the Studio's route: a `#main` link would navigate.
 64. **Focus that would be lost goes to the region's heading**, which gets `tabindex="-1"` when it first needs it. A screen can mark a better target with `data-focus-target` (the conflict screen does).
 65. **In a rich text list, Tab indents** (the editor's own behaviour, kept), and Escape then Tab leaves. Everywhere else in rich text, Tab leaves.
-66. **The preview pane loads its page once and then sends it messages** (spec section 09, `@vandra/preview`'s protocol). After a save, a page that said `ready` is told which document changed; a page that did not, or one at a new address, or one whose token has under five minutes left, is loaded again. Messages are taken only from the pane's frame and from tabs opened with "Open in a new tab", which therefore keeps its opener. A click on the page's text opens the field: in this document, by scrolling to the nearest field cell whose `data-path` leads to it and marking it for a moment, or in another document through the route `#/doc/<id>/edit/<path>`.
-67. **The pane's address line, Back and Reload load the frame afresh** at an address, rather than walking history. A frame shares the browser's history with the Studio, whose routes are in the hash, so `history.back()` in the page could undo a Studio route instead. The address shown is where the page last said it was (`ready` or `location`), relative to the preview site and without the token; Back goes to the address before it. A typed address on the preview's own site gets the token, so the next page shows the draft too; a token is never put on an address on another site. Only `http` and `https` addresses load. A page without `@vandra/preview` never says where it is, so the line shows the document's page and Back stays off.
+66. **The preview pane loads its page once and then sends it messages** (spec section 09, `@vandracms/preview`'s protocol). After a save, a page that said `ready` is told which document changed; a page that did not, or one at a new address, or one whose token has under five minutes left, is loaded again. Messages are taken only from the pane's frame and from tabs opened with "Open in a new tab", which therefore keeps its opener. A click on the page's text opens the field: in this document, by scrolling to the nearest field cell whose `data-path` leads to it and marking it for a moment, or in another document through the route `#/doc/<id>/edit/<path>`.
+67. **The pane's address line, Back and Reload load the frame afresh** at an address, rather than walking history. A frame shares the browser's history with the Studio, whose routes are in the hash, so `history.back()` in the page could undo a Studio route instead. The address shown is where the page last said it was (`ready` or `location`), relative to the preview site and without the token; Back goes to the address before it. A typed address on the preview's own site gets the token, so the next page shows the draft too; a token is never put on an address on another site. Only `http` and `https` addresses load. A page without `@vandracms/preview` never says where it is, so the line shows the document's page and Back stays off.
 68. **A click on rich text in the preview puts the caret in the clicked span.** The form finds the deepest field the path reaches, as before. An input that can go further marks itself with `data-focus-path`; it is sent the rest of the path in a cancelable `vandra:focus-path` event and cancels it when it took the focus. The rich text input selects the start of the span (or of its block, if the span is gone) and scrolls the block into view. A path into a custom block, or to a block that is gone, falls back to focusing the field.
 
 69. **Message keys are dotted names by screen** (`document.publish`, `history.restore`), not the English text, so fixing a typo in English does not orphan every translation. A plugin's keys start with its name.
 70. **Messages use `{name}` placeholders and plural objects**, not ICU MessageFormat. Plural categories cover what the Studio says, the format needs no parser in the bundle, and a catalogue is plain JSON a translator can read. Gender and select forms are not supported; no message needs them.
 71. **Schema names go into messages as `{type}` and `{typeLower}`** (likewise `{kind}`, `{view}`), since a translation may need the name at the start of a sentence or inside one. The placeholder check accepts `{x}` wherever the English gives `{xLower}`.
 72. **A view's or tool's title is translated when it is a catalogue key**, and shown as written when it is not, so plugins written before catalogues keep working.
-73. **Custom inputs, views and tools get `strings` as a prop.** A plugin need not depend on `@vandra/ui` to translate; `@vandra/fields` does not, and falls back to its English when it is rendered without a Studio.
+73. **Custom inputs, views and tools get `strings` as a prop.** A plugin need not depend on `@vandracms/ui` to translate; `@vandracms/fields` does not, and falls back to its English when it is rendered without a Studio.
 74. **History names a plugin's operation by `history.op.<operation>`** when a catalogue has that key, and by the operation's name otherwise.
 75. **The source guard** (`test/strings.test.ts`) fails on JSX text or a literal `aria-label`, `title`, `placeholder`, `label` or `alt` in the Studio's UI files, and on an English key that nothing uses. The build, the static server, the boot screen and the icons are left out: they speak to developers or say nothing.
 76. **Conditions are read in `FieldSet`**, the one place every record of fields is drawn (documents, objects, list items, union members and blocks), so the values beside a field are always the record being drawn.
@@ -286,7 +287,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 81. **Collapsed sections are kept in `localStorage` under `vandra.studio.collapsed`**, keyed `type:<type>:<group>` and `types:<group>`. A type group with the open type in it is shown open.
 82. **A collapsible section is a heading with a disclosure button and a body with `hidden`**, not `details`, so the section keeps its heading and the inputs stay in the page for "follow a problem" to find.
 83. **What the person may do comes from `system.permissions`**, asked once with the schema and again when someone else signs in, and per document when the editor opens it or its draft and published copies change. Publish, Unpublish, Discard, Delete, Translate and Restore need both the permission and that document's answer. While a document's answer is on its way the permissions alone decide, so nothing flickers in for a person who may not.
-84. **A plugin tool names the permission it needs** (`permission` on the tool in `defineStudioPlugin`). Without it the tool is not collected at all, so its rail button, palette command and address all go; `@vandra/auth-token`'s tool needs `authToken.manage`. A tool's screen still meets each operation's own check.
+84. **A plugin tool names the permission it needs** (`permission` on the tool in `defineStudioPlugin`). Without it the tool is not collected at all, so its rail button, palette command and address all go; `@vandracms/auth-token`'s tool needs `authToken.manage`. A tool's screen still meets each operation's own check.
 85. **Sign out is a POST to every logout route `system.info` lists**, then a reload. The Studio cannot tell which login the session came from, and the logins share one session cookie. A login plugin names its route as `auth.login.logout`; without one, the account menu has no Sign out.
 86. **The account menu holds the scheme and density switches**, which moved off the rail. The palette still has both as commands.
 87. **The document header is one pinned line.** The type and save state go under 44 rem of document region, Preview keeps only its icon under 34 rem (container queries, so the preview pane's width counts). The views row is pinned under it.
@@ -303,7 +304,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 98. **The calendar is a table of buttons with one Tab stop** and arrow keys, not an ARIA grid, which axe and screen readers handle unevenly. The chosen day is `aria-pressed`, today is `aria-current="date"`, and each day's name is its full date.
 99. **The row of section links shows from three titled sections**. Below that, each section heading shows its problem count.
 100. **The header's time is relative**, "Saved" followed by "5 min ago", re-read every 30 seconds, with the absolute time as the `<time>` element's tooltip. `DocumentHeaderState.saved` tells a header override when the document is saved and not new. The save state's own words stay "Saved" alone, so a screen reader hears no ticking clock.
-101. **One shape for counts** (`Count` in `@vandra/ui`): a small pill, neutral or red. Problem counts are red everywhere; other counts, such as Used by, are neutral. `DocumentViewItem` has `countTone` and `countLabel` for it.
+101. **One shape for counts** (`Count` in `@vandracms/ui`): a small pill, neutral or red. Problem counts are red everywhere; other counts, such as Used by, are neutral. `DocumentViewItem` has `countTone` and `countLabel` for it.
 102. **A region focused by script draws no ring**: a heading, section, `main`, `nav` or `[data-focus-target]` with `tabindex="-1"`. Keyboard users land there to read on; a ring around a whole conflict table read as a selection.
 103. **The loading skeleton mirrors the editor**: header, tabs and fields with a half-width pair and a rich text block. A singleton shows it too while the Studio looks up whether its document exists.
 104. **An empty document region centres its message** a little above the middle, with a full-size button and a plus icon.
@@ -318,7 +319,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 113. **The crop is dragged by eight handles** on the crop's edges and corners, drawn mostly inside the crop so the image's edge never cuts them, 24 px to grab. Clicking or dragging anywhere else on the image still places the focus point, which is kept inside the crop. The number fields stay, for the keyboard and exact values; the handles are hidden from assistive tech.
 114. **The asset picker is a grid of pictures**, with larger thumbnails, the file name and its size. Up and Down in the search field move through it in reading order, as through the list of documents. A file dropped anywhere in the dialog is uploaded and chosen, like the upload button there.
 115. **The asset field has one button style** and a fixed order: thumbnail and name, then Crop (images only), Replace (a menu: choose from the library, upload), and More (open the asset, remove). Remove moved into More because it is the rarest and the one that loses work. Empty, the field has Choose and Upload side by side, and takes a dropped file either way.
-116. **A side pane hides with a button in its own header**, not only from its edge, and leaves a strip as wide as a button with the pane's name written down it. The strip is a button that shows the pane again and says so (`aria-expanded`). Focus moves from Hide to the strip and back, so the keyboard never ends up on nothing. The edge keeps Enter for both. The button lives in `@vandra/ui`'s `Pane`, which adds it whenever a `PaneGroup` holds it, so a plugin's own list in a pane slot gets it too.
+116. **A side pane hides with a button in its own header**, not only from its edge, and leaves a strip as wide as a button with the pane's name written down it. The strip is a button that shows the pane again and says so (`aria-expanded`). Focus moves from Hide to the strip and back, so the keyboard never ends up on nothing. The edge keeps Enter for both. The button lives in `@vandracms/ui`'s `Pane`, which adds it whenever a `PaneGroup` holds it, so a plugin's own list in a pane slot gets it too.
 117. **Search waits 250 ms after the last keystroke**, and clearing the search answers at once. Search, filter, sort and "Published only" are kept per type in `sessionStorage`: they survive moving between types and a reload, but not a new tab, and a value that no longer fits the type (a removed field) is dropped when read.
 118. **The language of a new document is chosen at the plus button**, a menu of the schema's languages by name in the Studio's language (`Intl.DisplayNames`). The filter popover no longer has "Language of new documents". The empty state's button and the palette's "New …" start in the default language.
 119. **Language versions are grouped in the list by `_translationKey`**, within what is loaded, so a document's versions that fall on different pages join when Show more loads them. The footer counts documents when everything is loaded, and language versions otherwise, since the server counts versions. The `DocumentListItem` slot gets `translations` (every version listed) and `thumbnail`.
@@ -354,13 +355,26 @@ These are the settled decisions that matter inside this package. What Vandra pro
 149. **The preview pane believes a page's address only when it is a web address on the origin the message came from.** The framed page reports where it is, for the address line, Back and Reload, and a page can report anything. `ownAddress` drops what is not `http(s)` or names another origin, so the address line never shows one site while the frame holds another.
 150. **A system actor's write is not presence.** A write by `system` or an actor whose id starts with `system:` (a webhook handler, a migration, a plugin's own actor) changes the document as before, but nobody shows as "also editing" for it. Code that writes on its own, such as a Stripe webhook, should use a `system:<name>` id for this.
 151. **A singleton with no title-like field is titled by its type** ("Site style"), not "Untitled". A singleton's title comes from `studio.title` or a field named title, name, label, heading or filename; it skips the guess at the first string field, which for a settings document is usually not a name.
+152. **The document list keeps its search at the top and its count at the bottom** while the rows scroll between them, and a short list or a "Nothing matches" note sits under the search, not at the foot of the pane. The rows scroll clear of both when reached by keyboard, so a focused row is never hidden under them.
+153. **A row with no picture shows a dashed empty frame**, not a filled square, which read as a hole in the dark scheme.
+154. **The form's section links are muted**, so they read as a way through the form rather than as headings, and the conflict screen's two choices are both drawn as buttons, the kept one with a check.
+155. **The rich text toolbar draws no rules between its groups when the field is narrow enough to wrap it**, since a rule could end up alone at the end of a line. Space keeps the groups apart.
+156. **The hidden types pane's strip and its buttons say "content"**, as the pane's header does.
+157. **An action on a document waits for what an input still holds.** The rich text editor reports typing up to a second late, so Publish, Save, a plugin's action and the rest go through `session.saveAll()`, which waits for it (three seconds at most) and stops the action if it does not come. What is typed while the action runs is saved before the document is read again. A draft typed back to the published copy is dropped with `ifPublishedRev`, so it stays when someone unpublished the document meanwhile.
+158. **Reading an open document again never replaces what is being typed.** Inputs start again (a new `epoch`) only when the whole document is replaced on purpose: the first load, "keep theirs", or dropping changes. After someone else's save or the person's own publish the new content goes into the inputs that are there, so the caret, an open dialog and full screen stay. When something is typed before the answer arrives, the answer is not shown and the next save merges it.
+159. **What an input expects is what the person saw.** When a save brings someone else's change back while more is already typed, the next save still names the revision that typing was based on, so the server compares it with their change. Rich text takes their change in place, and a step for a part it has not shown yet keeps the old expectation: a clash is a conflict, never a silent overwrite.
+160. **JSON is a change from the first keystroke.** It counts as unsaved while typed, is written when the field is left (also by leaving the document or publishing with the shortcut), and passing through it writes nothing.
+161. **A document left with unsaved changes keeps them** (`KeptDocuments`). When the last save fails, or on a store without drafts was never asked for, a notice above the page names the document with "Open it" and "Discard changes". It is tried again when the connection comes back and every 15 seconds, only as the person who typed it, and closing the tab asks first. The changes live in the page's memory, not in browser storage, so content is not left behind on a shared computer.
+162. **Undo in rich text starts over when someone else changes a block it reaches into.** The editor's undo steps are positions in the text as it was, so undoing across their change would cut into their words. The content, the caret and an open dialog stay; a change to any other block leaves undo as it was.
 
 ## Known rough edges
 
 - A dev rebuild reloads the whole page; there is no hot module replacement. The Studio saves as it goes, so only the scroll position and an open dialog are lost.
 
 - The rich text editor reports changes in batches, up to about a second after a keystroke. The page says "Unsaved" from the keystroke on, and closing the tab then asks first.
-- A rich text field remounts when its document is reloaded from outside, which loses the caret.
+- When the answer to the first save of a new document is lost on the way, trying again creates it a second time.
+- A document someone else deletes stays on screen until the next save or read, since the change feed does not announce deletions.
+- Typing within about a tenth of a second after clicking into another paragraph can put the rest of the text where the caret was before. The editor library takes up a new caret with that delay.
 - Issues shown inside a custom block's dialog are the saved ones, so they stay until the dialog is saved.
-- `@vandra/server` logs the `unsupported` (501) answer of the one `documents.preview` probe on a server without preview settings as an error.
+- `@vandracms/server` logs the `unsupported` (501) answer of the one `documents.preview` probe on a server without preview settings as an error.
 - The bundle is about 810 kB minified, in one chunk.

@@ -1,6 +1,6 @@
-import type { StoredDocument } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import type { Path, StoredDocument } from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { createDemo, schema } from '../app/demo.js'
 import {
@@ -10,8 +10,21 @@ import {
   DocumentSession,
   type StudioAdapter,
 } from '../src/index.js'
+import { KeptDocuments, keptKey } from '../src/kept.js'
 import { setStep } from '../src/model.js'
 import { sameContent } from '../src/session.js'
+
+const paragraph = (key: string, text: string) => ({
+  _key: key,
+  _type: 'block',
+  style: 'normal',
+  markDefs: [],
+  children: [{ _key: `${key}s`, _type: 'span', text, marks: [] }],
+})
+const list = (keys: string) => [...keys].map((key) => paragraph(key, key))
+const textAt = (key: string): Path => ['body', { _key: key }, 'children', { _key: `${key}s` }, 'text']
+const texts = (from: Record<string, unknown>) =>
+  (from.body as Array<ReturnType<typeof paragraph>>).map((item) => item.children[0]?.text)
 
 async function setup(options: { drafts?: boolean } = {}) {
   const { core } = await createDemo(options)
@@ -114,6 +127,60 @@ describe('a document session on a store with drafts', () => {
     expect(session.getState().save).toBe('unsaved')
     session.release(editor)
     expect(session.getState().save).toBe('saved')
+  })
+
+  it('saves what an input still holds before an action on the document goes ahead', async () => {
+    const { open, stored } = await setup()
+    const session = await open('hello-world')
+    const editor = {}
+    session.hold(editor)
+    const ready = session.saveAll()
+    setTimeout(() => {
+      session.change(setStep(doc(session), ['title'], 'The last words'))
+      session.release(editor)
+    }, 20)
+    expect(await ready).toBe(true)
+    expect((await stored('hello-world'))?.title).toBe('The last words')
+  })
+
+  it('does not let an action go ahead when a held change never arrives', async () => {
+    const { api } = await setup()
+    const session = new DocumentSession({ api, id: 'hello-world', drafts: true, holdMs: 10 })
+    await session.load()
+    session.hold({})
+    expect(await session.saveAll()).toBe(false)
+  })
+
+  it('keeps what was typed while a publish ran', async () => {
+    const { api, open, stored } = await setup()
+    const session = await open('hello-world')
+    session.change(setStep(doc(session), ['title'], 'Going live'))
+    await session.saveAll()
+    await api['documents.publish']({ documents: [{ id: 'hello-world' }] })
+    session.change(setStep(doc(session), ['title'], 'Going live, and on'))
+    await session.reload()
+    expect(session.getState()).toMatchObject({ save: 'saved', hasDraft: true, hasPublished: true })
+    expect(doc(session).title).toBe('Going live, and on')
+    expect((await stored('hello-world', 'published'))?.title).toBe('Going live')
+    expect((await stored('hello-world'))?.title).toBe('Going live, and on')
+  })
+
+  it('keeps a document someone else unpublished when its text goes back to what was published', async () => {
+    for (const refreshed of [false, true]) {
+      const { api, open, stored } = await setup()
+      const session = await open('hello-world')
+      session.change(setStep(doc(session), ['title'], 'Hello, world!'))
+      await session.flush()
+      await api['documents.unpublish']({ id: 'hello-world', force: true })
+      if (refreshed) {
+        await session.refresh()
+        expect(session.getState()).toMatchObject({ hasDraft: true, hasPublished: false })
+      }
+      session.change(setStep(doc(session), ['title'], 'Hello, world'))
+      await session.flush()
+      expect(session.getState()).toMatchObject({ save: 'saved', hasDraft: true, hasPublished: false })
+      expect(await stored('hello-world')).toMatchObject({ title: 'Hello, world', _status: 'draft' })
+    }
   })
 
   it('the server counts unpublished drafts without the uploads waiting to be used', async () => {
@@ -249,8 +316,215 @@ describe('a document session on a store with drafts', () => {
     expect(session.getState().epoch).toBe(epoch)
     await api['documents.patch']({ id: 'ada', patch: [{ set: { path: ['name'], value: 'Ada L.' } }] })
     await session.refresh()
-    expect(session.getState().epoch).toBe(epoch + 1)
     expect(doc(session).name).toBe('Ada L.')
+    // The change is shown without starting inputs again.
+    expect(session.getState().epoch).toBe(epoch)
+  })
+})
+
+describe('a document session two people write to', () => {
+  /** A session whose requests wait for `gate`, or fail while `offline`. */
+  async function slow(id: string) {
+    const { core } = await createDemo({})
+    const direct = createCoreAdapter(core)
+    const net = { offline: false, gate: undefined as Promise<void> | undefined }
+    const adapter: StudioAdapter = {
+      ...direct,
+      async call(name, input) {
+        if (net.offline) throw new TypeError('Failed to fetch')
+        const answer = await direct.call(name, input)
+        await net.gate
+        return answer
+      },
+    }
+    const other = createApi(direct)
+    const session = new DocumentSession({ api: createApi(adapter), id, drafts: true, debounceMs: 5_000 })
+    await session.load()
+    const stored = async () =>
+      (await other['documents.get']({ id, perspective: 'draft' })).document as StoredDocument
+    return { session, other, net, stored }
+  }
+  const held = () => {
+    let open = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    return { gate, open }
+  }
+
+  it('keeps what is typed while another person’s change is read', async () => {
+    const { session, other, net, stored } = await slow('ada')
+    await other['documents.patch']({ id: 'ada', patch: [{ set: { path: ['role'], value: 'Theirs' } }] })
+    const { gate, open } = held()
+    net.gate = gate
+    const reading = session.refresh()
+    session.change(setStep(doc(session), ['name'], 'Typed meanwhile'))
+    open()
+    net.gate = undefined
+    await reading
+    expect(doc(session).name).toBe('Typed meanwhile')
+    await session.flush()
+    expect(await stored()).toMatchObject({ name: 'Typed meanwhile', role: 'Theirs' })
+    expect(doc(session)).toMatchObject({ name: 'Typed meanwhile', role: 'Theirs' })
+  })
+
+  it('reports a conflict, not an overwrite, for words typed before a merged change was seen', async () => {
+    const { session, other, net, stored } = await slow('ada')
+    const before = doc(session)
+    session.change(setStep(before, ['role'], 'Mine'))
+    await other['documents.patch']({ id: 'ada', patch: [{ set: { path: ['name'], value: 'Theirs' } }] })
+    const { gate, open } = held()
+    net.gate = gate
+    const saving = session.flush()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    // Typed while the save that brings their change back is under way.
+    session.change(setStep(doc(session), ['name'], 'Mine too'))
+    open()
+    net.gate = undefined
+    await saving
+    expect(session.getState().error?.code).toBe('conflict')
+    expect((await stored()).name).toBe('Theirs')
+    expect(doc(session).name).toBe('Mine too')
+  })
+
+  it('puts back an item they removed when "mine" is kept for something in it', async () => {
+    const { session, other, stored } = await slow('hello-world')
+    session.change(setStep(doc(session), ['body'], list('abc')))
+    await session.flush()
+    const removeB = () =>
+      other['documents.patch']({ id: 'hello-world', patch: [{ remove: { path: ['body'], key: 'b' } }] })
+    await removeB()
+    session.change([
+      ...setStep(doc(session), textAt('b'), 'b, by me'),
+      { insert: { path: ['body'], after: 'b', value: paragraph('d', 'after b') } },
+      ...setStep(doc(session), ['title'], 'Mine'),
+    ])
+    await session.flush()
+    expect(session.getState().error?.code).toBe('conflict')
+    await session.resolveConflict(() => 'mine')
+    expect(session.getState()).toMatchObject({ save: 'saved' })
+    expect(texts(await stored())).toEqual(['a', 'b, by me', 'after b', 'c'])
+    expect((await stored()).title).toBe('Mine')
+    expect(texts(doc(session))).toEqual(['a', 'b, by me', 'after b', 'c'])
+
+    // Theirs stays the choice to let it go.
+    await removeB()
+    session.change(setStep(doc(session), textAt('b'), 'again'))
+    await session.flush()
+    await session.resolveConflict(() => 'theirs')
+    expect(texts(await stored())).toEqual(['a', 'after b', 'c'])
+  })
+
+  it('keeps "mine" when they removed the item and put it back while the choice was open', async () => {
+    const { session, other, stored } = await slow('hello-world')
+    await other['documents.patch']({
+      id: 'hello-world',
+      patch: [{ set: { path: ['body'], value: list('ab') } }],
+    })
+    await session.refresh()
+    await other['documents.patch']({ id: 'hello-world', patch: [{ remove: { path: ['body'], key: 'b' } }] })
+    session.change(setStep(doc(session), textAt('b'), 'b, by me'))
+    await session.flush()
+    await other['documents.patch']({
+      id: 'hello-world',
+      patch: [{ insert: { path: ['body'], after: 'a', value: paragraph('b', 'b') } }],
+    })
+    await session.resolveConflict(() => 'mine')
+    // They have changed it since, so the choice is asked again.
+    expect(session.conflict?.paths).toEqual([['body', { _key: 'b' }]])
+    await session.resolveConflict(() => 'mine')
+    expect(session.getState().save).toBe('saved')
+    expect(texts(await stored())).toEqual(['a', 'b, by me'])
+  })
+
+  it('keeps new items when "theirs" is kept for another item of the list', async () => {
+    const { session, other, stored } = await slow('hello-world')
+    await other['documents.patch']({
+      id: 'hello-world',
+      patch: [{ set: { path: ['body'], value: list('abc') } }],
+    })
+    await session.refresh()
+    await other['documents.patch']({
+      id: 'hello-world',
+      patch: [{ set: { path: textAt('a'), value: 'a, by them' } }, { remove: { path: ['body'], key: 'b' } }],
+    })
+    session.change([
+      ...setStep(doc(session), textAt('a'), 'a, by me'),
+      { insert: { path: ['body'], after: 'b', value: paragraph('d', 'after b') } },
+      { insert: { path: ['body'], after: 'c', value: paragraph('e', 'after c') } },
+    ])
+    await session.flush()
+    await session.resolveConflict(() => 'theirs')
+    expect(session.getState().save).toBe('saved')
+    expect(texts(await stored())).toEqual(['a, by them', 'after b', 'c', 'after c'])
+  })
+
+  it('takes a change it had to wait with once an input lets go', async () => {
+    const { session, other } = await slow('ada')
+    const input = {}
+    session.hold(input)
+    await other['documents.patch']({ id: 'ada', patch: [{ set: { path: ['name'], value: 'Theirs' } }] })
+    await session.refresh()
+    expect(doc(session).name).not.toBe('Theirs')
+    session.release(input)
+    await expect.poll(() => doc(session).name).toBe('Theirs')
+  })
+
+  it('keeps a document that was left while its save failed, and saves it later', async () => {
+    const { session, net, stored } = await slow('ada')
+    const kept = new KeptDocuments()
+    const key = keptKey('me', 'ada', '')
+    const entry = { key, session, route: '/doc/ada', title: 'Ada', actor: 'me' }
+    net.offline = true
+    session.change(setStep(doc(session), ['name'], 'Written offline'))
+    kept.leave(entry)
+    await expect.poll(() => kept.getSnapshot()).toEqual([entry])
+    expect(kept.find(key)).toBe(session)
+    expect(kept.find(keptKey('someone else', 'ada', ''))).toBeUndefined()
+    net.offline = false
+    // Never sent for anyone but the person who typed it.
+    kept.retry('someone else')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect((await stored()).name).not.toBe('Written offline')
+    kept.retry('me')
+    await expect.poll(() => kept.getSnapshot()).toEqual([])
+    expect((await stored()).name).toBe('Written offline')
+  })
+
+  it('does not list a document left while its last save is still under way', async () => {
+    const { session, net, stored } = await slow('ada')
+    const kept = new KeptDocuments()
+    const { gate, open } = held()
+    net.gate = gate
+    session.change(setStep(doc(session), ['name'], 'On its way'))
+    void session.flush()
+    kept.leave({ key: keptKey('me', 'ada', ''), session, route: '/doc/ada', title: 'Ada', actor: 'me' })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(kept.getSnapshot()).toEqual([])
+    open()
+    await expect.poll(() => kept.find(keptKey('me', 'ada', ''))).toBeUndefined()
+    expect(kept.getSnapshot()).toEqual([])
+    expect((await stored()).name).toBe('On its way')
+  })
+
+  it('lets go of a kept document that is opened again or discarded', async () => {
+    const { session, net, stored } = await slow('ada')
+    const kept = new KeptDocuments()
+    const entry = { key: keptKey('me', 'ada', ''), session, route: '/doc/ada', title: 'Ada', actor: 'me' }
+    net.offline = true
+    session.change(setStep(doc(session), ['name'], 'Written offline'))
+    kept.leave(entry)
+    await expect.poll(() => kept.getSnapshot().length).toBe(1)
+    expect(kept.claim(session)).toBe(true)
+    expect(kept.claim(session)).toBe(false)
+    expect(kept.getSnapshot()).toEqual([])
+    kept.leave(entry)
+    await expect.poll(() => kept.getSnapshot().length).toBe(1)
+    kept.discard(entry)
+    expect(session.dirty).toBe(false)
+    net.offline = false
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect((await stored()).name).not.toBe('Written offline')
   })
 })
 

@@ -8,7 +8,7 @@
  * - `storeOutbox()` keeps them as `webhooks.delivery` documents in the
  *   site's own store, so retries survive restarts and serverless functions.
  */
-import { type Core, type DocumentStore, type StoredDocument, VandraError } from '@vandra/core'
+import { type Core, type DocumentStore, type StoredDocument, VandraError } from '@vandracms/core'
 import { DELIVERY_TYPE, type DeliveryStatus } from './schema.js'
 
 export interface Delivery {
@@ -172,7 +172,7 @@ function toDocument(delivery: Delivery, updatedAt: string): StoredDocument {
   return doc
 }
 
-const WRITE = { actor: 'system:webhooks', operation: 'webhooks.deliver' }
+const WRITE = { actor: 'system:webhooks', operation: 'webhooks.deliver', history: false }
 
 /**
  * An outbox in the site's document store, as `webhooks.delivery` documents

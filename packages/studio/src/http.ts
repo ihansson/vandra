@@ -1,9 +1,9 @@
 /**
  * The Studio over HTTP: every call goes to the server's operation routes
- * through `@vandra/client`'s transport, so the Studio and a frontend speak to
+ * through `@vandracms/client`'s transport, so the Studio and a frontend speak to
  * the server in exactly the same way (spec section 08).
  */
-import { type HttpTransportOptions, httpTransport } from '@vandra/client'
+import { type HttpTransportOptions, httpTransport } from '@vandracms/client'
 import { type StudioAdapter, StudioError, toStudioError } from './adapter.js'
 import { ChangeFeed } from './events.js'
 

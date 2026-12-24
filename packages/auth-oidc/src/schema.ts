@@ -1,17 +1,17 @@
 /**
- * The schema half of `@vandra/auth-oidc`: one account document per person
+ * The schema half of `@vandracms/auth-oidc`: one account document per person
  * who has signed in, so history can show names and pictures without asking
  * the provider. Add it to `schema.ts`, with the same `provider` as the
  * server half when that sets one:
  *
  * ```ts
- * import { oidcSchema } from '@vandra/auth-oidc/schema'
+ * import { oidcSchema } from '@vandracms/auth-oidc/schema'
  * export default defineSchema({ types: [...], plugins: [oidcSchema()] })
  * ```
  *
  * Only the plugin itself reads or writes these documents.
  */
-import { defineSchemaPlugin, defineType, f, VandraError } from '@vandra/core'
+import { defineSchemaPlugin, defineType, f, VandraError } from '@vandracms/core'
 
 /** The provider id when none is given. */
 export const DEFAULT_PROVIDER = 'oidc'
@@ -48,7 +48,7 @@ export function oidcNames(provider: string | undefined): OidcNames {
     plugin: isDefault ? 'auth-oidc' : `auth-oidc-${id}`,
     prefix,
     accountType: `${prefix}.account`,
-    schemaImport: `import { oidcSchema } from '@vandra/auth-oidc/schema' and add oidcSchema(${isDefault ? '' : `{ provider: '${id}' }`})`,
+    schemaImport: `import { oidcSchema } from '@vandracms/auth-oidc/schema' and add oidcSchema(${isDefault ? '' : `{ provider: '${id}' }`})`,
   }
 }
 

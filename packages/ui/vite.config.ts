@@ -16,6 +16,6 @@ export default defineConfig({
       transformIndexHtml: (html) => html.replace('<!-- vandra:scheme-head -->', schemeHead()),
     },
   ],
-  resolve: { conditions: ['@vandra/source'] },
+  resolve: { conditions: ['@vandracms/source'] },
   server: { port: 5176, strictPort: true },
 })

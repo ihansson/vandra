@@ -4,7 +4,7 @@
  * the very item it is in. Every run is made from its number, so a failure
  * names the run and what was done in it. `RUNS=<n>` does more of them.
  */
-import type { PatchStep, Path, StoredDocument } from '@vandra/core'
+import type { PatchStep, Path, StoredDocument } from '@vandracms/core'
 import { expect, it } from 'vitest'
 import { createDemo } from '../app/demo.js'
 import { overlaps } from '../src/history.js'

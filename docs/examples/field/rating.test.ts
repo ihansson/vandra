@@ -1,5 +1,5 @@
-import { createHost, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { createHost, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { RATING, rating } from './rating.js'
 import { ratingStep, reviewsStudio } from './rating-input.js'

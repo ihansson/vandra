@@ -20,7 +20,7 @@ import {
   type MigrationRecord,
   migrationStatus,
   runMigrations,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { describeError, Failed, type Io, plural, UsageError } from '../io.js'
 import { importConfigModule, type ModuleImporter, type Project } from '../project.js'
 

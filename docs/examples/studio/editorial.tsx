@@ -1,6 +1,6 @@
-import { defineStudioPlugin, type Query, type SchemaManifest, type TypeManifest } from '@vandra/core'
-import type { DocumentViewProps, ToolProps } from '@vandra/studio'
-import { Banner, EmptyState, ListRow, Stack } from '@vandra/ui'
+import { defineStudioPlugin, type Query, type SchemaManifest, type TypeManifest } from '@vandracms/core'
+import type { DocumentViewProps, ToolProps } from '@vandracms/studio'
+import { Banner, EmptyState, ListRow, Stack } from '@vandracms/ui'
 import { type ComponentType, useEffect, useState } from 'react'
 
 // ---------------------------------------------------------------------------

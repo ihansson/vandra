@@ -3,7 +3,7 @@
 Vandra has one query interface, and it works the same on every store. Queries are written with a typed builder whose result type is inferred from the selection, and which compiles to a serialisable JSON query. A query that names a field the schema does not have is a compile error.
 
 ```ts
-import { createClient } from '@vandra/client'
+import { createClient } from '@vandracms/client'
 import type { Schema } from '../cms/schema'
 
 const vandra = createClient<Schema>({ url: 'https://cms.example.com' })
@@ -105,7 +105,7 @@ type ResolvedAsset = {
 `referencedBy` adds a field to the selection under a name the caller chooses. It takes its own filter, order and limit, so an author with thousands of posts cannot blow up a query. The default limit is 20.
 
 ```ts
-import { referencedBy } from '@vandra/client'
+import { referencedBy } from '@vandracms/client'
 
 const authors = await vandra.from('person').select({
   name: true,
@@ -315,4 +315,4 @@ The client also exposes the write operations (`vandra.documents.patch(...)` and 
 
 ## GraphQL
 
-`@vandra/graphql` is an optional surface that generates a GraphQL schema from the manifest and resolves it through the same query engine. It exists for interoperability with tools and languages that expect GraphQL. It is read-only, with no mutations, and nothing else in Vandra depends on it. It is served from a plugin route and runs every query as the caller. A schema with locales is always read in one locale, the default unless the query names another, so a localised field is a single value. Every field from the schema is nullable in GraphQL, required or not, because a draft may lack a required field and a reference the caller cannot read resolves to null, and a non-null field would turn either into an error that wipes out its parent.
+`@vandracms/graphql` is an optional surface that generates a GraphQL schema from the manifest and resolves it through the same query engine. It exists for interoperability with tools and languages that expect GraphQL. It is read-only, with no mutations, and nothing else in Vandra depends on it. It is served from a plugin route and runs every query as the caller. A schema with locales is always read in one locale, the default unless the query names another, so a localised field is a single value. Every field from the schema is nullable in GraphQL, required or not, because a draft may lack a required field and a reference the caller cannot read resolves to null, and a non-null field would turn either into an error that wipes out its parent.

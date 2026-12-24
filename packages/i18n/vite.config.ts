@@ -5,6 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   root: 'dev',
   plugins: [react()],
-  resolve: { conditions: ['@vandra/source'] },
+  resolve: { conditions: ['@vandracms/source'] },
   server: { port: 5177, strictPort: true },
 })

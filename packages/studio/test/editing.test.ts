@@ -1,4 +1,4 @@
-import type { FieldManifest, TypeManifest, ValidationIssue } from '@vandra/core'
+import type { FieldManifest, TypeManifest, ValidationIssue } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { indexIssues } from '../src/model.js'
 import { formSections } from '../src/ui/DocumentEditor.js'

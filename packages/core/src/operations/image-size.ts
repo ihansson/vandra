@@ -5,7 +5,7 @@
  * to read, gives `undefined`. SVG has no fixed size and is left alone.
  *
  * A JPEG's size is the size as shown, after its EXIF orientation, as the
- * Studio and `@vandra/images` measure it: a photo stored on its side and
+ * Studio and `@vandracms/images` measure it: a photo stored on its side and
  * marked to be turned has its width and height swapped.
  */
 export function imageSize(bytes: Uint8Array): { width: number; height: number } | undefined {

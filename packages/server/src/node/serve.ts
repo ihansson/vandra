@@ -8,7 +8,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
-import type { AnyConfig, ConfigInput, Host } from '@vandra/core'
+import type { AnyConfig, ConfigInput, Host } from '@vandracms/core'
 import { isLoopbackHost } from '../guard.js'
 import { createHandler, type Handler, type HandlerOptions } from '../handler.js'
 import { downloadUrl } from './download.js'

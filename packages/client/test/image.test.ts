@@ -1,6 +1,6 @@
 /** The image address helper: crop and focus point maths, and each adapter's address. */
 import { readFileSync } from 'node:fs'
-import type { ResolvedAssetBase } from '@vandra/core'
+import type { ResolvedAssetBase } from '@vandracms/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 // Core's signer is internal for now; the transform plugin is what will sign with it.
 import { createSigner } from '../../core/src/plugins/signing.js'

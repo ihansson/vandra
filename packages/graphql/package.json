@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/graphql",
+  "name": "@vandracms/graphql",
   "version": "0.0.0",
   "description": "An optional, read-only GraphQL surface for Vandra, generated from the schema and answered by the query engine",
   "license": "MIT",
@@ -28,7 +28,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -44,13 +44,13 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^",
+    "@vandracms/core": "workspace:^",
     "graphql": "^17.1.0"
   },
   "devDependencies": {
-    "@vandra/core": "workspace:*",
-    "@vandra/server": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/server": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "graphql": "17.1.0"
   }
 }

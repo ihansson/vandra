@@ -1,4 +1,4 @@
-import { runAssetStoreConformance } from '@vandra/connector-testkit'
+import { runAssetStoreConformance } from '@vandracms/connector-testkit'
 import { afterAll, beforeAll } from 'vitest'
 import { s3Assets } from '../src/index.js'
 import { type FakeS3, startFakeS3 } from './fake-s3.js'

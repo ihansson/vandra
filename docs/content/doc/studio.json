@@ -47,7 +47,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/studio"
+          "text": "@vandracms/studio"
         },
         {
           "_key": "125c641b7bd5",
@@ -118,7 +118,7 @@
     {
       "_key": "e0d912978cc7",
       "_type": "code",
-      "code": "npm install --save-dev @vandra/studio",
+      "code": "npm install --save-dev @vandracms/studio",
       "language": "sh"
     },
     {
@@ -308,7 +308,7 @@
     {
       "_key": "0c41ff722dc9",
       "_type": "code",
-      "code": "// vandra.studio.tsx\nimport { defineStudio, defineTheme } from '@vandra/studio'\nimport { scheduleStudio } from '@vandra/schedule/studio'\nimport { ColourSwatch } from './studio/colour-swatch'\n\nexport default defineStudio({\n  plugins: [scheduleStudio()],\n  inputs: { 'acme.colour': ColourSwatch },\n  theme: defineTheme({ accent: '#7c3aed', radius: 'sm', brand: { name: 'Acme' } }),\n  locale: 'sv',\n})",
+      "code": "// vandra.studio.tsx\nimport { defineStudio, defineTheme } from '@vandracms/studio'\nimport { scheduleStudio } from '@vandracms/schedule/studio'\nimport { ColourSwatch } from './studio/colour-swatch'\n\nexport default defineStudio({\n  plugins: [scheduleStudio()],\n  inputs: { 'acme.colour': ColourSwatch },\n  theme: defineTheme({ accent: '#7c3aed', radius: 'sm', brand: { name: 'Acme' } }),\n  locale: 'sv',\n})",
       "language": "tsx"
     },
     {
@@ -547,7 +547,7 @@
     {
       "_key": "5357a6d79fb2",
       "_type": "code",
-      "code": "import { defineTheme } from '@vandra/studio'\n\nexport const theme = defineTheme({\n  accent: '#7c3aed',            // adds an accent scale and uses it for primary actions\n  radius: 'sm',                 // none, sm, md or lg\n  density: 'compact',           // how a browser starts; people can still switch\n  scheme: 'system',             // or light or dark; lockScheme: true hides the switch\n  font: 'Inter, system-ui, sans-serif',\n  fontMono: 'ui-monospace, monospace',\n  light: { 'surface-raised': '#ffffff' }, // any colour token, per scheme\n  dark: { bg: 'oklch(0.16 0.004 88)' },\n  brand: { name: 'Acme', logo: '/acme.svg' },\n})",
+      "code": "import { defineTheme } from '@vandracms/studio'\n\nexport const theme = defineTheme({\n  accent: '#7c3aed',            // adds an accent scale and uses it for primary actions\n  radius: 'sm',                 // none, sm, md or lg\n  density: 'compact',           // how a browser starts; people can still switch\n  scheme: 'system',             // or light or dark; lockScheme: true hides the switch\n  font: 'Inter, system-ui, sans-serif',\n  fontMono: 'ui-monospace, monospace',\n  light: { 'surface-raised': '#ffffff' }, // any colour token, per scheme\n  dark: { bg: 'oklch(0.16 0.004 88)' },\n  brand: { name: 'Acme', logo: '/acme.svg' },\n})",
       "language": "ts"
     },
     {
@@ -1219,7 +1219,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/studio"
+          "text": "@vandracms/studio"
         },
         {
           "_key": "c1690ed8a057",

@@ -3,7 +3,7 @@
  * same over every transport, so query and write code does not change between
  * HTTP and in-process use.
  */
-import type { Actor, Core, Query, QueryResponse } from '@vandra/core'
+import type { Actor, Core, Query, QueryResponse } from '@vandracms/core'
 
 export interface Transport {
   /** Run an operation by name with its JSON input and return its output. */

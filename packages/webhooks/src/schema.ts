@@ -1,22 +1,22 @@
 /**
- * The schema half of `@vandra/webhooks`: the document type that holds
+ * The schema half of `@vandracms/webhooks`: the document type that holds
  * deliveries, for the store outbox. Only needed with `outbox: storeOutbox()`:
  *
  * ```ts
- * import { webhooksSchema } from '@vandra/webhooks/schema'
+ * import { webhooksSchema } from '@vandracms/webhooks/schema'
  * export default defineSchema({ types: [...], plugins: [webhooksSchema()] })
  * ```
  *
  * Only the plugin reads and writes these documents, so they do not appear in
  * the Studio, in queries or in tool lists.
  */
-import { defineSchemaPlugin, defineType, f } from '@vandra/core'
+import { defineSchemaPlugin, defineType, f } from '@vandracms/core'
 
 export const PLUGIN_NAME = 'webhooks'
 export const PREFIX = 'webhooks'
 export const DELIVERY_TYPE = 'webhooks.delivery'
 /** The line the startup error asks for when the schema half is missing. */
-export const SCHEMA_IMPORT = "import { webhooksSchema } from '@vandra/webhooks/schema'"
+export const SCHEMA_IMPORT = "import { webhooksSchema } from '@vandracms/webhooks/schema'"
 
 export const DELIVERY_STATUSES = ['pending', 'delivered', 'failed'] as const
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number]

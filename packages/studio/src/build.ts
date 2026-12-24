@@ -17,7 +17,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DEFAULT_THEME, defineTheme, isTheme, schemeHead, type Theme } from '@vandra/ui/theme'
+import { DEFAULT_THEME, defineTheme, isTheme, schemeHead, type Theme } from '@vandracms/ui/theme'
 
 export interface StudioBuildOptions {
   projectDir: string
@@ -80,7 +80,7 @@ export const STUDIO_HTML = `<!doctype html>
 `
 
 const STAND_IN = '\0vandra-studio-stand-in'
-/** What `vandra.studio.ts` gets for `@vandra/studio` when it is run in Node to read its theme. */
+/** What `vandra.studio.ts` gets for `@vandracms/studio` when it is run in Node to read its theme. */
 const STAND_IN_SOURCE = [
   'export const defineStudio = (config = {}) => config',
   'export const defineStudioPlugin = (def) => def',
@@ -115,7 +115,8 @@ export async function buildStudio(options: StudioBuildOptions): Promise<StudioBu
   if (!options.studioConfig) {
     const started = Date.now()
     const prebuilt = await firstExisting(own.prebuilt)
-    if (!prebuilt) throw new Error('The prebuilt Studio is missing. Run: pnpm --filter @vandra/studio build')
+    if (!prebuilt)
+      throw new Error('The prebuilt Studio is missing. Run: pnpm --filter @vandracms/studio build')
     await rm(outDir, { recursive: true, force: true })
     await cp(prebuilt, outDir, { recursive: true })
     const first = { ms: Date.now() - started }
@@ -130,9 +131,9 @@ export async function buildStudio(options: StudioBuildOptions): Promise<StudioBu
   await writeFile(
     path.join(root, 'main.tsx'),
     [
-      '// Written by @vandra/studio for the Studio build. Changes here are overwritten.',
+      '// Written by @vandracms/studio for the Studio build. Changes here are overwritten.',
       `import config from ${JSON.stringify(toImport(configFile))}`,
-      `import { bootStudio } from '@vandra/studio/boot'`,
+      `import { bootStudio } from '@vandracms/studio/boot'`,
       '',
       'bootStudio(config)',
       '',
@@ -145,21 +146,21 @@ export async function buildStudio(options: StudioBuildOptions): Promise<StudioBu
   const packageDir = (name: string) => path.dirname(require.resolve(`${name}/package.json`))
   const resolve = {
     alias: [
-      { find: /^@vandra\/studio$/, replacement: own.index },
-      { find: /^@vandra\/studio\/boot$/, replacement: own.boot },
+      { find: /^@vandracms\/studio$/, replacement: own.index },
+      { find: /^@vandracms\/studio\/boot$/, replacement: own.boot },
       { find: /^react$/, replacement: packageDir('react') },
       { find: /^react\/(.*)$/, replacement: `${packageDir('react')}/$1` },
       { find: /^react-dom$/, replacement: packageDir('react-dom') },
       { find: /^react-dom\/(.*)$/, replacement: `${packageDir('react-dom')}/$1` },
     ],
     // Inside the Vandra repository the packages are read from source.
-    ...(fromSource ? { conditions: ['@vandra/source', ...vite.defaultClientConditions] } : {}),
+    ...(fromSource ? { conditions: ['@vandracms/source', ...vite.defaultClientConditions] } : {}),
   }
 
   /**
    * The theme, read by running `vandra.studio.ts` in Node, so the page head
    * can set the theme's background before the Studio's code has loaded.
-   * `@vandra/studio` is swapped for a stand-in there, since only the plain
+   * `@vandracms/studio` is swapped for a stand-in there, since only the plain
    * config is wanted and the Studio itself needs a browser. When the file
    * cannot run in Node (a plugin that touches \`window\` as it loads), the
    * head keeps the default backgrounds and the Studio applies the theme as
@@ -176,7 +177,7 @@ export async function buildStudio(options: StudioBuildOptions): Promise<StudioBu
             name: 'vandra-studio-stand-in',
             enforce: 'pre',
             resolveId(id: string) {
-              if (id === '@vandra/studio') return STAND_IN
+              if (id === '@vandracms/studio') return STAND_IN
               // Nothing renders here, so React is a stand-in too.
               if (/^react(-dom)?(\/|$)/.test(id)) return REACT_STAND_IN
               return undefined

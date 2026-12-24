@@ -16,8 +16,8 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
-import { fsAssets } from '@vandra/assets-fs'
-import { createClient, referencedBy } from '@vandra/client'
+import { fsAssets } from '@vandracms/assets-fs'
+import { createClient, referencedBy } from '@vandracms/client'
 import {
   createHost,
   type DocumentStore,
@@ -26,11 +26,11 @@ import {
   defineType,
   f,
   LOCAL_ACTOR,
-} from '@vandra/core'
-import { fsStore } from '@vandra/store-fs'
-import { memoryStore } from '@vandra/store-memory'
-import { type PgPool, postgresStore } from '@vandra/store-postgres'
-import { sqliteStore } from '@vandra/store-sqlite'
+} from '@vandracms/core'
+import { fsStore } from '@vandracms/store-fs'
+import { memoryStore } from '@vandracms/store-memory'
+import { type PgPool, postgresStore } from '@vandracms/store-postgres'
+import { sqliteStore } from '@vandracms/store-sqlite'
 import { runExport, runImport } from 'vandra/cli'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { POSTGRES_URL } from './harness.ts'

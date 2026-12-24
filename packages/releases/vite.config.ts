@@ -48,7 +48,7 @@ function vandraServer(): Plugin {
 export default defineConfig({
   root: 'dev',
   plugins: [react(), vandraServer()],
-  resolve: { conditions: ['@vandra/source'] },
-  ssr: { resolve: { conditions: ['@vandra/source'], externalConditions: ['@vandra/source'] } },
+  resolve: { conditions: ['@vandracms/source'] },
+  ssr: { resolve: { conditions: ['@vandracms/source'], externalConditions: ['@vandracms/source'] } },
   server: { port: 5180, strictPort: true },
 })

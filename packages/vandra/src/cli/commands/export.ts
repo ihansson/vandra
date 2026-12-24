@@ -7,7 +7,7 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promise
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { type AnyConfig, ASSET_TYPE, assetKey, type Perspective, type StoredDocument } from '@vandra/core'
+import { type AnyConfig, ASSET_TYPE, assetKey, type Perspective, type StoredDocument } from '@vandracms/core'
 import {
   ARCHIVE_FORMAT,
   ARCHIVE_VERSION,
@@ -22,12 +22,12 @@ export interface ExportOptions {
   /** Replace an earlier export in the target folder. Any other folder that is not empty is refused. */
   force?: boolean
   /**
-   * Keep comment threads (`@vandra/comments`). They are notes about content,
+   * Keep comment threads (`@vandracms/comments`). They are notes about content,
    * not content (spec section 09), so an archive leaves them out unless asked.
    */
   comments?: boolean
   /**
-   * Keep webhook deliveries (`@vandra/webhooks`). They are an outbox, not
+   * Keep webhook deliveries (`@vandracms/webhooks`). They are an outbox, not
    * content: imported into another server with the same plugin, pending ones
    * would be sent again from there, so an archive leaves them out unless asked.
    */

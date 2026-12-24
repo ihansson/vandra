@@ -1,10 +1,10 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fsAssets } from '@vandra/assets-fs'
-import { type AnyConfig, defineConfig, defineSchema, defineType, f } from '@vandra/core'
-import { fsStore } from '@vandra/store-fs'
-import { memoryStore } from '@vandra/store-memory'
+import { fsAssets } from '@vandracms/assets-fs'
+import { type AnyConfig, defineConfig, defineSchema, defineType, f } from '@vandracms/core'
+import { fsStore } from '@vandracms/store-fs'
+import { memoryStore } from '@vandracms/store-memory'
 import type { Io } from '../src/cli/index.js'
 
 export const schema = defineSchema({

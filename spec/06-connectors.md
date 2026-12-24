@@ -83,10 +83,10 @@ A process cannot detect its siblings, so Vandra does not claim to. Stores withou
 
 | Package | Stores documents in | Notable capabilities | Status |
 | --- | --- | --- | --- |
-| `@vandra/store-memory` | Process memory | All. Used for tests and as the reference implementation | Built |
-| `@vandra/store-fs` | JSON files on disk, one per document | Transactions, drafts, watch, version, history through a local revision log | Built |
-| `@vandra/store-sqlite` | SQLite, through Node's built-in `node:sqlite` | Query, transactions, drafts, history, search, version | Built. libSQL and Cloudflare D1 drivers are not written |
-| `@vandra/store-postgres` | Postgres | The same, plus concurrent writers | Built |
+| `@vandracms/store-memory` | Process memory | All. Used for tests and as the reference implementation | Built |
+| `@vandracms/store-fs` | JSON files on disk, one per document | Transactions, drafts, watch, version, history through a local revision log | Built |
+| `@vandracms/store-sqlite` | SQLite, through Node's built-in `node:sqlite` | Query, transactions, drafts, history, search, version | Built. libSQL and Cloudflare D1 drivers are not written |
+| `@vandracms/store-postgres` | Postgres | The same, plus concurrent writers | Built |
 
 ### The file store
 
@@ -159,9 +159,9 @@ export interface AssetStore {
 
 `signedUploadUrl` is given the file's size and SHA-256 in `meta`, and should sign a request that accepts only that content, because the key is the hash and core does not read a directly uploaded file back.
 
-`@vandra/assets-s3` signs a `PUT` that fixes the length, the content type and the SHA-256, so the bucket refuses any other file. Its credentials may be a function, asked before every signature, so short-lived credentials from a role can be refreshed.
+`@vandracms/assets-s3` signs a `PUT` that fixes the length, the content type and the SHA-256, so the bucket refuses any other file. Its credentials may be a function, asked before every signature, so short-lived credentials from a role can be refreshed.
 
-`@vandra/assets-vercel-blob` cannot sign a hash, since Vercel Blob checks only the path, the largest size and the content type of a presigned upload. It lands the file under `incoming/` instead, and `stat`, which core calls to complete the upload, reads it back once, checks its SHA-256 against the key and only then moves it to where `put` would have put it. A file that does not match is deleted and the upload refused.
+`@vandracms/assets-vercel-blob` cannot sign a hash, since Vercel Blob checks only the path, the largest size and the content type of a presigned upload. It lands the file under `incoming/` instead, and `stat`, which core calls to complete the upload, reads it back once, checks its SHA-256 against the key and only then moves it to where `put` would have put it. A file that does not match is deleted and the upload refused.
 
 `url` is asynchronous so that a private bucket can return a signed, expiring URL. When a project sets `publicRead: false` and the asset store cannot sign URLs, assets are served through the server at `GET /v1/assets/:id` with the same access checks as documents.
 
@@ -169,18 +169,18 @@ An asset store with the `staging` capability keeps a file private from `put` unt
 
 | Package | Stores binaries in | Status |
 | --- | --- | --- |
-| `@vandra/assets-fs` | A folder, typically `public/media`. New uploads wait in `.vandra/assets` until published (`staging`). Accepts a list of allowed kinds of file, which a project can extend, and SVG only with `allowSvg: true` | Built |
-| `@vandra/assets-s3` | Any S3-compatible bucket, including R2. Signed upload and read | Built. Tested against a simulated bucket, not yet a real one |
-| `@vandra/assets-vercel-blob` | A Vercel Blob store, public or private. Drafts in a second, private store or under a prefix. Direct uploads checked against their hash. Signed reads from a private store | Built. Tested against a stand-in for the Blob API, not yet a real store |
+| `@vandracms/assets-fs` | A folder, typically `public/media`. New uploads wait in `.vandra/assets` until published (`staging`). Accepts a list of allowed kinds of file, which a project can extend, and SVG only with `allowSvg: true` | Built |
+| `@vandracms/assets-s3` | Any S3-compatible bucket, including R2. Signed upload and read | Built. Tested against a simulated bucket, not yet a real one |
+| `@vandracms/assets-vercel-blob` | A Vercel Blob store, public or private. Drafts in a second, private store or under a prefix. Direct uploads checked against their hash. Signed reads from a private store | Built. Tested against a stand-in for the Blob API, not yet a real store |
 
 Image resizing is a plugin, because it depends on the runtime and on whether a CDN already does it.
 
 ## Conformance kit
 
-`@vandra/connector-testkit` is a test suite any store runs against itself.
+`@vandracms/connector-testkit` is a test suite any store runs against itself.
 
 ```ts
-import { runStoreConformance } from '@vandra/connector-testkit'
+import { runStoreConformance } from '@vandracms/connector-testkit'
 import { myStore } from './index'
 
 runStoreConformance(() => myStore({ /* test config */ }))

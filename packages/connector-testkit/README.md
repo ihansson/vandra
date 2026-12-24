@@ -1,10 +1,10 @@
-# @vandra/connector-testkit
+# @vandracms/connector-testkit
 
 The conformance suite every document store and asset store runs against itself (spec section 06). A store that passes it can be listed in the connector directory.
 
 ```ts
 // test/conformance.test.ts
-import { runAssetStoreConformance, runStoreConformance } from '@vandra/connector-testkit'
+import { runAssetStoreConformance, runStoreConformance } from '@vandracms/connector-testkit'
 import { myAssets, myStore } from '../src/index.js'
 import { testConfig } from './config.js'
 
@@ -12,7 +12,7 @@ runStoreConformance(() => myStore(testConfig))
 runAssetStoreConformance(() => myAssets(testConfig))
 ```
 
-The factory is called once per check and must return a new, empty store. The suite is registered with Vitest, which is a peer dependency. `@vandra/connector-testkit/checks` has the same checks with no test runner: `checkStore(factory)` and `checkAssetStore(factory)` return a report.
+The factory is called once per check and must return a new, empty store. The suite is registered with Vitest, which is a peer dependency. `@vandracms/connector-testkit/checks` has the same checks with no test runner: `checkStore(factory)` and `checkAssetStore(factory)` return a report.
 
 ## What it checks
 

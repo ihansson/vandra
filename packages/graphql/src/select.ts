@@ -4,7 +4,7 @@
  * unions and reverse lookups included. Fragments, aliases, `@skip` and
  * `@include` are honoured.
  */
-import type { FieldManifest, SelectForm } from '@vandra/core'
+import type { FieldManifest, SelectForm } from '@vandracms/core'
 import {
   type FieldNode,
   type FragmentDefinitionNode,

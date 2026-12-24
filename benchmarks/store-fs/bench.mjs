@@ -19,8 +19,8 @@ import { cpus, tmpdir, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deserialize, serialize } from 'node:v8'
-import { createQueryEngine, defineSchema, defineType, f } from '@vandra/core'
-import { fsStore } from '@vandra/store-fs'
+import { createQueryEngine, defineSchema, defineType, f } from '@vandracms/core'
+import { fsStore } from '@vandracms/store-fs'
 
 const TARGET_MS = 50
 const args = process.argv.slice(2)

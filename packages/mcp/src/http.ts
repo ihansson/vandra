@@ -10,7 +10,14 @@
  * revoked token stops working on the next request.
  */
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { type Actor, type ErrorCode, type Host, isAnonymous, isVandraError, VandraError } from '@vandra/core'
+import {
+  type Actor,
+  type ErrorCode,
+  type Host,
+  isAnonymous,
+  isVandraError,
+  VandraError,
+} from '@vandracms/core'
 import { agentActor, createMcpServer, type HostSource, type McpServerOptions } from './server.js'
 
 export interface McpHttpOptions extends Omit<McpServerOptions, 'actor' | 'root'> {

@@ -9,7 +9,7 @@
  * opened documents.
  */
 
-import type { TypeManifest } from '@vandra/core'
+import type { TypeManifest } from '@vandracms/core'
 import {
   Avatar,
   Button,
@@ -31,7 +31,7 @@ import {
   useScheme,
   useStrings,
   useToast,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import {
   type ComponentType,
   createContext,

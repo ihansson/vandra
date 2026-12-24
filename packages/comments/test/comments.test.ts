@@ -8,8 +8,8 @@ import {
   defineSchema,
   defineType,
   f,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { comments, fieldGone, mentionFilter, newMentions, THREAD_TYPE } from '../src/index.js'
 import { commentsSchema } from '../src/schema.js'

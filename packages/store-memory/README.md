@@ -1,10 +1,10 @@
-# @vandra/store-memory
+# @vandracms/store-memory
 
-The in-memory document store (spec section 06). It keeps every document in the process and forgets them when the process ends. It is the reference implementation of the store interface: the smallest store that passes `@vandra/connector-testkit`, and the one to read before writing your own.
+The in-memory document store (spec section 06). It keeps every document in the process and forgets them when the process ends. It is the reference implementation of the store interface: the smallest store that passes `@vandracms/connector-testkit`, and the one to read before writing your own.
 
 ```ts
-import { createCore } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { createCore } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 
 const core = createCore({ schema, store: memoryStore() })
 ```

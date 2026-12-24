@@ -1,4 +1,4 @@
-import { defineSchema, defineType, f, type Query } from '@vandra/core'
+import { defineSchema, defineType, f, type Query } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { postgres, sqlite, type TableNames } from '../src/dialect.js'
 import { searchTokens, translate, Untranslatable } from '../src/query.js'

@@ -3,7 +3,7 @@
  * `.unique()` before writing, so two servers on one database could otherwise
  * each find a value free and both publish it.
  */
-import { type DocumentStore, defineSchema, defineType, f, type StoredDocument } from '@vandra/core'
+import { type DocumentStore, defineSchema, defineType, f, type StoredDocument } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 
 const schema = defineSchema({

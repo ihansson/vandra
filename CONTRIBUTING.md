@@ -6,7 +6,7 @@ Thanks for helping. This page covers how the repository is laid out, how to set 
 
 - **Report a bug** in [GitHub Issues](https://github.com/ihansson/vandra/issues), with the steps, what you expected and what happened. The output of `vandra check --json` helps for content problems.
 - **Fix a bug or improve the docs** with a pull request. The docs are Vandra content in `docs/content/`, best edited in the Studio (`pnpm --filter vandra-docs studio`).
-- **Write a connector.** A store, asset store, auth plugin, field type or Studio plugin can live in its own package. The docs have a guide for each, and a store should pass `@vandra/connector-testkit`.
+- **Write a connector.** A store, asset store, auth plugin, field type or Studio plugin can live in its own package. The docs have a guide for each, and a store should pass `@vandracms/connector-testkit`.
 - **Propose a change to a core interface** as an RFC in [`rfcs/`](rfcs). The plugin API is frozen, so changes to it start there.
 
 ## Setup
@@ -34,33 +34,33 @@ The type benchmark fails `pnpm check` when a full type check goes over its budge
 
 ```
 packages/
-  core/              @vandra/core: schema, types, queries, operations, validation, plugins, Markdown rich text
-  store-fs/          @vandra/store-fs: JSON files on disk, with local drafts and history
-  store-memory/      @vandra/store-memory: the reference document store
-  store-sqlite/      @vandra/store-sqlite: one SQLite file, with queries, history and search in the database
-  store-postgres/    @vandra/store-postgres: Postgres, the same, for several server instances
-  store-sql/         @vandra/store-sql: the implementation the two SQL stores share, published for them and not for direct use
-  assets-fs/         @vandra/assets-fs: uploads in a local folder, staged until published
-  assets-s3/         @vandra/assets-s3: uploads in an S3-compatible bucket, direct and signed
-  assets-vercel-blob/ @vandra/assets-vercel-blob: uploads in Vercel Blob, direct and checked against their hash
-  auth-token/        @vandra/auth-token: API and agent tokens, hashed, with action and type scopes
-  auth-github/       @vandra/auth-github: sign in with GitHub
-  auth-oidc/         @vandra/auth-oidc: sign in with any OpenID Connect provider
-  access-roles/      @vandra/access-roles: named roles with per-type and per-operation rules
-  webhooks/          @vandra/webhooks: signed HTTP callbacks on document events, with retries
-  fields/            @vandra/fields: common field types, slug, colour, URL and an SEO group, with their Studio inputs
-  graphql/           @vandra/graphql: an optional, read-only GraphQL surface generated from the schema
-  server/            @vandra/server: the HTTP API
-  client/            @vandra/client: the typed client, over HTTP or in-process
-  mcp/               @vandra/mcp: the MCP server for coding agents
-  studio/            @vandra/studio: the editing UI
-  ui/                @vandra/ui: the Studio's design system, tokens and accessible primitives
-  i18n/              @vandra/i18n: the Studio translation workflow, status per locale and side-by-side editing
-  preview/           @vandra/preview: live preview and click to edit for the site's own pages
-  schedule/          @vandra/schedule: publish or unpublish at a set time
+  core/              @vandracms/core: schema, types, queries, operations, validation, plugins, Markdown rich text
+  store-fs/          @vandracms/store-fs: JSON files on disk, with local drafts and history
+  store-memory/      @vandracms/store-memory: the reference document store
+  store-sqlite/      @vandracms/store-sqlite: one SQLite file, with queries, history and search in the database
+  store-postgres/    @vandracms/store-postgres: Postgres, the same, for several server instances
+  store-sql/         @vandracms/store-sql: the implementation the two SQL stores share, published for them and not for direct use
+  assets-fs/         @vandracms/assets-fs: uploads in a local folder, staged until published
+  assets-s3/         @vandracms/assets-s3: uploads in an S3-compatible bucket, direct and signed
+  assets-vercel-blob/ @vandracms/assets-vercel-blob: uploads in Vercel Blob, direct and checked against their hash
+  auth-token/        @vandracms/auth-token: API and agent tokens, hashed, with action and type scopes
+  auth-github/       @vandracms/auth-github: sign in with GitHub
+  auth-oidc/         @vandracms/auth-oidc: sign in with any OpenID Connect provider
+  access-roles/      @vandracms/access-roles: named roles with per-type and per-operation rules
+  webhooks/          @vandracms/webhooks: signed HTTP callbacks on document events, with retries
+  fields/            @vandracms/fields: common field types, slug, colour, URL and an SEO group, with their Studio inputs
+  graphql/           @vandracms/graphql: an optional, read-only GraphQL surface generated from the schema
+  server/            @vandracms/server: the HTTP API
+  client/            @vandracms/client: the typed client, over HTTP or in-process
+  mcp/               @vandracms/mcp: the MCP server for coding agents
+  studio/            @vandracms/studio: the editing UI
+  ui/                @vandracms/ui: the Studio's design system, tokens and accessible primitives
+  i18n/              @vandracms/i18n: the Studio translation workflow, status per locale and side-by-side editing
+  preview/           @vandracms/preview: live preview and click to edit for the site's own pages
+  schedule/          @vandracms/schedule: publish or unpublish at a set time
   vandra/            vandra: the package projects install, and the vandra command line
   create-vandra/     create-vandra: npm create vandra, with Next.js, Astro and content-only starters
-  connector-testkit/ @vandra/connector-testkit: conformance tests for stores
+  connector-testkit/ @vandracms/connector-testkit: conformance tests for stores
 benchmarks/
   type-perf/         type-check cost of 20, 100 and 200 type schemas, run in CI
   store-fs/          queries, index memory and start-up on a 10,000-document content folder
@@ -77,7 +77,7 @@ scripts/             the API report behind pnpm api
 ## Conventions
 
 - TypeScript in strict mode, ESM only, relative imports with `.js` extensions.
-- Workspace packages resolve to each other's sources through the `@vandra/source` export condition, so tests and type checks never need a build first.
+- Workspace packages resolve to each other's sources through the `@vandracms/source` export condition, so tests and type checks never need a build first.
 - Runtime tests are `test/**/*.test.ts` (Vitest). Type-level tests are `test/**/*.test-d.ts`, checked by `pnpm typecheck`. A wrong query must fail to compile, and each such case is pinned with `@ts-expect-error`.
 - Formatting and lint are Biome. Run `pnpm format` before you commit.
 - A change to a package's public API shows up in its `api.md`. If it is deliberate, run `pnpm api:update` and commit the result with the change.
@@ -90,16 +90,16 @@ scripts/             the API report behind pnpm api
 The browser checks are not part of `pnpm check`. They need `pnpm build` first and Playwright's Chromium (`npx playwright install chromium` once). Each starts its own server:
 
 ```bash
-pnpm --filter @vandra/studio e2e         # the Studio on its demo project: editing, history, conflicts
-pnpm --filter @vandra/studio e2e:a11y    # WCAG 2.2 AA with axe on every screen, every task by keyboard
-pnpm --filter @vandra/studio e2e:bundle  # the prebuilt Studio against the real server
-pnpm --filter @vandra/studio e2e:plugins # a project's vandra.studio.ts: views, tools, slot overrides, reload
-pnpm --filter @vandra/studio e2e:together # two people typing over a slow connection (after pnpm build)
-pnpm --filter @vandra/studio e2e:hosted  # sign-in, preview links and direct uploads on a hosted server
-pnpm --filter @vandra/i18n e2e           # the Translations tab and screen
+pnpm --filter @vandracms/studio e2e         # the Studio on its demo project: editing, history, conflicts
+pnpm --filter @vandracms/studio e2e:a11y    # WCAG 2.2 AA with axe on every screen, every task by keyboard
+pnpm --filter @vandracms/studio e2e:bundle  # the prebuilt Studio against the real server
+pnpm --filter @vandracms/studio e2e:plugins # a project's vandra.studio.ts: views, tools, slot overrides, reload
+pnpm --filter @vandracms/studio e2e:together # two people typing over a slow connection (after pnpm build)
+pnpm --filter @vandracms/studio e2e:hosted  # sign-in, preview links and direct uploads on a hosted server
+pnpm --filter @vandracms/i18n e2e           # the Translations tab and screen
 ```
 
-`e2e` and `e2e:a11y` start the demo's Vite dev server on a free port. To run them against one you started yourself (`pnpm --filter @vandra/studio dev`, on http://localhost:5175), set `STUDIO_URL=http://localhost:5175`.
+`e2e` and `e2e:a11y` start the demo's Vite dev server on a free port. To run them against one you started yourself (`pnpm --filter @vandracms/studio dev`, on http://localhost:5175), set `STUDIO_URL=http://localhost:5175`.
 
 ## Trying a project from your checkout
 
@@ -119,7 +119,7 @@ Nothing is published yet. When it is, a release goes like this:
 - A pull request that changes what a package does for its users adds a changeset (`pnpm changeset`), which says in a sentence what changed. All packages share one version until 1.0, so one changeset covers them.
 - A maintainer runs the "Release" workflow by hand (`.github/workflows/release.yml`), three times. `snapshot` publishes `0.0.0-rc-<timestamp>` of every package under npm's `next` tag, which proves the token, provenance and the tarballs without spending a version. `version` applies the changesets and opens a pull request with the new versions and changelogs; merging it is the go-ahead. `publish`, run from `main` after that merge, publishes from CI with provenance every package whose version is not on npm yet and pushes the tags. Each run does the whole check first. The default mode, `check`, versions and packs and publishes nothing.
 - `snapshot` and `publish` need the `NPM_TOKEN` secret, which is not set until the name checks in the roadmap have passed.
-- Every package depends on `@vandra/core` as a peer (except `vandra` and `create-vandra`), so a project holds one copy of core. Keep it that way in a new package: core tells its own objects apart with `instanceof`.
+- Every package depends on `@vandracms/core` as a peer (except `vandra` and `create-vandra`), so a project holds one copy of core. Keep it that way in a new package: core tells its own objects apart with `instanceof`.
 
 ## Pull requests
 

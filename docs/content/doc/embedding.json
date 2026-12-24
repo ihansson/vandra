@@ -104,7 +104,7 @@
     {
       "_key": "d0df48f63fd6",
       "_type": "code",
-      "code": "// app/cms/[...vandra]/route.ts\nimport { createHandler } from '@vandra/server'\nimport { downloadUrl } from '@vandra/server/node'\nimport config from '@/vandra.config'\n\nconst handler = createHandler(config, { basePath: '/cms', download: downloadUrl })\nexport { handler as GET, handler as HEAD, handler as POST, handler as PUT, handler as OPTIONS }",
+      "code": "// app/cms/[...vandra]/route.ts\nimport { createHandler } from '@vandracms/server'\nimport { downloadUrl } from '@vandracms/server/node'\nimport config from '@/vandra.config'\n\nconst handler = createHandler(config, { basePath: '/cms', download: downloadUrl })\nexport { handler as GET, handler as HEAD, handler as POST, handler as PUT, handler as OPTIONS }",
       "language": "ts"
     },
     {
@@ -165,7 +165,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/server"
+          "text": "@vandracms/server"
         },
         {
           "_key": "3e3a84136764",
@@ -283,7 +283,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/studio/serve"
+          "text": "@vandracms/studio/serve"
         },
         {
           "_key": "e911181bb994",
@@ -298,7 +298,7 @@
     {
       "_key": "34db7ed45c09",
       "_type": "code",
-      "code": "import { createMcpHandler } from '@vandra/mcp'\nimport { createStudioServer } from '@vandra/studio/serve'\n\nconst handler = createHandler(config, {\n  basePath: '/cms',\n  download: downloadUrl,\n  mcp: (host) => ({ handle: createMcpHandler(host, { download: downloadUrl }) }),\n})\nconst studio = await createStudioServer({ basePath: '/cms/studio', apiBasePath: '/cms', projectDir: process.cwd() })\n\n// For each request: the Studio's files first, then the API.\nconst answer = (await studio.handle(request)) ?? (await handler(request))",
+      "code": "import { createMcpHandler } from '@vandracms/mcp'\nimport { createStudioServer } from '@vandracms/studio/serve'\n\nconst handler = createHandler(config, {\n  basePath: '/cms',\n  download: downloadUrl,\n  mcp: (host) => ({ handle: createMcpHandler(host, { download: downloadUrl }) }),\n})\nconst studio = await createStudioServer({ basePath: '/cms/studio', apiBasePath: '/cms', projectDir: process.cwd() })\n\n// For each request: the Studio's files first, then the API.\nconst answer = (await studio.handle(request)) ?? (await handler(request))",
       "language": "ts"
     },
     {
@@ -332,7 +332,7 @@
     {
       "_key": "b7cecdea345a",
       "_type": "code",
-      "code": "import { createClient } from '@vandra/client'\nimport { createHost } from '@vandra/core'\n\nconst host = createHost(config, { mode: 'hosted', assetRoute: '/cms/v1/assets/' })\nexport const handler = createHandler(host, { basePath: '/cms' })\nexport const content = createClient<Schema>({ core: host.core })\n\n// In a page, on the server:\nconst page = await content.from('page').select({ title: true, body: true }).where({ slug }).first()",
+      "code": "import { createClient } from '@vandracms/client'\nimport { createHost } from '@vandracms/core'\n\nconst host = createHost(config, { mode: 'hosted', assetRoute: '/cms/v1/assets/' })\nexport const handler = createHandler(host, { basePath: '/cms' })\nexport const content = createClient<Schema>({ core: host.core })\n\n// In a page, on the server:\nconst page = await content.from('page').select({ title: true, body: true }).where({ slug }).first()",
       "language": "ts"
     },
     {

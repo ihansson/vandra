@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/comments",
+  "name": "@vandracms/comments",
   "version": "0.0.0",
   "description": "Comments for Vandra: threads on a document or a field of it, with replies, resolving and mentions, kept in the site's own store",
   "license": "MIT",
@@ -27,17 +27,17 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./schema": {
-      "@vandra/source": "./src/schema.ts",
+      "@vandracms/source": "./src/schema.ts",
       "types": "./dist/schema.d.ts",
       "default": "./dist/schema.js"
     },
     "./studio": {
-      "@vandra/source": "./src/studio/index.ts",
+      "@vandracms/source": "./src/studio/index.ts",
       "types": "./dist/studio/index.d.ts",
       "default": "./dist/studio/index.js"
     }
@@ -55,12 +55,12 @@
     "e2e": "node e2e/comments.e2e.mjs"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^",
-    "@vandra/ui": "workspace:^",
+    "@vandracms/core": "workspace:^",
+    "@vandracms/ui": "workspace:^",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
-    "@vandra/ui": {
+    "@vandracms/ui": {
       "optional": true
     },
     "react": {
@@ -70,12 +70,12 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vandra/core": "workspace:*",
-    "@vandra/server": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
-    "@vandra/studio": "workspace:*",
-    "@vandra/ui": "workspace:*",
-    "@vandra/webhooks": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/server": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
+    "@vandracms/studio": "workspace:*",
+    "@vandracms/ui": "workspace:*",
+    "@vandracms/webhooks": "workspace:*",
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "4.14.1",
     "playwright": "1.66.0",

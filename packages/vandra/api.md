@@ -48,7 +48,7 @@ export declare function build(project: Project, io: Io, options?: BuildOptions):
 ## cli/commands/check.d.ts
 
 ```ts
-import { type AnyConfig, type CheckProblem, type CheckProblemKind } from '@vandra/core';
+import { type AnyConfig, type CheckProblem, type CheckProblemKind } from '@vandracms/core';
 import { type Io } from '../io.js';
 import type { Project } from '../project.js';
 export type ProblemKind = CheckProblemKind;
@@ -82,7 +82,7 @@ export declare function check(project: Project, io: Io, options: {
 ## cli/commands/dev.d.ts
 
 ```ts
-import type { Actor, Host } from '@vandra/core';
+import type { Actor, Host } from '@vandracms/core';
 import { type Io } from '../io.js';
 import type { Project } from '../project.js';
 import { type StudioLoader } from '../studio.js';
@@ -103,7 +103,7 @@ export declare function startDev(project: Project, host: Host, actor: Actor, io:
 ## cli/commands/export.d.ts
 
 ```ts
-import { type AnyConfig } from '@vandra/core';
+import { type AnyConfig } from '@vandracms/core';
 import { type ArchiveManifest } from '../archive.js';
 import { type Io } from '../io.js';
 export interface ExportOptions {
@@ -121,7 +121,7 @@ export declare function exportCommand(config: AnyConfig, io: Io, dir: string | u
 ## cli/commands/import.d.ts
 
 ```ts
-import { type AnyConfig } from '@vandra/core';
+import { type AnyConfig } from '@vandracms/core';
 import { type Io } from '../io.js';
 export interface ImportOptions {
     overwrite?: boolean;
@@ -141,7 +141,7 @@ export declare function importCommand(config: AnyConfig, io: Io, dir: string | u
 ## cli/commands/migrate.d.ts
 
 ```ts
-import { type AnyConfig, type MigrateReport, type Migration } from '@vandra/core';
+import { type AnyConfig, type MigrateReport, type Migration } from '@vandracms/core';
 import { type Io } from '../io.js';
 import { type ModuleImporter, type Project } from '../project.js';
 export declare const MIGRATIONS_DIR = "migrations";
@@ -168,7 +168,7 @@ export declare function migrate(project: Project, io: Io, options?: MigrateOptio
 ## cli/commands/publish.d.ts
 
 ```ts
-import type { Actor, Host } from '@vandra/core';
+import type { Actor, Host } from '@vandracms/core';
 import { type Io } from '../io.js';
 export interface PublishOptions {
     ids: string[];
@@ -209,7 +209,7 @@ export declare function startHosted(project: Project, io: Io, options?: StartOpt
 ## cli/commands/typegen.d.ts
 
 ```ts
-import type { SchemaManifest } from '@vandra/core';
+import type { SchemaManifest } from '@vandracms/core';
 import { type Io } from '../io.js';
 import type { Project } from '../project.js';
 export declare const DEFAULT_TYPES_FILE = "vandra.types.d.ts";
@@ -282,7 +282,7 @@ export declare function describePath(path: readonly unknown[]): string;
 ## cli/project.d.ts
 
 ```ts
-import { type Actor, type AnyConfig } from '@vandra/core';
+import { type Actor, type AnyConfig } from '@vandracms/core';
 export declare const CONFIG_FILES: readonly ['vandra.config.ts', 'vandra.config.mts', 'vandra.config.js', 'vandra.config.mjs'];
 export type ModuleImporter = (file: string) => Promise<unknown>;
 export interface LoadOptions {
@@ -306,8 +306,8 @@ export declare function localActor(dir: string, env?: Record<string, string | un
 ## cli/studio.d.ts
 
 ```ts
-export declare const STUDIO_PACKAGE = "@vandra/studio";
-export declare const STUDIO_ENTRY = "@vandra/studio/serve";
+export declare const STUDIO_PACKAGE = "@vandracms/studio";
+export declare const STUDIO_ENTRY = "@vandracms/studio/serve";
 export declare const STUDIO_BASE_PATH = "/studio";
 export interface StudioServeOptions {
     basePath: string;
@@ -323,7 +323,7 @@ export interface StudioMount {
 export interface StudioModule {
     createStudioServer(options: StudioServeOptions): StudioMount | Promise<StudioMount>;
 }
-export declare const STUDIO_BUILD_ENTRY = "@vandra/studio/build";
+export declare const STUDIO_BUILD_ENTRY = "@vandracms/studio/build";
 export interface StudioBuildModule {
     buildStudio(options: {
         projectDir: string;
@@ -348,5 +348,5 @@ export declare function welcomePage(studio: boolean): Response;
 ## index.d.ts
 
 ```ts
-export { type AnyDoc, type AssetDoc, type Config, type Doc, type DocInput, defineConfig, defineFieldType, defineMigration, defineOperation, definePlugin, defineSchema, defineSchemaPlugin, defineType, f, type LocaleOf, markdownBlocks, markdownRichTable, type ResolvedAsset, type Session, type SessionCookie, type SessionCookieOptions, s, sessionCookie, type TypeName, } from '@vandra/core';
+export { type AnyDoc, type AssetDoc, type Config, type Doc, type DocInput, defineConfig, defineFieldType, defineMigration, defineOperation, definePlugin, defineSchema, defineSchemaPlugin, defineType, f, type LocaleOf, markdownBlocks, markdownRichTable, type ResolvedAsset, type Session, type SessionCookie, type SessionCookieOptions, s, sessionCookie, type TypeName, } from '@vandracms/core';
 ```

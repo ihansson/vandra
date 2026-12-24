@@ -1,6 +1,14 @@
-import { type Actor, createHost, definePlugin, defineSchema, defineType, f, VandraError } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import {
+  type Actor,
+  createHost,
+  definePlugin,
+  defineSchema,
+  defineType,
+  f,
+  VandraError,
+} from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { hashToken, newToken, parseToken, tokenAuth } from '../src/index.js'
 import { tokenSchema } from '../src/schema.js'
@@ -348,7 +356,7 @@ describe('static tokens', () => {
         },
         { mode: 'hosted' },
       ),
-    ).toThrow(/@vandra\/auth-token\/schema/)
+    ).toThrow(/@vandracms\/auth-token\/schema/)
   })
 })
 

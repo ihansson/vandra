@@ -1,6 +1,6 @@
 /**
  * Serves the Studio as static files. This is the hook `vandra dev` looks for
- * (`@vandra/studio/serve`, see "The Studio hook" in the `vandra` package's
+ * (`@vandracms/studio/serve`, see "The Studio hook" in the `vandra` package's
  * README): requests under `basePath` are answered here, and every other
  * request is passed on to the API by returning `null`.
  *
@@ -151,7 +151,7 @@ export async function createStudioServer(options: StudioServeOptions): Promise<S
         headers: { ...PAGE_HEADERS, 'Cache-Control': 'no-store' },
       })
     }
-    if (!dir) return text(503, 'The Studio has not been built. Run: pnpm --filter @vandra/studio build')
+    if (!dir) return text(503, 'The Studio has not been built. Run: pnpm --filter @vandracms/studio build')
     const html = await readFile(path.join(dir, 'index.html'), 'utf8')
     // Tells the page where the API is. The page itself is the same for every project.
     let head = `<meta name="vandra-api" content="${escapeAttribute(options.apiBasePath)}" />`
@@ -179,7 +179,8 @@ export async function createStudioServer(options: StudioServeOptions): Promise<S
       }
       if (relative === EVENTS && options.watch && build) return events()
       if (relative === '' || relative === 'index.html') return index(appDir)
-      if (!appDir) return text(503, 'The Studio has not been built. Run: pnpm --filter @vandra/studio build')
+      if (!appDir)
+        return text(503, 'The Studio has not been built. Run: pnpm --filter @vandracms/studio build')
       const file = path.resolve(appDir, relative)
       // Nothing outside the Studio's own folder is ever read.
       if (!file.startsWith(appDir + path.sep) || relative.includes('\0')) return text(404, 'Not found.')

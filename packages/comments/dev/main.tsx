@@ -3,11 +3,11 @@
  * `server.ts`, which the Vite config mounts. `?as=ben` (or `ada`, `cleo`)
  * picks who is signed in, so two windows can be two people. The server
  * starts afresh only when the Vite server does.
- * `pnpm --filter @vandra/comments dev`, and the browser checks in `e2e/`
+ * `pnpm --filter @vandracms/comments dev`, and the browser checks in `e2e/`
  * run against it.
  */
-import { createHttpAdapter, defineStudio, Studio, studioStrings } from '@vandra/studio'
-import { pseudoCatalogue } from '@vandra/ui'
+import { createHttpAdapter, defineStudio, Studio, studioStrings } from '@vandracms/studio'
+import { pseudoCatalogue } from '@vandracms/ui'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { COMMENTS_ENGLISH, commentsStudio } from '../src/studio/index.js'

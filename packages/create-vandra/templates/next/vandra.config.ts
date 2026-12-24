@@ -1,5 +1,5 @@
-import { fsAssets } from '@vandra/assets-fs'
-import { fsStore } from '@vandra/store-fs'
+import { fsAssets } from '@vandracms/assets-fs'
+import { fsStore } from '@vandracms/store-fs'
 import { defineConfig } from 'vandra'
 import { schema } from './schema'
 

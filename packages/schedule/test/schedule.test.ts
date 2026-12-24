@@ -8,8 +8,8 @@ import {
   defineType,
   f,
   s,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it, vi } from 'vitest'
 import { ENTRY_TYPE, type ScheduleOptions, schedule } from '../src/index.js'
 import { scheduleSchema } from '../src/schema.js'

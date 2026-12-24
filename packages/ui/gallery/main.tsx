@@ -2,7 +2,7 @@
  * The gallery: every primitive in light and dark side by side, at the
  * density chosen in the top bar (compact or comfortable), with the default
  * theme or a sample accent theme. Every control is live, so each keyboard
- * contract can be tried here. `pnpm --filter @vandra/ui dev`.
+ * contract can be tried here. `pnpm --filter @vandracms/ui dev`.
  */
 import { StrictMode, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -447,7 +447,7 @@ function Gallery({ themeName, setThemeName }: { themeName: string; setThemeName:
   return (
     <div className="g-page">
       <header className="g-bar">
-        <strong>@vandra/ui</strong>
+        <strong>@vandracms/ui</strong>
         <span className="g-muted">{density}</span>
         <span style={{ flex: 1 }} />
         <div style={{ width: 240 }}>

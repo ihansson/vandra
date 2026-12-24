@@ -8,9 +8,9 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { createCore, defineConfig, defineSchema, defineType, f, type StoredDocument } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
-import { sqliteStore } from '@vandra/store-sqlite'
+import { createCore, defineConfig, defineSchema, defineType, f, type StoredDocument } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
+import { sqliteStore } from '@vandracms/store-sqlite'
 import { runCheck, runExport, runImport } from 'vandra/cli'
 import { afterAll, expect, test } from 'vitest'
 

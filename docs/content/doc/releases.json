@@ -48,7 +48,7 @@
     {
       "_key": "cafc9170deea",
       "_type": "code",
-      "code": "// schema.ts\nimport { releasesSchema } from '@vandra/releases/schema'\nexport const schema = defineSchema({ types: [...], plugins: [releasesSchema()] })\n\n// vandra.config.ts\nimport { releases } from '@vandra/releases'\nimport { schedule } from '@vandra/schedule' // optional: for a timed publish\nexport default defineConfig({ schema, store, plugins: [releases(), schedule()] })\n\n// vandra.studio.ts\nimport { releasesStudio } from '@vandra/releases/studio'\nexport default defineStudio({ plugins: [releasesStudio()] })",
+      "code": "// schema.ts\nimport { releasesSchema } from '@vandracms/releases/schema'\nexport const schema = defineSchema({ types: [...], plugins: [releasesSchema()] })\n\n// vandra.config.ts\nimport { releases } from '@vandracms/releases'\nimport { schedule } from '@vandracms/schedule' // optional: for a timed publish\nexport default defineConfig({ schema, store, plugins: [releases(), schedule()] })\n\n// vandra.studio.ts\nimport { releasesStudio } from '@vandracms/releases/studio'\nexport default defineStudio({ plugins: [releasesStudio()] })",
       "language": "ts"
     },
     {
@@ -76,7 +76,7 @@
             "c62be54efbfb",
             "code"
           ],
-          "text": "@vandra/schedule"
+          "text": "@vandracms/schedule"
         },
         {
           "_key": "25f3ff22be22",
@@ -364,7 +364,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/schedule"
+          "text": "@vandracms/schedule"
         },
         {
           "_key": "f27840d3edce",

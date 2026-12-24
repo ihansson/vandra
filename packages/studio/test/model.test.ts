@@ -1,4 +1,4 @@
-import { applyPatchSteps, builtinOperations, type PatchStep, type SchemaManifest } from '@vandra/core'
+import { applyPatchSteps, builtinOperations, type PatchStep, type SchemaManifest } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { STUDIO_OPERATIONS } from '../src/api.js'
 import {

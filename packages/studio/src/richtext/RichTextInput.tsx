@@ -24,7 +24,7 @@ import {
   isActiveListItem,
 } from '@portabletext/editor/selectors'
 import { applyAll, type InsertPatch } from '@portabletext/patches'
-import { applyPatchSteps, type FieldManifest, type PatchStep } from '@vandra/core'
+import { applyPatchSteps, type FieldManifest, type PatchStep } from '@vandracms/core'
 import {
   Button,
   cx,
@@ -38,7 +38,7 @@ import {
   Select,
   Toolbar as ToolRow,
   VisuallyHidden,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import {
   createElement,
   type KeyboardEvent,

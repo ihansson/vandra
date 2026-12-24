@@ -1,10 +1,10 @@
-# @vandra/graphql
+# @vandracms/graphql
 
 An optional, read-only GraphQL surface (spec section 05, "GraphQL"). The GraphQL schema is generated from the Vandra schema's manifest, and every query is answered by the same query engine as `/v1/query`, as the same actor. Access rules, the permission to read drafts, locales and the reference depth limit all apply exactly as on the HTTP and MCP surfaces. It exists for tools and languages that expect GraphQL. Nothing else in Vandra depends on it, and the JSON query form stays the one query interface.
 
 ```ts
 // vandra.config.ts
-import { graphql } from '@vandra/graphql'
+import { graphql } from '@vandracms/graphql'
 
 export default defineConfig({
   schema,

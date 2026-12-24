@@ -9,7 +9,7 @@ import type {
   QueryBuilder,
   SelectHint,
   TypeName,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 /**
  * A singleton read: `vandra.singleton('settings')`. Awaiting it returns the

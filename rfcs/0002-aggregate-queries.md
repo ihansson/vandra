@@ -1,7 +1,7 @@
 # RFC 0002: Aggregate queries
 
 - Status: implemented, 16 December 2026
-- Affects: the JSON query form, the store interface (`StoreCapabilities`, `StoreQueryResult`), `@vandra/core`, `@vandra/store-sql`, `@vandra/connector-testkit`
+- Affects: the JSON query form, the store interface (`StoreCapabilities`, `StoreQueryResult`), `@vandracms/core`, `@vandracms/store-sql`, `@vandracms/connector-testkit`
 - Spec: section 05 (Aggregates), section 06 (store interface, SQL stores), section 03, section 12
 
 ## Summary

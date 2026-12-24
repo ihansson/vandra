@@ -1,18 +1,18 @@
 /**
- * The Studio half of `@vandra/i18n`: the translation workflow. Register it
+ * The Studio half of `@vandracms/i18n`: the translation workflow. Register it
  * in the Studio config, with the schema so the Translations tab shows only
  * on types that are translated:
  *
  * ```ts
- * import { i18nStudio } from '@vandra/i18n/studio'
+ * import { i18nStudio } from '@vandracms/i18n/studio'
  * import schema from './schema'
  * export default defineStudio({ plugins: [i18nStudio({ schema })] })
  * ```
  *
- * It depends on React, `@vandra/ui` and core's plugin contract, never on
- * `@vandra/studio`, which nothing may depend on (spec section 11).
+ * It depends on React, `@vandracms/ui` and core's plugin contract, never on
+ * `@vandracms/studio`, which nothing may depend on (spec section 11).
  */
-import { defineStudioPlugin, type SchemaManifest, type StudioPlugin } from '@vandra/core'
+import { defineStudioPlugin, type SchemaManifest, type StudioPlugin } from '@vandracms/core'
 import type { ComponentType } from 'react'
 import { translatedTypes } from '../status.js'
 import { I18N_ENGLISH } from './strings.js'

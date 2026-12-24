@@ -14,7 +14,7 @@ import {
   type QueryResponse,
   type StoredDocument,
   type TypeManifest,
-} from '@vandra/core'
+} from '@vandracms/core'
 import {
   type FieldNode,
   GraphQLError,

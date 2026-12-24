@@ -13,7 +13,7 @@ const manifest: PackageManifest = {
   name: 'vandra-store-redis',
   version: '1.2.0',
   keywords: ['vandra'],
-  peerDependencies: { '@vandra/core': '^1.0.0' },
+  peerDependencies: { '@vandracms/core': '^1.0.0' },
 }
 const report = (overrides: Record<string, unknown> = {}) => ({
   format: 1,
@@ -30,9 +30,9 @@ describe('directory', () => {
     expect(kindOf('vandra-store-redis')).toBe('store')
     expect(kindOf('@acme/vandra-assets-r2')).toBe('assets')
     expect(kindOf('vandra-plugin-seo')).toBe('plugin')
-    expect(kindOf('@vandra/store-postgres')).toBe('store')
-    expect(kindOf('@vandra/auth-github')).toBe('plugin')
-    expect(kindOf('@vandra/core')).toBeUndefined()
+    expect(kindOf('@vandracms/store-postgres')).toBe('store')
+    expect(kindOf('@vandracms/auth-github')).toBe('plugin')
+    expect(kindOf('@vandracms/core')).toBeUndefined()
     expect(kindOf('vandra')).toBeUndefined()
     expect(kindOf('vandra-utils')).toBeUndefined()
   })

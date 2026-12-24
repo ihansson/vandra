@@ -1,4 +1,4 @@
-import type { DocumentViewProps } from '@vandra/studio'
+import type { DocumentViewProps } from '@vandracms/studio'
 
 /** Counts the words in every string field of the document. */
 export function WordCount({ document }: DocumentViewProps) {

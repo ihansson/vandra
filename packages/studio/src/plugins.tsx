@@ -14,10 +14,10 @@
  * mark beside a field's label.
  *
  * Plugin components get what they need as props, so a plugin package does
- * not have to import `@vandra/studio`.
+ * not have to import `@vandracms/studio`.
  */
-import type { FieldManifest, Path, SchemaManifest, StoreCapabilities, TypeManifest } from '@vandra/core'
-import { type Strings, useStrings } from '@vandra/ui'
+import type { FieldManifest, Path, SchemaManifest, StoreCapabilities, TypeManifest } from '@vandracms/core'
+import { type Strings, useStrings } from '@vandracms/ui'
 import { type ComponentType, createContext, type ReactNode, useContext, useMemo } from 'react'
 import type { StudioApi } from './api.js'
 import type { StudioConfig } from './define.js'

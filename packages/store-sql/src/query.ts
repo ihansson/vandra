@@ -20,7 +20,7 @@ import {
   type OrderByForm,
   type Query,
   type StoredDocument,
-} from '@vandra/core'
+} from '@vandracms/core'
 import type { Base, Dialect, Node, TableNames } from './dialect.js'
 import { join, list, raw, type Sql, sql } from './sql.js'
 

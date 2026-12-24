@@ -410,7 +410,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/i18n"
+          "text": "@vandracms/i18n"
         },
         {
           "_key": "1f924c4f67e2",
@@ -425,7 +425,7 @@
     {
       "_key": "bc167eb74475",
       "_type": "code",
-      "code": "// vandra.studio.ts\nimport { defineStudio } from '@vandra/studio'\nimport { i18nStudio } from '@vandra/i18n/studio'\nimport { schema } from './schema'\n\nexport default defineStudio({ plugins: [i18nStudio({ schema })] })",
+      "code": "// vandra.studio.ts\nimport { defineStudio } from '@vandracms/studio'\nimport { i18nStudio } from '@vandracms/i18n/studio'\nimport { schema } from './schema'\n\nexport default defineStudio({ plugins: [i18nStudio({ schema })] })",
       "language": "ts"
     },
     {

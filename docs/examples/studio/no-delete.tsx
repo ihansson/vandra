@@ -1,5 +1,5 @@
-import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
-import type { SlotOverride } from '@vandra/studio'
+import { defineStudioPlugin, type StudioPlugin } from '@vandracms/core'
+import type { SlotOverride } from '@vandracms/studio'
 import type { ComponentType } from 'react'
 
 /** The document actions without Delete. The Studio's own component still draws them. */

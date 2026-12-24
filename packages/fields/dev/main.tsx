@@ -1,10 +1,10 @@
 /**
  * A harness for trying the inputs: the Studio on an in-memory store with one
- * type that uses every field in this package. `pnpm --filter @vandra/fields dev`.
+ * type that uses every field in this package. `pnpm --filter @vandracms/fields dev`.
  */
-import { createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
-import { createCoreAdapter, defineStudio, Studio } from '@vandra/studio'
+import { createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
+import { createCoreAdapter, defineStudio, Studio } from '@vandracms/studio'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { colour, seo, slug, url } from '../src/index.js'

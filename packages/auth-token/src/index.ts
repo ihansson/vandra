@@ -1,5 +1,5 @@
 /**
- * `@vandra/auth-token`: API and agent tokens (spec sections 07, 08 and 10).
+ * `@vandracms/auth-token`: API and agent tokens (spec sections 07, 08 and 10).
  *
  * A token is sent as `Authorization: Bearer vat_...`. It carries an action
  * scope (`read`, `draft` or `write`) and optionally the document types it is
@@ -13,7 +13,7 @@
  * // vandra.config.ts
  * plugins: [tokenAuth()]
  * // schema.ts
- * plugins: [tokenSchema()]   // from '@vandra/auth-token/schema'
+ * plugins: [tokenSchema()]   // from '@vandracms/auth-token/schema'
  * ```
  */
 import {
@@ -31,7 +31,7 @@ import {
   type StoredDocument,
   s,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { PLUGIN_NAME, PREFIX, SCHEMA_IMPORT, SCOPES, TOKEN_TYPE, type TokenScope } from './schema.js'
 import {
   hashToken,

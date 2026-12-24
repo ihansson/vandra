@@ -6,7 +6,7 @@
     {
       "_key": "5fbb0511d40a",
       "_type": "code",
-      "code": "import { createClient } from '@vandra/client'\nimport config from '../vandra.config'\n\nexport const vandra = createClient({ config })",
+      "code": "import { createClient } from '@vandracms/client'\nimport config from '../vandra.config'\n\nexport const vandra = createClient({ config })",
       "language": "ts"
     },
     {
@@ -839,7 +839,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/client/image"
+          "text": "@vandracms/client/image"
         },
         {
           "_key": "124d5d31e5e4",
@@ -854,7 +854,7 @@
     {
       "_key": "f98697f960e3",
       "_type": "code",
-      "code": "import { imageFrame, imgixUrl, cssFrame } from '@vandra/client/image'\n\nconst frame = imageFrame(page.image, { width: 1200, height: 675 }) // fit: 'cover' by default\nimgixUrl(frame, { format: 'webp' }) // ?rect=…&w=1200&h=675&fit=crop&fm=webp",
+      "code": "import { imageFrame, imgixUrl, cssFrame } from '@vandracms/client/image'\n\nconst frame = imageFrame(page.image, { width: 1200, height: 675 }) // fit: 'cover' by default\nimgixUrl(frame, { format: 'webp' }) // ?rect=…&w=1200&h=675&fit=crop&fm=webp",
       "language": "ts"
     },
     {

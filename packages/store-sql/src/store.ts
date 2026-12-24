@@ -18,7 +18,7 @@ import {
   VandraError,
   type WriteOptions,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type Dialect, dialectOf, pgQuery, type TableNames } from './dialect.js'
 import type { Row, SqlDriver, SqlExecutor } from './driver.js'
 import { searchTokens, translate, translateAggregate, Untranslatable, visible } from './query.js'

@@ -1,5 +1,5 @@
-import { createClient } from '@vandra/client'
-import { encodeQuery } from '@vandra/core'
+import { createClient } from '@vandracms/client'
+import { encodeQuery } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { cacheTags, createHandler } from '../src/index.js'
 import { EDITOR_TOKEN, LOCAL, makeConfig, post, schema } from './fixtures.js'
@@ -145,7 +145,7 @@ describe('routes', () => {
     expect((await handler(post(`${LOCAL}/cmsx/v1/op/system.info`, {}))).status).toBe(404)
   })
 
-  it('works with @vandra/client over HTTP', async () => {
+  it('works with @vandracms/client over HTTP', async () => {
     const handler = createHandler(makeConfig(), { mode: 'local', basePath: '/cms', ...quiet })
     const client = createClient<typeof schema>({
       url: `${LOCAL}/cms`,
@@ -347,8 +347,8 @@ describe('cacheTags', () => {
 
 describe('an in-process host', () => {
   it('is refused, since it is for code that passes its own actor', async () => {
-    const { createHost } = await import('@vandra/core')
-    const { memoryStore } = await import('@vandra/store-memory')
+    const { createHost } = await import('@vandracms/core')
+    const { memoryStore } = await import('@vandracms/store-memory')
     expect(() => createHandler(createHost({ schema, store: memoryStore() }, { mode: 'in-process' }))).toThrow(
       /in-process host serves no requests/,
     )

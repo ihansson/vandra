@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import type { StoredDocument, WriteResult } from '@vandra/core'
+import type { StoredDocument, WriteResult } from '@vandracms/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FILE_ACTOR, type FsStore, type FsStoreOptions, fsStore } from '../src/index.js'
 

@@ -1,13 +1,13 @@
 /**
- * `@vandra/connector-testkit` (spec section 06): the conformance suite any
+ * `@vandracms/connector-testkit` (spec section 06): the conformance suite any
  * document store or asset store runs against itself.
  *
  * ```ts
- * import { runStoreConformance } from '@vandra/connector-testkit'
+ * import { runStoreConformance } from '@vandracms/connector-testkit'
  * runStoreConformance(() => myStore({ ... }))
  * ```
  */
-import type { AssetStore, DocumentStore, StoreCapabilities } from '@vandra/core'
+import type { AssetStore, DocumentStore, StoreCapabilities } from '@vandracms/core'
 import { afterAll, describe, it } from 'vitest'
 import { ASSET_CHECKS } from './asset-checks.js'
 import { KIT_SCHEMA } from './fixtures.js'

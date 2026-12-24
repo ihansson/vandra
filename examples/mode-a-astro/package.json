@@ -14,16 +14,16 @@
   },
   "dependencies": {
     "@portabletext/to-html": "^6.0.0",
-    "@vandra/assets-fs": "workspace:*",
-    "@vandra/client": "workspace:*",
-    "@vandra/preview": "workspace:*",
-    "@vandra/store-fs": "workspace:*",
+    "@vandracms/assets-fs": "workspace:*",
+    "@vandracms/client": "workspace:*",
+    "@vandracms/preview": "workspace:*",
+    "@vandracms/store-fs": "workspace:*",
     "astro": "^7.5.1",
     "vandra": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "@vandra/studio": "workspace:*",
+    "@vandracms/studio": "workspace:*",
     "typescript": "^5.9.3"
   }
 }

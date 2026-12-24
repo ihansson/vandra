@@ -5,7 +5,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { createStrings } from '@vandra/ui'
+import { createStrings } from '@vandracms/ui'
 import { parseSync } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { collectStrings, defineStudio, defineStudioPlugin, resolveLocale } from '../src/define.js'

@@ -1,14 +1,14 @@
-# @vandra/auth-token
+# @vandracms/auth-token
 
 API and agent tokens for Vandra (spec sections 07, 08 and 10). A token has an action scope, `read`, `draft` or `write`, and optionally a list of document types it is limited to. Tokens are stored hashed, and new tokens default to `draft`.
 
 ```ts
 // vandra.config.ts
-import { tokenAuth } from '@vandra/auth-token'
+import { tokenAuth } from '@vandracms/auth-token'
 export default defineConfig({ schema, store, plugins: [tokenAuth(), githubAuth({ ... })] })
 
 // schema.ts
-import { tokenSchema } from '@vandra/auth-token/schema'
+import { tokenSchema } from '@vandracms/auth-token/schema'
 export default defineSchema({ types, plugins: [tokenSchema()] })
 ```
 
@@ -28,11 +28,11 @@ In the Studio, the plugin's third half adds an "API tokens" screen to the rail: 
 
 ```ts
 // vandra.studio.ts
-import { tokenStudio } from '@vandra/auth-token/studio'
+import { tokenStudio } from '@vandracms/auth-token/studio'
 export default defineStudio({ plugins: [tokenStudio()] })
 ```
 
-The screen calls the same three operations, so the server decides who may use it. It needs `react` and `@vandra/ui`, which a project with a `vandra.studio.ts` already has, and never imports `@vandra/studio`.
+The screen calls the same three operations, so the server decides who may use it. It needs `react` and `@vandracms/ui`, which a project with a `vandra.studio.ts` already has, and never imports `@vandracms/studio`.
 
 Tokens from the config, for a store you cannot write to or a token kept in the environment:
 

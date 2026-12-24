@@ -13,7 +13,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/webhooks"
+          "text": "@vandracms/webhooks"
         },
         {
           "_key": "3e6c05e9da0b",
@@ -56,7 +56,7 @@
     {
       "_key": "4d8410babf61",
       "_type": "code",
-      "code": "// vandra.config.ts\nimport { webhooks } from '@vandra/webhooks'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    tokenAuth(),\n    webhooks({\n      endpoints: [\n        // A deploy hook's address is its own secret, so it is sent unsigned.\n        { name: 'rebuild', url: process.env.DEPLOY_HOOK_URL!, secret: false, publishedOnly: true },\n        { name: 'search', url: 'https://search.example.com/vandra', secret: process.env.WEBHOOK_SECRET! },\n      ],\n    }),\n  ],\n})",
+      "code": "// vandra.config.ts\nimport { webhooks } from '@vandracms/webhooks'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    tokenAuth(),\n    webhooks({\n      endpoints: [\n        // A deploy hook's address is its own secret, so it is sent unsigned.\n        { name: 'rebuild', url: process.env.DEPLOY_HOOK_URL!, secret: false, publishedOnly: true },\n        { name: 'search', url: 'https://search.example.com/vandra', secret: process.env.WEBHOOK_SECRET! },\n      ],\n    }),\n  ],\n})",
       "language": "ts"
     },
     {
@@ -403,7 +403,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/webhooks/verify"
+          "text": "@vandracms/webhooks/verify"
         },
         {
           "_key": "1d266c58efa7",
@@ -418,7 +418,7 @@
     {
       "_key": "e4669961d1ea",
       "_type": "code",
-      "code": "import { verifyWebhook } from '@vandra/webhooks/verify'\n\nexport async function POST(request: Request) {\n  const { payload } = await verifyWebhook({\n    secret: process.env.WEBHOOK_SECRET!,\n    headers: request.headers,\n    body: await request.text(),\n  })\n  // ...\n}",
+      "code": "import { verifyWebhook } from '@vandracms/webhooks/verify'\n\nexport async function POST(request: Request) {\n  const { payload } = await verifyWebhook({\n    secret: process.env.WEBHOOK_SECRET!,\n    headers: request.headers,\n    body: await request.text(),\n  })\n  // ...\n}",
       "language": "ts"
     },
     {
@@ -686,7 +686,7 @@
     {
       "_key": "b4b7271eb546",
       "_type": "code",
-      "code": "// vandra.config.ts\nwebhooks({ endpoints, outbox: storeOutbox() })\n\n// schema.ts\nimport { webhooksSchema } from '@vandra/webhooks/schema'\nexport const schema = defineSchema({ types, plugins: [webhooksSchema()] })",
+      "code": "// vandra.config.ts\nwebhooks({ endpoints, outbox: storeOutbox() })\n\n// schema.ts\nimport { webhooksSchema } from '@vandracms/webhooks/schema'\nexport const schema = defineSchema({ types, plugins: [webhooksSchema()] })",
       "language": "ts"
     },
     {

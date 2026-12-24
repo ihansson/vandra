@@ -2,7 +2,7 @@
  * The operations layer of core, run end to end on the memory store: the
  * draft and publish lifecycle, with queries staying current after each write.
  */
-import { type Actor, createCore, defineSchema, defineType, f } from '@vandra/core'
+import { type Actor, createCore, defineSchema, defineType, f } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { memoryStore } from '../src/index.js'
 

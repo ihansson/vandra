@@ -1,16 +1,16 @@
-# @vandra/images
+# @vandracms/images
 
 Resized, cropped and re-encoded images from a Vandra server (spec section 03, "Asset fields"). For a site with no image service in front of it: the route cuts the crop the editor set, frames it on the focus point, scales it and writes AVIF, WebP, JPEG or PNG, at an address signed on the server. It also fills `width`, `height` and `lqip` for uploads made outside the Studio, by an agent or a script.
 
 [sharp](https://sharp.pixelplumbing.com/) does the work. It is an optional peer dependency, so install it beside the plugin:
 
 ```sh
-npm install @vandra/images sharp
+npm install @vandracms/images sharp
 ```
 
 ```ts
 // vandra.config.ts
-import { images } from '@vandra/images'
+import { images } from '@vandracms/images'
 
 export default defineConfig({
   schema,
@@ -20,11 +20,11 @@ export default defineConfig({
 })
 ```
 
-Addresses are made where the secret is, on the server or in the build, from the frame `@vandra/client/image` works out:
+Addresses are made where the secret is, on the server or in the build, from the frame `@vandracms/client/image` works out:
 
 ```ts
-import { imageFrame } from '@vandra/client/image'
-import { imageSigner } from '@vandra/images'
+import { imageFrame } from '@vandracms/client/image'
+import { imageSigner } from '@vandracms/images'
 
 const signer = imageSigner({ secret: process.env.VANDRA_IMAGES_SECRET!, base: 'https://cms.example.com' })
 const frame = imageFrame(post.cover, { width: 1200, height: 675 })

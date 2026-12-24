@@ -63,7 +63,7 @@ const prices = {
 
 const article = [
   text('k1', 'Install it first.'),
-  { _type: 'code', _key: 'k2', language: 'sh', code: 'pnpm add @vandra/core\n\npnpm vandra dev' },
+  { _type: 'code', _key: 'k2', language: 'sh', code: 'pnpm add @vandracms/core\n\npnpm vandra dev' },
   { _type: 'image', _key: 'k3', src: 'https://example.com/studio.png', alt: 'The Studio', title: 'Home' },
   { _type: 'horizontalRule', _key: 'k4' },
   prices,
@@ -95,7 +95,7 @@ describe('the block definitions', () => {
       'Install it first.',
       '',
       '```sh',
-      'pnpm add @vandra/core',
+      'pnpm add @vandracms/core',
       '```',
       '',
       '![The Studio](https://example.com/studio.png "Home")',
@@ -110,7 +110,7 @@ describe('the block definitions', () => {
     const { value, problems } = fromMarkdown(body, source)
     expect(problems).toEqual([])
     expect(value.map((block) => block._type)).toEqual(['block', 'code', 'image', 'horizontalRule', 'table'])
-    expect(value[1]).toMatchObject({ language: 'sh', code: 'pnpm add @vandra/core' })
+    expect(value[1]).toMatchObject({ language: 'sh', code: 'pnpm add @vandracms/core' })
     expect(value[2]).toMatchObject({
       src: 'https://example.com/studio.png',
       alt: 'The Studio',
@@ -142,7 +142,7 @@ describe('Markdown out', () => {
         'Install it first.',
         '',
         '```sh',
-        'pnpm add @vandra/core',
+        'pnpm add @vandracms/core',
         '',
         'pnpm vandra dev',
         '```',
@@ -204,7 +204,7 @@ describe('Markdown in, with key reconciliation', () => {
             _type: 'code',
             _key: 'k2',
             language: 'sh',
-            code: 'pnpm add @vandra/core\n\npnpm vandra dev --open',
+            code: 'pnpm add @vandracms/core\n\npnpm vandra dev --open',
           },
           expect: article[1],
         },

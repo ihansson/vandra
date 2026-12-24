@@ -1,5 +1,5 @@
 /** The inputs for slug, colour, URL and the SEO group's text fields. */
-import { getAtPath, type Path } from '@vandra/core'
+import { getAtPath, type Path } from '@vandracms/core'
 import { useEffect, useId, useState } from 'react'
 import { checkColour, checkSlug, checkUrl, normalizeColour, slugify } from '../checks.js'
 import { type FieldInputProps, Shell, say, setStep } from './shell.js'

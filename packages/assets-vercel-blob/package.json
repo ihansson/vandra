@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/assets-vercel-blob",
+  "name": "@vandracms/assets-vercel-blob",
   "version": "0.0.0",
   "description": "Asset store for Vandra that keeps files in Vercel Blob",
   "license": "MIT",
@@ -29,7 +29,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -48,12 +48,12 @@
     "@vercel/blob": "^2.9.0"
   },
   "devDependencies": {
-    "@vandra/connector-testkit": "workspace:*",
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/connector-testkit": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

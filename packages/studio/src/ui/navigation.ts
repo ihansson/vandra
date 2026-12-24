@@ -5,7 +5,7 @@
  * palette lists. Pure apart from the storage helpers, so it is tested
  * without a browser.
  */
-import type { Path } from '@vandra/core'
+import type { Path } from '@vandracms/core'
 
 /** A document view that comes with the Studio. Plugin views are `view/<name>`. */
 export type BuiltinView = 'edit' | 'history' | 'used-by' | 'problems'

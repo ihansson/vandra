@@ -18,8 +18,8 @@ import {
   type StoredDocument,
   Unsupported,
   type WhereForm,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 export const schema = defineSchema({

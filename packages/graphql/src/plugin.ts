@@ -12,7 +12,7 @@ import {
   isVandraError,
   type PluginContext,
   type ServerPlugin,
-} from '@vandra/core'
+} from '@vandracms/core'
 import type { GraphQLFormattedError, GraphQLSchema } from 'graphql'
 import { type ExecuteLimits, executeGraphQL } from './execute.js'
 import { graphqlSchemaOf } from './schema.js'
@@ -143,7 +143,7 @@ function respond(
  *
  * ```ts
  * // vandra.config.ts
- * import { graphql } from '@vandra/graphql'
+ * import { graphql } from '@vandracms/graphql'
  * export default defineConfig({ schema, store, plugins: [graphql()] })
  * ```
  */

@@ -1,4 +1,4 @@
-import type { DocumentStore } from '@vandra/core'
+import type { DocumentStore } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { conformanceFile } from './conformance-file.js'
 import { kvStore, memoryKv } from './kv-store.js'

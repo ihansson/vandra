@@ -19,7 +19,7 @@ import type {
   PathSegment,
   StoredDocument,
   TypeName,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 /** Types `documents.create` accepts: every type except assets, which are uploaded. */
 export type CreatableType<S extends AnySchema> = Exclude<TypeName<S>, typeof ASSET_TYPE>

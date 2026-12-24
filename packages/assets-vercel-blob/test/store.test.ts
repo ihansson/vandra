@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { type Actor, createCore, defineSchema, defineType, f, isVandraError } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { type Actor, createCore, defineSchema, defineType, f, isVandraError } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   BLOB_API_VERSION,

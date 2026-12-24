@@ -1,6 +1,6 @@
 /**
  * What the Studio hands a plugin view and tool, written out here so this
- * package never imports `@vandra/studio` (spec section 11). The Studio's
+ * package never imports `@vandracms/studio` (spec section 11). The Studio's
  * `DocumentViewProps` and `ToolProps` fit these.
  */
 import type {
@@ -9,7 +9,7 @@ import type {
   SchemaManifest,
   StoreCapabilities,
   TypeManifest,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 type Operation =
   | 'documents.translations'

@@ -5,9 +5,9 @@
  * editor or an agent cannot use the server to reach its own network.
  *
  * Two downloaders share the rules here. `downloadUrl` in
- * `@vandra/server/node` checks the address inside the socket's DNS lookup,
+ * `@vandracms/server/node` checks the address inside the socket's DNS lookup,
  * so the address checked is the one connected to. That is the one to use on
- * Node, and `serve` and `@vandra/mcp` use it. `fetchDownload` below runs
+ * Node, and `serve` and `@vandracms/mcp` use it. `fetchDownload` below runs
  * anywhere, but `fetch` cannot say which address it connects to: it refuses
  * private IP literals and local names, and cannot stop a public name that
  * resolves to a private address.
@@ -138,7 +138,7 @@ async function* chunksOf(body: ReadableStream<Uint8Array>): AsyncIterable<Uint8A
 /**
  * Download with `fetch`, for runtimes without `node:http`. It cannot pin the
  * address it connects to, so a public name that resolves to a private
- * address is not caught. On Node, use `downloadUrl` from `@vandra/server/node`.
+ * address is not caught. On Node, use `downloadUrl` from `@vandracms/server/node`.
  */
 export function fetchDownload(fetcher: typeof fetch = fetch): Downloader {
   return async (input, options) => {

@@ -1,5 +1,5 @@
-import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
-import type { Strings } from '@vandra/ui'
+import type { SchemaManifest, StoreCapabilities } from '@vandracms/core'
+import type { Strings } from '@vandracms/ui'
 import { type ComponentType, createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'

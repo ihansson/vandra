@@ -1,5 +1,13 @@
-import { type Actor, createCore, type Doc, defineSchema, defineType, f, validateDocument } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import {
+  type Actor,
+  createCore,
+  type Doc,
+  defineSchema,
+  defineType,
+  f,
+  validateDocument,
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { colour, FIELD_TYPES, seo, slug, url } from '../src/index.js'
 

@@ -7,7 +7,7 @@
  * and the two direct-upload steps only when the asset store signs uploads.
  * The Studio asks, and an `unsupported` answer means "not here".
  */
-import { type BuiltinInput, type BuiltinOutput, CORE_OPERATIONS } from '@vandra/core'
+import { type BuiltinInput, type BuiltinOutput, CORE_OPERATIONS } from '@vandracms/core'
 import type { StudioAdapter } from './adapter.js'
 
 export const STUDIO_OPERATIONS = [

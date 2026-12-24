@@ -2,7 +2,7 @@
  * Reference and asset inputs, the dialog they pick from, uploading from a
  * field, and the crop and focus point of one use of an image.
  */
-import type { FieldManifest } from '@vandra/core'
+import type { FieldManifest } from '@vandracms/core'
 import {
   Button,
   cx,
@@ -17,7 +17,7 @@ import {
   type Strings,
   TextInput,
   useStrings,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import {
   type DragEvent,
   type KeyboardEvent,

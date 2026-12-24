@@ -1,5 +1,5 @@
 /**
- * Translation status (M3, for `@vandra/i18n`): which languages a document
+ * Translation status (M3, for `@vandracms/i18n`): which languages a document
  * has, which are missing, and which are older than the source.
  */
 import type { StoredDocument } from '../../document.js'

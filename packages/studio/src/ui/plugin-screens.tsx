@@ -5,7 +5,7 @@
  * so a plugin that throws shows its error in its own place and the rest of
  * the Studio keeps working.
  */
-import { Button, useStrings } from '@vandra/ui'
+import { Button, useStrings } from '@vandracms/ui'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useStudioTools } from '../plugins.js'
 import { useT } from '../strings/index.js'

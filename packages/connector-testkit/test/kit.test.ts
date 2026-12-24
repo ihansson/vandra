@@ -1,5 +1,5 @@
-import type { AssetStore, DocumentStore, Mutation, StoredDocument } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import type { AssetStore, DocumentStore, Mutation, StoredDocument } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { capabilityTable, checkAssetStore, checkStore, STORE_CHECKS } from '../src/checks.js'
 import { referenceAssetStore } from './reference-asset-store.js'

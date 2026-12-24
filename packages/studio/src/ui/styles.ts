@@ -1,13 +1,13 @@
 /**
  * The Studio's screen styles, shipped as a string so that using the package
  * needs no CSS loader. The tokens, base rules and primitives come from
- * `@vandra/ui` (its `ThemeProvider` renders them); these rules lay out the
+ * `@vandracms/ui` (its `ThemeProvider` renders them); these rules lay out the
  * shell and the screens on those tokens, in the `vandra.screens` layer, so a
  * project's own unlayered CSS wins without `!important`.
  *
  * The rules under "Older class names" keep the M2 names working for the
  * drafts and login screens until they are reworked, and
- * for the inputs of `@vandra/fields`, which draw their own frame with them.
+ * for the inputs of `@vandracms/fields`, which draw their own frame with them.
  */
 export const STYLES = /* css */ `
 @layer vandra.screens {
@@ -500,7 +500,7 @@ fieldset.vs-field-set > .vs-field-markers { position: absolute; inset-block-star
 .vs-kept-row p { margin: 0; flex: 1 1 16rem; }
 .vs-signin-again p { margin: 0 0 .5rem; }
 
-/* Older class names: the M2 screens not yet reworked, and the inputs of @vandra/fields. */
+/* Older class names: the M2 screens not yet reworked, and the inputs of @vandracms/fields. */
 .vs-button { display: inline-flex; align-items: center; gap: .3rem; padding: 0 var(--vs-space-3); border-radius: var(--vs-radius-md);
   border: 1px solid var(--vs-border-strong); background: var(--vs-surface-raised); cursor: pointer; text-decoration: none;
   color: var(--vs-text); white-space: nowrap; min-height: var(--vs-control-h); font-weight: 500; }

@@ -3,7 +3,7 @@
  * every document, and report drift, duplicate ids, dangling references and
  * unpublished drafts. Exits non-zero when it finds errors, so it can gate CI.
  */
-import { type AnyConfig, type CheckProblem, type CheckProblemKind, checkStore } from '@vandra/core'
+import { type AnyConfig, type CheckProblem, type CheckProblemKind, checkStore } from '@vandracms/core'
 import { describeError, describePath, Failed, type Io, plural } from '../io.js'
 import type { Project } from '../project.js'
 import { pendingUpgrade } from './migrate.js'

@@ -4,7 +4,7 @@
  * server does not have. It lists the operations the caller holds the
  * permission for, as `system.info` and the MCP tool list do.
  */
-import type { JsonSchema, OperationInfo } from '@vandra/core'
+import type { JsonSchema, OperationInfo } from '@vandracms/core'
 
 type Schema = Record<string, unknown>
 type Properties = Record<string, Schema>
@@ -144,7 +144,8 @@ export function openApiDocument(options: OpenApiOptions): Schema {
             in: 'query',
             required: true,
             schema: { type: 'string' },
-            description: 'The JSON query, base64url encoded, as `encodeQuery` from @vandra/core writes it.',
+            description:
+              'The JSON query, base64url encoded, as `encodeQuery` from @vandracms/core writes it.',
           },
           { name: 'If-None-Match', in: 'header', schema: { type: 'string' } },
         ],
@@ -295,7 +296,7 @@ export function openApiDocument(options: OpenApiOptions): Schema {
         bearer: {
           type: 'http',
           scheme: 'bearer',
-          description: 'A token from an auth plugin, such as @vandra/auth-token, or a preview token.',
+          description: 'A token from an auth plugin, such as @vandracms/auth-token, or a preview token.',
         },
       },
     },

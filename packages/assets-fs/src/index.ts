@@ -1,9 +1,9 @@
 /**
- * `@vandra/assets-fs` (spec section 06): an asset store that keeps files in a
+ * `@vandracms/assets-fs` (spec section 06): an asset store that keeps files in a
  * local folder, typically `public/media`, so the site serves them itself.
  *
  * ```ts
- * import { fsAssets } from '@vandra/assets-fs'
+ * import { fsAssets } from '@vandracms/assets-fs'
  * export default defineConfig({ assets: fsAssets({ dir: './public/media', baseUrl: '/media' }) })
  * ```
  *
@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
-import { type AssetMeta, type AssetStore, VandraError } from '@vandra/core'
+import { type AssetMeta, type AssetStore, VandraError } from '@vandracms/core'
 
 export interface FsAssetsOptions {
   /** The folder published files are kept in, which the site serves. A relative path is resolved against the working directory. */

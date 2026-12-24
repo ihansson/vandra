@@ -1,4 +1,4 @@
-import { runAssetStoreConformance } from '@vandra/connector-testkit'
+import { runAssetStoreConformance } from '@vandracms/connector-testkit'
 import { vercelBlobAssets } from '../src/index.js'
 import { createFakeBlob } from './fake-blob.js'
 

@@ -13,7 +13,7 @@
  *     {"v":1,"id":"home","type":"page","path":["title"]}
  *
  * Nothing in this file touches the DOM or the schema, so the preview script
- * can import it on its own (`@vandra/core/stega`).
+ * can import it on its own (`@vandracms/core/stega`).
  */
 import type { Path } from '../errors.js'
 

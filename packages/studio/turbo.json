@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "dependsOn": ["@vandra/core#build", "@vandra/client#build"]
+      "dependsOn": ["@vandracms/core#build", "@vandracms/client#build"]
     }
   }
 }

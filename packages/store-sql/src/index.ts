@@ -1,5 +1,5 @@
 /**
- * The implementation `@vandra/store-sqlite` and `@vandra/store-postgres`
+ * The implementation `@vandracms/store-sqlite` and `@vandracms/store-postgres`
  * share (spec section 06). Not published for direct use.
  */
 export type { Row, SqlDriver, SqlExecutor } from './driver.js'

@@ -16,7 +16,7 @@ import {
   type Path,
   type StoredDocument,
   type ValidationIssue,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type StudioError, toStudioError } from './adapter.js'
 import type { StudioApi } from './api.js'
 import { overlaps, stepPath } from './history.js'

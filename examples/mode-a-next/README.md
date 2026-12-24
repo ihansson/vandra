@@ -1,6 +1,6 @@
 # vandra-example-mode-a-next
 
-A site whose content lives in this repository, edited with [Vandra](https://github.com/vandra-cms/vandra). No account, server or database is needed.
+A site whose content lives in this repository, edited with [Vandra](https://github.com/ihansson/vandra). No account, server or database is needed.
 
 ```sh
 npm run studio   # the Studio and API on http://127.0.0.1:4321

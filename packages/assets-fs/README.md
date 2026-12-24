@@ -1,10 +1,10 @@
-# @vandra/assets-fs
+# @vandracms/assets-fs
 
 An asset store that keeps uploaded files in a local folder, typically `public/media`, so the site serves them as static files (spec section 06). It is the asset store for mode A, where everything lives in the repository.
 
 ```ts
 // vandra.config.ts
-import { fsAssets } from '@vandra/assets-fs'
+import { fsAssets } from '@vandracms/assets-fs'
 
 export default defineConfig({
   schema,
@@ -23,7 +23,7 @@ export default defineConfig({
 
 **Files in `dir` are public as soon as they are there.** A new upload is kept in `stagingDir` and moved into `dir` when the first document that uses it is published, and moved back when its asset is unpublished or deleted. Keep `.vandra/` out of the repository and out of anything the site serves.
 
-It passes the asset store conformance kit in `@vandra/connector-testkit`. It declares `staging`, and neither `signedUpload` nor `signedRead`, so uploads go through the Vandra server and `url` returns the same public path every time.
+It passes the asset store conformance kit in `@vandracms/connector-testkit`. It declares `staging`, and neither `signedUpload` nor `signedRead`, so uploads go through the Vandra server and `url` returns the same public path every time.
 
 ## Design decisions
 

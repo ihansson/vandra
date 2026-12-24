@@ -1,17 +1,17 @@
 /**
- * The Studio half of `@vandra/auth-token`: an "API tokens" screen on the
+ * The Studio half of `@vandracms/auth-token`: an "API tokens" screen on the
  * rail, to make, list and revoke tokens without a terminal. Register it in
  * the Studio config:
  *
  * ```ts
- * import { tokenStudio } from '@vandra/auth-token/studio'
+ * import { tokenStudio } from '@vandracms/auth-token/studio'
  * export default defineStudio({ plugins: [tokenStudio()] })
  * ```
  *
- * It depends on React, `@vandra/ui` and core's plugin contract, never on
- * `@vandra/studio`, which nothing may depend on (spec section 11).
+ * It depends on React, `@vandracms/ui` and core's plugin contract, never on
+ * `@vandracms/studio`, which nothing may depend on (spec section 11).
  */
-import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
+import { defineStudioPlugin, type StudioPlugin } from '@vandracms/core'
 import type { ComponentType } from 'react'
 import { TokensTool } from './TokensTool.js'
 import { AUTH_TOKEN_ENGLISH } from './tokens.js'

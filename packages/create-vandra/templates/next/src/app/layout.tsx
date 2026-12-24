@@ -1,4 +1,4 @@
-import { VandraPreview } from '@vandra/preview/next'
+import { VandraPreview } from '@vandracms/preview/next'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'

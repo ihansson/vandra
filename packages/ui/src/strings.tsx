@@ -51,7 +51,7 @@ export interface Strings {
   list(items: readonly string[], type?: 'conjunction' | 'disjunction' | 'unit'): string
 }
 
-/** The English strings of `@vandra/ui`'s own components. */
+/** The English strings of `@vandracms/ui`'s own components. */
 export const uiStrings = {
   'ui.close': 'Close',
   'ui.dismiss': 'Dismiss',
@@ -302,7 +302,7 @@ const DEFAULT_STRINGS = createStrings(FALLBACK_LOCALE, { [FALLBACK_LOCALE]: uiSt
 
 const StringsContext = createContext<Strings>(DEFAULT_STRINGS)
 
-/** Give the screens below their strings. Without one, `@vandra/ui`'s components speak English. */
+/** Give the screens below their strings. Without one, `@vandracms/ui`'s components speak English. */
 export function StringsProvider({ value, children }: { value: Strings; children?: ReactNode }) {
   return <StringsContext.Provider value={value}>{children}</StringsContext.Provider>
 }

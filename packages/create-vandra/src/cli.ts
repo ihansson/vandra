@@ -118,7 +118,7 @@ export async function main(argv: string[], io: CliIo): Promise<number> {
   const protocol = pm === 'npm' || pm === 'bun' ? 'file:' : 'link:'
   const link = values.link ? path.resolve(io.cwd, values.link) : undefined
   const vandraSpec = link
-    ? (name: VandraPackage) => `${protocol}${path.join(link, 'packages', name.replace('@vandra/', ''))}`
+    ? (name: VandraPackage) => `${protocol}${path.join(link, 'packages', name.replace('@vandracms/', ''))}`
     : undefined
 
   let result: Awaited<ReturnType<typeof createProject>>

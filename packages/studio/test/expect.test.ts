@@ -1,5 +1,5 @@
-import { createCore, defineSchema, defineType, f, type PatchStep } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { createCore, defineSchema, defineType, f, type PatchStep } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { createApi, createCoreAdapter, DocumentSession } from '../src/index.js'
 import { expectFrom, prefixSteps } from '../src/model.js'

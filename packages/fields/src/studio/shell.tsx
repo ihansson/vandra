@@ -3,12 +3,18 @@
  * writes a value, and a field frame with the Studio's own class names, so the
  * inputs look like the built-in ones without importing the Studio.
  */
-import { type FieldManifest, getAtPath, type PatchStep, type Path, type ValidationIssue } from '@vandra/core'
+import {
+  type FieldManifest,
+  getAtPath,
+  type PatchStep,
+  type Path,
+  type ValidationIssue,
+} from '@vandracms/core'
 import type { ReactNode } from 'react'
 
 /**
  * The props the Studio gives a custom input. The same shape as
- * `FieldInputProps` in `@vandra/studio`; a type test keeps the two in step.
+ * `FieldInputProps` in `@vandracms/studio`; a type test keeps the two in step.
  */
 export interface FieldInputProps {
   name: string

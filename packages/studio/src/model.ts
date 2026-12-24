@@ -13,7 +13,7 @@ import {
   type SchemaManifest,
   type TypeManifest,
   type ValidationIssue,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 import { englishStrings, type Translate, translator } from './strings/index.js'
 

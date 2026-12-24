@@ -1,4 +1,4 @@
-import { defineSchema, defineType, f, type StoredDocument } from '@vandra/core'
+import { defineSchema, defineType, f, type StoredDocument } from '@vandracms/core'
 
 const TIME = '2026-12-01T09:30:00.000Z'
 

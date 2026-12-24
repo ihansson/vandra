@@ -1,16 +1,16 @@
-# @vandra/preview
+# @vandracms/preview
 
 Live preview and click to edit for a site that shows Vandra content (spec section 09, "Live preview" and "Seeing where content comes from"). It runs in the browser, on the preview page only, and has no framework in it. Framework adapters are subpaths.
 
 ```ts
 // Any site: one call on the preview page.
-import { enablePreview } from '@vandra/preview'
+import { enablePreview } from '@vandracms/preview'
 enablePreview({ server: 'http://127.0.0.1:4321' })
 ```
 
 ```tsx
 // Next.js: in the root layout, while previewing.
-import { VandraPreview } from '@vandra/preview/next'
+import { VandraPreview } from '@vandracms/preview/next'
 {
   preview ? <VandraPreview server="http://127.0.0.1:4321" /> : null
 }
@@ -32,14 +32,14 @@ What it does:
 | `handshakeMs` | How long to wait for the Studio to answer before using the change feed. 1500 by default                |
 | `onError`     | Told when a refresh fails. Defaults to `console.error`                                                 |
 
-| Piece         | Entry points                                                        | Source            |
-| ------------- | ------------------------------------------------------------------- | ----------------- |
-| Live preview  | `enablePreview`                                                     | `src/live.ts`     |
-| The morph     | `morphPage`, `morphDocument`, `morphChildren`, `KEEP_ATTRIBUTE`     | `src/morph.ts`    |
-| Click to edit | `createOverlay`                                                     | `src/overlay.ts`  |
-| Messages      | `PROTOCOL`, `isPageMessage`, `isStudioMessage`, `editRoute`         | `src/protocol.ts` |
-| Markers       | `stegaClean`, `stegaSources`, `hasStega`, from `@vandra/core/stega` | core              |
-| Next.js       | `VandraPreview`                                                     | `src/next.tsx`    |
+| Piece         | Entry points                                                           | Source            |
+| ------------- | ---------------------------------------------------------------------- | ----------------- |
+| Live preview  | `enablePreview`                                                        | `src/live.ts`     |
+| The morph     | `morphPage`, `morphDocument`, `morphChildren`, `KEEP_ATTRIBUTE`        | `src/morph.ts`    |
+| Click to edit | `createOverlay`                                                        | `src/overlay.ts`  |
+| Messages      | `PROTOCOL`, `isPageMessage`, `isStudioMessage`, `editRoute`            | `src/protocol.ts` |
+| Markers       | `stegaClean`, `stegaSources`, `hasStega`, from `@vandracms/core/stega` | core              |
+| Next.js       | `VandraPreview`                                                        | `src/next.tsx`    |
 
 A page whose content is drawn in the browser from data, rather than rendered on the server, passes its own `refresh` that loads its data again: `enablePreview({ server, refresh: () => queryClient.invalidateQueries() })`.
 

@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/auth-token",
+  "name": "@vandracms/auth-token",
   "version": "0.0.0",
   "description": "API and agent tokens for Vandra, stored hashed, with action and type scopes",
   "license": "MIT",
@@ -27,17 +27,17 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./schema": {
-      "@vandra/source": "./src/schema.ts",
+      "@vandracms/source": "./src/schema.ts",
       "types": "./dist/schema.d.ts",
       "default": "./dist/schema.js"
     },
     "./studio": {
-      "@vandra/source": "./src/studio/index.ts",
+      "@vandracms/source": "./src/studio/index.ts",
       "types": "./dist/studio/index.d.ts",
       "default": "./dist/studio/index.js"
     }
@@ -53,23 +53,23 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^",
-    "@vandra/ui": "workspace:^",
+    "@vandracms/core": "workspace:^",
+    "@vandracms/ui": "workspace:^",
     "react": "^19.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vandra/core": "workspace:*",
-    "@vandra/server": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
-    "@vandra/studio": "workspace:*",
-    "@vandra/ui": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/server": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
+    "@vandracms/studio": "workspace:*",
+    "@vandracms/ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "peerDependenciesMeta": {
-    "@vandra/ui": {
+    "@vandracms/ui": {
       "optional": true
     },
     "react": {

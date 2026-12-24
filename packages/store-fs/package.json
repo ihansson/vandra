@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/store-fs",
+  "name": "@vandracms/store-fs",
   "version": "0.0.0",
   "description": "File system document store for Vandra: one JSON file per document, with local drafts",
   "license": "MIT",
@@ -33,7 +33,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -49,11 +49,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@vandra/connector-testkit": "workspace:*",
-    "@vandra/core": "workspace:*",
+    "@vandracms/connector-testkit": "workspace:*",
+    "@vandracms/core": "workspace:*",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

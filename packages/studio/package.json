@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/studio",
+  "name": "@vandracms/studio",
   "version": "0.0.0",
   "description": "Vandra Studio: the editing UI, generated from the schema manifest",
   "license": "MIT",
@@ -33,22 +33,22 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./serve": {
-      "@vandra/source": "./src/serve.ts",
+      "@vandracms/source": "./src/serve.ts",
       "types": "./dist/serve.d.ts",
       "default": "./dist/serve.js"
     },
     "./build": {
-      "@vandra/source": "./src/build.ts",
+      "@vandracms/source": "./src/build.ts",
       "types": "./dist/build.d.ts",
       "default": "./dist/build.js"
     },
     "./boot": {
-      "@vandra/source": "./src/boot.tsx",
+      "@vandracms/source": "./src/boot.tsx",
       "types": "./dist/boot.d.ts",
       "default": "./dist/boot.js"
     },
@@ -79,10 +79,10 @@
     "@portabletext/editor": "8.3.0",
     "@portabletext/patches": "4.0.0",
     "@portabletext/schema": "3.1.2",
-    "@vandra/client": "workspace:*",
-    "@vandra/fields": "workspace:*",
-    "@vandra/preview": "workspace:*",
-    "@vandra/ui": "workspace:*",
+    "@vandracms/client": "workspace:*",
+    "@vandracms/fields": "workspace:*",
+    "@vandracms/preview": "workspace:*",
+    "@vandracms/ui": "workspace:*",
     "@vitejs/plugin-react": "^6.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -92,13 +92,13 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vandra/core": "workspace:*",
-    "@vandra/server": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/server": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "axe-core": "4.14.1",
     "playwright": "1.66.0"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

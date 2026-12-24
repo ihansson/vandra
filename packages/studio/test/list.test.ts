@@ -1,4 +1,4 @@
-import type { SchemaManifest, TypeManifest } from '@vandra/core'
+import type { SchemaManifest, TypeManifest } from '@vandracms/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isPublishShortcut, shortcutText } from '../src/ui/commands.js'
 import { listEntries, readListView, thumbnailField, writeListView } from '../src/ui/list.js'

@@ -1,13 +1,13 @@
 /**
- * `@vandra/store-sqlite` (spec section 06): documents in one SQLite file,
+ * `@vandracms/store-sqlite` (spec section 06): documents in one SQLite file,
  * with queries, drafts, history and search run by the database.
  *
  * ```ts
- * import { sqliteStore } from '@vandra/store-sqlite'
+ * import { sqliteStore } from '@vandracms/store-sqlite'
  * export default defineConfig({ schema, store: sqliteStore({ path: './data/content.db' }) })
  * ```
  */
-import type { AnySchema } from '@vandra/core'
+import type { AnySchema } from '@vandracms/core'
 import {
   createSqlStore,
   type Row,
@@ -15,7 +15,7 @@ import {
   type SqlExecutor,
   type SqlHistoryOptions,
   type SqlStore,
-} from '@vandra/store-sql'
+} from '@vandracms/store-sql'
 
 /**
  * A synchronous SQLite database, as `node:sqlite`, `better-sqlite3` and
@@ -52,7 +52,7 @@ export interface SqliteStoreOptions {
 }
 
 export type SqliteStore = SqlStore
-export type { SqlDriver, SqlHistoryOptions } from '@vandra/store-sql'
+export type { SqlDriver, SqlHistoryOptions } from '@vandracms/store-sql'
 
 const STATEMENTS = 256
 

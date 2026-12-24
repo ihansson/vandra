@@ -1,5 +1,5 @@
 /** Small defaults for slots that several screens draw. */
-import { EmptyState } from '@vandra/ui'
+import { EmptyState } from '@vandracms/ui'
 import type { StudioSlotProps } from '../slots.js'
 
 /** The `EmptyState` slot's default: a sentence, and the action that fills the region. */

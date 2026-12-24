@@ -4,7 +4,7 @@
  * shell registers navigation and the scheme and density switches; an open
  * document registers its actions for as long as it is open.
  */
-import type { Command } from '@vandra/ui'
+import type { Command } from '@vandracms/ui'
 import { createContext, useContext, useEffect, useId, useRef } from 'react'
 
 export type { Command }

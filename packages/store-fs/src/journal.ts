@@ -12,7 +12,7 @@
  */
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { isValidId, type Perspective } from '@vandra/core'
+import { isValidId, type Perspective } from '@vandracms/core'
 import { fileOf, isTypeFolder, type Roots } from './layout.js'
 
 export interface JournalPut {

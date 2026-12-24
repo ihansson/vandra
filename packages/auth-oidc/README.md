@@ -1,10 +1,10 @@
-# @vandra/auth-oidc
+# @vandracms/auth-oidc
 
 Sign in with any OpenID Connect provider for Vandra (spec sections 08 and 10): Okta, Entra ID, Google, Auth0, Keycloak, Authentik, Zitadel and the rest.
 
 ```ts
 // vandra.config.ts
-import { oidcAuth } from '@vandra/auth-oidc'
+import { oidcAuth } from '@vandracms/auth-oidc'
 export default defineConfig({
   schema,
   store,
@@ -21,7 +21,7 @@ export default defineConfig({
 })
 
 // schema.ts
-import { oidcSchema } from '@vandra/auth-oidc/schema'
+import { oidcSchema } from '@vandracms/auth-oidc/schema'
 export default defineSchema({ types, plugins: [oidcSchema()] })
 ```
 
@@ -49,7 +49,7 @@ A failed sign-in comes back with `vandra-login-error=denied|expired|not_allowed|
 
 ## Roles
 
-`roles` puts role names in `claims.roles` for a role plugin such as `@vandra/access-roles`:
+`roles` puts role names in `claims.roles` for a role plugin such as `@vandracms/access-roles`:
 
 ```ts
 roles: { claim: 'groups', map: { 'cms-admins': ['admin'], 'cms-editors': ['editor'] } }
@@ -106,7 +106,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 13. **Rules and roles are checked at sign-in only.** Someone removed from a group keeps working until their session ends, unless they are signed out with the `signOut` operation (above), which is the way to remove one person at once. Changing `allow`, `roles`, the issuer or the client id changes the fingerprint and signs everybody out. Rotating `secret` does the same. A `check` or `roles` function is fingerprinted by its source text.
 14. **The actor is `<provider>:<sub>`**, kind `person`, with `claims.oidc` holding the provider, issuer, `sub` and verified email, and `claims.roles` when `roles` is set. The provider id defaults to `oidc`, and `system`, `local`, `preview` and `anonymous` are refused because core keeps those actor ids.
 15. **One account document per person, `authOidc.account` (or `authOidc<Provider>.account`), with the id `<provider>-<hex of the first 16 bytes of SHA-256 of the sub>`**, because a `sub` may hold characters a document id cannot. It holds the `sub`, name, verified email and picture so history can show them without calling the provider. It is written through core operations as `system:auth-oidc` only when the profile changed, and is hidden from every other actor. A failed write does not stop the sign-in.
-16. **`return` is honoured when it is a path on this server or a URL on the same origin**, as in `@vandra/auth-github`. The default is the Studio at `<mount>/studio`, or `redirect`.
+16. **`return` is honoured when it is a path on this server or a URL on the same origin**, as in `@vandracms/auth-github`. The default is the Studio at `<mount>/studio`, or `redirect`.
 17. **The callback URL is worked out from the request**, next to the start route and on the same origin. Behind a proxy that changes the host or the protocol, set `callbackUrl`.
 18. **Sign-out is POST only, refuses another origin, and is local.** It ends the Vandra session but not the one at the provider. RP-initiated logout (`end_session_endpoint`) is not offered in this version, since it needs the ID token kept around.
 19. **Every call to the provider has a 10 second timeout, refuses redirects and reads at most 1 MB**, and any failure fails the sign-in closed.
@@ -114,4 +114,4 @@ These are the settled decisions that matter inside this package. What Vandra pro
 
 ## Testing
 
-The tests run the whole flow through `@vandra/server` against a fake provider (`test/fake-oidc.ts`) that serves discovery and a JWKS, signs real ID tokens with RS256 or ES256, and checks client authentication, one-time codes bound to the redirect URI and the PKCE verifier. A table of tampered tokens checks each ID token rule. A check against a real provider is still to be done by hand.
+The tests run the whole flow through `@vandracms/server` against a fake provider (`test/fake-oidc.ts`) that serves discovery and a JWKS, signs real ID tokens with RS256 or ES256, and checks client authentication, one-time codes bound to the redirect URI and the PKCE verifier. A table of tampered tokens checks each ID token rule. A check against a real provider is still to be done by hand.

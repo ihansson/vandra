@@ -17,10 +17,10 @@ Vandra is four layers: clients, surfaces, core and connectors. Each layer talks 
 
 | Layer | What it is | Ships as |
 | --- | --- | --- |
-| Clients | Studio (editing UI, [section 14](14-studio.md)), the typed client used by frontends, the CLI, and AI agents | `@vandra/studio`, `@vandra/client`, `vandra` |
-| Surfaces | Transports that expose operations: in-process calls, HTTP, MCP, and optionally GraphQL | `@vandra/server`, `@vandra/mcp`, `@vandra/graphql` |
-| Core | Schema, validation, the operations layer, the query engine, access checks, the plugin host | `@vandra/core` |
-| Connectors | Document stores and asset stores | `@vandra/store-*`, `@vandra/assets-*` |
+| Clients | Studio (editing UI, [section 14](14-studio.md)), the typed client used by frontends, the CLI, and AI agents | `@vandracms/studio`, `@vandracms/client`, `vandra` |
+| Surfaces | Transports that expose operations: in-process calls, HTTP, MCP, and optionally GraphQL | `@vandracms/server`, `@vandracms/mcp`, `@vandracms/graphql` |
+| Core | Schema, validation, the operations layer, the query engine, access checks, the plugin host | `@vandracms/core` |
+| Connectors | Document stores and asset stores | `@vandracms/store-*`, `@vandracms/assets-*` |
 
 The frontend (any client), the backend (core plus a surface) and the data store (a connector) are independent packages that meet at two interfaces: the operation registry above core and the store interface below it.
 
@@ -33,7 +33,7 @@ Content may be stored as files, as rows or behind an API. Clients never see the 
 An operation is a named function with a typed input, a typed output and a required permission. Examples are `documents.query`, `documents.patch`, `documents.publish` and `assets.upload`. Core registers the built-in operations and plugins register more.
 
 ```ts
-import { defineOperation, s } from '@vandra/core'
+import { defineOperation, s } from '@vandracms/core'
 
 export const publish = defineOperation({
   name: 'documents.publish',
@@ -96,8 +96,8 @@ A project has two required files and one optional file. The split is what keeps 
 ```ts
 // vandra.config.ts
 import { defineConfig } from 'vandra'
-import { fsStore } from '@vandra/store-fs'
-import { fsAssets } from '@vandra/assets-fs'
+import { fsStore } from '@vandracms/store-fs'
+import { fsAssets } from '@vandracms/assets-fs'
 import { schema } from './schema'
 
 export default defineConfig({
@@ -125,9 +125,9 @@ export default defineConfig({
 
 - Core, the server and the client are ESM-only TypeScript with no Node-specific imports. The server entry point is a function from `Request` to `Promise<Response>`, which every current JavaScript runtime and framework can mount.
 - Core and the server keep no module-level mutable state. Everything lives on the instance returned by `createHandler(config)`, so several isolated instances can run in one process.
-- Connectors may depend on a runtime. `@vandra/store-fs` needs a file system, so it runs on Node, Bun and Deno but not on Workers.
+- Connectors may depend on a runtime. `@vandracms/store-fs` needs a file system, so it runs on Node, Bun and Deno but not on Workers.
 - The minimum Node version is 22.13, and at 1.0 it will be the oldest release line still in maintenance.
-- `@vandra/server` imports nothing from Node at its main entry. `serve`, which starts a Node HTTP server, and the address-pinned URL downloader are at `@vandra/server/node`.
+- `@vandracms/server` imports nothing from Node at its main entry. `serve`, which starts a Node HTTP server, and the address-pinned URL downloader are at `@vandracms/server/node`.
 
 ## What core deliberately does not contain
 

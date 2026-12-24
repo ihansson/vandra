@@ -1,4 +1,4 @@
-import { memoryStore } from '@vandra/store-memory'
+import { memoryStore } from '@vandracms/store-memory'
 import { runStoreConformance } from '../src/index.js'
 
 runStoreConformance(() => memoryStore(), { name: 'memory' })

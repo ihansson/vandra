@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { fsAssets } from '@vandra/assets-fs'
+import { fsAssets } from '@vandracms/assets-fs'
 import {
   type Actor,
   createHost,
@@ -17,9 +17,9 @@ import {
   defineType,
   f,
   s,
-} from '@vandra/core'
-import { fetchDownload } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { fetchDownload } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMcpServer, GUIDE_RESOURCE, type McpServerOptions, SCHEMA_RESOURCE } from '../src/index.js'
 

@@ -1,9 +1,9 @@
 ---
-"@vandra/core": patch
-"@vandra/store-sql": patch
-"@vandra/store-sqlite": patch
-"@vandra/store-postgres": patch
-"@vandra/store-fs": patch
+"@vandracms/core": patch
+"@vandracms/store-sql": patch
+"@vandracms/store-sqlite": patch
+"@vandracms/store-postgres": patch
+"@vandracms/store-fs": patch
 "vandra": patch
 ---
 

@@ -1,15 +1,15 @@
 /**
  * Checks the prebuilt Studio against the real HTTP server: the static files
- * from `dist/app` beside `@vandra/server`'s routes on one origin, as `vandra
+ * from `dist/app` beside `@vandracms/server`'s routes on one origin, as `vandra
  * dev` will serve them. Run `pnpm build` first.
  */
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { Readable } from 'node:stream'
-import { builtinOperations, defineSchema, defineType, f } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import { builtinOperations, defineSchema, defineType, f } from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { chromium } from 'playwright'
 
 const schema = defineSchema({

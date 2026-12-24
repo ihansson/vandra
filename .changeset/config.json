@@ -2,11 +2,11 @@
   "$schema": "https://unpkg.com/@changesets/config/schema.json",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@vandra/*", "vandra", "create-vandra"]],
+  "fixed": [["@vandracms/*", "vandra", "create-vandra"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@vandra/bench-*"],
+  "ignore": ["@vandracms/bench-*"],
   "format": false
 }

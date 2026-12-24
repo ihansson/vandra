@@ -1,7 +1,7 @@
 /**
  * Checking a transform read from an address, and running it with sharp.
  */
-import type { VandraImageTransform } from '@vandra/client/image'
+import type { VandraImageTransform } from '@vandracms/client/image'
 
 /** The output formats the route writes. */
 export const IMAGE_FORMATS = ['avif', 'webp', 'jpeg', 'png'] as const
@@ -88,7 +88,7 @@ export function loadSharp(): Promise<Sharp> {
     (error: unknown) => {
       loaded = undefined
       throw new Error(
-        '@vandra/images needs sharp, which is not installed. Add it to the project: npm install sharp',
+        '@vandracms/images needs sharp, which is not installed. Add it to the project: npm install sharp',
         { cause: error },
       )
     },

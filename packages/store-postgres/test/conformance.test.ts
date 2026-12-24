@@ -1,4 +1,4 @@
-import { runStoreConformance } from '@vandra/connector-testkit'
+import { runStoreConformance } from '@vandracms/connector-testkit'
 import { afterAll } from 'vitest'
 import { closeDatabase, emptyStore, real } from './database.js'
 

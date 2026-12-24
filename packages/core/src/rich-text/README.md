@@ -32,7 +32,7 @@ await core.call(
 | Code, image, table, rule    | `markdownBlocks`, `markdownRichTable`, `markdownBlocksOf`         | `blocks.ts`, `markdown.ts`                                  |
 | A keyed list as block steps | `diffBlocks`                                                      | `diff.ts`                                                   |
 
-`diffBlocks`, `markdownBlocks` and `markdownRichTable` are exported from `@vandra/core`, because they need no library. Everything else here is exported from `@vandra/core/markdown`.
+`diffBlocks`, `markdownBlocks` and `markdownRichTable` are exported from `@vandracms/core`, because they need no library. Everything else here is exported from `@vandracms/core/markdown`.
 
 ## What a patch can say
 
@@ -59,7 +59,7 @@ A localised rich text field is addressed per locale, as `['body', 'en']`.
 Markdown has its own syntax for these four, and Portable Text has no text block for them. A rich text field takes them when it declares the matching blocks. Core ships the definitions:
 
 ```ts
-import { f, markdownBlocks } from '@vandra/core'
+import { f, markdownBlocks } from '@vandracms/core'
 
 body: f.richText({ blocks: { ...markdownBlocks, callToAction: f.object({ label: f.string() }) } })
 ```
@@ -90,7 +90,7 @@ In a query with `richText: 'markdown'`, references and assets inside the Markdow
 
 These are the settled decisions that matter inside this package. What Vandra promises to the people who use it is in the [specification](../../../../spec/README.md), here [section 03](../../../../spec/03-data-model.md). Where the two differ, the specification is right and this list has a bug.
 
-1. **The converter is behind `@vandra/core/markdown`, and core loads it on first use.** `@vandra/core` itself does not import it, so the Studio and frontends that import core for the schema builder do not bundle a Markdown parser. `@portabletext/markdown` and `@portabletext/schema` are pinned to exact versions and are core's only dependencies. Only `markdown.ts` and `schema.ts` import them.
+1. **The converter is behind `@vandracms/core/markdown`, and core loads it on first use.** `@vandracms/core` itself does not import it, so the Studio and frontends that import core for the schema builder do not bundle a Markdown parser. `@portabletext/markdown` and `@portabletext/schema` are pinned to exact versions and are core's only dependencies. Only `markdown.ts` and `schema.ts` import them.
 2. **Seven operations take the option**: `documents.get`, `documents.query`, `documents.create`, `documents.createTranslation`, `documents.patch`, `documents.patchMany` and `documents.validate`. `documents.history` and `documents.restore` do not yet.
 3. **The option covers both directions of a call.** A write with `richText: 'markdown'` also returns its document with rich text as Markdown.
 4. **With the option, Portable Text is still accepted.** A string where rich text is expected is parsed as Markdown, and an array is taken as it is. Without the option a string is a type error, as before.

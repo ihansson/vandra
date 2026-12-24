@@ -8,10 +8,10 @@ import {
   defineType,
   f,
   type ServerPlugin,
-} from '@vandra/core'
-import { schedule } from '@vandra/schedule'
-import { scheduleSchema } from '@vandra/schedule/schema'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { schedule } from '@vandracms/schedule'
+import { scheduleSchema } from '@vandracms/schedule/schema'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { MAX_DOCUMENTS, RELEASE_TYPE, releases } from '../src/index.js'
 import { releasesSchema } from '../src/schema.js'
@@ -463,7 +463,7 @@ describe('scheduling a release', () => {
     expect(error.message).toContain('publish schedule of its own')
   })
 
-  it('publishes on demand only without @vandra/schedule', async () => {
+  it('publishes on demand only without @vandracms/schedule', async () => {
     const t = setup({ scheduling: false })
     await t.launch()
     const { release } = await t.call('releases.create', { title: 'Launch', documents: ['grace'] })

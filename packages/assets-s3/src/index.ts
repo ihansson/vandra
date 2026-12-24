@@ -1,9 +1,9 @@
 /**
- * `@vandra/assets-s3` (spec section 06): an asset store that keeps files in
+ * `@vandracms/assets-s3` (spec section 06): an asset store that keeps files in
  * an S3-compatible bucket, such as Amazon S3, Cloudflare R2 or MinIO.
  *
  * ```ts
- * import { s3Assets } from '@vandra/assets-s3'
+ * import { s3Assets } from '@vandracms/assets-s3'
  * export default defineConfig({
  *   assets: s3Assets({ bucket: 'my-site', region: 'eu-west-1', publicUrl: 'https://media.example.com' }),
  * })
@@ -16,7 +16,7 @@
  * bucket, and copied to the published prefix when the first document that
  * uses them is published (`staging`).
  */
-import { type AssetMeta, type AssetStore, type SignedUpload, VandraError } from '@vandra/core'
+import { type AssetMeta, type AssetStore, type SignedUpload, VandraError } from '@vandracms/core'
 import {
   type Credentials,
   presign,
@@ -123,7 +123,7 @@ export interface S3AssetStore extends AssetStore {
 /** A key is one file name: letters, digits, `.`, `_` and `-`, never a path. */
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/
 
-/** The kinds of file accepted by default, as `@vandra/assets-fs` accepts them. */
+/** The kinds of file accepted by default, as `@vandracms/assets-fs` accepts them. */
 export const DEFAULT_EXTENSIONS: readonly string[] = Object.freeze([
   // Images
   'avif',

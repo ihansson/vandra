@@ -1,6 +1,6 @@
 /**
  * The package most projects install. It re-exports the schema entry points
- * and the config and plugin entry points from `@vandra/core`. The CLI lives
+ * and the config and plugin entry points from `@vandracms/core`. The CLI lives
  * in `./cli` and is reachable from code as `vandra/cli`.
  */
 export {
@@ -28,4 +28,4 @@ export {
   s,
   sessionCookie,
   type TypeName,
-} from '@vandra/core'
+} from '@vandracms/core'

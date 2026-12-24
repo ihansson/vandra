@@ -1,10 +1,10 @@
-# @vandra/webhooks
+# @vandracms/webhooks
 
 Signed HTTP callbacks on document events (spec sections 08 and 09). The usual use is to rebuild a static site when something is published in the database mode, or to tell a search index or a cache that a document changed. With content in git (mode A) the push is the trigger and no webhook is needed.
 
 ```ts
 // vandra.config.ts
-import { webhooks } from '@vandra/webhooks'
+import { webhooks } from '@vandracms/webhooks'
 
 export default defineConfig({
   schema,
@@ -67,7 +67,7 @@ Each entry of `changes` is what `data` holds in a single request. The log names 
 Headers: `webhook-id` (the delivery's id, the same on every retry), `webhook-timestamp` (seconds) and `webhook-signature` (`v1,<base64 HMAC-SHA256 of "<id>.<timestamp>.<body>">`). Any Standard Webhooks library verifies them, and so does this package, with nothing else from Vandra:
 
 ```ts
-import { verifyWebhook } from '@vandra/webhooks/verify'
+import { verifyWebhook } from '@vandracms/webhooks/verify'
 
 export async function POST(request: Request) {
   const { payload } = await verifyWebhook({
@@ -129,7 +129,7 @@ A timer does not outlive a function call, and memory does not outlive the functi
 webhooks({ endpoints, outbox: storeOutbox() })
 
 // schema.ts
-import { webhooksSchema } from '@vandra/webhooks/schema'
+import { webhooksSchema } from '@vandracms/webhooks/schema'
 export default defineSchema({ types, plugins: [webhooksSchema()] })
 ```
 

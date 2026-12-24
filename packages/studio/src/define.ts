@@ -10,7 +10,7 @@ import {
   type StudioPlugin as CoreStudioPlugin,
   defineStudioPlugin as defineCoreStudioPlugin,
   type StudioPluginDef,
-} from '@vandra/core'
+} from '@vandracms/core'
 import {
   type Catalogue,
   canonicalLocale,
@@ -21,8 +21,8 @@ import {
   mergeCatalogues,
   placeholders,
   type Strings,
-} from '@vandra/ui'
-import { defineTheme, isTheme, type Theme, type ThemeInput } from '@vandra/ui/theme'
+} from '@vandracms/ui'
+import { defineTheme, isTheme, type Theme, type ThemeInput } from '@vandracms/ui/theme'
 import type { ComponentType } from 'react'
 import { collectPlugins, type StudioCommandContext } from './plugins.js'
 import { checkComponents, type StudioComponents } from './slots.js'
@@ -165,7 +165,7 @@ function checkStrings(config: StudioConfig): void {
         throw new Error(
           owner
             ? `defineStudio: strings.${tag}["${key}"] is not a message of the plugin "${owner.slice(0, -1)}".`
-            : `defineStudio: strings.${tag}["${key}"] is not a Studio message. The names are listed in studioStrings from '@vandra/studio'.`,
+            : `defineStudio: strings.${tag}["${key}"] is not a Studio message. The names are listed in studioStrings from '@vandracms/studio'.`,
         )
       }
       const known = placeholders(source)

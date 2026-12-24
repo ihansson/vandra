@@ -87,7 +87,7 @@ vandra/
 | Tests | Vitest for runtime tests, type-level tests with `expectTypeOf`, Playwright for the Studio, with axe for accessibility. One command, `pnpm check`, runs lint, the API reports, typecheck, tests, every build and the type benchmark. The Studio's browser checks are run separately |
 | Type performance | A benchmark that compiles reference schemas of 20, 100 and 200 types and fails `pnpm check` over budget. CI runners are slower than a developer's machine, so CI reports its timings without failing |
 | Releases | Changesets, with all `@vandracms/*` packages versioned together until 1.0 |
-| Supply chain | To be published from CI with npm provenance. No install scripts in any package. Third-party code in the Studio bundle is listed with its licence texts in `THIRD-PARTY-NOTICES.md` |
+| Supply chain | Published from CI with npm provenance, through trusted publishing, so no npm token is stored. No install scripts in any package. Third-party code in the Studio bundle is listed with its licence texts in `THIRD-PARTY-NOTICES.md` |
 | Public API | Each package with a frozen API keeps an `api.md` report of its exports. `pnpm check` fails when the code and the report differ, so every API change is a deliberate one |
 
 ## Versioning and stability

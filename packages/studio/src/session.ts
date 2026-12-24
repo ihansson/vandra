@@ -530,9 +530,9 @@ export class DocumentSession {
   /**
    * Settle a conflict. Where `choose` says "theirs" the refused changes on
    * that path are dropped. Everything else this editor changed is put on top
-   * of their version, now expecting what they wrote, and saved. A change that
-   * no longer fits their version, such as one inside a block they removed, is
-   * dropped too.
+   * of their version, now expecting what they wrote, and saved. An item kept
+   * or added here goes in beside the neighbour it had, or over their copy when
+   * they have one. A change that no longer fits their version is dropped.
    */
   async resolveConflict(choose: (path: Path) => ConflictChoice): Promise<void> {
     while (this.running) await this.running
@@ -554,12 +554,12 @@ export class DocumentSession {
     }
     const wanted = this.pending.filter(
       (step) =>
-        !dropped.some((path) => overlaps(stepPath(step), path)) &&
+        !dropped.some((path) => overlaps(writtenPath(step), path)) &&
         // A restored item has these changes already.
-        !restored.some((path) => within(stepPath(step), path)),
+        !restored.some((path) => within(writtenPath(step), path)),
     )
     for (const step of wanted) {
-      const [rebased] = expectFrom(doc, [step]) as [PatchStep]
+      const [rebased] = expectFrom(doc, [refitInsert(step, doc, conflict.mine)]) as [PatchStep]
       try {
         doc = applyPatchSteps(doc, [rebased])
         kept.push(rebased)
@@ -709,6 +709,50 @@ function within(path: Path, item: Path): boolean {
   return path.length >= item.length && pathKey(path.slice(0, item.length)) === pathKey(item)
 }
 
+/** What a step writes to: for an insert the new item, not the whole list it goes into. */
+function writtenPath(step: PatchStep): Path {
+  const key = 'insert' in step ? keyOf(step.insert.value) : undefined
+  return 'insert' in step && key !== undefined ? [...step.insert.path, { _key: key }] : stepPath(step)
+}
+
+/** Where `item` of `mine` goes in the same list of `doc`: beside the nearest neighbour both have. */
+function placeOf(
+  doc: SessionDocument,
+  mine: SessionDocument,
+  list: Path,
+  item: unknown,
+): { after?: string; before?: string } | undefined {
+  const siblings = getAtPath(mine, list)
+  if (!Array.isArray(siblings)) return undefined
+  const at = siblings.findIndex((sibling) => keyOf(sibling) === keyOf(item))
+  if (at < 0) return undefined
+  const there = (sibling: unknown) => {
+    const key = keyOf(sibling)
+    return key !== undefined && getAtPath(doc, [...list, { _key: key }]) !== undefined
+  }
+  const after = keyOf(siblings.slice(0, at).findLast(there))
+  if (after !== undefined) return { after }
+  const before = keyOf(siblings.slice(at + 1).find(there))
+  return before !== undefined ? { before } : {}
+}
+
+/**
+ * An insert as it fits `doc`. An item `doc` already has, such as one they
+ * removed and put back, is written over. One whose neighbour is gone goes
+ * beside the nearest one left. Any other step stays as it is.
+ */
+function refitInsert(step: PatchStep, doc: SessionDocument, mine: SessionDocument): PatchStep {
+  if (!('insert' in step)) return step
+  const { path, value, before, after } = step.insert
+  if (keyOf(value) === undefined) return step
+  const item = writtenPath(step)
+  if (getAtPath(doc, item) !== undefined) return { set: { path: item, value } }
+  const beside = before ?? after
+  if (beside === undefined || getAtPath(doc, [...path, { _key: beside }]) !== undefined) return step
+  const place = placeOf(doc, mine, path, value)
+  return place ? { insert: { path, value, ...place } } : step
+}
+
 /**
  * The step that puts back the array item on `path` that `doc` no longer has,
  * as `mine` holds it and beside the same neighbour. `undefined` when nothing
@@ -725,15 +769,7 @@ function restoreItem(
     const value = getAtPath(mine, item)
     if (value === undefined) return undefined
     const list = item.slice(0, -1)
-    const siblings = getAtPath(mine, list) as unknown[]
-    const at = siblings.indexOf(value)
-    const there = (sibling: unknown) => {
-      const key = keyOf(sibling)
-      return key !== undefined && getAtPath(doc, [...list, { _key: key }]) !== undefined
-    }
-    const after = keyOf(siblings.slice(0, at).findLast(there))
-    const before = keyOf(siblings.slice(at + 1).find(there))
-    const place = after !== undefined ? { after } : before !== undefined ? { before } : {}
+    const place = placeOf(doc, mine, list, value) ?? {}
     return { path: item, step: { insert: { path: list, value: structuredClone(value), ...place } } }
   }
   return undefined

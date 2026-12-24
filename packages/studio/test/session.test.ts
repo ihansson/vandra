@@ -14,6 +14,18 @@ import { KeptDocuments, keptKey } from '../src/kept.js'
 import { setStep } from '../src/model.js'
 import { sameContent } from '../src/session.js'
 
+const paragraph = (key: string, text: string) => ({
+  _key: key,
+  _type: 'block',
+  style: 'normal',
+  markDefs: [],
+  children: [{ _key: `${key}s`, _type: 'span', text, marks: [] }],
+})
+const list = (keys: string) => [...keys].map((key) => paragraph(key, key))
+const textAt = (key: string): Path => ['body', { _key: key }, 'children', { _key: `${key}s` }, 'text']
+const texts = (from: Record<string, unknown>) =>
+  (from.body as Array<ReturnType<typeof paragraph>>).map((item) => item.children[0]?.text)
+
 async function setup(options: { drafts?: boolean } = {}) {
   const { core } = await createDemo(options)
   const adapter = createCoreAdapter(core)
@@ -377,46 +389,74 @@ describe('a document session two people write to', () => {
 
   it('puts back an item they removed when "mine" is kept for something in it', async () => {
     const { session, other, stored } = await slow('hello-world')
-    const block = (key: string, text: string) => ({
-      _key: key,
-      _type: 'block',
-      style: 'normal',
-      markDefs: [],
-      children: [{ _key: `${key}s`, _type: 'span', text, marks: [] }],
-    })
-    const text = (key: string): Path => ['body', { _key: key }, 'children', { _key: `${key}s` }, 'text']
-    const words = (from: Record<string, unknown>) =>
-      (from.body as Array<ReturnType<typeof block>>).map((item) => item.children[0]?.text)
-    session.change(
-      setStep(
-        doc(session),
-        ['body'],
-        ['a', 'b', 'c'].map((key) => block(key, key)),
-      ),
-    )
+    session.change(setStep(doc(session), ['body'], list('abc')))
     await session.flush()
     const removeB = () =>
       other['documents.patch']({ id: 'hello-world', patch: [{ remove: { path: ['body'], key: 'b' } }] })
     await removeB()
     session.change([
-      ...setStep(doc(session), text('b'), 'b, by me'),
-      { insert: { path: ['body'], after: 'b', value: block('d', 'after b') } },
+      ...setStep(doc(session), textAt('b'), 'b, by me'),
+      { insert: { path: ['body'], after: 'b', value: paragraph('d', 'after b') } },
       ...setStep(doc(session), ['title'], 'Mine'),
     ])
     await session.flush()
     expect(session.getState().error?.code).toBe('conflict')
     await session.resolveConflict(() => 'mine')
     expect(session.getState()).toMatchObject({ save: 'saved' })
-    expect(words(await stored())).toEqual(['a', 'b, by me', 'after b', 'c'])
+    expect(texts(await stored())).toEqual(['a', 'b, by me', 'after b', 'c'])
     expect((await stored()).title).toBe('Mine')
-    expect(words(doc(session))).toEqual(['a', 'b, by me', 'after b', 'c'])
+    expect(texts(doc(session))).toEqual(['a', 'b, by me', 'after b', 'c'])
 
     // Theirs stays the choice to let it go.
     await removeB()
-    session.change(setStep(doc(session), text('b'), 'again'))
+    session.change(setStep(doc(session), textAt('b'), 'again'))
     await session.flush()
     await session.resolveConflict(() => 'theirs')
-    expect(words(await stored())).toEqual(['a', 'after b', 'c'])
+    expect(texts(await stored())).toEqual(['a', 'after b', 'c'])
+  })
+
+  it('keeps "mine" when they removed the item and put it back while the choice was open', async () => {
+    const { session, other, stored } = await slow('hello-world')
+    await other['documents.patch']({
+      id: 'hello-world',
+      patch: [{ set: { path: ['body'], value: list('ab') } }],
+    })
+    await session.refresh()
+    await other['documents.patch']({ id: 'hello-world', patch: [{ remove: { path: ['body'], key: 'b' } }] })
+    session.change(setStep(doc(session), textAt('b'), 'b, by me'))
+    await session.flush()
+    await other['documents.patch']({
+      id: 'hello-world',
+      patch: [{ insert: { path: ['body'], after: 'a', value: paragraph('b', 'b') } }],
+    })
+    await session.resolveConflict(() => 'mine')
+    // They have changed it since, so the choice is asked again.
+    expect(session.conflict?.paths).toEqual([['body', { _key: 'b' }]])
+    await session.resolveConflict(() => 'mine')
+    expect(session.getState().save).toBe('saved')
+    expect(texts(await stored())).toEqual(['a', 'b, by me'])
+  })
+
+  it('keeps new items when "theirs" is kept for another item of the list', async () => {
+    const { session, other, stored } = await slow('hello-world')
+    await other['documents.patch']({
+      id: 'hello-world',
+      patch: [{ set: { path: ['body'], value: list('abc') } }],
+    })
+    await session.refresh()
+    await other['documents.patch']({
+      id: 'hello-world',
+      patch: [{ set: { path: textAt('a'), value: 'a, by them' } }, { remove: { path: ['body'], key: 'b' } }],
+    })
+    session.change([
+      ...setStep(doc(session), textAt('a'), 'a, by me'),
+      { insert: { path: ['body'], after: 'b', value: paragraph('d', 'after b') } },
+      { insert: { path: ['body'], after: 'c', value: paragraph('e', 'after c') } },
+    ])
+    await session.flush()
+    await session.resolveConflict(() => 'theirs')
+    expect(session.getState().save).toBe('saved')
+    expect(texts(await stored())).toEqual(['a, by them', 'after b', 'c', 'after c'])
   })
 
   it('takes a change it had to wait with once an input lets go', async () => {

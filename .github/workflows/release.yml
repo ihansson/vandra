@@ -4,8 +4,8 @@ name: Release
 #
 # A release is three runs, in this order:
 #
-#   1. snapshot  Publishes 0.0.0-rc-<timestamp> of every package under the `next`
-#                tag. It proves the sign-in, provenance and the tarballs from the
+#   1. snapshot  Publishes 0.0.0-trial-<timestamp> of every package under the
+#                `next` tag. It proves the sign-in, provenance and the tarballs from the
 #                registry without spending a real version. Commits nothing.
 #   2. version   Applies the changesets and opens a pull request with the new
 #                versions and changelogs. Merging it is the go-ahead.
@@ -73,7 +73,9 @@ jobs:
       - name: Apply the changesets as a snapshot
         if: ${{ inputs.mode == 'snapshot' }}
         timeout-minutes: 5
-        run: pnpm changeset version --snapshot rc < /dev/null
+        # Not `rc`: npm keeps an empty 0.0.0-stage of each package from its first
+        # publish, and ^0.0.0-rc-… matches it. The name has to sort after `stage`.
+        run: pnpm changeset version --snapshot trial < /dev/null
 
       - name: Pack every package, to see what would be published
         timeout-minutes: 5

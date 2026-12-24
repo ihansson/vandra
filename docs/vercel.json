@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "buildCommand": "cd .. && pnpm exec turbo run build --filter=vandra-docs",
+  "outputDirectory": "dist",
+  "trailingSlash": true
+}

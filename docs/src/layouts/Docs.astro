@@ -5,11 +5,14 @@ interface Props {
   title?: string
   description?: string | undefined
   current?: string
+  /** For the 404 page, which has no address of its own. */
+  noindex?: boolean
 }
 
 const settings = await getSettings()
 const siteTitle = settings?.title ?? 'Vandra'
-const { title, description, current } = Astro.props
+const { title, description, current, noindex = false } = Astro.props
+const canonical = new URL(Astro.url.pathname, Astro.site)
 ---
 
 <html lang="en">
@@ -18,6 +21,7 @@ const { title, description, current } = Astro.props
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title ? `${title} | ${siteTitle}` : siteTitle}</title>
     {(description ?? settings?.description) && <meta name="description" content={description ?? settings?.description} />}
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
   </head>
   <body>
     <aside>
@@ -30,10 +34,15 @@ const { title, description, current } = Astro.props
           <li class="nav-extra"><a href="/directory/" aria-current={current === 'directory' ? 'page' : undefined}>Community directory</a></li>
           <li><a href="/reference/" aria-current={current === 'reference' ? 'page' : undefined}>Operation reference</a></li>
           <li><a href="/spec/" aria-current={current === 'spec' ? 'page' : undefined}>Specification</a></li>
+          <li class="nav-extra"><a href="https://vandracms.dev">vandracms.dev</a></li>
+          <li><a href="https://github.com/ihansson/vandra">GitHub</a></li>
         </ul>
       </nav>
     </aside>
     <main>
+      <p class="notice">
+        <strong>Vandra is pre-release.</strong> npm has trial versions only, and there is no stable release yet. Details can still change.
+      </p>
       <slot />
     </main>
   </body>
@@ -74,6 +83,13 @@ const { title, description, current } = Astro.props
   }
   a {
     color: inherit;
+  }
+  .notice {
+    margin: 0 0 2rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 6px;
+    font-size: 0.95rem;
   }
   .summary {
     font-size: 1.15rem;

@@ -88,7 +88,7 @@ async function check(name, run) {
   }
 }
 
-/** Open the palette and wait for its search field: letters typed before it has focus are lost. */
+/** Open the palette and wait for its search field to have focus. */
 async function openPalette() {
   await page.keyboard.press('ControlOrMeta+k')
   await page.waitForFunction(() => document.activeElement?.matches('.vs-palette-input'))

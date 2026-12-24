@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ihansson/vandra" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A522.13-339933?logo=node.js&logoColor=white" alt="Node 22.13 or later">
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript strict">
-  <img src="https://img.shields.io/badge/status-pre--release-orange" alt="Pre-release">
+  <a href="https://www.npmjs.com/package/vandra"><img src="https://img.shields.io/npm/v/vandra" alt="npm"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome"></a>
 </p>
 
@@ -33,7 +33,7 @@ Vandra is a free, open source headless CMS written in TypeScript. The editing UI
 Your content model is a TypeScript file. Query result types are inferred straight from it, with no code generation step, so a query that names a missing field fails to compile. Content is edited in the **Studio**, over the **HTTP API**, or by a **coding agent over MCP**, and every operation works the same way through all three.
 
 > [!NOTE]
-> **Vandra is pre-release.** Nothing is published to npm yet, so the quick start below runs from a clone of this repository. The plugin API was frozen at milestone M3. Changes since then only add to it, and each package's `api.md` records every one.
+> **Vandra is in 0.x.** The packages are on npm and share one version. The plugin API was frozen at milestone M3. Changes since then only add to it, and each package's `api.md` records every one.
 
 ## Features
 
@@ -49,29 +49,20 @@ Your content model is a TypeScript file. Query result types are inferred straigh
 
 ## Quick start
 
-You need Node 22.13 or later (the repository's own tooling wants Node 24, as `.nvmrc` says) and pnpm.
+You need Node 22.13 or later.
 
 ```bash
-git clone https://github.com/ihansson/vandra.git
-cd vandra
-pnpm install
-pnpm build
+npm create vandra@latest my-site -- --starter astro
+cd my-site
+npm run studio    # the Studio on http://127.0.0.1:4321/studio/
+npm run dev       # the site on http://localhost:3000, with your drafts in preview
 ```
 
-Make a new project that uses the packages from your clone, then open the Studio:
-
-```bash
-node packages/create-vandra/bin/create-vandra.js ../my-site --starter astro --link . --pm pnpm
-cd ../my-site
-pnpm studio    # the Studio on http://127.0.0.1:4321/studio/
-pnpm dev       # the site on http://localhost:3000, with your drafts in preview
-```
-
-Use `--starter next` for Next.js or `--starter none` for content without a site. Once the packages are published, this will be `npm create vandra`.
+Use `--starter next` for Next.js or `--starter none` for content without a site. To work on Vandra itself, or try a starter against a clone of this repository, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Starter kits
 
-Four whole projects to copy, each with its own schema, sample content and screenshots. Clone one beside your Vandra clone, which must sit in a folder called `vandra-cms`: until the packages are on npm, the kits link them from `../vandra-cms`.
+Four whole projects to copy, each with its own schema, sample content and screenshots. Clone one and run `pnpm install`.
 
 | Kit                                                                          | Built with      | What it shows                                                                                                 |
 | ---------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------- |

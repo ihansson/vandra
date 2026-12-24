@@ -114,7 +114,7 @@ Use `--starter next` or `--starter none` for the other starters. With `--starter
 
 ## Releases
 
-Nothing is published yet. When it is, a release goes like this:
+A release goes like this:
 
 - A pull request that changes what a package does for its users adds a changeset (`pnpm changeset`), which says in a sentence what changed. All packages share one version until 1.0, so one changeset covers them.
 - A maintainer runs the "Release" workflow by hand (`.github/workflows/release.yml`), three times. `snapshot` publishes `0.0.0-rc-<timestamp>` of every package under npm's `next` tag, which proves the sign-in to npm, provenance and the tarballs without spending a version. `version` applies the changesets and opens a pull request with the new versions and changelogs; merging it is the go-ahead. `publish`, run from `main` after that merge, publishes from CI with provenance every package whose version is not on npm yet and pushes the tags. Each run does the whole check first. The default mode, `check`, versions and packs and publishes nothing.

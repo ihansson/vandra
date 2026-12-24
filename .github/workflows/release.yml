@@ -5,7 +5,7 @@ name: Release
 # A release is three runs, in this order:
 #
 #   1. snapshot  Publishes 0.0.0-rc-<timestamp> of every package under the `next`
-#                tag. It proves the token, provenance and the tarballs from the
+#                tag. It proves the sign-in, provenance and the tarballs from the
 #                registry without spending a real version. Commits nothing.
 #   2. version   Applies the changesets and opens a pull request with the new
 #                versions and changelogs. Merging it is the go-ahead.
@@ -14,7 +14,10 @@ name: Release
 #
 # `check` (the default) does the whole check, versions and packs, and publishes
 # nothing. Publishing cannot be undone, so every mode runs the whole check first.
-# `snapshot` and `publish` need the NPM_TOKEN secret.
+#
+# There is no npm token. npm trusts this file, in this repository, to publish each
+# package (trusted publishing), so renaming it breaks publishing. A new package is
+# published by hand once, then set up with scripts/npm-trust.mjs.
 on:
   workflow_dispatch:
     inputs:
@@ -28,7 +31,7 @@ permissions:
   contents: write # the version branch and the tags
   pull-requests: write # the version pull request
   actions: write # to start CI on the version pull request
-  id-token: write # npm provenance
+  id-token: write # signs in to npm, and npm provenance
 
 concurrency:
   group: release
@@ -40,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      # Pinned by commit, since this job holds the npm token. The comment is the tag.
+      # Pinned by commit, since this job can publish to npm. The comment is the tag.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # changesets reads git history for the changelogs
@@ -98,20 +101,9 @@ jobs:
           # so start CI on it by hand. Its checks attach to the same commit.
           gh workflow run ci.yml --ref "$branch"
 
-      - name: Point npm at the token
-        if: ${{ inputs.mode == 'snapshot' || inputs.mode == 'publish' }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          test -n "$NODE_AUTH_TOKEN" || { echo "NPM_TOKEN is not set."; exit 1; }
-          # Written here rather than left to a setup action, so it is certain.
-          echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" > "$RUNNER_TEMP/.npmrc"
-          echo "NPM_CONFIG_USERCONFIG=$RUNNER_TEMP/.npmrc" >> "$GITHUB_ENV"
-
       - name: Publish the snapshot under the next tag
         if: ${{ inputs.mode == 'snapshot' }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           # pnpm reads its own prefix and ignores NPM_CONFIG_PROVENANCE.
           PNPM_CONFIG_PROVENANCE: "true"
         run: pnpm changeset publish --tag next --no-git-tag
@@ -119,7 +111,6 @@ jobs:
       - name: Publish, then push the tags
         if: ${{ inputs.mode == 'publish' }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           # pnpm reads its own prefix and ignores NPM_CONFIG_PROVENANCE.
           PNPM_CONFIG_PROVENANCE: "true"
         run: |

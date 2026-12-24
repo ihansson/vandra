@@ -216,6 +216,40 @@ await check('the command palette finds documents and runs commands', async () =>
   await go('/doc/hello-world')
 })
 
+await check('letters typed the instant the palette opens reach its search, not the document', async () => {
+  // Sent to the browser without waiting for each other, as fast fingers do.
+  const keys = await page.context().newCDPSession(page)
+  const key = (letter, modifiers = 0) => {
+    const at = { key: letter, code: `Key${letter.toUpperCase()}`, modifiers }
+    at.windowsVirtualKeyCode = letter.toUpperCase().charCodeAt(0)
+    return [
+      keys.send('Input.dispatchKeyEvent', {
+        ...at,
+        type: modifiers ? 'rawKeyDown' : 'keyDown',
+        text: modifiers ? undefined : letter,
+      }),
+      keys.send('Input.dispatchKeyEvent', { ...at, type: 'keyUp' }),
+    ]
+  }
+  const title = field('title').locator('input')
+  const before = await title.inputValue()
+  for (let round = 0; round < 5; round++) {
+    await title.focus()
+    await Promise.all([
+      ...key('k', process.platform === 'darwin' ? 4 : 2),
+      ...[...'grace'].flatMap((l) => key(l)),
+    ])
+    await page.waitForFunction(() => document.activeElement?.matches('.vs-palette-input'))
+    expect(await page.locator('.vs-palette-input').inputValue(), 'grace', `search, round ${round + 1}`)
+    expect(await title.inputValue(), before, 'title')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.vs-palette', { state: 'detached' })
+    // Closing puts focus back where it was.
+    await page.waitForFunction(() => document.activeElement?.closest('[data-field="title"]'))
+  }
+  await keys.detach()
+})
+
 await check('typing saves a draft and leaves the published copy alone', async () => {
   await go('/doc/hello-world')
   await field('title').locator('input').fill('Hello again')

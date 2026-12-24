@@ -95,7 +95,7 @@ The few words the primitives say themselves, such as a dialog's Close or a selec
 | `PaneGroup`      | A splitter takes focus; arrows resize by 16 px (Shift for 64), Enter collapses and restores                                                              |
 | `Dialog`         | Focus moves in and is trapped; Escape closes and returns focus                                                                                           |
 | `Calendar`       | Opens on the chosen day; arrows move a day or a week, Page Up and Down a month (Shift: a year), Home and End the week's ends, Enter picks, Escape closes |
-| `CommandPalette` | Cmd+K or Ctrl+K opens; typing filters; arrows move; Enter runs                                                                                           |
+| `CommandPalette` | Cmd+K or Ctrl+K opens, with focus in the search at once; typing filters; arrows move; Enter runs                                                         |
 
 ## Gallery and checks
 

@@ -112,14 +112,16 @@ jobs:
         if: ${{ inputs.mode == 'snapshot' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
+          # pnpm reads its own prefix and ignores NPM_CONFIG_PROVENANCE.
+          PNPM_CONFIG_PROVENANCE: "true"
         run: pnpm changeset publish --tag next --no-git-tag
 
       - name: Publish, then push the tags
         if: ${{ inputs.mode == 'publish' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
+          # pnpm reads its own prefix and ignores NPM_CONFIG_PROVENANCE.
+          PNPM_CONFIG_PROVENANCE: "true"
         run: |
           # The version commit is already on main. This publishes every package
           # whose version is not on npm yet, so a run that fails halfway is

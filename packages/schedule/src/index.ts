@@ -1,5 +1,5 @@
 /**
- * `@vandra/schedule`: scheduled publishing (spec section 09). A document's
+ * `@vandracms/schedule`: scheduled publishing (spec section 09). A document's
  * draft is published, or its published copy taken down, at a time someone
  * picked. A static deployment has no clock, so the work is done by
  * `schedule.run`, which any cron can call, a free CI schedule included. A
@@ -7,11 +7,11 @@
  *
  * ```ts
  * // vandra.config.ts
- * import { schedule } from '@vandra/schedule'
+ * import { schedule } from '@vandracms/schedule'
  * plugins: [schedule()]
  *
  * // schema.ts
- * import { scheduleSchema } from '@vandra/schedule/schema'
+ * import { scheduleSchema } from '@vandracms/schedule/schema'
  * defineSchema({ types: [...], plugins: [scheduleSchema()] })
  * ```
  */
@@ -24,7 +24,7 @@ import {
   type ServerPlugin,
   s,
   VandraError,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type EntryStore, entryStore, type ScheduleEntry, type StoredEntry } from './entries.js'
 import {
   ENTRY_TYPE,
@@ -548,7 +548,7 @@ export function schedule(options: ScheduleOptions = {}): ServerPlugin {
   })
 
   const self = `system:${PLUGIN_NAME}`
-  // `@vandra/auth-token`'s names, written out so that this plugin does not depend on it.
+  // `@vandracms/auth-token`'s names, written out so that this plugin does not depend on it.
   const TOKEN_REVOKE = 'authToken.revoke'
   const TOKEN_ACTOR_PREFIX = 'token:'
   return definePlugin({

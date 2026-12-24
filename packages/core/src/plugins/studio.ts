@@ -1,6 +1,6 @@
 /**
  * The Studio half of a plugin (spec section 08), as a contract only. Core has
- * no React, so the component type is a parameter that `@vandra/studio` fills
+ * no React, so the component type is a parameter that `@vandracms/studio` fills
  * in. Nothing here imports server code, and nothing on the server reads it.
  */
 import { VandraError } from '../errors.js'

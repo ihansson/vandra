@@ -1,5 +1,5 @@
 /**
- * `@vandra/store-fs` (spec section 06): documents as JSON files on disk, one
+ * `@vandracms/store-fs` (spec section 06): documents as JSON files on disk, one
  * per document, with drafts kept as local working copies in a folder git
  * ignores.
  *
@@ -27,7 +27,7 @@ import {
   VandraError,
   type WriteOptions,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { EXTERNAL_OPERATION, HistoryLog, type HistoryOptions, type LogLine } from './history.js'
 import {
   clearJournal,

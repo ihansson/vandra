@@ -1,6 +1,6 @@
 /** Small pieces the view and the tool share. */
-import type { FieldManifest, TypeManifest } from '@vandra/core'
-import { Badge, StatusDot, type Tone } from '@vandra/ui'
+import type { FieldManifest, TypeManifest } from '@vandracms/core'
+import { Badge, StatusDot, type Tone } from '@vandracms/ui'
 import { useEffect, useState } from 'react'
 import type { LocaleStatus } from '../status.js'
 import { type Say, useI18nStrings } from './strings.js'

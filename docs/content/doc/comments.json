@@ -13,7 +13,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/comments"
+          "text": "@vandracms/comments"
         },
         {
           "_key": "05e70a970792",
@@ -42,7 +42,7 @@
     {
       "_key": "be3c0cf365d0",
       "_type": "code",
-      "code": "// schema.ts\nimport { commentsSchema } from '@vandra/comments/schema'\nexport const schema = defineSchema({ types: [...], plugins: [commentsSchema()] })\n\n// vandra.config.ts\nimport { comments } from '@vandra/comments'\nexport default defineConfig({ schema, store, plugins: [comments()] })\n\n// vandra.studio.ts\nimport { commentsStudio } from '@vandra/comments/studio'\nexport default defineStudio({ plugins: [commentsStudio()] })",
+      "code": "// schema.ts\nimport { commentsSchema } from '@vandracms/comments/schema'\nexport const schema = defineSchema({ types: [...], plugins: [commentsSchema()] })\n\n// vandra.config.ts\nimport { comments } from '@vandracms/comments'\nexport default defineConfig({ schema, store, plugins: [comments()] })\n\n// vandra.studio.ts\nimport { commentsStudio } from '@vandracms/comments/studio'\nexport default defineStudio({ plugins: [commentsStudio()] })",
       "language": "ts"
     },
     {
@@ -314,7 +314,7 @@
     {
       "_key": "fd1ebe6e494b",
       "_type": "code",
-      "code": "import { mentionFilter, newMentions } from '@vandra/comments'\nwebhooks({ endpoints: [{ name: 'mentions', url, secret, types: ['comments.thread'], filter: mentionFilter }] })\n\n// in the receiver\nfor (const { actor, thread, document, by } of newMentions(event)) notify(actor, ...)",
+      "code": "import { mentionFilter, newMentions } from '@vandracms/comments'\nwebhooks({ endpoints: [{ name: 'mentions', url, secret, types: ['comments.thread'], filter: mentionFilter }] })\n\n// in the receiver\nfor (const { actor, thread, document, by } of newMentions(event)) notify(actor, ...)",
       "language": "ts"
     },
     {

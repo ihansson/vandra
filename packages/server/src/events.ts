@@ -10,7 +10,7 @@
  * hidden types all apply. A document that was deleted can no longer be read,
  * so its id is not sent; the page learns of it at its next change or reload.
  */
-import { type Actor, type Core, isVandraError } from '@vandra/core'
+import { type Actor, type Core, isVandraError } from '@vandracms/core'
 import { HttpError } from './respond.js'
 
 export const EVENTS_PATH = '/v1/events'

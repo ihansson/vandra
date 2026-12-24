@@ -4,7 +4,7 @@
  * for it, and cancels that. A schedule already waiting for the chosen
  * action is moved rather than doubled.
  */
-import { Banner, Button, DateInput, Dialog, Field, Inline, RadioGroup, Stack } from '@vandra/ui'
+import { Banner, Button, DateInput, Dialog, Field, Inline, RadioGroup, Stack } from '@vandracms/ui'
 import { useEffect, useState } from 'react'
 import type { ScheduleAction as Action } from '../schema.js'
 import {

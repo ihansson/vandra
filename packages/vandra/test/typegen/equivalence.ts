@@ -4,7 +4,7 @@
  * shape `Doc<Schema, Name>` infers. Symbol keys are left out of the
  * comparison, since the file's `Ref` carries its own phantom symbol.
  */
-import type { AnyDoc, Doc, DocInput, LocaleOf, TypeName } from '@vandra/core'
+import type { AnyDoc, Doc, DocInput, LocaleOf, TypeName } from '@vandracms/core'
 import type * as Generated from './expected.js'
 import type { Schema } from './schema.js'
 

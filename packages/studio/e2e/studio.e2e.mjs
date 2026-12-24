@@ -1,6 +1,6 @@
 /**
  * Browser checks for the Studio on the demo project. `pnpm --filter
- * @vandra/studio e2e` starts the demo's dev server itself, or uses the one
+ * @vandracms/studio e2e` starts the demo's dev server itself, or uses the one
  * at `STUDIO_URL`. Every check reads the result back from the store
  * through an operation, not from the page.
  */

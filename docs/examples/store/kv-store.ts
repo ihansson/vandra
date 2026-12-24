@@ -7,7 +7,7 @@ import {
   STORE_API_VERSION,
   type StoredDocument,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 /** Any key-value service: Redis, Workers KV, Deno KV, a Map. */
 export interface KeyValue {

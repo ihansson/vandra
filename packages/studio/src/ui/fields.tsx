@@ -1,6 +1,6 @@
 /**
  * The form editor, generated from the schema manifest. One input per core
- * field kind, drawn with the `@vandra/ui` controls. Every input reports its
+ * field kind, drawn with the `@vandracms/ui` controls. Every input reports its
  * change as patch steps, never as a new whole value, so concurrent edits to
  * other fields merge (spec section 09).
  *
@@ -8,7 +8,7 @@
  * the `FieldLabel` slot, and each item of a block list is the `BlockItem`
  * slot, so a project can restyle these without rewriting the inputs.
  */
-import type { FieldManifest, PatchStep, Path, ValidationIssue } from '@vandra/core'
+import type { FieldManifest, PatchStep, Path, ValidationIssue } from '@vandracms/core'
 import {
   Badge,
   Button,
@@ -26,7 +26,7 @@ import {
   Tooltip,
   useStrings,
   VisuallyHidden,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import {
   createContext,
   type KeyboardEvent,
@@ -145,7 +145,7 @@ export function FieldLabel({ label }: StudioSlotProps['FieldLabel']) {
 
 /**
  * The default `FieldWrapper`. A single control is a `Field` from
- * `@vandra/ui`, which wires its id, help and errors to the control. A group
+ * `@vandracms/ui`, which wires its id, help and errors to the control. A group
  * of controls is a `fieldset` named by its label as the legend.
  */
 export function FieldWrapper({

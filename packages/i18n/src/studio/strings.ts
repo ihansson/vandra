@@ -2,7 +2,7 @@
  * The words of the translation workflow, in English. A Studio translates
  * them under the same keys; outside a Studio the English shows.
  */
-import { type Strings, useStrings } from '@vandra/ui'
+import { type Strings, useStrings } from '@vandracms/ui'
 
 export const I18N_ENGLISH = {
   'i18n.title': 'Translations',

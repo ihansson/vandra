@@ -14,7 +14,7 @@ import {
   type HistoryEntry,
   type StoredDocument,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { type LogLine, retain } from '../src/history.js'
 import { EXTERNAL_OPERATION, type FsStore, type FsStoreOptions, fsStore } from '../src/index.js'

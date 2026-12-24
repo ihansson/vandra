@@ -1,5 +1,5 @@
 /**
- * `@vandra/client/image`: the crop and focus point the Studio stores, turned
+ * `@vandracms/client/image`: the crop and focus point the Studio stores, turned
  * into what an image optimiser needs (spec section 03, "Assets").
  *
  * `imageFrame` does the maths once: from an asset as a query returns it and
@@ -340,7 +340,7 @@ export interface VandraImageOptions extends ImageAddressOptions {
 
 /**
  * An address on the Vandra transform route, `/plugins/images/<id>`, which
- * the `@vandra/images` plugin serves. The plugin takes signed addresses
+ * the `@vandracms/images` plugin serves. The plugin takes signed addresses
  * only: its `imageSigner` adds the token on the server.
  */
 export function vandraImageUrl(frame: ImageFrame, options: VandraImageOptions = {}): string {

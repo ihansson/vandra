@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/access-roles",
+  "name": "@vandracms/access-roles",
   "version": "0.0.0",
   "description": "Named roles for Vandra, with per-type and per-operation rules",
   "license": "MIT",
@@ -27,7 +27,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -43,11 +43,11 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   },
   "devDependencies": {
-    "@vandra/auth-token": "workspace:*",
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*"
+    "@vandracms/auth-token": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*"
   }
 }

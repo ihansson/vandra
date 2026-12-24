@@ -3,7 +3,7 @@
  * item: the "Add block" menu with its search, the insert points between
  * items, and dragging an item by its handle.
  */
-import { cx, icons, matchCommand, Popover } from '@vandra/ui'
+import { cx, icons, matchCommand, Popover } from '@vandracms/ui'
 import {
   type KeyboardEvent,
   type ReactElement,

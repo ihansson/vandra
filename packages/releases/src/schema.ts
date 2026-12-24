@@ -1,10 +1,10 @@
 /**
- * The schema half of `@vandra/releases`: the document type that holds
+ * The schema half of `@vandracms/releases`: the document type that holds
  * releases. The plugin needs it, since a release has to be kept somewhere and
  * the site's own store is the one place every mode has:
  *
  * ```ts
- * import { releasesSchema } from '@vandra/releases/schema'
+ * import { releasesSchema } from '@vandracms/releases/schema'
  * export default defineSchema({ types: [...], plugins: [releasesSchema()] })
  * ```
  *
@@ -13,13 +13,13 @@
  * they do not appear in the Studio's lists, in queries or in tool lists.
  * `releases.list` shows them.
  */
-import { defineSchemaPlugin, defineType, f } from '@vandra/core'
+import { defineSchemaPlugin, defineType, f } from '@vandracms/core'
 
 export const PLUGIN_NAME = 'releases'
 export const PREFIX = 'releases'
 export const RELEASE_TYPE = 'releases.release'
 /** The line the startup error asks for when the schema half is missing. */
-export const SCHEMA_IMPORT = "import { releasesSchema } from '@vandra/releases/schema'"
+export const SCHEMA_IMPORT = "import { releasesSchema } from '@vandracms/releases/schema'"
 
 /** The states a release is stored in. A scheduled release is an open one with a time. */
 export const STORED_STATES = ['open', 'published', 'archived'] as const
@@ -42,7 +42,7 @@ const releaseType = defineType({
       .describe('The ids of the documents, in the order they were added.'),
     state: f.enum(STORED_STATES).required(),
     publishAt: f.datetime().describe('When it is scheduled to publish.'),
-    schedule: f.string().describe('The id of the @vandra/schedule entry that publishes it.'),
+    schedule: f.string().describe('The id of the @vandracms/schedule entry that publishes it.'),
     createdBy: f.string().required().describe('The actor id of who made it.'),
     createdByName: f.string(),
     publishedAt: f.datetime(),

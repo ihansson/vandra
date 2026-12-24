@@ -3,7 +3,7 @@
  * not show what they expect. It opens from the command palette, so it needs
  * no column or button of its own.
  */
-import { Button, Dialog, icons, Tabs, useToast } from '@vandra/ui'
+import { Button, Dialog, icons, Tabs, useToast } from '@vandracms/ui'
 import { useState } from 'react'
 import { useT } from '../strings/index.js'
 import { useLoad, useStudio } from './context.js'

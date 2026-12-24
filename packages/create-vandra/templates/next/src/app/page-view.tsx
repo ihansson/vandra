@@ -1,5 +1,5 @@
 import { PortableText, type PortableTextComponents } from '@portabletext/react'
-import { cssFrame, imageFrame } from '@vandra/client/image'
+import { cssFrame, imageFrame } from '@vandracms/client/image'
 import type { Page } from '../lib/vandra'
 
 /** How the body's custom blocks are shown. Text, lists and links need nothing here. */
@@ -49,7 +49,7 @@ export function PageView({ page }: { page: Page }) {
  * The page's image at 16:9, cut by the crop set in the Studio and framed on
  * its focus point. This static site has no image service, so CSS does the
  * cutting; with one, pass the frame to its adapter instead (see the
- * @vandra/client README).
+ * @vandracms/client README).
  */
 function Cover({ image }: { image: NonNullable<Page['image']> }) {
   const frame = imageFrame(image, { width: 1200, height: 675 })

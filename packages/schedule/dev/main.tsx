@@ -3,12 +3,12 @@
  * the plugin's both halves. Its clock can be moved forward from a test
  * (`window.__vandraClock`), so a schedule can come due without waiting.
  * With `?author` in the address the person may not publish, so the
- * Schedule action is not offered. `pnpm --filter @vandra/schedule dev`, and
+ * Schedule action is not offered. `pnpm --filter @vandracms/schedule dev`, and
  * the browser checks in `e2e/` run against it.
  */
-import { createHost, definePlugin, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
-import { createCoreAdapter, defineStudio, Studio } from '@vandra/studio'
+import { createHost, definePlugin, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
+import { createCoreAdapter, defineStudio, Studio } from '@vandracms/studio'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { schedule } from '../src/index.js'

@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/bench-store-fs",
+  "name": "@vandracms/bench-store-fs",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     "bench": "node bench.mjs"
   },
   "dependencies": {
-    "@vandra/core": "workspace:*",
-    "@vandra/store-fs": "workspace:*"
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-fs": "workspace:*"
   }
 }

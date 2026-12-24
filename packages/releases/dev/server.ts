@@ -6,11 +6,11 @@
  * drafts that reference each other, and a post that cannot be published.
  * Ben may write but not publish. The Vite config mounts it under `/v1`.
  */
-import { type Actor, defaultAccess, definePlugin, defineSchema, defineType, f } from '@vandra/core'
-import { schedule } from '@vandra/schedule'
-import { scheduleSchema } from '@vandra/schedule/schema'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import { type Actor, defaultAccess, definePlugin, defineSchema, defineType, f } from '@vandracms/core'
+import { schedule } from '@vandracms/schedule'
+import { scheduleSchema } from '@vandracms/schedule/schema'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { releases } from '../src/index.js'
 import { releasesSchema } from '../src/schema.js'
 

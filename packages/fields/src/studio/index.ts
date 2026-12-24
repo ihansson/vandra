@@ -1,16 +1,16 @@
 /**
- * The Studio half of `@vandra/fields` (spec section 08). Register it in the
+ * The Studio half of `@vandracms/fields` (spec section 08). Register it in the
  * Studio config:
  *
  * ```ts
- * import { fieldsStudio } from '@vandra/fields/studio'
+ * import { fieldsStudio } from '@vandracms/fields/studio'
  * export default defineStudio({ plugins: [fieldsStudio()] })
  * ```
  *
  * It depends on React and on core's plugin contract, never on
- * `@vandra/studio`, which nothing may depend on (spec section 11).
+ * `@vandracms/studio`, which nothing may depend on (spec section 11).
  */
-import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
+import { defineStudioPlugin, type StudioPlugin } from '@vandracms/core'
 import type { ComponentType } from 'react'
 import { FIELD_TYPES } from '../index.js'
 import { ColourInput, SeoTextInput, SlugInput, UrlInput } from './inputs.js'

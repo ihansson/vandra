@@ -1,10 +1,10 @@
-# @vandra/mcp
+# @vandracms/mcp
 
 The MCP surface of spec section 07. It exposes the operation registry as MCP tools, so an agent can do everything the Studio can, with the same permissions. Plugin operations appear as tools with no extra code.
 
 ```ts
-import { createHost } from '@vandra/core'
-import { serveStdio } from '@vandra/mcp'
+import { createHost } from '@vandracms/core'
+import { serveStdio } from '@vandracms/mcp'
 import config from './vandra.config.ts'
 
 // What `vandra mcp` does: a local project over stdin and stdout.
@@ -21,10 +21,10 @@ await serveStdio(createHost(config, { mode: 'local', localActor }), { root: proj
 
 `createMcpServer` knows nothing about a transport. `serveStdio` connects it to stdio, and `createMcpHandler` to streamable HTTP.
 
-## Mounting at `/mcp` (the contract with `@vandra/server`)
+## Mounting at `/mcp` (the contract with `@vandracms/server`)
 
 ```ts
-import { createMcpHandler } from '@vandra/mcp'
+import { createMcpHandler } from '@vandracms/mcp'
 
 const mcp = createMcpHandler(host, { allowedHosts, download }) // the same host the HTTP API runs on
 // in the server's router, for every method:
@@ -71,7 +71,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 12. **`filePath` is offered only when the server has a project folder**, which `serveStdio` sets to the working directory unless told otherwise. A relative path is taken from that folder. Links are followed before the check, so a link inside the folder that points outside it is refused.
 13. **Hidden files and anything inside a hidden folder are refused** (`.env`, `.git/…`, `.vandra/…`). Asset folders are often served publicly, and an agent misled by content it read must not be able to publish a secret by uploading it.
 14. **The upload size limit is checked from the file's size before reading it**, and while downloading, so a large file is never read whole only to be refused. The limit is the config's `uploads.maxSize`, as in core.
-15. **`url` is downloaded by the server's own downloader**, `downloadUrl` from `@vandra/server/node`, so MCP and HTTP uploads follow one set of rules (server decisions 13 and 14): http and https only, no user name or password, up to five redirects, 30 seconds, and the size limit while reading. The content type comes from the response unless the call names one, and `application/octet-stream` is ignored in favour of the extension. Closes review 2.4, which found two copies of this code, the MCP one weaker.
+15. **`url` is downloaded by the server's own downloader**, `downloadUrl` from `@vandracms/server/node`, so MCP and HTTP uploads follow one set of rules (server decisions 13 and 14): http and https only, no user name or password, up to five redirects, 30 seconds, and the size limit while reading. The content type comes from the response unless the call names one, and `application/octet-stream` is ignored in favour of the extension. Closes review 2.4, which found two copies of this code, the MCP one weaker.
 16. **Private addresses are refused, on a local host too, unless the project opts in** with `uploads.allowPrivateUrls: true` in the config (or `allowPrivateUrls` on `createMcpServer`). Refused means loopback, private, link-local, carrier-grade NAT, documentation, multicast and reserved ranges, IPv4 and IPv6. The address is checked inside the socket's DNS lookup, so the address checked is the one connected to, which closes DNS rebinding. An agent misled by content it read could otherwise copy a service on this machine or network into a public folder.
 17. **Decision 13 covers hidden files only.** `vandra.config.ts`, a `secrets.json` or anything else in the project folder that is not hidden can still be uploaded with `filePath`. Keep secrets in hidden files or outside the project folder.
 18. **`createMcpServer` and `serveStdio` take a host or a `HostSource`**, a function asked for the host on every request, so `vandra mcp` can swap in a new host after the schema changes. The server declares `tools.listChanged`, and `toolsChanged()` sends the notification. `serveStdio` closes a host it was given when stdin closes, but not the hosts of a source, which belong to the source. An `in-process` host is refused.

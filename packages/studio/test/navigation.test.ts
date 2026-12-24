@@ -1,4 +1,4 @@
-import type { TypeManifest } from '@vandra/core'
+import type { TypeManifest } from '@vandracms/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { relativeTime, rowMeta, rowState } from '../src/ui/list.js'
 import {

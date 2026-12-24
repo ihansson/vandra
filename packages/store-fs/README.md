@@ -1,10 +1,10 @@
-# @vandra/store-fs
+# @vandracms/store-fs
 
 The file system document store (spec section 06): one JSON file per document, published content in a folder you commit, and drafts as local working copies in a folder git ignores.
 
 ```ts
 // vandra.config.ts
-import { fsStore } from '@vandra/store-fs'
+import { fsStore } from '@vandracms/store-fs'
 
 export default defineConfig({
   schema,
@@ -62,7 +62,7 @@ Beyond the store interface, the store has `contentDir`, `draftsDir`, `count()` (
 
 Queries are answered by core's engine over its lean index. The benchmark in `benchmarks/store-fs` has the numbers for 10,000 documents.
 
-The store passes `@vandra/connector-testkit` in four set-ups: the default, without drafts, without watching, and with drafts inside the content folder.
+The store passes `@vandracms/connector-testkit` in four set-ups: the default, without drafts, without watching, and with drafts inside the content folder.
 
 ## One server, one machine
 

@@ -1,7 +1,7 @@
 /**
  * Checks a project's own Studio build in a browser: `vandra.studio.tsx` from
  * `test/fixtures/plugin-project` built by `createStudioServer` in watch mode,
- * as `vandra dev` runs it, beside `@vandra/server`'s routes on one origin.
+ * as `vandra dev` runs it, beside `@vandracms/server`'s routes on one origin.
  * A plugin's tool, document view and slot override are drawn, the theme's
  * page background is set before the Studio renders, and a change to a
  * plugin's file reloads the open page. Run `pnpm build` first.
@@ -11,9 +11,9 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
-import { defineSchema, defineType, f } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import { defineSchema, defineType, f } from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { chromium } from 'playwright'
 import { createStudioServer } from '../dist/serve.js'
 

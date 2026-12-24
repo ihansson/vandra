@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { type Actor, createCore, defineSchema, defineType, f, isVandraError } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { type Actor, createCore, defineSchema, defineType, f, isVandraError } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { type S3AssetsOptions, S3Error, s3Assets } from '../src/index.js'
 import { type FakeS3, startFakeS3 } from './fake-s3.js'

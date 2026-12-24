@@ -1,6 +1,6 @@
 /**
  * Accessibility checks for the Studio on the demo project, against WCAG 2.2
- * AA. `pnpm --filter @vandra/studio e2e:a11y` starts the demo's dev server
+ * AA. `pnpm --filter @vandracms/studio e2e:a11y` starts the demo's dev server
  * itself, or uses the one at `STUDIO_URL`. `A11Y_ONLY=<text>` runs the
  * checks whose names contain it.
  *

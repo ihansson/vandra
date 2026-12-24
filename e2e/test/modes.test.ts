@@ -10,10 +10,10 @@
  */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { newToken } from '@vandra/auth-token'
-import { createClient } from '@vandra/client'
-import { imageFrame } from '@vandra/client/image'
-import { imageSigner } from '@vandra/images'
+import { newToken } from '@vandracms/auth-token'
+import { createClient } from '@vandracms/client'
+import { imageFrame } from '@vandracms/client/image'
+import { imageSigner } from '@vandracms/images'
 import type { Schema } from 'vandra-example-hosted/schema.ts'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { copyProject, type Running } from './harness.ts'
@@ -163,7 +163,7 @@ for (const mode of MODES) {
         height?: number
         lqip?: string
       }
-      // Filled by @vandra/images, since the upload above gave no size.
+      // Filled by @vandracms/images, since the upload above gave no size.
       expect([image.width, image.height]).toEqual([1, 1])
       expect(image.lqip).toMatch(/^data:image\/webp;base64,/)
 

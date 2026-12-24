@@ -1,5 +1,5 @@
-import { tokenAuth } from '@vandra/auth-token'
-import { tokenSchema } from '@vandra/auth-token/schema'
+import { tokenAuth } from '@vandracms/auth-token'
+import { tokenSchema } from '@vandracms/auth-token/schema'
 import {
   type Actor,
   createHost,
@@ -9,8 +9,8 @@ import {
   type HostOptions,
   LOCAL_ACTOR,
   VandraError,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_ROLES, type RolesOptions, roles, rolesPolicy } from '../src/index.js'
 

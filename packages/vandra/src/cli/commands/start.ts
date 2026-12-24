@@ -5,9 +5,9 @@
  * to every interface by default, has no local user, and refuses to start
  * without an auth plugin unless the config sets `auth: 'none'`.
  */
-import { createHost } from '@vandra/core'
-import { createMcpHandler } from '@vandra/mcp'
-import { downloadUrl, serve } from '@vandra/server/node'
+import { createHost } from '@vandracms/core'
+import { createMcpHandler } from '@vandracms/mcp'
+import { downloadUrl, serve } from '@vandracms/server/node'
 import { type Io, UsageError } from '../io.js'
 import type { Project } from '../project.js'
 import {

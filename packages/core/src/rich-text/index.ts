@@ -1,4 +1,4 @@
-/** The parts of rich text support that need no library. Markdown is in `@vandra/core/markdown`. */
+/** The parts of rich text support that need no library. Markdown is in `@vandracms/core/markdown`. */
 export { MARKDOWN_BLOCK_NAMES, markdownBlocks, markdownRichTable, TABLE_ALIGNMENTS } from './blocks.js'
 export { diffBlocks } from './diff.js'
 

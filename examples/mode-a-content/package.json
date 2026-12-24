@@ -11,14 +11,14 @@
     "test": "vandra check"
   },
   "dependencies": {
-    "@vandra/assets-fs": "workspace:*",
-    "@vandra/client": "workspace:*",
-    "@vandra/store-fs": "workspace:*",
+    "@vandracms/assets-fs": "workspace:*",
+    "@vandracms/client": "workspace:*",
+    "@vandracms/store-fs": "workspace:*",
     "vandra": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "@vandra/studio": "workspace:*",
+    "@vandracms/studio": "workspace:*",
     "typescript": "^5.9.3"
   }
 }

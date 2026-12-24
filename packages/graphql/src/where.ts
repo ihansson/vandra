@@ -4,7 +4,7 @@
  * cannot start with `$`) and nulls left out, since GraphQL lets a caller send
  * `null` for any optional input.
  */
-import type { OrderByForm, WhereForm } from '@vandra/core'
+import type { OrderByForm, WhereForm } from '@vandracms/core'
 
 const COMBINATORS: Record<string, string> = { _and: '$and', _or: '$or', _not: '$not' }
 

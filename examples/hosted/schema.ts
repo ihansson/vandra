@@ -1,7 +1,7 @@
-import { githubSchema } from '@vandra/auth-github/schema'
-import { oidcSchema } from '@vandra/auth-oidc/schema'
-import { tokenSchema } from '@vandra/auth-token/schema'
-import { releasesSchema } from '@vandra/releases/schema'
+import { githubSchema } from '@vandracms/auth-github/schema'
+import { oidcSchema } from '@vandracms/auth-oidc/schema'
+import { tokenSchema } from '@vandracms/auth-token/schema'
+import { releasesSchema } from '@vandracms/releases/schema'
 import { defineSchema, defineType, f, markdownBlocks } from 'vandra'
 
 /**

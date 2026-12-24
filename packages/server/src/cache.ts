@@ -2,7 +2,7 @@
  * Cache headers for read routes (spec section 05, "Caching and freshness"):
  * `Vandra-Cache-Tags`, `ETag` and `Cache-Control`.
  */
-import { type AnyField, type AnySchema, ASSET_TYPE, type Query, type SelectForm } from '@vandra/core'
+import { type AnyField, type AnySchema, ASSET_TYPE, type Query, type SelectForm } from '@vandracms/core'
 
 export const CACHE_TAGS_HEADER = 'Vandra-Cache-Tags'
 

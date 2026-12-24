@@ -1,7 +1,7 @@
 /**
  * Writes THIRD-PARTY-NOTICES.md: the licence of every package that ends up in
  * the Studio bundle, with the licence text each package ships. Run it after
- * changing dependencies: `pnpm --filter @vandra/studio notices`. With
+ * changing dependencies: `pnpm --filter @vandracms/studio notices`. With
  * `--check` it writes nothing and fails when the file is out of date.
  */
 import { execFileSync } from 'node:child_process'
@@ -20,7 +20,7 @@ const listed = bundled.map((cwd) =>
 const seen = new Set()
 const packages = listed
   .flatMap((list) => Object.values(list).flat())
-  .filter((entry) => !entry.name.startsWith('@vandra/'))
+  .filter((entry) => !entry.name.startsWith('@vandracms/'))
   .filter((entry) => !seen.has(entry.name) && seen.add(entry.name))
   .flatMap((entry) =>
     entry.versions.map((version, index) => ({ ...entry, version, path: entry.paths[index] })),
@@ -83,7 +83,7 @@ for (const entry of packages) {
 const content = `${lines.join('\n').trimEnd()}\n`
 if (process.argv.includes('--check')) {
   if (!existsSync(target) || readFileSync(target, 'utf8') !== content) {
-    console.error('THIRD-PARTY-NOTICES.md is out of date. Run: pnpm --filter @vandra/studio notices')
+    console.error('THIRD-PARTY-NOTICES.md is out of date. Run: pnpm --filter @vandracms/studio notices')
     process.exit(1)
   }
 } else {

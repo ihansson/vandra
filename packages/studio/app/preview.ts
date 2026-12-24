@@ -4,13 +4,13 @@
  * which then reads the one draft the token was issued for (spec section 09).
  * The core instance lives in the Studio page that frames (or opened) this one.
  *
- * It is a real `@vandra/preview` page: the query asks for source markers, so
+ * It is a real `@vandracms/preview` page: the query asks for source markers, so
  * click to edit shows on its text, and each save redraws it in place, as a
  * framework adapter's `refresh` would, without loading it again.
  */
-import { createClient } from '@vandra/client'
-import type { Core } from '@vandra/core'
-import { enablePreview, stegaClean } from '@vandra/preview'
+import { createClient } from '@vandracms/client'
+import type { Core } from '@vandracms/core'
+import { enablePreview, stegaClean } from '@vandracms/preview'
 
 type Span = { _key?: string; text?: string }
 type Block = { _key?: string; _type?: string; style?: string; children?: Span[] }

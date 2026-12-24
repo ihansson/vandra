@@ -1,7 +1,7 @@
 /** The Studio shell: loads the schema, draws the navigation and routes between screens. */
 
-import type { SchemaManifest, StoreCapabilities } from '@vandra/core'
-import { createStrings, StringsProvider, ThemeProvider, ToastRegion } from '@vandra/ui'
+import type { SchemaManifest, StoreCapabilities } from '@vandracms/core'
+import { createStrings, StringsProvider, ThemeProvider, ToastRegion } from '@vandracms/ui'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { ActorNames } from '../actors.js'
 import type { StudioAdapter } from '../adapter.js'

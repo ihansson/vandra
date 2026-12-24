@@ -7,7 +7,7 @@
  * and archiving it. Publishing first checks every document and says what is
  * not ready.
  */
-import type { SchemaManifest } from '@vandra/core'
+import type { SchemaManifest } from '@vandracms/core'
 import {
   Badge,
   Banner,
@@ -24,7 +24,7 @@ import {
   TextInput,
   type Tone,
   useToast,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import type { ReleaseState } from '../schema.js'
 import {

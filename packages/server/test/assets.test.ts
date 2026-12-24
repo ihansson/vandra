@@ -205,7 +205,7 @@ describe('uploads', () => {
     expect(response.status).toBe(501)
     const { error } = await response.json()
     expect(error).toMatchObject({ code: 'unsupported', path: ['url'] })
-    expect(error.message).toContain("downloadUrl` from '@vandra/server/node'")
+    expect(error.message).toContain("downloadUrl` from '@vandracms/server/node'")
   })
 
   it('checks the upload permission before downloading anything', async () => {

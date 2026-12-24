@@ -1,10 +1,10 @@
 /**
  * `vandra token` (spec sections 10 and 11): create, list and revoke the API
- * tokens `@vandra/auth-token` keeps in the store. It calls the plugin's own
+ * tokens `@vandracms/auth-token` keeps in the store. It calls the plugin's own
  * operations as the local actor against the configured store, so a token for
  * a hosted server is made from a machine that can reach its store.
  */
-import type { Actor, Host } from '@vandra/core'
+import type { Actor, Host } from '@vandracms/core'
 import { describeError, Failed, type Io, isVandraErrorLike, plural, UsageError } from '../io.js'
 
 export const TOKEN_SCOPES = ['read', 'draft', 'write'] as const
@@ -41,7 +41,7 @@ async function call<T>(host: Host, actor: Actor, name: string, input: unknown): 
   } catch (error) {
     if (isVandraErrorLike(error) && error.code === 'not_found' && error.message.includes('operation named'))
       throw new UsageError(
-        'This project keeps no API tokens. Add `tokenAuth()` from @vandra/auth-token to `plugins` in the config and `tokenSchema()` to the schema.',
+        'This project keeps no API tokens. Add `tokenAuth()` from @vandracms/auth-token to `plugins` in the config and `tokenSchema()` to the schema.',
       )
     throw error
   }

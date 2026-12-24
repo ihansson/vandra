@@ -24,7 +24,7 @@ import {
   type Query,
   VandraError,
   type WaitUntil,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { bodyTag, CACHE_TAGS_HEADER, cacheTags, cacheTagsHeader, matches, versionTag } from './cache.js'
 import { type Downloader, fetchDownload } from './download.js'
 import { changeFeed, EVENTS_PATH } from './events.js'
@@ -60,7 +60,7 @@ export interface HandlerOptions extends HostOptions {
   serveAssets?: boolean
   /**
    * Downloads a file for an upload by URL. On Node, pass `downloadUrl` from
-   * `@vandra/server/node`, as `serve` does. Without one, a local server uses
+   * `@vandracms/server/node`, as `serve` does. Without one, a local server uses
    * `fetchDownload()`, which cannot pin the address it connects to, and a
    * hosted server refuses upload by URL.
    */
@@ -70,7 +70,7 @@ export interface HandlerOptions extends HostOptions {
   /**
    * MCP over streamable HTTP at `/mcp` below `basePath` (spec section 07).
    * Given the host, it returns what answers those requests, such as the HTTP
-   * handler from `@vandra/mcp`. Without it, `/mcp` is a 404.
+   * handler from `@vandracms/mcp`. Without it, `/mcp` is a 404.
    */
   mcp?: (host: Host) => McpMount
   /**
@@ -90,7 +90,7 @@ export interface RequestContext {
 
 /**
  * What answers `/mcp`, such as `{ handle: createMcpHandler(host) }` from
- * `@vandra/mcp`. It gets every method, `OPTIONS` included, with the body
+ * `@vandracms/mcp`. It gets every method, `OPTIONS` included, with the body
  * unread. The handler applies only the `Host` check of a local server first:
  * authentication, the `Origin` rule and CORS are the mount's, and its
  * response is passed on as it is.
@@ -341,7 +341,7 @@ export function createHandler(config: AnyConfig | ConfigInput | Host, options: H
       throw new HttpError(
         501,
         'unsupported',
-        "Upload by URL is off on this hosted server, because no downloader was given. On Node, pass `download: downloadUrl` from '@vandra/server/node' to createHandler.",
+        "Upload by URL is off on this hosted server, because no downloader was given. On Node, pass `download: downloadUrl` from '@vandracms/server/node' to createHandler.",
         { path: ['url'] },
       )
     const file = await download(url, { maxSize: uploads.maxSize, allowPrivate: uploads.allowPrivateUrls })

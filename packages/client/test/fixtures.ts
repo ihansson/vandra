@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fsAssets } from '@vandra/assets-fs'
+import { fsAssets } from '@vandracms/assets-fs'
 import {
   type Actor,
   ANONYMOUS_ACTOR,
@@ -13,8 +13,8 @@ import {
   type ErrorCode,
   f,
   isVandraError,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 
 export const schema = defineSchema({
   locales: ['en', 'de'],
@@ -76,7 +76,7 @@ export interface RecordedRequest {
 }
 
 /**
- * A stand-in for `@vandra/server`, following the routes the client uses, so
+ * A stand-in for `@vandracms/server`, following the routes the client uses, so
  * the HTTP client can be tested before the server exists. It is also the
  * reference for what the client expects from the server.
  */

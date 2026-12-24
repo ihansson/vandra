@@ -1,18 +1,18 @@
 /**
- * The Studio half of `@vandra/comments`: a Comments view beside History and
+ * The Studio half of `@vandracms/comments`: a Comments view beside History and
  * Used by, a count of open threads in the document's header, and a marker
  * beside every field that has open threads. Register it in the Studio
  * config:
  *
  * ```ts
- * import { commentsStudio } from '@vandra/comments/studio'
+ * import { commentsStudio } from '@vandracms/comments/studio'
  * export default defineStudio({ plugins: [commentsStudio()] })
  * ```
  *
- * It depends on React, `@vandra/ui` and core's plugin contract, never on
- * `@vandra/studio`, which nothing may depend on (spec section 11).
+ * It depends on React, `@vandracms/ui` and core's plugin contract, never on
+ * `@vandracms/studio`, which nothing may depend on (spec section 11).
  */
-import { defineStudioPlugin, type StudioPlugin } from '@vandra/core'
+import { defineStudioPlugin, type StudioPlugin } from '@vandracms/core'
 import type { ComponentType } from 'react'
 import { CommentsBadge } from './CommentsBadge.js'
 import { CommentsMarker } from './CommentsMarker.js'

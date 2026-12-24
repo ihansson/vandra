@@ -5,7 +5,7 @@
  * comments through the change feed, axe on the view and the composer in
  * light and dark and both densities, and every word from a catalogue.
  * Starts its own Vite server on a free port, so nothing needs to be running.
- * `pnpm --filter @vandra/comments e2e`
+ * `pnpm --filter @vandracms/comments e2e`
  */
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'

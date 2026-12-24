@@ -1,7 +1,7 @@
 /**
- * The theme half of `@vandra/ui` with no React: `defineTheme`, the token
+ * The theme half of `@vandracms/ui` with no React: `defineTheme`, the token
  * CSS, the scheme bootstrap for the HTML head, and the contrast check.
- * `@vandra/ui/theme` is safe to import in a config file or a server.
+ * `@vandracms/ui/theme` is safe to import in a config file or a server.
  */
 
 export { contrast, oklchToRgb, parseColor, rgbToOklch, toHex } from '../tokens/color.js'

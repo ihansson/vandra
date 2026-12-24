@@ -30,7 +30,7 @@ const BLOCKS = 20
 
 function schemaSource(count) {
   const lines = [
-    `import { defineFieldType, defineSchema, defineSchemaPlugin, defineType, f } from '@vandra/core'`,
+    `import { defineFieldType, defineSchema, defineSchemaPlugin, defineType, f } from '@vandracms/core'`,
     '',
   ]
   lines.push(
@@ -87,7 +87,7 @@ function schemaSource(count) {
 
 function queriesSource(count) {
   const lines = [
-    `import { createQueryApi, type Doc, referencedBy } from '@vandra/core'`,
+    `import { createQueryApi, type Doc, referencedBy } from '@vandracms/core'`,
     `import type { Schema } from './schema-${count}.js'`,
     '',
     `declare const vandra: ReturnType<typeof createQueryApi<Schema>>`,

@@ -27,7 +27,7 @@ import {
   type QueryBuilder,
   type QueryResponse,
   type SingletonName,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { type HttpTransportOptions, httpTransport } from './http.js'
 import { inProcessSetup } from './in-process.js'
 import { patchBuilder } from './patch-builder.js'

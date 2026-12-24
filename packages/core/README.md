@@ -1,28 +1,28 @@
-# @vandra/core
+# @vandracms/core
 
 The contracts everything else builds on. Core depends on nothing in the workspace and uses only web standard APIs. Its only dependencies are the Portable Text Markdown converter and schema, loaded when a call asks for rich text as Markdown.
 
-| Area          | Entry points                                                                     | Source                   |
-| ------------- | -------------------------------------------------------------------------------- | ------------------------ |
-| Schema        | `f`, `defineType`, `defineSchema`, `defineSchemaPlugin`, `defineFieldType`       | `src/schema`             |
-| Inference     | `Doc`, `AnyDoc`, `AssetDoc`, `DocInput`, `ResolvedAsset`, `TypeName`, `LocaleOf` | `src/schema/infer.ts`    |
-| Manifest      | `schema.toJSON()`, `SchemaManifest`                                              | `src/schema/manifest.ts` |
-| Primitives    | `StoredDocument`, `Ref`, `AssetRef`, `Actor`, ids, keys, dates, revisions        | `src/document.ts`        |
-| Query form    | `Query`, `WhereForm`, `SelectForm`, `QueryResponse`                              | `src/query/form.ts`      |
-| Typed queries | `createQueryApi`, `QueryBuilder`, `referencedBy`, `Where`, `QueryRow`            | `src/query`              |
-| GET encoding  | `encodeQuery`, `decodeQuery`, `canonicalJson` for `GET /v1/query?q=`             | `src/query/encode.ts`    |
-| Connectors    | `DocumentStore`, `Mutation`, `StoreCapabilities`, `AssetStore`, `Unsupported`    | `src/store.ts`           |
-| Query engine  | `createQueryEngine`, `checkQuery`, `ReadRule`                                    | `src/engine`             |
-| Patches       | `Patch`, `PatchStep`                                                             | `src/patch.ts`           |
-| Patch merging | `applyPatch`, `applyPatchSteps`, `findPatchConflicts`, `getAtPath`               | `src/patch`              |
-| Errors        | `VandraError`, `ErrorCode`                                                       | `src/errors.ts`          |
-| Validation    | `validateDocument`, `validateValue`, `storeLookups`, `assertValid`               | `src/validation`         |
-| Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                        | `src/operations`         |
-| Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                | `src/operations`         |
-| Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`               | `src/plugins`            |
-| Migrations    | `defineMigration`, `runMigrations`, `migrationStatus`                            | `src/migrations`         |
-| Roles         | `actorRoles`, `listPermissions`, `system.permissions`                            | `src/operations`         |
-| Rich text     | `richText: 'markdown'`, `diffBlocks`, `markdownBlocks`, `@vandra/core/markdown`  | `src/rich-text`          |
+| Area          | Entry points                                                                       | Source                   |
+| ------------- | ---------------------------------------------------------------------------------- | ------------------------ |
+| Schema        | `f`, `defineType`, `defineSchema`, `defineSchemaPlugin`, `defineFieldType`         | `src/schema`             |
+| Inference     | `Doc`, `AnyDoc`, `AssetDoc`, `DocInput`, `ResolvedAsset`, `TypeName`, `LocaleOf`   | `src/schema/infer.ts`    |
+| Manifest      | `schema.toJSON()`, `SchemaManifest`                                                | `src/schema/manifest.ts` |
+| Primitives    | `StoredDocument`, `Ref`, `AssetRef`, `Actor`, ids, keys, dates, revisions          | `src/document.ts`        |
+| Query form    | `Query`, `WhereForm`, `SelectForm`, `QueryResponse`                                | `src/query/form.ts`      |
+| Typed queries | `createQueryApi`, `QueryBuilder`, `referencedBy`, `Where`, `QueryRow`              | `src/query`              |
+| GET encoding  | `encodeQuery`, `decodeQuery`, `canonicalJson` for `GET /v1/query?q=`               | `src/query/encode.ts`    |
+| Connectors    | `DocumentStore`, `Mutation`, `StoreCapabilities`, `AssetStore`, `Unsupported`      | `src/store.ts`           |
+| Query engine  | `createQueryEngine`, `checkQuery`, `ReadRule`                                      | `src/engine`             |
+| Patches       | `Patch`, `PatchStep`                                                               | `src/patch.ts`           |
+| Patch merging | `applyPatch`, `applyPatchSteps`, `findPatchConflicts`, `getAtPath`                 | `src/patch`              |
+| Errors        | `VandraError`, `ErrorCode`                                                         | `src/errors.ts`          |
+| Validation    | `validateDocument`, `validateValue`, `storeLookups`, `assertValid`                 | `src/validation`         |
+| Operations    | `createCore`, `defineOperation`, `s`, `builtinOperations`                          | `src/operations`         |
+| Access        | `AccessPolicy`, `defaultAccess`, `ANONYMOUS_ACTOR`, `READ_DRAFTS`                  | `src/operations`         |
+| Plugins       | `definePlugin`, `defineConfig`, `createHost`, `defineStudioPlugin`                 | `src/plugins`            |
+| Migrations    | `defineMigration`, `runMigrations`, `migrationStatus`                              | `src/migrations`         |
+| Roles         | `actorRoles`, `listPermissions`, `system.permissions`                              | `src/operations`         |
+| Rich text     | `richText: 'markdown'`, `diffBlocks`, `markdownBlocks`, `@vandracms/core/markdown` | `src/rich-text`          |
 
 ## More in this package
 
@@ -60,7 +60,7 @@ These are the settled decisions that matter inside this package. What Vandra pro
 17. **An asset field's `accept` is checked when the lookup reports the asset's MIME type.** It is a structural check, rule `asset_type`. It is not a security check: the MIME type is the one the uploader declared (operations decision 50).
 18. **`min` and `max` count characters by code point**, items for arrays and blocks for rich text.
 19. **`storeLookups` checks uniqueness by reading every published document of the type.** It is correct on every store. A pushed-down check can replace it once the query engine exists.
-20. **An uploaded image is measured when the caller gives no size.** `assets.upload` reads the width and height from the bytes of a PNG, JPEG, GIF or WebP file and stores them as the asset's `width` and `height`, so `imageFrame` can apply crops and hotspots to images from the Studio, MCP or the API. A JPEG's size is the size as shown, after its EXIF orientation, which is how the Studio and `@vandra/images` measure it. Sizes the caller passes win, and `@vandra/images`, when installed, measures first. SVG and other formats are left without a size. The Studio measures every image in the browser before it uploads it, so a direct upload, whose bytes never pass through core, has its size too.
+20. **An uploaded image is measured when the caller gives no size.** `assets.upload` reads the width and height from the bytes of a PNG, JPEG, GIF or WebP file and stores them as the asset's `width` and `height`, so `imageFrame` can apply crops and hotspots to images from the Studio, MCP or the API. A JPEG's size is the size as shown, after its EXIF orientation, which is how the Studio and `@vandracms/images` measure it. Sizes the caller passes win, and `@vandracms/images`, when installed, measures first. SVG and other formats are left without a size. The Studio measures every image in the browser before it uploads it, so a direct upload, whose bytes never pass through core, has its size too.
 21. **`checkStore` and migration dry runs index unique values once per field** (decision 19 still holds for single writes). Looking each document up through the store listed the whole type again, which took minutes at a few thousand documents. They build a map per type, field and scope on first use instead. `documents.publish` does the same from 50 documents published together. A migration checks each changed copy against the published copies as it would leave them, so two copies given one value are refused and two that swap their values are not.
 
 ## The query engine

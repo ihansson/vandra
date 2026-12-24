@@ -4,7 +4,7 @@
  * replies, and the resolved ones behind a button. A field's marker opens it
  * at that field's threads.
  */
-import { Avatar, Badge, Banner, Button, cx, EmptyState, icons, Select, Skeleton } from '@vandra/ui'
+import { Avatar, Badge, Banner, Button, cx, EmptyState, icons, Select, Skeleton } from '@vandracms/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pathKey } from '../text.js'
 import {

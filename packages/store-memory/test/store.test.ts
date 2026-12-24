@@ -1,4 +1,4 @@
-import { type StoredDocument, VandraError } from '@vandra/core'
+import { type StoredDocument, VandraError } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { memoryStore } from '../src/index.js'
 

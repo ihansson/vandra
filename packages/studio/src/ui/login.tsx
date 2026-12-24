@@ -4,7 +4,7 @@
  * label and a start route for each, and the Studio draws a button (spec
  * section 08).
  */
-import { ButtonLink } from '@vandra/ui'
+import { ButtonLink } from '@vandracms/ui'
 import { useEffect, useRef, useState } from 'react'
 import { LOGIN_WINDOW, SIGNED_IN_MESSAGE, type SignInWatch } from '../auth.js'
 import { useT } from '../strings/index.js'

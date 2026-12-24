@@ -47,7 +47,7 @@
           "_key": "r1",
           "cells": [
             "SQLite",
-            "`@vandra/store-sqlite`",
+            "`@vandracms/store-sqlite`",
             "One server instance. A single file is a complete production set-up for most sites"
           ]
         },
@@ -55,7 +55,7 @@
           "_key": "r2",
           "cells": [
             "Postgres",
-            "`@vandra/store-postgres`",
+            "`@vandracms/store-postgres`",
             "Several server instances, larger teams, a managed database"
           ]
         }
@@ -134,7 +134,7 @@
     {
       "_key": "bc3fdc8ca501",
       "_type": "code",
-      "code": "// vandra.config.ts\nimport { fsAssets } from '@vandra/assets-fs'\nimport { tokenAuth } from '@vandra/auth-token'\nimport { fsStore } from '@vandra/store-fs'\nimport { postgresStore } from '@vandra/store-postgres'\nimport { sqliteStore } from '@vandra/store-sqlite'\nimport { defineConfig } from 'vandra'\nimport { schema } from './schema'\n\nconst database = process.env.DATABASE_URL\n\nfunction store() {\n  if (!database) return fsStore({ dir: './content' })\n  if (database.startsWith('postgres')) return postgresStore({ url: database })\n  return sqliteStore({ path: database })\n}\n\nexport default defineConfig({\n  schema,\n  store: store(),\n  assets: database\n    ? fsAssets({ dir: './data/media', stagingDir: './data/media-staging', baseUrl: '/media' })\n    : fsAssets({ dir: './public/media', baseUrl: '/media' }),\n  plugins: [tokenAuth()],\n})",
+      "code": "// vandra.config.ts\nimport { fsAssets } from '@vandracms/assets-fs'\nimport { tokenAuth } from '@vandracms/auth-token'\nimport { fsStore } from '@vandracms/store-fs'\nimport { postgresStore } from '@vandracms/store-postgres'\nimport { sqliteStore } from '@vandracms/store-sqlite'\nimport { defineConfig } from 'vandra'\nimport { schema } from './schema'\n\nconst database = process.env.DATABASE_URL\n\nfunction store() {\n  if (!database) return fsStore({ dir: './content' })\n  if (database.startsWith('postgres')) return postgresStore({ url: database })\n  return sqliteStore({ path: database })\n}\n\nexport default defineConfig({\n  schema,\n  store: store(),\n  assets: database\n    ? fsAssets({ dir: './data/media', stagingDir: './data/media-staging', baseUrl: '/media' })\n    : fsAssets({ dir: './public/media', baseUrl: '/media' }),\n  plugins: [tokenAuth()],\n})",
       "language": "ts"
     },
     {
@@ -167,7 +167,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/auth-token/schema"
+          "text": "@vandracms/auth-token/schema"
         },
         {
           "_key": "8b6bce990dcc",
@@ -423,7 +423,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/assets-s3"
+          "text": "@vandracms/assets-s3"
         },
         {
           "_key": "e7be3200d328",
@@ -451,7 +451,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/assets-vercel-blob"
+          "text": "@vandracms/assets-vercel-blob"
         },
         {
           "_key": "62c43505bf59",
@@ -514,7 +514,7 @@
     {
       "_key": "60d7ad7748d1",
       "_type": "code",
-      "code": "import { createClient } from '@vandra/client'\nimport type { Schema } from '../cms/schema'\n\nconst vandra = createClient<Schema>({ url: 'https://cms.example.com' })\nconst posts = await vandra.from('post').select({ title: true, slug: true }).orderBy('title')",
+      "code": "import { createClient } from '@vandracms/client'\nimport type { Schema } from '../cms/schema'\n\nconst vandra = createClient<Schema>({ url: 'https://cms.example.com' })\nconst posts = await vandra.from('post').select({ title: true, slug: true }).orderBy('title')",
       "language": "ts"
     },
     {

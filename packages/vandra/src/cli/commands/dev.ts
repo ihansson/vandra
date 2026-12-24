@@ -3,9 +3,9 @@
  * when it is installed, on localhost against the configured store, with no
  * login. Every request runs as the local user.
  */
-import type { Actor, Host } from '@vandra/core'
-import { createMcpHandler } from '@vandra/mcp'
-import { downloadUrl, type RunningServer, type ServeOptions, serve } from '@vandra/server/node'
+import type { Actor, Host } from '@vandracms/core'
+import { createMcpHandler } from '@vandracms/mcp'
+import { downloadUrl, type RunningServer, type ServeOptions, serve } from '@vandracms/server/node'
 import { describeError, type Io, plural } from '../io.js'
 import type { Project } from '../project.js'
 import {
@@ -115,7 +115,7 @@ export async function startDev(
   io.err(
     mount
       ? `  Studio   ${server.url}${STUDIO_BASE_PATH}/`
-      : '  Studio   not installed (npm install @vandra/studio to add it)',
+      : '  Studio   not installed (npm install @vandracms/studio to add it)',
   )
   io.err(`  API      ${server.url}/v1/`)
   io.err(`  MCP      ${server.url}/mcp (or \`vandra mcp\` over stdio)`)

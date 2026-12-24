@@ -1,5 +1,5 @@
-import { createHost, defineSchema, defineType, f } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { createHost, defineSchema, defineType, f } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { proxyAuth } from './proxy-auth.js'
 

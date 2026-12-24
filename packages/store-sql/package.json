@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/store-sql",
+  "name": "@vandracms/store-sql",
   "version": "0.0.0",
   "description": "The shared implementation behind the Vandra SQLite and Postgres stores. Not for direct use",
   "license": "MIT",
@@ -32,7 +32,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -48,11 +48,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

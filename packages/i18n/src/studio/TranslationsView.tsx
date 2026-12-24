@@ -3,8 +3,8 @@
  * the source beside one target, with the target's text fields editable in
  * place.
  */
-import type { TranslationsResult, TypeManifest } from '@vandra/core'
-import { Banner, Button, DataTable, EmptyState, Inline, Select, TextArea, TextInput } from '@vandra/ui'
+import type { TranslationsResult, TypeManifest } from '@vandracms/core'
+import { Banner, Button, DataTable, EmptyState, Inline, Select, TextArea, TextInput } from '@vandracms/ui'
 import { useEffect, useMemo, useState } from 'react'
 import { comparedFields, type LocaleStatus, localization, statusFromResult, textInput } from '../status.js'
 import { fieldLabel, localeName, StateBadge, Styles, summarize, useLoad, words } from './parts.js'

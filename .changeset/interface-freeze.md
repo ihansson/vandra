@@ -1,8 +1,8 @@
 ---
-"@vandra/graphql": patch
-"@vandra/core": patch
-"@vandra/store-sql": patch
-"@vandra/store-postgres": patch
+"@vandracms/graphql": patch
+"@vandracms/core": patch
+"@vandracms/store-sql": patch
+"@vandracms/store-postgres": patch
 "vandra": patch
 ---
 

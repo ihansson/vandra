@@ -1,4 +1,4 @@
-import type { StoredDocument } from '@vandra/core'
+import type { StoredDocument } from '@vandracms/core'
 import { afterAll, describe, expect, it } from 'vitest'
 import { runLifecycle } from '../../store-sql/test-support/lifecycle.js'
 import { runUniqueGuard } from '../../store-sql/test-support/unique.js'

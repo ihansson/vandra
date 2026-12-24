@@ -13,7 +13,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/schedule"
+          "text": "@vandracms/schedule"
         },
         {
           "_key": "b4bd1deb824c",
@@ -70,7 +70,7 @@
     {
       "_key": "ac26ee50db10",
       "_type": "code",
-      "code": "// schema.ts\nimport { scheduleSchema } from '@vandra/schedule/schema'\nexport const schema = defineSchema({ types: [...], plugins: [scheduleSchema()] })\n\n// vandra.config.ts\nimport { schedule } from '@vandra/schedule'\nexport default defineConfig({ schema, store, plugins: [schedule()] })\n\n// vandra.studio.ts\nimport { scheduleStudio } from '@vandra/schedule/studio'\nexport default defineStudio({ plugins: [scheduleStudio()] })",
+      "code": "// schema.ts\nimport { scheduleSchema } from '@vandracms/schedule/schema'\nexport const schema = defineSchema({ types: [...], plugins: [scheduleSchema()] })\n\n// vandra.config.ts\nimport { schedule } from '@vandracms/schedule'\nexport default defineConfig({ schema, store, plugins: [schedule()] })\n\n// vandra.studio.ts\nimport { scheduleStudio } from '@vandracms/schedule/studio'\nexport default defineStudio({ plugins: [scheduleStudio()] })",
       "language": "ts"
     },
     {
@@ -556,6 +556,6 @@
     }
   ],
   "slug": "scheduled-publishing",
-  "summary": "Publish a draft, or take a page down, at a time someone picked, with @vandra/schedule.",
+  "summary": "Publish a draft, or take a page down, at a time someone picked, with @vandracms/schedule.",
   "title": "Scheduled publishing"
 }

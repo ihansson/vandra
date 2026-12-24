@@ -1,6 +1,6 @@
-import type { Path, StoredDocument } from '@vandra/core'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+import type { Path, StoredDocument } from '@vandracms/core'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { createDemo, schema } from '../app/demo.js'
 import {

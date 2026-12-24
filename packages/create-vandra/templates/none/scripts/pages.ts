@@ -1,4 +1,4 @@
-import { createClient } from '@vandra/client'
+import { createClient } from '@vandracms/client'
 import config from '../vandra.config'
 
 /**

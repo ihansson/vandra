@@ -3,7 +3,7 @@
  * copies of a document, field by field, and words for operations and
  * actors. No React here.
  */
-import type { FieldManifest, PatchStep, Path, PathSegment, SchemaManifest } from '@vandra/core'
+import type { FieldManifest, PatchStep, Path, PathSegment, SchemaManifest } from '@vandracms/core'
 import { fieldLabel, findType, humanize, pathKey } from './model.js'
 import { englishStrings, type StudioStringKey, type Translate, translator } from './strings/index.js'
 

@@ -12,7 +12,7 @@ import {
   VandraError,
   type WriteOptions,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 export interface MemoryStoreOptions {
   /** Documents to start with, as published copies. */

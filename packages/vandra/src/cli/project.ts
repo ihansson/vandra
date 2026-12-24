@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process'
 import { access } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { type Actor, type AnyConfig, defineConfig, isConfig, LOCAL_ACTOR } from '@vandra/core'
+import { type Actor, type AnyConfig, defineConfig, isConfig, LOCAL_ACTOR } from '@vandracms/core'
 import { UsageError } from './io.js'
 
 /** The names `vandra` looks for, in this order, in the project folder. */

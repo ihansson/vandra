@@ -2,7 +2,7 @@
  * Browser checks for the translation workflow, on the harness in `dev/`.
  * Starts its own Vite server on a free port, so nothing needs to be running.
  * Every check reads the result back from the store through an operation.
- * `pnpm --filter @vandra/i18n e2e`
+ * `pnpm --filter @vandracms/i18n e2e`
  */
 import { join } from 'node:path'
 import { chromium } from 'playwright'

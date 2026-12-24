@@ -1,14 +1,14 @@
 /**
- * `@vandra/store-postgres` (spec section 06): documents in Postgres, with
+ * `@vandracms/store-postgres` (spec section 06): documents in Postgres, with
  * queries, drafts, history and search run by the database, and safe to write
  * from several server instances.
  *
  * ```ts
- * import { postgresStore } from '@vandra/store-postgres'
+ * import { postgresStore } from '@vandracms/store-postgres'
  * export default defineConfig({ schema, store: postgresStore({ url: process.env.DATABASE_URL! }) })
  * ```
  */
-import type { AnySchema } from '@vandra/core'
+import type { AnySchema } from '@vandracms/core'
 import {
   createSqlStore,
   numbered,
@@ -17,7 +17,7 @@ import {
   type SqlExecutor,
   type SqlHistoryOptions,
   type SqlStore,
-} from '@vandra/store-sql'
+} from '@vandracms/store-sql'
 
 export interface PgQueryable {
   query(text: string, values?: any[]): Promise<{ rows: any[]; rowCount?: number | null }>
@@ -54,7 +54,7 @@ export interface PostgresStoreOptions {
 }
 
 export type PostgresStore = SqlStore
-export type { SqlDriver, SqlHistoryOptions } from '@vandra/store-sql'
+export type { SqlDriver, SqlHistoryOptions } from '@vandracms/store-sql'
 
 /** Deadlock and serialisation failures, which Postgres asks the client to try again. */
 const RETRY = new Set(['40P01', '40001'])

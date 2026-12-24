@@ -1,14 +1,14 @@
 /**
- * The schema half of `@vandra/fields` (spec section 08): slug, colour, URL and
+ * The schema half of `@vandracms/fields` (spec section 08): slug, colour, URL and
  * an SEO group. Each is a named composition of core fields made with
  * `defineFieldType`, so stores, queries, validation and inferred types treat
  * it as the core field it is built from. Only the Studio looks at the type
- * name, to pick the input from `@vandra/fields/studio`.
+ * name, to pick the input from `@vandracms/fields/studio`.
  *
  * This entry point has no server code and no React, so a frontend can import
  * the schema without pulling either in.
  */
-import { defineFieldType, type Field, type FieldOptions, f } from '@vandra/core'
+import { defineFieldType, type Field, type FieldOptions, f } from '@vandracms/core'
 import { checkColour, checkSlug, checkUrl, standard } from './checks.js'
 
 export {

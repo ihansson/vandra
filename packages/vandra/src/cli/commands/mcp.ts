@@ -11,8 +11,8 @@
  */
 import { type FSWatcher, watch } from 'node:fs'
 import path from 'node:path'
-import { type Actor, createHost, type Host, VandraError } from '@vandra/core'
-import { serveStdio } from '@vandra/mcp'
+import { type Actor, createHost, type Host, VandraError } from '@vandracms/core'
+import { serveStdio } from '@vandracms/mcp'
 import { describeError } from '../io.js'
 import { configFrom, importConfigModule, type ModuleImporter, type Project } from '../project.js'
 

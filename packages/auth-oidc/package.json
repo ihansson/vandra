@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/auth-oidc",
+  "name": "@vandracms/auth-oidc",
   "version": "0.0.0",
   "description": "Sign in with any OpenID Connect provider for Vandra",
   "license": "MIT",
@@ -27,12 +27,12 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./schema": {
-      "@vandra/source": "./src/schema.ts",
+      "@vandracms/source": "./src/schema.ts",
       "types": "./dist/schema.d.ts",
       "default": "./dist/schema.js"
     }
@@ -48,11 +48,11 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   },
   "devDependencies": {
-    "@vandra/core": "workspace:*",
-    "@vandra/server": "workspace:*",
-    "@vandra/store-memory": "workspace:*"
+    "@vandracms/core": "workspace:*",
+    "@vandracms/server": "workspace:*",
+    "@vandracms/store-memory": "workspace:*"
   }
 }

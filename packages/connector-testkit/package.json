@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/connector-testkit",
+  "name": "@vandracms/connector-testkit",
   "version": "0.0.0",
   "description": "Conformance tests for Vandra document stores and asset stores",
   "license": "MIT",
@@ -32,17 +32,17 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./checks": {
-      "@vandra/source": "./src/checks.ts",
+      "@vandracms/source": "./src/checks.ts",
       "types": "./dist/checks.d.ts",
       "default": "./dist/checks.js"
     },
     "./plugins": {
-      "@vandra/source": "./src/plugins.ts",
+      "@vandracms/source": "./src/plugins.ts",
       "types": "./dist/plugins.d.ts",
       "default": "./dist/plugins.js"
     }
@@ -58,7 +58,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^",
+    "@vandracms/core": "workspace:^",
     "vitest": ">=5"
   },
   "peerDependenciesMeta": {
@@ -67,8 +67,8 @@
     }
   },
   "devDependencies": {
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "vitest": "^5.1.2"
   }
 }

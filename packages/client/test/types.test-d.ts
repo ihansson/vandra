@@ -2,8 +2,8 @@
  * Type-level tests, checked by `tsc` and never run. Each rule has a wrong
  * variant marked with `@ts-expect-error`.
  */
-import { type Doc, defineConfig, type StoredDocument } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { type Doc, defineConfig, type StoredDocument } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { expectTypeOf } from 'vitest'
 import { createClient } from '../src/index.js'
 import { type Schema, schema } from './fixtures.js'

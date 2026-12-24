@@ -3,7 +3,7 @@
  * button with their count, which opens the Comments view at them. A field
  * with none shows nothing; a comment on it is started from the view.
  */
-import { Button, icons } from '@vandra/ui'
+import { Button, icons } from '@vandracms/ui'
 import { pathKey } from '../text.js'
 import type { CommentsMarkerProps } from './api.js'
 import { requestField, useThreads } from './store.js'

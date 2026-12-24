@@ -13,7 +13,7 @@
  */
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { Perspective } from '@vandra/core'
+import type { Perspective } from '@vandracms/core'
 
 export const STAMPS_FILE = 'stamps.json'
 

@@ -51,7 +51,7 @@ for (const name of await search()) {
   const version = packument?.['dist-tags']?.latest
   const manifest = version ? packument?.versions?.[version] : undefined
   if (!version || !manifest || manifest.deprecated || !manifest.keywords?.includes('vandra')) continue
-  if (!usesVandra(manifest) && !name.startsWith('@vandra/')) continue
+  if (!usesVandra(manifest) && !name.startsWith('@vandracms/')) continue
   const conformance = kind === 'plugin' ? undefined : await json(`${CDN}/${name}@${version}/conformance.json`)
   const published = packument?.time?.[version]
   entries.push({
@@ -59,7 +59,7 @@ for (const name of await search()) {
     version,
     description: manifest.description ?? '',
     kind,
-    firstParty: name.startsWith('@vandra/'),
+    firstParty: name.startsWith('@vandracms/'),
     ...(published ? { published } : {}),
     ...(manifest.homepage ? { homepage: manifest.homepage } : {}),
     badge: badgeOf(kind, manifest, conformance),

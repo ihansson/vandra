@@ -7,7 +7,7 @@
  * through them, Enter or Tab to mention one, Escape to close the list.
  * Ctrl+Enter or ⌘+Enter sends.
  */
-import { Button, cx, TextArea, VisuallyHidden } from '@vandra/ui'
+import { Button, cx, TextArea, VisuallyHidden } from '@vandracms/ui'
 import { type KeyboardEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MENTION } from '../text.js'
 import type { Person } from './api.js'

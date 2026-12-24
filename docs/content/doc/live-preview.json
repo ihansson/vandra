@@ -356,7 +356,7 @@
     {
       "_key": "7b2cede529f3",
       "_type": "code",
-      "code": "// src/app/layout.tsx\nimport { VandraPreview } from '@vandra/preview/next'\n\n{preview ? <VandraPreview server={vandraUrl} /> : null}",
+      "code": "// src/app/layout.tsx\nimport { VandraPreview } from '@vandracms/preview/next'\n\n{preview ? <VandraPreview server={vandraUrl} /> : null}",
       "language": "tsx"
     },
     {
@@ -376,7 +376,7 @@
     {
       "_key": "d8714bce825a",
       "_type": "code",
-      "code": "import { enablePreview } from '@vandra/preview'\n\nenablePreview({ server: 'http://127.0.0.1:4321' })",
+      "code": "import { enablePreview } from '@vandracms/preview'\n\nenablePreview({ server: 'http://127.0.0.1:4321' })",
       "language": "ts"
     },
     {
@@ -466,7 +466,7 @@
     {
       "_key": "196610a5dc5f",
       "_type": "code",
-      "code": "import { stegaClean } from '@vandra/client'\n\nconst wide = stegaClean(page.layoutName) === 'wide'",
+      "code": "import { stegaClean } from '@vandracms/client'\n\nconst wide = stegaClean(page.layoutName) === 'wide'",
       "language": "ts"
     },
     {

@@ -1,18 +1,18 @@
-# @vandra/comments
+# @vandracms/comments
 
 Comments on a document, or on one field of it (spec [section 09](../../spec/09-content-lifecycle.md)): threads with replies, resolving, and mentions of the people who work on the document. Threads live in the site's store as documents of the plugin's own type, so they need no service of their own, and the Studio shows them beside History and Used by.
 
 ```ts
 // schema.ts
-import { commentsSchema } from '@vandra/comments/schema'
+import { commentsSchema } from '@vandracms/comments/schema'
 export default defineSchema({ types: [...], plugins: [commentsSchema()] })
 
 // vandra.config.ts
-import { comments } from '@vandra/comments'
+import { comments } from '@vandracms/comments'
 export default defineConfig({ schema, store, plugins: [comments()] })
 
 // vandra.studio.ts
-import { commentsStudio } from '@vandra/comments/studio'
+import { commentsStudio } from '@vandracms/comments/studio'
 export default defineStudio({ plugins: [commentsStudio()] })
 ```
 
@@ -33,7 +33,7 @@ Text is plain text, at most 5,000 characters. A mention is written `<@actor id>`
 A mention sends no email. Each change to a thread is a `document.updated` (or `document.created`) event of type `comments.thread`, so a webhook endpoint that lists that type receives it. Pass `mentionFilter` to send only the changes that mention someone new, and read who with `newMentions`:
 
 ```ts
-import { mentionFilter, newMentions } from '@vandra/comments'
+import { mentionFilter, newMentions } from '@vandracms/comments'
 webhooks({ endpoints: [{ url, secret, types: ['comments.thread'], filter: mentionFilter }] })
 
 // in the receiver
@@ -51,9 +51,9 @@ for (const { actor, thread, document, by } of newMentions(event)) notify(actor, 
 ## Running the package
 
 ```sh
-pnpm --filter @vandra/comments test  # the operations against core
-pnpm --filter @vandra/comments dev   # the Studio with the plugin on an in-memory project as Ada, Ben or Cleo, http://localhost:5179
-pnpm --filter @vandra/comments e2e   # 12 browser checks, two people at once, axe in both themes and densities; starts its own server
+pnpm --filter @vandracms/comments test  # the operations against core
+pnpm --filter @vandracms/comments dev   # the Studio with the plugin on an in-memory project as Ada, Ben or Cleo, http://localhost:5179
+pnpm --filter @vandracms/comments e2e   # 12 browser checks, two people at once, axe in both themes and densities; starts its own server
 ```
 
 ## Design decisions

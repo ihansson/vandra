@@ -6,7 +6,7 @@ import type {
   StudioFieldGroup,
   TypeManifest,
   ValidationIssue,
-} from '@vandra/core'
+} from '@vandracms/core'
 import {
   Avatar,
   Banner,
@@ -24,7 +24,7 @@ import {
   useStrings,
   useToast,
   VisuallyHidden,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { type StudioError, toStudioError } from '../adapter.js'
 import { hasWarnings, readCollapsed, schemaText, writeCollapsed } from '../conditions.js'

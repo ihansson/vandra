@@ -1,4 +1,4 @@
-# @vandra/fields
+# @vandracms/fields
 
 Common field types for Vandra: a slug, a colour, a URL and an SEO group, each with an input in the Studio (spec sections 08 and 12, M2).
 
@@ -9,7 +9,7 @@ Each field is a named composition of core fields made with `defineFieldType`. St
 ```ts
 // schema.ts
 import { defineType, f } from 'vandra'
-import { colour, seo, slug, url } from '@vandra/fields/schema'
+import { colour, seo, slug, url } from '@vandracms/fields/schema'
 
 export const page = defineType({
   name: 'page',
@@ -34,15 +34,15 @@ Every builder takes `description` and `studio` like any core field, and returns 
 
 The rules are exported as plain functions too, for a frontend or a hook: `slugify(text, { maxLength, segments, unicode })`, `checkSlug`, `checkColour`, `normalizeColour` (`F00` → `#ff0000`) and `checkUrl`.
 
-`@vandra/fields` and `@vandra/fields/schema` are the same entry point. Neither loads React or any server code.
+`@vandracms/fields` and `@vandracms/fields/schema` are the same entry point. Neither loads React or any server code.
 
 ## Studio
 
 The one line the Studio needs, in `vandra.studio.ts` or wherever the Studio's config is built:
 
 ```ts
-import { defineStudio } from '@vandra/studio'
-import { fieldsStudio } from '@vandra/fields/studio'
+import { defineStudio } from '@vandracms/studio'
+import { fieldsStudio } from '@vandracms/fields/studio'
 
 export default defineStudio({ plugins: [fieldsStudio()] })
 ```
@@ -56,7 +56,7 @@ export default defineStudio({ plugins: [fieldsStudio()] })
 
 The inputs use the Studio's class names and CSS variables, plus a few `vf-` rules rendered once through React 19's `<style precedence>`.
 
-Try them with `pnpm --filter @vandra/fields dev` (the Studio on an in-memory store, port 5176).
+Try them with `pnpm --filter @vandracms/fields dev` (the Studio on an in-memory store, port 5176).
 
 ## Design decisions
 
@@ -70,8 +70,8 @@ These are the settled decisions that matter inside this package. What Vandra pro
 6. **URL rules:** `https` and `http` by default, checked with `URL.canParse` plus a host for web addresses. `javascript:` and the like are refused unless listed in `schemes`. `relative` allows `/`, `?` and `#` starts but not `//host`. No spaces.
 7. **SEO lengths are a guide, not a limit.** The title and description show a count and warn past 60 and 160 characters but publish either way. The group's fields are fixed; options change only the guides. Its share image accepts `image/*`.
 8. **SEO has no custom group input** (no search-result preview). The Studio does not export the input for a nested field, so a group input would have to redo the asset picker; the per-field inputs cover the useful part.
-9. **The Studio half does not depend on `@vandra/studio`** (spec 11: nothing depends on the Studio). It redeclares `FieldInputProps` and the field frame; a test checks the props type equals the Studio's, so drift fails `pnpm check`. `@vandra/studio` is a dev dependency for that test and the harness only. React is an optional peer dependency.
-10. **The inputs' words are a catalogue** (`FIELDS_ENGLISH`, keys `fields.*`), passed to the Studio as the plugin's `strings`. The inputs read the `strings` prop the Studio gives custom inputs, and use the English when rendered without one, so the package still needs no `@vandra/ui`. The slug, colour and URL problems shown under an input come from the field checks shared with the server, and stay in English like the server's validation messages.
+9. **The Studio half does not depend on `@vandracms/studio`** (spec 11: nothing depends on the Studio). It redeclares `FieldInputProps` and the field frame; a test checks the props type equals the Studio's, so drift fails `pnpm check`. `@vandracms/studio` is a dev dependency for that test and the harness only. React is an optional peer dependency.
+10. **The inputs' words are a catalogue** (`FIELDS_ENGLISH`, keys `fields.*`), passed to the Studio as the plugin's `strings`. The inputs read the `strings` prop the Studio gives custom inputs, and use the English when rendered without one, so the package still needs no `@vandracms/ui`. The slug, colour and URL problems shown under an input come from the field checks shared with the server, and stay in English like the server's validation messages.
 
 ## Not built
 

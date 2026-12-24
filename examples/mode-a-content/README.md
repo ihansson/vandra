@@ -1,6 +1,6 @@
 # vandra-example-mode-a-content
 
-A site whose content lives in this repository, edited with [Vandra](https://github.com/vandra-cms/vandra). No account, server or database is needed.
+A site whose content lives in this repository, edited with [Vandra](https://github.com/ihansson/vandra). No account, server or database is needed.
 
 ```sh
 npm run studio   # the Studio and API on http://127.0.0.1:4321
@@ -17,7 +17,7 @@ npm run studio   # the Studio and API on http://127.0.0.1:4321
 | `.vandra/`         | Drafts, new uploads and cache, on this machine only. Ignored   |
 | `.mcp.json`        | Lets a coding agent read and edit content through `vandra mcp` |
 
-There is no frontend. `scripts/pages.ts` shows how to read the content from code with `@vandra/client`.
+There is no frontend. `scripts/pages.ts` shows how to read the content from code with `@vandracms/client`.
 
 ## Save, publish, deploy
 

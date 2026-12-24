@@ -1,4 +1,4 @@
-import type { AssetStore, DocumentStore, StoreCapabilities } from '@vandra/core'
+import type { AssetStore, DocumentStore, StoreCapabilities } from '@vandracms/core'
 import { ASSET_CHECKS, type AssetCheck } from './asset-checks.js'
 import { CAPABILITY_NAMES, type CheckEnv, STORE_CHECKS, type StoreCheck } from './store-checks.js'
 

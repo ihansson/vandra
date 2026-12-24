@@ -3,7 +3,7 @@
  * `--all` every draft that passes validation. Both go through the
  * `documents.publish` operation, as the Studio and MCP do.
  */
-import type { Actor, Host } from '@vandra/core'
+import type { Actor, Host } from '@vandracms/core'
 import { describeError, describePath, Failed, type Io, isVandraErrorLike, plural, UsageError } from '../io.js'
 
 export interface PublishOptions {

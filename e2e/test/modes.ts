@@ -6,7 +6,7 @@
  * server (CI sets one).
  */
 import path from 'node:path'
-import { hashToken, newToken } from '@vandra/auth-token'
+import { hashToken, newToken } from '@vandracms/auth-token'
 import { freshDatabase, POSTGRES_URL, type Running, startApp, startVandra, vandraOk } from './harness.ts'
 
 /** A `write` API token the hosted modes accept, from VANDRA_ADMIN_TOKEN_HASH. */

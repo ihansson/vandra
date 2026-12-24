@@ -19,7 +19,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/assets-vercel-blob"
+          "text": "@vandracms/assets-vercel-blob"
         },
         {
           "_key": "229fd89909a2",
@@ -152,13 +152,13 @@
     {
       "_key": "f2d6bda34f7d",
       "_type": "code",
-      "code": "npm install @vandra/assets-vercel-blob",
+      "code": "npm install @vandracms/assets-vercel-blob",
       "language": "sh"
     },
     {
       "_key": "603775364b90",
       "_type": "code",
-      "code": "import { defineConfig } from 'vandra'\nimport { vercelBlobAssets } from '@vandra/assets-vercel-blob'\nimport { schema } from './schema'\nimport { store } from './store'\n\nexport default defineConfig({\n  schema,\n  store,\n  assets: vercelBlobAssets({\n    access: 'public',\n    staging: { token: process.env.BLOB_DRAFTS_READ_WRITE_TOKEN },\n  }),\n})",
+      "code": "import { defineConfig } from 'vandra'\nimport { vercelBlobAssets } from '@vandracms/assets-vercel-blob'\nimport { schema } from './schema'\nimport { store } from './store'\n\nexport default defineConfig({\n  schema,\n  store,\n  assets: vercelBlobAssets({\n    access: 'public',\n    staging: { token: process.env.BLOB_DRAFTS_READ_WRITE_TOKEN },\n  }),\n})",
       "language": "ts"
     },
     {

@@ -3,7 +3,7 @@
 The operations layer of spec section 02, the content lifecycle of section 09 and the access rules of section 08. Everything a surface can do goes through `createCore(config).call(name, input, { actor })`.
 
 ```ts
-import { createCore } from '@vandra/core'
+import { createCore } from '@vandracms/core'
 
 const core = createCore({ schema, store })
 await core.call('documents.create', { type: 'post', document: { title: 'Hello' } }, { actor })

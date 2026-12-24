@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/store-sqlite",
+  "name": "@vandracms/store-sqlite",
   "version": "0.0.0",
   "description": "SQLite document store for Vandra: queries, drafts, history and search in one file",
   "license": "MIT",
@@ -31,7 +31,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -47,15 +47,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vandra/store-sql": "workspace:*"
+    "@vandracms/store-sql": "workspace:*"
   },
   "devDependencies": {
-    "@vandra/connector-testkit": "workspace:*",
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*",
+    "@vandracms/connector-testkit": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

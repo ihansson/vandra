@@ -1,6 +1,6 @@
 import { applyAll, diffMatchPatch, type Patch } from '@portabletext/patches'
-import type { PortableText } from '@vandra/core'
-import { applyPatchSteps } from '@vandra/core'
+import type { PortableText } from '@vandracms/core'
+import { applyPatchSteps } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { fromEditorPatches } from '../src/richtext/patches.js'
 import { article } from './article.js'

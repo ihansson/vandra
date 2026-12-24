@@ -1,4 +1,4 @@
-import { stableStringify } from '@vandra/core'
+import { stableStringify } from '@vandracms/core'
 
 /** Thrown by a conformance check that the store does not pass. */
 export class ConformanceError extends Error {

@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { runStoreConformance } from '@vandra/connector-testkit'
+import { runStoreConformance } from '@vandracms/connector-testkit'
 import { afterAll } from 'vitest'
 import { fsStore } from '../src/index.js'
 

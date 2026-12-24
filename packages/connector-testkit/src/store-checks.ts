@@ -12,7 +12,7 @@ import {
   type StoredDocument,
   Unsupported,
   type WriteResult,
-} from '@vandra/core'
+} from '@vandracms/core'
 import { check, equal, fail, rejects } from './assert.js'
 import {
   collect,

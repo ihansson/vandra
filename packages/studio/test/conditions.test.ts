@@ -1,4 +1,4 @@
-import { defineSchema, defineType, f, type StandardSchemaV1 } from '@vandra/core'
+import { defineSchema, defineType, f, type StandardSchemaV1 } from '@vandracms/core'
 import { describe, expect, it } from 'vitest'
 import { fieldState, hasWarnings, typeSections, typeShown } from '../src/conditions.js'
 

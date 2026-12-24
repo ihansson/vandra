@@ -4,7 +4,7 @@
  * nothing for a document in no open release, or for someone who may not
  * read releases.
  */
-import { Badge } from '@vandra/ui'
+import { Badge } from '@vandracms/ui'
 import { useEffect, useState } from 'react'
 import { type ReleaseBadgeProps, type ReleaseInfo, releaseOf } from './api.js'
 import { ReleaseIcon } from './icon.js'

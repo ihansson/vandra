@@ -148,7 +148,7 @@ const LAYOUT: Record<StarterName, string> = {
   next: 'The site is a Next.js app in `src/`. `src/lib/vandra.ts` reads the content, and `npm run build` writes a static site to `out/`.',
   astro:
     'The site is an Astro project in `src/`. `src/lib/vandra.ts` reads the content, and `npm run build` writes a static site to `dist/`.',
-  none: 'There is no frontend. `scripts/pages.ts` shows how to read the content from code with `@vandra/client`.',
+  none: 'There is no frontend. `scripts/pages.ts` shows how to read the content from code with `@vandracms/client`.',
 }
 
 function readmeText(template: string, name: string, starter: StarterName): string {

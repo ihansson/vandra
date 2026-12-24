@@ -74,7 +74,7 @@ export const AUTH_TOKEN_ENGLISH = {
     'A token lets an agent, a build or another server call this one, sent as Authorization: Bearer. Only people can make or revoke tokens, and a token cannot do more than the person who made it.',
   'auth-token.failed': 'That did not work',
   'auth-token.missing':
-    'This server keeps no API tokens. Add tokenAuth() from @vandra/auth-token to the config and tokenSchema() to the schema.',
+    'This server keeps no API tokens. Add tokenAuth() from @vandracms/auth-token to the config and tokenSchema() to the schema.',
   'auth-token.column.token': 'Token',
   'auth-token.column.scope': 'Scope',
   'auth-token.scopeName.read': 'Read',

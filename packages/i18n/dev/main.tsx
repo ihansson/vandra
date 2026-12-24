@@ -1,12 +1,12 @@
 /**
  * A harness for the translation workflow: the Studio on an in-memory store
  * with a type translated per document and a singleton with localised
- * fields, in three locales. `pnpm --filter @vandra/i18n dev`, and the
+ * fields, in three locales. `pnpm --filter @vandracms/i18n dev`, and the
  * browser checks in `e2e/` run against it.
  */
-import { createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
-import { createCoreAdapter, defineStudio, Studio } from '@vandra/studio'
+import { createCore, defineSchema, defineType, f, LOCAL_ACTOR } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
+import { createCoreAdapter, defineStudio, Studio } from '@vandracms/studio'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { i18nStudio } from '../src/studio/index.js'

@@ -4,7 +4,7 @@
  * The language versions of one document share a row, and a type with an
  * image field shows it in each row.
  */
-import type { Query, SchemaManifest, TypeManifest } from '@vandra/core'
+import type { Query, SchemaManifest, TypeManifest } from '@vandracms/core'
 import {
   Button,
   Field,
@@ -20,7 +20,7 @@ import {
   type Strings,
   TextInput,
   useStrings,
-} from '@vandra/ui'
+} from '@vandracms/ui'
 import { useEffect, useState } from 'react'
 import { ASSET_TYPE, documentTitle, fieldLabel, humanize, typeLabel, typeValues } from '../model.js'
 import { Slot, type StudioSlotProps } from '../slots.js'

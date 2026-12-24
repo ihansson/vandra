@@ -4,16 +4,16 @@
  * `vandra.studio.ts`. It talks to the server it was loaded from, and to
  * nothing else.
  *
- * The inputs of `@vandra/fields` are always there, since a project using
+ * The inputs of `@vandracms/fields` are always there, since a project using
  * them would otherwise have to list the plugin itself. A project that lists
  * it, or a plugin of its own named `fields`, keeps its own.
  */
-import { fieldsStudio } from '@vandra/fields/studio'
+import { fieldsStudio } from '@vandracms/fields/studio'
 import { defineStudio, resolveTheme, type StudioConfig } from './define.js'
 import { createHttpAdapter } from './http.js'
 import { mountStudio } from './mount.js'
 
-/** The config with `@vandra/fields`'s inputs first, unless it already has them. */
+/** The config with `@vandracms/fields`'s inputs first, unless it already has them. */
 export function withBuiltins(config: StudioConfig = {}): StudioConfig {
   const plugins = config.plugins ?? []
   if (plugins.some((plugin) => plugin.name === 'fields')) return config

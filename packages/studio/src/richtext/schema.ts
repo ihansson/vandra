@@ -9,7 +9,7 @@ import {
   DEFAULT_RICH_TEXT_LISTS,
   DEFAULT_RICH_TEXT_STYLES,
   type FieldManifest,
-} from '@vandra/core'
+} from '@vandracms/core'
 
 /** Vandra field kinds collapse onto the kinds the editor schema knows. */
 function toFieldDefinition(name: string, field: FieldManifest): FieldDefinition {

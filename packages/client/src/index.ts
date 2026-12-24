@@ -1,4 +1,4 @@
-export { referencedBy, type StegaSource, stegaClean, stegaSources } from '@vandra/core'
+export { referencedBy, type StegaSource, stegaClean, stegaSources } from '@vandracms/core'
 export {
   type Client,
   type ClientLocale,

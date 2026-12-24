@@ -3,8 +3,8 @@
  * as an MCP client launching `vandra mcp` would see it.
  */
 import { PassThrough } from 'node:stream'
-import { createHost, defineSchema, defineType, f } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { createHost, defineSchema, defineType, f } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { serveStdio } from '../src/index.js'
 

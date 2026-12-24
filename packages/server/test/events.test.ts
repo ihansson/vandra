@@ -1,5 +1,5 @@
-import { defineConfig, defineOperation, definePlugin, s } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { defineConfig, defineOperation, definePlugin, s } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { MAX_STREAMS_PER_ACTOR } from '../src/events.js'
 import { createHandler } from '../src/index.js'

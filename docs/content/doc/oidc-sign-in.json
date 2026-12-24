@@ -13,7 +13,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/auth-oidc"
+          "text": "@vandracms/auth-oidc"
         },
         {
           "_key": "e8f2cdfa05b6",
@@ -90,7 +90,7 @@
     {
       "_key": "abb917885fb0",
       "_type": "code",
-      "code": "// vandra.config.ts\nimport { oidcAuth } from '@vandra/auth-oidc'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    oidcAuth({\n      issuer: 'https://acme.okta.com',\n      clientId: process.env.OIDC_CLIENT_ID!,\n      clientSecret: process.env.OIDC_CLIENT_SECRET!,\n      secret: process.env.VANDRA_SECRET!, // 32 characters or more: openssl rand -base64 32\n      allow: { domains: ['acme.com'] },\n      label: 'Sign in with Okta',\n    }),\n  ],\n})\n\n// schema.ts\nimport { oidcSchema } from '@vandra/auth-oidc/schema'\nexport const schema = defineSchema({ types, plugins: [oidcSchema()] })",
+      "code": "// vandra.config.ts\nimport { oidcAuth } from '@vandracms/auth-oidc'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    oidcAuth({\n      issuer: 'https://acme.okta.com',\n      clientId: process.env.OIDC_CLIENT_ID!,\n      clientSecret: process.env.OIDC_CLIENT_SECRET!,\n      secret: process.env.VANDRA_SECRET!, // 32 characters or more: openssl rand -base64 32\n      allow: { domains: ['acme.com'] },\n      label: 'Sign in with Okta',\n    }),\n  ],\n})\n\n// schema.ts\nimport { oidcSchema } from '@vandracms/auth-oidc/schema'\nexport const schema = defineSchema({ types, plugins: [oidcSchema()] })",
       "language": "ts"
     },
     {
@@ -330,7 +330,7 @@
             "2bba65baae92",
             "code"
           ],
-          "text": "@vandra/access-roles"
+          "text": "@vandracms/access-roles"
         },
         {
           "_key": "11d5bc32b0c3",

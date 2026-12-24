@@ -24,9 +24,9 @@ import {
   type OperationInfo,
   type SchemaManifest,
   VandraError,
-} from '@vandra/core'
-import type { Downloader } from '@vandra/server'
-import { downloadUrl } from '@vandra/server/node'
+} from '@vandracms/core'
+import type { Downloader } from '@vandracms/server'
+import { downloadUrl } from '@vandracms/server/node'
 import { type LoadedFile, readProjectFile } from './files.js'
 import { usageGuide } from './guide.js'
 
@@ -55,7 +55,7 @@ export interface McpServerOptions {
   allowPrivateUrls?: boolean
   /** A query without `limit` gets this one. Default 50. */
   defaultLimit?: number
-  /** Downloads `url` uploads. Defaults to `downloadUrl` from `@vandra/server/node`, which pins the address it checks. */
+  /** Downloads `url` uploads. Defaults to `downloadUrl` from `@vandracms/server/node`, which pins the address it checks. */
   download?: Downloader
   /** The server's name and version in the MCP handshake. */
   name?: string

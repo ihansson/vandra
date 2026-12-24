@@ -1,23 +1,23 @@
 /**
- * The schema half of `@vandra/schedule`: the document type that holds
+ * The schema half of `@vandracms/schedule`: the document type that holds
  * schedules. The plugin needs it, since a schedule has to outlive the
  * process that took it:
  *
  * ```ts
- * import { scheduleSchema } from '@vandra/schedule/schema'
+ * import { scheduleSchema } from '@vandracms/schedule/schema'
  * export default defineSchema({ types: [...], plugins: [scheduleSchema()] })
  * ```
  *
  * Only the plugin reads and writes these documents, so they do not appear in
  * the Studio's lists, in queries or in tool lists. `schedule.list` shows them.
  */
-import { defineSchemaPlugin, defineType, f } from '@vandra/core'
+import { defineSchemaPlugin, defineType, f } from '@vandracms/core'
 
 export const PLUGIN_NAME = 'schedule'
 export const PREFIX = 'schedule'
 export const ENTRY_TYPE = 'schedule.entry'
 /** The line the startup error asks for when the schema half is missing. */
-export const SCHEMA_IMPORT = "import { scheduleSchema } from '@vandra/schedule/schema'"
+export const SCHEMA_IMPORT = "import { scheduleSchema } from '@vandracms/schedule/schema'"
 
 export const SCHEDULE_ACTIONS = ['publish', 'unpublish'] as const
 export type ScheduleAction = (typeof SCHEDULE_ACTIONS)[number]

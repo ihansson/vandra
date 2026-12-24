@@ -1,5 +1,5 @@
-import { fieldsStudio } from '@vandra/fields/studio'
-import { pseudoCatalogue } from '@vandra/ui'
+import { fieldsStudio } from '@vandracms/fields/studio'
+import { pseudoCatalogue } from '@vandracms/ui'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createCoreAdapter, defineStudio, Studio, studioStrings } from '../src/index.js'

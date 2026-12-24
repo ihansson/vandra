@@ -3,7 +3,7 @@
  * login from an auth plugin with a signed session cookie, a sign-in that runs
  * out mid-edit, the preview pane on the project's own site, direct uploads to
  * an asset store that signs them, "used by", and the inputs of
- * `@vandra/fields`. Run `pnpm build` first (the whole workspace, since this
+ * `@vandracms/fields`. Run `pnpm build` first (the whole workspace, since this
  * imports the built packages).
  */
 import { readFile } from 'node:fs/promises'
@@ -18,10 +18,10 @@ import {
   defineType,
   f,
   sessionCookie,
-} from '@vandra/core'
-import { slug } from '@vandra/fields'
-import { createHandler } from '@vandra/server'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { slug } from '@vandracms/fields'
+import { createHandler } from '@vandracms/server'
+import { memoryStore } from '@vandracms/store-memory'
 import { chromium } from 'playwright'
 import { axe } from './axe.mjs'
 
@@ -280,7 +280,7 @@ await check(
   },
 )
 
-await check('the inputs of @vandra/fields are in the prebuilt Studio', async () => {
+await check('the inputs of @vandracms/fields are in the prebuilt Studio', async () => {
   await page.getByRole('button', { name: 'New note' }).click()
   await page.locator('[data-field="title"] input').pressSequentially('Hello hosted', { delay: 10 })
   await page.waitForFunction(() => window.location.hash.startsWith('#/doc/'))

@@ -4,7 +4,7 @@
  * selection, introspection that can be turned off, and errors from anything
  * but core masked so they cannot leak internals.
  */
-import { type Actor, type Core, isVandraError } from '@vandra/core'
+import { type Actor, type Core, isVandraError } from '@vandracms/core'
 import {
   type ASTVisitor,
   type DocumentNode,

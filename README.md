@@ -42,7 +42,7 @@ Your content model is a TypeScript file. Query result types are inferred straigh
 - **Scale to SQL.** Swap the store for SQLite or Postgres and keep your schema and queries. `vandra export` and `vandra import` move content between any two stores, and the end-to-end suite checks that queries return identical results after the move.
 - **The Studio.** An accessible editing UI (tested against WCAG 2.2 A/AA with axe) with drafts and publishing, rich text, media with crop and focus point, version history and restore, a command palette, and light and dark schemes.
 - **Built for coding agents.** `vandra mcp` gives an agent the same document, asset and history operations the Studio uses, with tool descriptions it can work from alone. Agents can read and write rich text as Markdown.
-- **Connectors for everything.** Stores, asset stores, auth, fields, webhooks and Studio plugins all share one plugin API, and `@vandra/connector-testkit` checks a new store against the same conformance suite the first-party ones pass.
+- **Connectors for everything.** Stores, asset stores, auth, fields, webhooks and Studio plugins all share one plugin API, and `@vandracms/connector-testkit` checks a new store against the same conformance suite the first-party ones pass.
 - **Ready for teams.** Roles with per-type and per-operation rules, sign-in with GitHub or any OpenID Connect provider, scoped API and agent tokens, signed webhooks, translations with per-locale status, content migrations, and an optional read-only GraphQL API.
 - **Editorial workflow.** Scheduled publishing and unpublishing, releases that gather documents to preview and publish together, comment threads with mentions on documents and fields, and images resized and cropped on the server from signed addresses.
 - **Starters.** `create-vandra` scaffolds a project with a Next.js site, an Astro site, or content only. For a fuller start, see the [starter kits](#starter-kits).
@@ -104,7 +104,7 @@ export const schema = defineSchema({
 And the frontend reads it with a typed client:
 
 ```ts
-import { createClient } from '@vandra/client'
+import { createClient } from '@vandracms/client'
 import config from './vandra.config'
 
 const vandra = createClient({ config })
@@ -131,8 +131,8 @@ Embedding is one route file, because the server is a function from `Request` to 
 
 ```ts
 // app/cms/[...vandra]/route.ts in a Next.js project
-import { createHandler } from '@vandra/server'
-import { downloadUrl } from '@vandra/server/node'
+import { createHandler } from '@vandracms/server'
+import { downloadUrl } from '@vandracms/server/node'
 import config from '@/vandra.config'
 
 const handler = createHandler(config, { basePath: '/cms', download: downloadUrl })
@@ -149,40 +149,40 @@ Every package lives in [`packages/`](packages) and has its own README.
 | ----------------------------------------- | ------------------------------------------------------------------------------ |
 | [`vandra`](packages/vandra)               | The package projects install, and the `vandra` command line                    |
 | [`create-vandra`](packages/create-vandra) | Project scaffolding, with Next.js, Astro and content-only starters             |
-| [`@vandra/core`](packages/core)           | Schema, types, queries, operations, validation, plugins and Markdown rich text |
-| [`@vandra/client`](packages/client)       | The typed client, over HTTP or in-process                                      |
-| [`@vandra/server`](packages/server)       | The HTTP API, standalone or mounted in your app                                |
-| [`@vandra/studio`](packages/studio)       | The editing UI                                                                 |
-| [`@vandra/ui`](packages/ui)               | The Studio's design system: tokens and accessible primitives                   |
-| [`@vandra/mcp`](packages/mcp)             | The MCP server for coding agents                                               |
-| [`@vandra/preview`](packages/preview)     | Live preview and click to edit for the site's own pages                        |
+| [`@vandracms/core`](packages/core)        | Schema, types, queries, operations, validation, plugins and Markdown rich text |
+| [`@vandracms/client`](packages/client)    | The typed client, over HTTP or in-process                                      |
+| [`@vandracms/server`](packages/server)    | The HTTP API, standalone or mounted in your app                                |
+| [`@vandracms/studio`](packages/studio)    | The editing UI                                                                 |
+| [`@vandracms/ui`](packages/ui)            | The Studio's design system: tokens and accessible primitives                   |
+| [`@vandracms/mcp`](packages/mcp)          | The MCP server for coding agents                                               |
+| [`@vandracms/preview`](packages/preview)  | Live preview and click to edit for the site's own pages                        |
 
 **Stores and asset stores**
 
-| Package                                                     | What it does                                                                |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [`@vandra/store-fs`](packages/store-fs)                     | JSON files on disk, with local drafts and history                           |
-| [`@vandra/store-sqlite`](packages/store-sqlite)             | One SQLite file, with queries, history and full-text search in the database |
-| [`@vandra/store-postgres`](packages/store-postgres)         | Postgres, the same, for several server instances                            |
-| [`@vandra/store-memory`](packages/store-memory)             | The in-memory reference store                                               |
-| [`@vandra/assets-fs`](packages/assets-fs)                   | Uploads in a local folder, staged until published                           |
-| [`@vandra/assets-s3`](packages/assets-s3)                   | Uploads in an S3-compatible bucket, direct and signed                       |
-| [`@vandra/assets-vercel-blob`](packages/assets-vercel-blob) | Uploads in Vercel Blob, direct and checked against their hash               |
-| [`@vandra/connector-testkit`](packages/connector-testkit)   | The conformance suite for anyone writing a store                            |
+| Package                                                        | What it does                                                                |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [`@vandracms/store-fs`](packages/store-fs)                     | JSON files on disk, with local drafts and history                           |
+| [`@vandracms/store-sqlite`](packages/store-sqlite)             | One SQLite file, with queries, history and full-text search in the database |
+| [`@vandracms/store-postgres`](packages/store-postgres)         | Postgres, the same, for several server instances                            |
+| [`@vandracms/store-memory`](packages/store-memory)             | The in-memory reference store                                               |
+| [`@vandracms/assets-fs`](packages/assets-fs)                   | Uploads in a local folder, staged until published                           |
+| [`@vandracms/assets-s3`](packages/assets-s3)                   | Uploads in an S3-compatible bucket, direct and signed                       |
+| [`@vandracms/assets-vercel-blob`](packages/assets-vercel-blob) | Uploads in Vercel Blob, direct and checked against their hash               |
+| [`@vandracms/connector-testkit`](packages/connector-testkit)   | The conformance suite for anyone writing a store                            |
 
 **Auth, access and plugins**
 
-| Package                                         | What it does                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------ |
-| [`@vandra/auth-token`](packages/auth-token)     | API and agent tokens, hashed, with action and type scopes    |
-| [`@vandra/auth-github`](packages/auth-github)   | Sign in with GitHub                                          |
-| [`@vandra/auth-oidc`](packages/auth-oidc)       | Sign in with any OpenID Connect provider                     |
-| [`@vandra/access-roles`](packages/access-roles) | Named roles with per-type and per-operation rules            |
-| [`@vandra/webhooks`](packages/webhooks)         | Signed HTTP callbacks on document events, with retries       |
-| [`@vandra/fields`](packages/fields)             | Slug, colour, URL and SEO fields, with their Studio inputs   |
-| [`@vandra/graphql`](packages/graphql)           | An optional, read-only GraphQL API generated from the schema |
-| [`@vandra/i18n`](packages/i18n)                 | Translations: status per locale and side-by-side editing     |
-| [`@vandra/schedule`](packages/schedule)         | Publish or unpublish at a set time                           |
+| Package                                            | What it does                                                 |
+| -------------------------------------------------- | ------------------------------------------------------------ |
+| [`@vandracms/auth-token`](packages/auth-token)     | API and agent tokens, hashed, with action and type scopes    |
+| [`@vandracms/auth-github`](packages/auth-github)   | Sign in with GitHub                                          |
+| [`@vandracms/auth-oidc`](packages/auth-oidc)       | Sign in with any OpenID Connect provider                     |
+| [`@vandracms/access-roles`](packages/access-roles) | Named roles with per-type and per-operation rules            |
+| [`@vandracms/webhooks`](packages/webhooks)         | Signed HTTP callbacks on document events, with retries       |
+| [`@vandracms/fields`](packages/fields)             | Slug, colour, URL and SEO fields, with their Studio inputs   |
+| [`@vandracms/graphql`](packages/graphql)           | An optional, read-only GraphQL API generated from the schema |
+| [`@vandracms/i18n`](packages/i18n)                 | Translations: status per locale and side-by-side editing     |
+| [`@vandracms/schedule`](packages/schedule)         | Publish or unpublish at a set time                           |
 
 ## Documentation
 

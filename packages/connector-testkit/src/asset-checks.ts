@@ -1,4 +1,4 @@
-import type { AssetMeta, AssetStore } from '@vandra/core'
+import type { AssetMeta, AssetStore } from '@vandracms/core'
 import { check, equal, fail } from './assert.js'
 import type { CheckEnv } from './store-checks.js'
 

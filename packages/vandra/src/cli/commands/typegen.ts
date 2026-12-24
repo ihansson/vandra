@@ -10,7 +10,7 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { FieldManifest, SchemaManifest, TypeManifest } from '@vandra/core'
+import type { FieldManifest, SchemaManifest, TypeManifest } from '@vandracms/core'
 import { Failed, type Io, plural, UsageError } from '../io.js'
 import type { Project } from '../project.js'
 

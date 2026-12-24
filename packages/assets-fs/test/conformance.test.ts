@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { runAssetStoreConformance } from '@vandra/connector-testkit'
+import { runAssetStoreConformance } from '@vandracms/connector-testkit'
 import { afterAll } from 'vitest'
 import { fsAssets } from '../src/index.js'
 

@@ -73,7 +73,7 @@ Core ships no login. It defines the actor shape and the order in which auth plug
 - **A refused credential stops the chain.** A plugin that recognises a credential and rejects it ends the request. Only a plugin that does not recognise the request passes it on. Plugins cannot issue the actor ids core reserves.
 - **`system.info` lists the logins and names the caller.** It needs no permission and never returns claims. An anonymous caller is not told which server plugins are installed.
 - **Hosted mode refuses to start without at least one auth plugin**, unless the config sets `auth: 'none'` explicitly, which means read-only and not open. An open CMS on the public internet should never be the result of a forgotten line.
-- **API and agent tokens are provided by a first-party plugin**, `@vandra/auth-token`, because every hosted deployment needs machine access. A token has an action scope (`read`, `draft` or `write`) and optionally a list of document types it is limited to. Only `draft` and `write` tokens can read drafts.
+- **API and agent tokens are provided by a first-party plugin**, `@vandracms/auth-token`, because every hosted deployment needs machine access. A token has an action scope (`read`, `draft` or `write`) and optionally a list of document types it is limited to. Only `draft` and `write` tokens can read drafts.
 
 The project maintains three reference auth plugins as worked examples: token, GitHub OAuth and generic OIDC. Every other provider is for the community to build.
 
@@ -88,7 +88,7 @@ Sessions are the auth plugin's business. Core offers one helper for signed sessi
 
 ### The reference logins
 
-`@vandra/auth-github` and `@vandra/auth-oidc` follow the same rules, and a community login should too.
+`@vandracms/auth-github` and `@vandracms/auth-oidc` follow the same rules, and a community login should too.
 
 - **`allow` is required and needs at least one rule.** Under the default policy anyone who signs in can do everything, and a public provider signs in anyone in the world.
 - **The flow is the authorization code flow with `state` and PKCE**, and for OpenID Connect a nonce and the RFC 9207 issuer check. The `state` and verifier live in a second short signed cookie that is cleared on every callback and is never accepted as a session.
@@ -99,13 +99,13 @@ Sessions are the auth plugin's business. Core offers one helper for signed sessi
 
 ### Tokens
 
-`@vandra/auth-token` keeps tokens in the site's own store.
+`@vandracms/auth-token` keeps tokens in the site's own store.
 
 - **A token is a document of the plugin's own type**, hidden from every other actor, so it needs no second database, and no query ever returns a hash. A webhook leaves out every plugin's own types unless an endpoint names one. A `committed` hook is the server owner's own code and is handed every document a call wrote, token documents included, as it could read them from the store anyway.
 - **The format is `vat_<id>_<secret>`.** The id names the document, so a request costs one lookup by id. Only the SHA-256 hash of the token is kept, which is right for 256 random bits. Every refusal has one message, and a token is never read from the query string.
 - **Tokens cannot manage tokens, and nobody hands out more than they hold.** Only a person creates, lists or revokes them, and a token's scope and types cannot exceed its creator's. It carries the roles its creator held when they made it, so a role plugin's rules per type and per owner apply to it as well. A token whose roles are no longer defined holds nothing.
 - **A token's `types` limit is part of the credential.** Core applies it to every read and write before asking any access policy, so an access plugin cannot widen a token.
-- **`vandra token create`, `list` and `revoke`** run those operations from a terminal, as the local actor against the configured store ([section 11](11-packages-and-repository.md)). The plugin's Studio half, `tokenStudio()` from `@vandra/auth-token/studio`, adds an "API tokens" screen that does the same. A new token is shown once on either.
+- **`vandra token create`, `list` and `revoke`** run those operations from a terminal, as the local actor against the configured store ([section 11](11-packages-and-repository.md)). The plugin's Studio half, `tokenStudio()` from `@vandracms/auth-token/studio`, adds an "API tokens" screen that does the same. A new token is shown once on either.
 
 ## Access control
 
@@ -146,12 +146,12 @@ With no `access` plugin, the default policy is:
 | Token with scope `draft` | The above, plus read and write drafts |
 | Token with scope `write` | The above, plus publish, unpublish and delete |
 
-That default suits a single owner or a small trusted team. `@vandra/access-roles` adds named roles with per-type and per-operation rules.
+That default suits a single owner or a small trusted team. `@vandracms/access-roles` adds named roles with per-type and per-operation rules.
 
 ### Roles
 
 - **An actor's roles are `claims.roles`, a list of names, plus `claims.role`, one name.** Auth plugins put them there and role plugins read them from there. A policy may also say which roles an actor has, for roles it assigns by id.
-- **With `@vandra/access-roles`, a signed-in actor with no role holds nothing**, not even what an anonymous request may do. Adding the plugin therefore turns "every signed-in person can do everything" into "nobody can until given a role". `signedIn: 'public'` gives everyone the anonymous floor.
+- **With `@vandracms/access-roles`, a signed-in actor with no role holds nothing**, not even what an anonymous request may do. Adding the plugin therefore turns "every signed-in person can do everything" into "nobody can until given a role". `signedIn: 'public'` gives everyone the anonymous floor.
 - **Roles add up per role, not per permission.** A write needs one role that both holds the permission and allows the type, so two roles never add up to more than either. Type rules only narrow what `can` grants.
 - **A preview link never carries its issuer's roles.** Outside its own draft it reads what an anonymous request may read, which on a private site with roles is what the `public` role sees and on a private site without them is nothing. Core answers the read rule for a preview link itself, by asking the policies about the anonymous actor, so no policy has to know what a preview link is. A link is likewise told what an anonymous caller is told: not the schema, and not the list of plugins.
 - **`system.permissions` answers "what may I do?"** for the caller, and for one document when given its id. `core.permissions()` lists every permission with the operations that need it, which a role plugin checks its grants against at startup. Both are hints for drawing the Studio: every operation still checks when it runs.
@@ -162,7 +162,7 @@ Reading the draft perspective requires its own permission, `documents.readDrafts
 
 - Core checks `documents.readDrafts` before any draft read, on every surface, and then also applies the `read` rule with `perspective: 'draft'`.
 - In the default policy, authenticated people and `draft` or `write` tokens have it. `read` tokens do not. A preview token grants it only for the document it was issued for.
-- Role plugins grant it per role. `@vandra/access-roles` does not grant it to its built-in viewer role.
+- Role plugins grant it per role. `@vandracms/access-roles` does not grant it to its built-in viewer role.
 
 The server logs at startup whether published content is publicly readable.
 
@@ -170,12 +170,12 @@ The server logs at startup whether published content is publicly readable.
 
 The Studio itself is described in [section 14](14-studio.md). What matters here is how the Studio half of a plugin reaches the browser.
 
-- **With no Studio plugins**, the Studio is a prebuilt bundle inside `@vandra/studio`. `vandra dev` and the server serve it as static files with no build step, which is what keeps first run fast.
+- **With no Studio plugins**, the Studio is a prebuilt bundle inside `@vandracms/studio`. `vandra dev` and the server serve it as static files with no build step, which is what keeps first run fast.
 - **With a `vandra.studio.ts` file**, `vandra dev`, `vandra start` and `vandra build` bundle the Studio with Vite, using that file as the entry point. This is the only way custom React components reach the browser.
 
 ```ts
 // vandra.studio.ts
-import { defineStudio } from '@vandra/studio'
+import { defineStudio } from '@vandracms/studio'
 import { seoStudio } from 'vandra-plugin-seo/studio'
 import { BrandColourInput } from './studio/BrandColourInput'
 
@@ -187,38 +187,38 @@ export default defineStudio({
 
 The Studio matches custom inputs to fields by the field type name in the manifest, so it never imports `schema.ts` or `vandra.config.ts`. A field whose custom input is missing falls back to the input for the core type it is built from.
 
-- **A Studio plugin adds inputs, document views, tools, document actions, header badges, field markers, palette commands and overrides of named slots.** Core defines the contract without React, and `@vandra/studio` fills in the component type and what a command's `run` is given. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's. A tool or an action may name the permission it needs (`permission: 'authToken.manage'`); the Studio does not offer it to anyone who does not hold it, and for an action whose permission is a document operation's, such as `documents.publish`, not on a document the access rules would refuse.
+- **A Studio plugin adds inputs, document views, tools, document actions, header badges, field markers, palette commands and overrides of named slots.** Core defines the contract without React, and `@vandracms/studio` fills in the component type and what a command's `run` is given. The project's own overrides win over a plugin's, and a later plugin's over an earlier one's. A tool or an action may name the permission it needs (`permission: 'authToken.manage'`); the Studio does not offer it to anyone who does not hold it, and for an action whose permission is a document operation's, such as `documents.publish`, not on a document the access rules would refuse.
 - **The project's components run on the Studio's copy of React**, by an alias in the build, so there is one React on the page. The generated entry file is written under `node_modules/.vandra/`, and the project's own inputs are matched before a plugin's.
-- **Vite and its React plugin are dependencies of `@vandra/studio`.** A project that adds `vandra.studio.ts` installs nothing more. The cost is that every project installs Vite, used or not.
+- **Vite and its React plugin are dependencies of `@vandracms/studio`.** A project that adds `vandra.studio.ts` installs nothing more. The cost is that every project installs Vite, used or not.
 - **A Studio hint in the schema that names a field the type does not have is a schema error**, like any other ([section 04](04-schema-and-type-inference.md)).
 
 ## First-party plugins
 
 | Package | Purpose |
 | --- | --- |
-| `@vandra/auth-token` | API and agent tokens with action and type scopes, and an "API tokens" Studio screen |
-| `@vandra/auth-github` | GitHub OAuth login |
-| `@vandra/fields` | Common field types: slug, colour, URL, SEO group. A slug is `a` to `z` and digits by default, and letters of any script with `unicode: true`, stored lowercase and composed (NFC) |
-| `@vandra/auth-oidc` | Any OpenID Connect provider |
-| `@vandra/access-roles` | Named roles and per-type rules |
-| `@vandra/webhooks` | Signed HTTP callbacks on document events |
-| `@vandra/i18n` | Studio translation workflow on top of core localisation |
-| `@vandra/schedule` | Publish or unpublish at a set time ([section 09](09-content-lifecycle.md)) |
-| `@vandra/comments` | Comments on a document or a field, with replies, resolving and mentions ([section 09](09-content-lifecycle.md)) |
-| `@vandra/releases` | A named group of drafts, previewed and published together, now or at a set time ([section 09](09-content-lifecycle.md)) |
-| `@vandra/graphql` | An optional, read-only GraphQL API generated from the schema |
+| `@vandracms/auth-token` | API and agent tokens with action and type scopes, and an "API tokens" Studio screen |
+| `@vandracms/auth-github` | GitHub OAuth login |
+| `@vandracms/fields` | Common field types: slug, colour, URL, SEO group. A slug is `a` to `z` and digits by default, and letters of any script with `unicode: true`, stored lowercase and composed (NFC) |
+| `@vandracms/auth-oidc` | Any OpenID Connect provider |
+| `@vandracms/access-roles` | Named roles and per-type rules |
+| `@vandracms/webhooks` | Signed HTTP callbacks on document events |
+| `@vandracms/i18n` | Studio translation workflow on top of core localisation |
+| `@vandracms/schedule` | Publish or unpublish at a set time ([section 09](09-content-lifecycle.md)) |
+| `@vandracms/comments` | Comments on a document or a field, with replies, resolving and mentions ([section 09](09-content-lifecycle.md)) |
+| `@vandracms/releases` | A named group of drafts, previewed and published together, now or at a set time ([section 09](09-content-lifecycle.md)) |
+| `@vandracms/graphql` | An optional, read-only GraphQL API generated from the schema |
 
 ## Plugin conventions
 
 - Community packages are named `vandra-plugin-*`, `vandra-store-*` and `vandra-assets-*`, and carry the `vandra` keyword on npm so the directory can find them.
 - A plugin declares the range of core versions it supports as a peer dependency.
 - The plugin API is frozen across all three entry points. Each package with a frozen API keeps an `api.md` report of its exports, and `pnpm check` fails when the code and the report differ ([section 11](11-packages-and-repository.md)). First-party plugins are built only on the public API. Since it was frozen it has grown only by additions that leave existing plugins working:
-  - For `@vandra/comments`: field markers for Studio plugins (`markers`, the `marker` slot kind, `FieldMarkerProps`, `useFieldMarkers`, and `markers` handed to a `FieldWrapper` override), `version` for document views, and `ctx.changed(ids)` for an operation to tell the change feed about a document it did not write, with the `{ about: true }` detail that `core.changes` listeners receive for it.
-  - For `@vandra/releases`: `with` on `documents.preview`, for a preview link that shows a set of drafts, with `MAX_PREVIEW_WITH` and the preview actor's `claims.previewWith`.
+  - For `@vandracms/comments`: field markers for Studio plugins (`markers`, the `marker` slot kind, `FieldMarkerProps`, `useFieldMarkers`, and `markers` handed to a `FieldWrapper` override), `version` for document views, and `ctx.changed(ids)` for an operation to tell the change feed about a document it did not write, with the `{ about: true }` detail that `core.changes` listeners receive for it.
+  - For `@vandracms/releases`: `with` on `documents.preview`, for a preview link that shows a set of drafts, with `MAX_PREVIEW_WITH` and the preview actor's `claims.previewWith`.
 
 ## Webhooks
 
-`@vandra/webhooks` sends document events to other servers. How events are recorded and retried is in [section 09](09-content-lifecycle.md).
+`@vandracms/webhooks` sends document events to other servers. How events are recorded and retried is in [section 09](09-content-lifecycle.md).
 
 - **Requests follow Standard Webhooks**, for the body and the signature, so a receiver can verify them with an existing library in any language and a secret can be rotated by signing with both for a while.
 - **An endpoint needs a secret, or an explicit `secret: false`** for a URL that is its own secret, such as a deploy hook. Unsigned is never the result of a forgotten line.

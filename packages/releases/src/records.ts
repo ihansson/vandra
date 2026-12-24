@@ -4,9 +4,9 @@
  * store, as schedules and comment threads are, so they appear in no
  * document's history, run no validation and are never drafts. The operations
  * write through their context, so `committed` hooks (and so
- * `@vandra/webhooks`) hear of them; the plugin's own hooks write to the store.
+ * `@vandracms/webhooks`) hear of them; the plugin's own hooks write to the store.
  */
-import type { DocumentStore, Mutation, StoredDocument, WriteResult } from '@vandra/core'
+import type { DocumentStore, Mutation, StoredDocument, WriteResult } from '@vandracms/core'
 import { PLUGIN_NAME, RELEASE_TYPE, STORED_STATES, type StoredState } from './schema.js'
 
 export interface Release {
@@ -93,7 +93,7 @@ export function toDocument(release: Release): StoredDocument {
 export type Write = (mutations: Mutation[]) => Promise<WriteResult>
 
 const PUBLISHED = { perspective: 'published' as const }
-/** `@vandra/schedule`'s document type, written out so that this package does not depend on it. */
+/** `@vandracms/schedule`'s document type, written out so that this package does not depend on it. */
 const SCHEDULE_TYPE = 'schedule.entry'
 
 /** The releases of one store. Every read lists the type, which stays small: a site has tens of releases, not thousands. */

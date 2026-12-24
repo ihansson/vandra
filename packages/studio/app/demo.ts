@@ -12,8 +12,8 @@ import {
   f,
   LOCAL_ACTOR,
   type StandardSchemaV1,
-} from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import type { StudioAdapter } from '../src/adapter.js'
 
 // A link goes to an address or, with the reference beside it, to a document on the site.

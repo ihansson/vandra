@@ -2,7 +2,7 @@
  * The runtime half of `PatchBuilder`: it only collects steps. The types in
  * `types.ts` do the checking, and the server validates every step again.
  */
-import type { AnySchema, Path } from '@vandra/core'
+import type { AnySchema, Path } from '@vandracms/core'
 import type { PatchBuilder } from './types.js'
 
 type Position = { before?: string; after?: string }

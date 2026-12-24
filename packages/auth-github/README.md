@@ -1,10 +1,10 @@
-# @vandra/auth-github
+# @vandracms/auth-github
 
 Sign in with GitHub for Vandra (spec sections 08 and 10).
 
 ```ts
 // vandra.config.ts
-import { githubAuth } from '@vandra/auth-github'
+import { githubAuth } from '@vandracms/auth-github'
 export default defineConfig({
   schema,
   store,
@@ -19,7 +19,7 @@ export default defineConfig({
 })
 
 // schema.ts
-import { githubSchema } from '@vandra/auth-github/schema'
+import { githubSchema } from '@vandracms/auth-github/schema'
 export default defineSchema({ types, plugins: [githubSchema()] })
 ```
 
@@ -71,4 +71,4 @@ These are the settled decisions that matter inside this package. What Vandra pro
 
 ## Testing
 
-The tests run the whole flow through `@vandra/server` against a fake GitHub (`test/fake-github.ts`) that checks client credentials, one-time codes bound to the redirect URI, and the PKCE verifier. A check against a real OAuth app is still to be done by hand.
+The tests run the whole flow through `@vandracms/server` against a fake GitHub (`test/fake-github.ts`) that checks client credentials, one-time codes bound to the redirect URI, and the PKCE verifier. A check against a real OAuth app is still to be done by hand.

@@ -13,7 +13,7 @@
  * and morphed in place. A framework adapter passes its own, such as
  * `router.refresh()` in Next.js.
  */
-import type { StegaSource } from '@vandra/core/stega'
+import type { StegaSource } from '@vandracms/core/stega'
 import { morphPage } from './morph.js'
 import { createOverlay } from './overlay.js'
 import { editRoute, isStudioMessage, type PageMessage, PROTOCOL, type StudioMessage } from './protocol.js'

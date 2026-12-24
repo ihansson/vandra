@@ -1,10 +1,10 @@
-# @vandra/store-postgres
+# @vandracms/store-postgres
 
 The Postgres document store (spec section 06): queries, drafts, history and full-text search run by the database, and safe to write from several server instances at once.
 
 ```ts
 // vandra.config.ts
-import { postgresStore } from '@vandra/store-postgres'
+import { postgresStore } from '@vandracms/store-postgres'
 
 export default defineConfig({
   schema,
@@ -12,7 +12,7 @@ export default defineConfig({
 })
 ```
 
-The tables, how queries are translated and what is handed back to core are described in [`@vandra/store-sql`](../store-sql/README.md), which this package and the SQLite store share.
+The tables, how queries are translated and what is handed back to core are described in [`@vandracms/store-sql`](../store-sql/README.md), which this package and the SQLite store share.
 
 ## Options
 

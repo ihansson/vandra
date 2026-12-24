@@ -4,7 +4,7 @@
  * draws nothing for a document with no schedule, or for someone who may
  * not read schedules.
  */
-import { Badge, icons } from '@vandra/ui'
+import { Badge, icons } from '@vandracms/ui'
 import { useEffect, useState } from 'react'
 import { listSchedules, type ScheduleBadgeProps, type ScheduleInfo } from './api.js'
 import { formatWhen, useScheduleStrings } from './strings.js'

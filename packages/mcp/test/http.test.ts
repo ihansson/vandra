@@ -4,8 +4,16 @@
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { type Actor, createHost, definePlugin, defineSchema, defineType, f, VandraError } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import {
+  type Actor,
+  createHost,
+  definePlugin,
+  defineSchema,
+  defineType,
+  f,
+  VandraError,
+} from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { describe, expect, it } from 'vitest'
 import { createMcpHandler, type McpHttpOptions } from '../src/index.js'
 

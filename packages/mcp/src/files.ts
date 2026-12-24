@@ -2,12 +2,12 @@
  * Upload by reference (spec section 07, "Uploading assets"). Core takes a
  * file's bytes only. Over MCP an agent names the file instead: a path inside
  * the project folder, read here, or an address, downloaded by the server's
- * own address-pinned downloader (`downloadUrl` from `@vandra/server/node`).
+ * own address-pinned downloader (`downloadUrl` from `@vandracms/server/node`).
  * Both become the `body` of the operation's input.
  */
 import { open, realpath, stat } from 'node:fs/promises'
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
-import { VandraError } from '@vandra/core'
+import { VandraError } from '@vandracms/core'
 
 function invalid(message: string, path: string, details?: Record<string, unknown>): VandraError {
   return new VandraError('validation', message, { path: [path], ...(details ? { details } : {}) })

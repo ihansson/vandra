@@ -1,6 +1,6 @@
-import { defineStudioPlugin, getAtPath, type PatchStep, type Path } from '@vandra/core'
-import type { FieldInputProps } from '@vandra/studio'
-import { Button, Field, RadioGroup } from '@vandra/ui'
+import { defineStudioPlugin, getAtPath, type PatchStep, type Path } from '@vandracms/core'
+import type { FieldInputProps } from '@vandracms/studio'
+import { Button, Field, RadioGroup } from '@vandracms/ui'
 import type { ComponentType } from 'react'
 import { RATING } from './rating.js'
 

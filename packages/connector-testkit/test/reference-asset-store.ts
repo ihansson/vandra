@@ -1,4 +1,4 @@
-import type { AssetMeta, AssetStore } from '@vandra/core'
+import type { AssetMeta, AssetStore } from '@vandracms/core'
 
 /** A minimal in-memory asset store, used to exercise the asset checks. */
 export function referenceAssetStore(options: { signedUpload?: boolean } = {}): AssetStore & {

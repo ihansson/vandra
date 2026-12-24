@@ -1,6 +1,6 @@
 import { chmod, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { type Actor, createHost, MIGRATION_TYPE, migrationRecordId } from '@vandra/core'
+import { type Actor, createHost, MIGRATION_TYPE, migrationRecordId } from '@vandracms/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { diffLines, main, migrationFiles } from '../src/cli/index.js'
 import { importConfigModule } from '../src/cli/project.js'

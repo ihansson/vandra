@@ -2,8 +2,8 @@
  * One scenario, run over every way of making a client: from a config
  * in-process, from a core instance, and over HTTP. The results must match.
  */
-import { defineConfig, isVandraError } from '@vandra/core'
-import { memoryStore } from '@vandra/store-memory'
+import { defineConfig, isVandraError } from '@vandracms/core'
+import { memoryStore } from '@vandracms/store-memory'
 import { afterEach, describe, expect, it } from 'vitest'
 import { type Client, type ConfigClientOptions, createClient } from '../src/index.js'
 import { EDITOR_TOKEN, editor, makeAssets, makeCore, type Schema, schema, testServer } from './fixtures.js'
@@ -308,7 +308,7 @@ describe('an in-process client from a config', () => {
 
 describe('a client with a preview token', () => {
   it('reads the draft of the one document the token was issued for', async () => {
-    const { createCore } = await import('@vandra/core')
+    const { createCore } = await import('@vandracms/core')
     const core = createCore({
       schema,
       store: memoryStore(),

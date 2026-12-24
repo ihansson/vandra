@@ -1,6 +1,6 @@
 /**
  * Releases (spec section 09) end to end, in the hosted modes C and D: the
- * example project with `@vandra/releases` on and preview links signed with
+ * example project with `@vandracms/releases` on and preview links signed with
  * `VANDRA_PREVIEW_SECRET`. Three documents that reference each other (the
  * site's settings and two new pages its navigation lists) go into one
  * release, which one preview link shows whole, which refuses to have one of

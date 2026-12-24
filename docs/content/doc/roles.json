@@ -33,7 +33,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/access-roles"
+          "text": "@vandracms/access-roles"
         },
         {
           "_key": "dbf41071b264",
@@ -54,7 +54,7 @@
     {
       "_key": "69575d702d98",
       "_type": "code",
-      "code": "// vandra.config.ts\nimport { roles } from '@vandra/access-roles'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    githubAuth({ ... }),\n    tokenAuth(),\n    roles({\n      members: { 'github:1234': 'admin', 'github:5678': 'author' },\n      roles: {\n        // Authors write only their own posts, read the settings and never see form entries.\n        author: { extends: 'author', types: { post: 'own', settings: 'read', formSubmission: false } },\n        reviewer: { extends: 'viewer', can: ['documents.readDrafts', 'documents.publish'] },\n      },\n    }),\n  ],\n})",
+      "code": "// vandra.config.ts\nimport { roles } from '@vandracms/access-roles'\n\nexport default defineConfig({\n  schema,\n  store,\n  plugins: [\n    githubAuth({ ... }),\n    tokenAuth(),\n    roles({\n      members: { 'github:1234': 'admin', 'github:5678': 'author' },\n      roles: {\n        // Authors write only their own posts, read the settings and never see form entries.\n        author: { extends: 'author', types: { post: 'own', settings: 'read', formSubmission: false } },\n        reviewer: { extends: 'viewer', can: ['documents.readDrafts', 'documents.publish'] },\n      },\n    }),\n  ],\n})",
       "language": "ts"
     },
     {
@@ -607,7 +607,7 @@
           "marks": [
             "code"
           ],
-          "text": "@vandra/auth-token"
+          "text": "@vandracms/auth-token"
         },
         {
           "_key": "37d49ab17b07",
@@ -697,6 +697,6 @@
     }
   ],
   "slug": "roles",
-  "summary": "Named roles with rules per document type and per operation, with @vandra/access-roles.",
+  "summary": "Named roles with rules per document type and per operation, with @vandracms/access-roles.",
   "title": "Roles"
 }

@@ -3,7 +3,7 @@
  * as "@Name", and an address written out in full as a link, if core's
  * `linkHref()` lets it be one. Never HTML: every piece is a text node.
  */
-import { linkHref } from '@vandra/core'
+import { linkHref } from '@vandracms/core'
 import { Fragment, useMemo } from 'react'
 import { parseText } from '../text.js'
 import type { Person } from './api.js'

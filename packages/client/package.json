@@ -1,5 +1,5 @@
 {
-  "name": "@vandra/client",
+  "name": "@vandracms/client",
   "version": "0.0.0",
   "description": "Typed query builder and operation client for Vandra, over HTTP or in-process",
   "license": "MIT",
@@ -32,12 +32,12 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@vandra/source": "./src/index.ts",
+      "@vandracms/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./image": {
-      "@vandra/source": "./src/image.ts",
+      "@vandracms/source": "./src/image.ts",
       "types": "./dist/image.d.ts",
       "default": "./dist/image.js"
     }
@@ -53,11 +53,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@vandra/assets-fs": "workspace:*",
-    "@vandra/core": "workspace:*",
-    "@vandra/store-memory": "workspace:*"
+    "@vandracms/assets-fs": "workspace:*",
+    "@vandracms/core": "workspace:*",
+    "@vandracms/store-memory": "workspace:*"
   },
   "peerDependencies": {
-    "@vandra/core": "workspace:^"
+    "@vandracms/core": "workspace:^"
   }
 }

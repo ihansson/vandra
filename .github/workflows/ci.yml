@@ -118,12 +118,12 @@ jobs:
           cache: true
           require-lockfile: true
       - name: Build what the Studio's demo runs on
-        run: pnpm turbo run build --filter=@vandra/studio...
+        run: pnpm turbo run build --filter=@vandracms/studio...
       # The browser download is cached by the Playwright version; the system
       # libraries it needs are installed every time, since apt is not cached.
       - name: Playwright version
         id: pw
-        run: echo "version=$(pnpm --filter @vandra/studio exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(pnpm --filter @vandracms/studio exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         id: pw-cache
         with:
@@ -131,16 +131,16 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
       - name: Install the browser
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter @vandra/studio exec playwright install --with-deps chromium
+        run: pnpm --filter @vandracms/studio exec playwright install --with-deps chromium
       - name: Install the browser's system libraries
         if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: pnpm --filter @vandra/studio exec playwright install-deps chromium
+        run: pnpm --filter @vandracms/studio exec playwright install-deps chromium
       - name: Editing, history and conflicts
-        run: timeout --kill-after=10s 900s pnpm --filter @vandra/studio e2e
+        run: timeout --kill-after=10s 900s pnpm --filter @vandracms/studio e2e
       - name: Two people typing over a slow connection
-        run: timeout --kill-after=10s 300s pnpm --filter @vandra/studio e2e:together
+        run: timeout --kill-after=10s 300s pnpm --filter @vandracms/studio e2e:together
       - name: Accessibility
-        run: timeout --kill-after=10s 900s pnpm --filter @vandra/studio e2e:a11y
+        run: timeout --kill-after=10s 900s pnpm --filter @vandracms/studio e2e:a11y
 
   # The end-to-end suite (e2e/) and the Postgres store's own tests against a
   # real Postgres server. Locally and in the check job both run on PGlite and
@@ -174,11 +174,11 @@ jobs:
           cache: true
           require-lockfile: true
       - name: Build what the suite runs
-        run: pnpm turbo run build --filter=@vandra/e2e^... --filter=@vandra/store-postgres^...
+        run: pnpm turbo run build --filter=@vandracms/e2e^... --filter=@vandracms/store-postgres^...
       - name: End-to-end suite (modes A, C and D; export and import between every store)
-        run: timeout --kill-after=10s 900s pnpm --filter @vandra/e2e test
+        run: timeout --kill-after=10s 900s pnpm --filter @vandracms/e2e test
       - name: Postgres store suite
-        run: timeout --kill-after=10s 600s pnpm --filter @vandra/store-postgres test
+        run: timeout --kill-after=10s 600s pnpm --filter @vandracms/store-postgres test
 
   # A project made the way a contributor makes one (create-vandra --link), outside
   # the workspace, built with its own build script, for each starter in turn in one
@@ -196,7 +196,7 @@ jobs:
           cache: true
           require-lockfile: true
       - name: Build the packages a project links to
-        run: pnpm turbo run build --filter=create-vandra --filter=vandra --filter=@vandra/studio --filter=@vandra/client --filter=@vandra/preview --filter=@vandra/store-fs --filter=@vandra/assets-fs
+        run: pnpm turbo run build --filter=create-vandra --filter=vandra --filter=@vandracms/studio --filter=@vandracms/client --filter=@vandracms/preview --filter=@vandracms/store-fs --filter=@vandracms/assets-fs
       - name: Make each starter, build it, and confirm the build exits
         run: |
           for starter in next astro none; do

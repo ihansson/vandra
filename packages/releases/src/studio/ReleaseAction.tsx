@@ -3,7 +3,7 @@
  * document in an open release, or in a new one it names. For a document
  * already in a release it says which, opens it, or takes the document out.
  */
-import { Banner, Button, Dialog, Field, RadioGroup, Stack, TextInput } from '@vandra/ui'
+import { Banner, Button, Dialog, Field, RadioGroup, Stack, TextInput } from '@vandracms/ui'
 import { useEffect, useState } from 'react'
 import { change, isOpen, listReleases, problemOf, type ReleaseActionProps, type ReleaseInfo } from './api.js'
 import { formatWhen, useReleasesStrings } from './strings.js'

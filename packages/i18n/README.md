@@ -1,11 +1,11 @@
-# @vandra/i18n
+# @vandracms/i18n
 
 The translation workflow in the Studio (spec sections 03 and 08), on top of the localisation already in core. It is a Studio plugin only: core keeps the storage shape, the query rules and `documents.translations`, and this package draws them.
 
 ```ts
 // vandra.studio.ts
-import { defineStudio } from '@vandra/studio'
-import { i18nStudio } from '@vandra/i18n/studio'
+import { defineStudio } from '@vandracms/studio'
+import { i18nStudio } from '@vandracms/i18n/studio'
 import { schema } from './schema'
 
 export default defineStudio({ plugins: [i18nStudio({ schema })] })
@@ -28,14 +28,14 @@ Both kinds of localisation are covered. A type with `localized: true` has a docu
 
 `schema` is optional. With it the tab is only on types with something to translate; without it every type gets the tab, and it says so where there is nothing to translate. `types` names the types outright.
 
-The status rules are exported without React from `@vandra/i18n` (`statusFromResult`, `documentRows`, `fieldRows`, `filterRows` and the rest), for scripts and tests.
+The status rules are exported without React from `@vandracms/i18n` (`statusFromResult`, `documentRows`, `fieldRows`, `filterRows` and the rest), for scripts and tests.
 
 ## Running it
 
 ```sh
-pnpm --filter @vandra/i18n dev   # the Studio with the plugin on an in-memory project in three locales, http://localhost:5177
-pnpm --filter @vandra/i18n test  # the status rules against core, and the plugin definition
-pnpm --filter @vandra/i18n e2e   # 8 browser checks on the same project; starts its own server
+pnpm --filter @vandracms/i18n dev   # the Studio with the plugin on an in-memory project in three locales, http://localhost:5177
+pnpm --filter @vandracms/i18n test  # the status rules against core, and the plugin definition
+pnpm --filter @vandracms/i18n e2e   # 8 browser checks on the same project; starts its own server
 ```
 
 ## Design decisions
@@ -46,5 +46,5 @@ These are the settled decisions that matter inside this package. What Vandra pro
 2. **Edits in the side-by-side view are saved straight away**, as one `documents.patch` each, into the draft. Publishing stays in the document's header. The Studio's own editor reloads the document when it next opens it; with an editor open on the same document over HTTP, its next save can meet a conflict, which it already handles.
 3. **Only plain string fields are edited in place.** Anything else opens the editor, so there is one editor for rich text and references, not two.
 4. **The screen reads at most 5,000 documents per type** and says when it stopped there. A server-side index of missing translations can come later without changing what the screen shows.
-5. **It does not import `@vandra/studio`.** The props it gets are written out in `src/studio/props.ts`, and `@vandra/ui` is a peer dependency so the plugin and the Studio share one copy of the theme.
+5. **It does not import `@vandracms/studio`.** The props it gets are written out in `src/studio/props.ts`, and `@vandracms/ui` is a peer dependency so the plugin and the Studio share one copy of the theme.
 6. **Its words are a catalogue** (`I18N_ENGLISH`, keys `i18n.*`), given to the Studio as the plugin's `strings`, and the view and tool titles are keys. Language names come from `Intl.DisplayNames` in the Studio's locale, and dates from its `Intl` formatting.

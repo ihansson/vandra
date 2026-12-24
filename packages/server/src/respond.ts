@@ -1,9 +1,9 @@
 /**
  * JSON responses and the error body. The wire format is the one
- * `@vandra/client` reads: a success body is the operation's output as is, and
+ * `@vandracms/client` reads: a success body is the operation's output as is, and
  * a failure body is `{ error: { code, message, path?, details? } }`.
  */
-import { type ErrorCode, type ErrorShape, isVandraError, VandraError } from '@vandra/core'
+import { type ErrorCode, type ErrorShape, isVandraError, VandraError } from '@vandracms/core'
 
 const STATUS: Record<ErrorCode, number> = {
   validation: 400,

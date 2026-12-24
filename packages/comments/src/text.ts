@@ -4,7 +4,7 @@
  * the person's name. Shared by the server half and the Studio half, so
  * nothing here touches a store or the DOM.
  */
-import type { Path } from '@vandra/core'
+import type { Path } from '@vandracms/core'
 
 /** The most characters a message holds. */
 export const MAX_TEXT = 5000

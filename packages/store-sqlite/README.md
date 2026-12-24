@@ -1,10 +1,10 @@
-# @vandra/store-sqlite
+# @vandracms/store-sqlite
 
 The SQLite document store (spec section 06): every document in one database file, with queries, drafts, history and full-text search run by the database.
 
 ```ts
 // vandra.config.ts
-import { sqliteStore } from '@vandra/store-sqlite'
+import { sqliteStore } from '@vandracms/store-sqlite'
 
 export default defineConfig({
   schema,
@@ -12,9 +12,9 @@ export default defineConfig({
 })
 ```
 
-A single SQLite file on a small server is a complete production setup for most sites, run as one instance. For several server instances use `@vandra/store-postgres`.
+A single SQLite file on a small server is a complete production setup for most sites, run as one instance. For several server instances use `@vandracms/store-postgres`.
 
-The tables, how queries are translated and what is handed back to core are described in [`@vandra/store-sql`](../store-sql/README.md), which this package and the Postgres store share.
+The tables, how queries are translated and what is handed back to core are described in [`@vandracms/store-sql`](../store-sql/README.md), which this package and the Postgres store share.
 
 ## Options
 

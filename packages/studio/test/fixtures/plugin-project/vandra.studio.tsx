@@ -1,5 +1,5 @@
 // A project's Studio config, as `vandra dev` and `vandra build` read it.
-import { defineStudio, defineStudioPlugin, type SlotOverride } from '@vandra/studio'
+import { defineStudio, defineStudioPlugin, type SlotOverride } from '@vandracms/studio'
 import { Stats } from './studio/Stats.js'
 import { WordCount } from './studio/WordCount.js'
 

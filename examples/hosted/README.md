@@ -2,7 +2,7 @@
 
 One project that runs in three of Vandra's deployment modes with no change to its files. The environment decides where content lives. The end-to-end suite in [`e2e/`](../../e2e) runs this project in every mode.
 
-It has the M3 plugins on as well: GraphQL at `/plugins/graphql`, roles from `@vandra/access-roles`, OpenID Connect sign-in and a webhook when the environment configures them, a translated `news` type in English and German, the Translations tab and screen in the Studio from `vandra.studio.ts`, and releases from `@vandra/releases`, which group drafts that are previewed and published together. `npm run migrate` runs the content migrations in `migrations/`, `npm run typegen` writes `vandra.types.d.ts`, and `npm run build` writes the Studio to `dist/studio` as static files.
+It has the M3 plugins on as well: GraphQL at `/plugins/graphql`, roles from `@vandracms/access-roles`, OpenID Connect sign-in and a webhook when the environment configures them, a translated `news` type in English and German, the Translations tab and screen in the Studio from `vandra.studio.ts`, and releases from `@vandracms/releases`, which group drafts that are previewed and published together. `npm run migrate` runs the content migrations in `migrations/`, `npm run typegen` writes `vandra.types.d.ts`, and `npm run build` writes the Studio to `dist/studio` as static files.
 
 | Mode                  | Command                                      | Content lives in   | Who can edit         |
 | --------------------- | -------------------------------------------- | ------------------ | -------------------- |
@@ -40,8 +40,8 @@ DATABASE_URL=./data/content.db VANDRA_ADMIN_TOKEN_HASH=sha256:... npm run app
 
 ```ts
 // app/cms/[...vandra]/route.ts
-import { createHandler } from '@vandra/server'
-import { downloadUrl } from '@vandra/server/node'
+import { createHandler } from '@vandracms/server'
+import { downloadUrl } from '@vandracms/server/node'
 import config from '@/vandra.config'
 
 const handler = createHandler(config, { basePath: '/cms', download: downloadUrl })
@@ -70,7 +70,7 @@ export { handler as GET, handler as HEAD, handler as POST, handler as PUT, handl
 To make an admin token and its hash:
 
 ```sh
-node -e "import('@vandra/auth-token').then(async (t) => { const token = t.newToken('admin'); console.log(token); console.log(await t.hashToken(token)) })"
+node -e "import('@vandracms/auth-token').then(async (t) => { const token = t.newToken('admin'); console.log(token); console.log(await t.hashToken(token)) })"
 ```
 
 Keep the token somewhere safe and give the server only the hash. Send it as `Authorization: Bearer <token>`. Anonymous visitors can read published content and nothing else.

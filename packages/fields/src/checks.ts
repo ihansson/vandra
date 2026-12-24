@@ -4,7 +4,7 @@
  * disagree. Each check returns a message, or `undefined` when the value is
  * fine. An absent value is left to `required()`.
  */
-import type { StandardSchemaV1 } from '@vandra/core'
+import type { StandardSchemaV1 } from '@vandracms/core'
 
 /** Wrap a check as a Standard Schema validator, which is what core's `.validate()` takes. */
 export function standard(check: (value: string) => string | undefined): StandardSchemaV1<string> {

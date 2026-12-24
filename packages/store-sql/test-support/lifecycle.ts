@@ -3,7 +3,7 @@
  * query the store runs, the delete guard, history and restore. Both SQL
  * stores run it.
  */
-import { type Actor, createCore, type DocumentStore, Unsupported, type VandraError } from '@vandra/core'
+import { type Actor, createCore, type DocumentStore, Unsupported, type VandraError } from '@vandracms/core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { schema } from './equivalence.js'
 

@@ -1,4 +1,4 @@
-import type { ToolProps } from '@vandra/studio'
+import type { ToolProps } from '@vandracms/studio'
 
 /** Lists the document types, and opens a sub-page of its own. */
 export function Stats({ manifest, route, navigateTool }: ToolProps) {

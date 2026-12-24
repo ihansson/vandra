@@ -1,0 +1,153 @@
+---
+// Search over the built site, with the index Pagefind writes into dist/ after the build.
+---
+
+<button class="search-button" type="button" aria-haspopup="dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
+  <span>Search</span>
+  <kbd></kbd>
+</button>
+<dialog class="search" aria-label="Search the docs">
+  <form method="dialog">
+    <input
+      type="search"
+      placeholder="Search the docs"
+      aria-label="Search the docs"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+    />
+    <button type="submit" value="close">Close</button>
+  </form>
+  <p class="search-status" role="status"></p>
+  <ul class="search-results"></ul>
+</dialog>
+
+<script>
+  interface Match {
+    url: string
+    title?: string
+    excerpt: string
+  }
+  interface Result extends Match {
+    meta: { title?: string; section?: string }
+    sub_results: Match[]
+  }
+  interface Pagefind {
+    init(): Promise<void>
+    debouncedSearch(term: string): Promise<null | { results: Array<{ data(): Promise<Result> }> }>
+  }
+
+  const button = document.querySelector<HTMLButtonElement>('.search-button')
+  const dialog = document.querySelector<HTMLDialogElement>('.search')
+  const input = dialog?.querySelector('input')
+  const status = dialog?.querySelector<HTMLElement>('.search-status')
+  const list = dialog?.querySelector<HTMLElement>('.search-results')
+
+  if (button && dialog && input && status && list) {
+    const key = button.querySelector('kbd')
+    if (key) key.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
+
+    let index: Promise<Pagefind> | undefined
+    const load = () => {
+      // A path the bundler leaves alone: the file exists only in the built site.
+      const path = '/pagefind/pagefind.js'
+      index ??= import(/* @vite-ignore */ path).then(async (pagefind: Pagefind) => {
+        await pagefind.init()
+        return pagefind
+      })
+      // A failed load is tried again on the next search.
+      index.catch(() => {
+        index = undefined
+      })
+      return index
+    }
+
+    const open = () => {
+      if (dialog.open) return
+      document.querySelector<HTMLElement>('#menu:popover-open')?.hidePopover()
+      dialog.showModal()
+      input.select()
+      load().catch(() => {})
+    }
+    button.addEventListener('click', open)
+    addEventListener('keydown', (event) => {
+      const typing = (event.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]')
+      const shortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
+      if (!shortcut && !(event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey)) return
+      event.preventDefault()
+      open()
+    })
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || (event.target as HTMLElement).closest('.search-results a')) dialog.close()
+    })
+
+    const entry = (match: Match, title: string, className: string, section?: string) => {
+      const item = document.createElement('li')
+      const link = document.createElement('a')
+      link.href = match.url
+      link.className = className
+      const strong = document.createElement('strong')
+      strong.textContent = title
+      if (section) {
+        const small = document.createElement('small')
+        small.textContent = section
+        strong.append(' ', small)
+      }
+      const text = document.createElement('span')
+      // Pagefind escapes the page's text. The only markup in it is <mark>.
+      text.innerHTML = match.excerpt
+      link.append(strong, text)
+      item.append(link)
+      return item
+    }
+
+    let last = ''
+    input.addEventListener('input', async () => {
+      const term = input.value.trim()
+      last = term
+      if (!term) {
+        list.replaceChildren()
+        status.textContent = ''
+        return
+      }
+      try {
+        const found = await (await load()).debouncedSearch(term)
+        if (!found) return
+        const pages = await Promise.all(found.results.slice(0, 8).map((result) => result.data()))
+        if (term !== last) return
+        list.replaceChildren(
+          ...pages.flatMap((page) => {
+            const title = page.meta.title ?? page.url
+            const sections = page.sub_results.filter((sub) => sub.url !== page.url && sub.title).slice(0, 2)
+            return [entry(page, title, 'page', page.meta.section), ...sections.map((sub) => entry(sub, sub.title ?? '', 'part'))]
+          }),
+        )
+        list.scrollTop = 0
+        const total = found.results.length
+        status.textContent =
+          total === 0 ? `Nothing found for "${term}".` : `${total} ${total === 1 ? 'page' : 'pages'}`
+      } catch {
+        list.replaceChildren()
+        status.textContent = 'Search could not be loaded. It works on the built site only.'
+      }
+    })
+
+    // Arrow keys move through the results, and Enter in the box opens the first.
+    dialog.addEventListener('keydown', (event) => {
+      const links = [...list.querySelectorAll<HTMLAnchorElement>('a')]
+      const at = links.indexOf(document.activeElement as HTMLAnchorElement)
+      if (event.key === 'Enter' && document.activeElement === input) {
+        event.preventDefault()
+        links[0]?.click()
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        links[Math.min(at + 1, links.length - 1)]?.focus()
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        if (at > 0) links[at - 1]?.focus()
+        else input.focus()
+      }
+    })
+  }
+</script>

@@ -1,115 +1,239 @@
 ---
-import { getSettings } from '../lib/vandra'
+import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
+import '../styles/docs.css'
+import Search from '../components/Search.astro'
+import { type Heading, outline } from '../lib/article'
+import { docPath, getSettings } from '../lib/vandra'
 
+interface PageLink {
+  title: string
+  href: string
+}
 interface Props {
   title?: string
   description?: string | undefined
   current?: string
-  /** For the 404 page, which has no address of its own. */
+  /** What the page is part of, shown above its title. */
+  section?: { title: string; href?: string } | undefined
+  headings?: Heading[]
+  previous?: PageLink | undefined
+  next?: PageLink | undefined
+  /** How search results rank this page: guides are 1. */
+  searchWeight?: number
+  /** The page's address, where two addresses show the same page. */
+  canonicalPath?: string
+  /** For the 404 page, which has no address of its own and is not in search. */
   noindex?: boolean
 }
 
 const settings = await getSettings()
 const siteTitle = settings?.title ?? 'Vandra'
-const { title, description, current, noindex = false } = Astro.props
-const canonical = new URL(Astro.url.pathname, Astro.site)
+const {
+  title,
+  description = settings?.description,
+  current,
+  section,
+  headings = [],
+  previous,
+  next,
+  searchWeight = 1,
+  canonicalPath = Astro.url.pathname,
+  noindex = false,
+} = Astro.props
+const canonical = new URL(canonicalPath, Astro.site)
+// A page with two addresses is in search once, under its canonical one.
+const searchable = !noindex && canonicalPath === Astro.url.pathname
+const fullTitle = title ? `${title} | ${siteTitle}` : siteTitle
+const onThisPage = outline(headings)
+const groups = [
+  ...(settings?.sidebar ?? []).map((group) => ({
+    title: group.title,
+    links: (group.pages ?? []).map((page) => ({
+      key: page.slug,
+      title: page.title,
+      href: docPath(page.slug),
+    })),
+  })),
+  {
+    title: 'Reference',
+    links: [
+      { key: 'reference', title: 'Operation reference', href: '/reference/' },
+      { key: 'spec', title: 'Specification', href: '/spec/' },
+      { key: 'directory', title: 'Community directory', href: '/directory/' },
+    ],
+  },
+]
 ---
 
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title ? `${title} | ${siteTitle}` : siteTitle}</title>
-    {(description ?? settings?.description) && <meta name="description" content={description ?? settings?.description} />}
+    <title>{fullTitle}</title>
+    {description && <meta name="description" content={description} />}
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:title" content={fullTitle} />
+    {description && <meta property="og:description" content={description} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      // The scheme before the first paint: the stored choice, or the system's.
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      } catch {}
+    </script>
   </head>
   <body>
-    <aside>
-      <a href="/" class="site-title">{siteTitle}</a>
-      <nav>
-        <ul>
-          {settings?.sidebar?.map((doc) => (
-            <li><a href={`/docs/${doc.slug}/`} aria-current={doc.slug === current ? 'page' : undefined}>{doc.title}</a></li>
-          ))}
-          <li class="nav-extra"><a href="/directory/" aria-current={current === 'directory' ? 'page' : undefined}>Community directory</a></li>
-          <li><a href="/reference/" aria-current={current === 'reference' ? 'page' : undefined}>Operation reference</a></li>
-          <li><a href="/spec/" aria-current={current === 'spec' ? 'page' : undefined}>Specification</a></li>
-          <li class="nav-extra"><a href="https://vandracms.dev">vandracms.dev</a></li>
-          <li><a href="https://github.com/ihansson/vandra">GitHub</a></li>
-        </ul>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <button class="icon menu-button" type="button" popovertarget="menu" aria-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+      <a href="/" class="logo">
+        <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 14H26L50 66L74 14H86V86H14Z" /></svg>
+        <span>vandra</span> <span class="logo-docs">docs</span>
+      </a>
+      <Search />
+      <a class="bar-link" href="https://vandracms.dev">vandracms.dev</a>
+      <a class="bar-link" href="https://github.com/ihansson/vandra">GitHub</a>
+      <button class="icon theme-button" type="button" aria-label="Switch between light and dark">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path class="half" d="M12 4a8 8 0 0 1 0 16z" /></svg>
+      </button>
+    </header>
+    <div class="columns">
+      <nav id="menu" class="menu" popover aria-label="Documentation">
+        {groups.map((group) => (
+          <section>
+            <h2>{group.title}</h2>
+            <ul>
+              {group.links.map((link) => (
+                <li><a href={link.href} aria-current={link.key === current ? 'page' : undefined}>{link.title}</a></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <section class="menu-more">
+          <h2>Elsewhere</h2>
+          <ul>
+            <li><a href="https://vandracms.dev">vandracms.dev</a></li>
+            <li><a href="https://github.com/ihansson/vandra">GitHub</a></li>
+          </ul>
+        </section>
       </nav>
-    </aside>
-    <main>
-      <p class="notice">
-        <strong>Vandra is pre-release.</strong> npm has trial versions only, and there is no stable release yet. Details can still change.
-      </p>
-      <slot />
-    </main>
+      <main id="content" tabindex="-1">
+        <p class="notice">
+          <strong>Vandra is pre-release.</strong> npm has trial versions only, and there is no stable release yet. Details can still change.
+        </p>
+        {onThisPage.length > 0 && (
+          <details class="outline-small">
+            <summary>On this page</summary>
+            <ul>{onThisPage.map((heading) => <li class:list={[`depth-${heading.depth}`]}><a href={`#${heading.id}`} set:html={heading.html} /></li>)}</ul>
+          </details>
+        )}
+        {section && <p class="section">{section.href ? <a href={section.href}>{section.title}</a> : section.title}</p>}
+        <article {...(!searchable ? {} : { 'data-pagefind-body': true, 'data-pagefind-meta': section && `section:${section.title}`, 'data-pagefind-weight': searchWeight })}>
+          <slot />
+        </article>
+        {(previous || next) && (
+          <nav class="pager" aria-label="Previous and next page">
+            {previous && <a class="previous" href={previous.href} rel="prev"><span>Previous</span>{previous.title}</a>}
+            {next && <a class="next" href={next.href} rel="next"><span>Next</span>{next.title}</a>}
+          </nav>
+        )}
+      </main>
+      <aside class="outline">
+        {onThisPage.length > 0 && (
+          <nav aria-label="On this page">
+            <h2>On this page</h2>
+            <ul>{onThisPage.map((heading) => <li class:list={[`depth-${heading.depth}`]}><a href={`#${heading.id}`} set:html={heading.html} /></li>)}</ul>
+          </nav>
+        )}
+      </aside>
+    </div>
+    <p class="status" role="status"></p>
+    <script>
+      const root = document.documentElement
+      document.querySelector('.theme-button')?.addEventListener('click', () => {
+        const theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+        root.dataset.theme = theme
+        try {
+          localStorage.setItem('theme', theme)
+        } catch {}
+      })
+
+      // The menu keeps the current page in view, without moving the page itself.
+      const menu = document.querySelector<HTMLElement>('#menu')
+      const showCurrent = () => {
+        const link = menu?.querySelector<HTMLElement>('[aria-current]')
+        if (!menu || !link) return
+        const offset = link.getBoundingClientRect().top - menu.getBoundingClientRect().top
+        if (offset > menu.clientHeight - 80) menu.scrollTop += offset - menu.clientHeight / 2
+      }
+      showCurrent()
+      menu?.addEventListener('toggle', showCurrent)
+
+      // Code samples get a copy button, and wide boxes can be scrolled from the keyboard.
+      const status = document.querySelector<HTMLElement>('.status')
+      for (const pre of document.querySelectorAll<HTMLElement>('article pre')) {
+        const box = document.createElement('div')
+        box.className = 'code'
+        pre.replaceWith(box)
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.textContent = 'Copy'
+        button.setAttribute('aria-label', 'Copy code')
+        button.addEventListener('click', async () => {
+          let message = 'Copied'
+          try {
+            await navigator.clipboard.writeText(pre.textContent ?? '')
+          } catch {
+            message = 'Not copied'
+          }
+          button.textContent = message
+          if (status) status.textContent = message
+          setTimeout(() => {
+            button.textContent = 'Copy'
+            if (status) status.textContent = ''
+          }, 1600)
+        })
+        box.append(pre, button)
+      }
+      const scrollers = [...document.querySelectorAll<HTMLElement>('article pre, article .table')]
+      const reachable = () => {
+        for (const box of scrollers) {
+          if (box.scrollWidth > box.clientWidth) box.tabIndex = 0
+          else box.removeAttribute('tabindex')
+        }
+      }
+      reachable()
+      addEventListener('resize', reachable)
+
+      // "On this page" marks the section being read.
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('.outline a')]
+      const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+      let waiting = false
+      const mark = () => {
+        waiting = false
+        let at = -1
+        targets.forEach((target, index) => {
+          if (target && target.getBoundingClientRect().top < 140) at = index
+        })
+        if (innerHeight + scrollY >= root.scrollHeight - 2) at = links.length - 1
+        links.forEach((link, index) => {
+          if (index === at) link.setAttribute('aria-current', 'location')
+          else link.removeAttribute('aria-current')
+        })
+      }
+      if (links.length) {
+        mark()
+        addEventListener('scroll', () => {
+          if (!waiting) requestAnimationFrame(mark)
+          waiting = true
+        }, { passive: true })
+      }
+    </script>
   </body>
 </html>
-
-<style is:global>
-  :root {
-    color-scheme: light dark;
-    font-family: system-ui, sans-serif;
-    line-height: 1.6;
-  }
-  body {
-    display: grid;
-    grid-template-columns: 16rem minmax(0, 46rem);
-    gap: 3rem;
-    margin: 0 auto;
-    max-width: 66rem;
-    padding: 2rem 1.25rem;
-  }
-  @media (max-width: 50rem) {
-    body {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  aside ul {
-    list-style: none;
-    padding: 0;
-  }
-  .nav-extra {
-    margin-top: 0.75rem;
-  }
-  aside a[aria-current='page'] {
-    font-weight: 600;
-  }
-  .site-title {
-    font-weight: 700;
-    font-size: 1.2rem;
-  }
-  a {
-    color: inherit;
-  }
-  .notice {
-    margin: 0 0 2rem;
-    padding: 0.6rem 0.9rem;
-    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-    border-radius: 6px;
-    font-size: 0.95rem;
-  }
-  .summary {
-    font-size: 1.15rem;
-    opacity: 0.8;
-  }
-  pre {
-    overflow-x: auto;
-    padding: 1rem;
-    border-radius: 6px;
-    background: color-mix(in srgb, currentColor 8%, transparent);
-  }
-  code {
-    font-size: 0.9em;
-  }
-  table {
-    border-collapse: collapse;
-  }
-  td,
-  th {
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-    padding: 0.3rem 0.6rem;
-  }
-</style>

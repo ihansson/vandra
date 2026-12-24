@@ -49,8 +49,10 @@ describe('guides', () => {
 
   it('puts every page in the sidebar', () => {
     const settings = JSON.parse(read('content/settings/settings.json')) as {
-      sidebar: Array<{ _ref: string }>
+      sidebar: Array<{ pages: Array<{ _ref: string }> }>
     }
-    expect(settings.sidebar.map((entry) => entry._ref).sort()).toEqual(docs.map((doc) => doc.slug).sort())
+    expect(settings.sidebar.flatMap((group) => group.pages.map((page) => page._ref)).sort()).toEqual(
+      docs.map((doc) => doc.slug).sort(),
+    )
   })
 })

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img">
+  <title>Vandra</title>
+  <rect width="32" height="32" rx="2" fill="#09090B"/>
+  <g transform="translate(4, 4) scale(0.24)"><polygon points="14,14 26,14 50,66 74,14 86,14 86,86 14,86" fill="#FFFFFF"/></g>
+</svg>

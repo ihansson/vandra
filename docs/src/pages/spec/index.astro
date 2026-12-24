@@ -1,13 +1,16 @@
 ---
 import Docs from '../../layouts/Docs.astro'
+import { article } from '../../lib/article'
 import { getSpecPages } from '../../lib/spec'
 
 const pages = await getSpecPages()
 const readme = pages.find((page) => page.slug === 'index')
 if (!readme) throw new Error('spec/README.md is missing')
+const { html, headings } = article(readme.html)
+const first = pages.find((page) => page.slug !== 'index')
 ---
 
-<Docs title={readme.title} description="What Vandra is, how it is put together and what it promises." current="spec">
+<Docs title={readme.title} description="What Vandra is, how it is put together and what it promises." current="spec" searchWeight={0.5} headings={headings} next={first && { title: first.title, href: `/spec/${first.slug}/` }}>
   <h1>{readme.title}</h1>
-  <Fragment set:html={readme.html} />
+  <Fragment set:html={html} />
 </Docs>

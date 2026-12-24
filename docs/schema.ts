@@ -41,11 +41,13 @@ export const schema = defineSchema({
     defineType({
       name: 'settings',
       singleton: true,
-      description: 'The title of the docs and the order of the pages in the sidebar.',
+      description: 'The title of the docs, and the sidebar: groups of pages, in order.',
       fields: {
         title: f.string().required(),
         description: f.string(),
-        sidebar: f.array(f.reference('doc')),
+        sidebar: f.array(
+          f.object({ title: f.string().required(), pages: f.array(f.reference('doc')).required() }),
+        ),
       },
     }),
   ],

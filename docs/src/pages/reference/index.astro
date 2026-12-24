@@ -6,7 +6,7 @@ const groups = referenceGroups()
 const total = groups.reduce((sum, group) => sum + group.operations.length, 0)
 ---
 
-<Docs title="Operation reference" description="Every operation of core and the first-party plugins, generated from the operation registry." current="reference">
+<Docs title="Operation reference" description="Every operation of core and the first-party plugins, generated from the operation registry." current="reference" searchWeight={0.2}>
   <h1>Operation reference</h1>
   <p class="summary">Every operation of core and the first-party plugins: {total} in all.</p>
   <p>

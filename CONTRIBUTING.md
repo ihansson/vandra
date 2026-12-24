@@ -117,8 +117,8 @@ Use `--starter next` or `--starter none` for the other starters. With `--starter
 A release goes like this:
 
 - A pull request that changes what a package does for its users adds a changeset (`pnpm changeset`), which says in a sentence what changed. All packages share one version until 1.0, so one changeset covers them.
-- A maintainer runs the "Release" workflow by hand (`.github/workflows/release.yml`), three times. `snapshot` publishes `0.0.0-rc-<timestamp>` of every package under npm's `next` tag, which proves the token, provenance and the tarballs without spending a version. `version` applies the changesets and opens a pull request with the new versions and changelogs; merging it is the go-ahead. `publish`, run from `main` after that merge, publishes from CI with provenance every package whose version is not on npm yet and pushes the tags. Each run does the whole check first. The default mode, `check`, versions and packs and publishes nothing.
-- `snapshot` and `publish` need the `NPM_TOKEN` secret.
+- A maintainer runs the "Release" workflow by hand (`.github/workflows/release.yml`), three times. `snapshot` publishes `0.0.0-rc-<timestamp>` of every package under npm's `next` tag, which proves the sign-in to npm, provenance and the tarballs without spending a version. `version` applies the changesets and opens a pull request with the new versions and changelogs; merging it is the go-ahead. `publish`, run from `main` after that merge, publishes from CI with provenance every package whose version is not on npm yet and pushes the tags. Each run does the whole check first. The default mode, `check`, versions and packs and publishes nothing.
+- There is no npm token to keep. npm trusts `release.yml` in this repository to publish each package. A new package is published by hand once, then set up with `node scripts/npm-trust.mjs <name>`.
 - Every package depends on `@vandracms/core` as a peer (except `vandra` and `create-vandra`), so a project holds one copy of core. Keep it that way in a new package: core tells its own objects apart with `instanceof`.
 
 ## Pull requests

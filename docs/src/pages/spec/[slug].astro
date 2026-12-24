@@ -1,6 +1,7 @@
 ---
 import Docs from '../../layouts/Docs.astro'
-import { getSpecPages } from '../../lib/spec'
+import { article } from '../../lib/article'
+import { getSpecPages, type SpecPage } from '../../lib/spec'
 
 export async function getStaticPaths() {
   const pages = await getSpecPages()
@@ -12,15 +13,19 @@ export async function getStaticPaths() {
 }
 
 const { page, previous, next } = Astro.props
+const { html, headings } = article(page.html)
+const link = (to: SpecPage | undefined) => to && { title: to.title, href: `/spec/${to.slug}/` }
 ---
 
-<Docs title={page.title} current="spec">
-  <p><a href="/spec/">Specification</a></p>
+<Docs
+  title={page.title}
+  current="spec"
+  section={{ title: 'Specification', href: '/spec/' }}
+  searchWeight={0.5}
+  headings={headings}
+  previous={link(previous)}
+  next={link(next)}
+>
   <h1>{page.title}</h1>
-  <Fragment set:html={page.html} />
-  <p>
-    {previous && <a href={`/spec/${previous.slug}/`}>Previous: {previous.title}</a>}
-    {previous && next && ' · '}
-    {next && <a href={`/spec/${next.slug}/`}>Next: {next.title}</a>}
-  </p>
+  <Fragment set:html={html} />
 </Docs>

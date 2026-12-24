@@ -6,7 +6,7 @@
   "description": "The Vandra documentation site, written in Vandra (mode A)",
   "scripts": {
     "dev": "astro dev",
-    "build": "vandra check && astro build",
+    "build": "vandra check && astro build && pagefind --site dist",
     "studio": "vandra dev",
     "check": "vandra check",
     "publish": "vandra publish",
@@ -15,11 +15,15 @@
     "directory": "node scripts/directory.ts"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@portabletext/to-html": "^6.0.0",
     "@vandracms/assets-fs": "workspace:*",
     "@vandracms/client": "workspace:*",
     "@vandracms/store-fs": "workspace:*",
     "astro": "^7.5.1",
+    "shiki": "^4.6.1",
     "vandra": "workspace:*"
   },
   "devDependencies": {
@@ -38,6 +42,7 @@
     "@vandracms/studio": "workspace:*",
     "@vandracms/ui": "workspace:*",
     "@vandracms/webhooks": "workspace:*",
+    "pagefind": "^1.6.0",
     "react": "^19.3.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"

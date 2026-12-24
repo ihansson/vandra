@@ -1,14 +1,17 @@
 ---
 import Docs from '../layouts/Docs.astro'
-import { bodyHtml, getDoc } from '../lib/vandra'
+import { article } from '../lib/article'
+import { bodyHtml, getDoc, placeOf } from '../lib/vandra'
 
 // The home page is the doc with the slug "introduction".
 const doc = await getDoc('introduction')
 if (!doc) throw new Error('There is no doc with the slug "introduction".')
+const { html, headings } = article(bodyHtml(doc.body))
+const { next } = await placeOf('introduction')
 ---
 
-<Docs description={doc.summary} current="introduction">
+<Docs description={doc.summary} current="introduction" headings={headings} next={next}>
   <h1>{doc.title}</h1>
   {doc.summary && <p class="summary">{doc.summary}</p>}
-  <Fragment set:html={bodyHtml(doc.body)} />
+  <Fragment set:html={html} />
 </Docs>

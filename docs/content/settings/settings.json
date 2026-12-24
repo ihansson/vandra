@@ -5,156 +5,198 @@
   "description": "Vandra is a TypeScript-native headless CMS that needs no account, server or database to start.",
   "sidebar": [
     {
-      "_key": "introduction",
-      "_ref": "introduction"
+      "_key": "start",
+      "pages": [
+        {
+          "_key": "introduction",
+          "_ref": "introduction"
+        },
+        {
+          "_key": "getting-started",
+          "_ref": "getting-started"
+        },
+        {
+          "_key": "project-layout",
+          "_ref": "project-layout"
+        },
+        {
+          "_key": "limits",
+          "_ref": "limits"
+        }
+      ],
+      "title": "Start"
     },
     {
-      "_key": "getting-started",
-      "_ref": "getting-started"
+      "_key": "content",
+      "pages": [
+        {
+          "_key": "content-model",
+          "_ref": "content-model"
+        },
+        {
+          "_key": "conditional-fields",
+          "_ref": "conditional-fields"
+        },
+        {
+          "_key": "translations",
+          "_ref": "translations"
+        },
+        {
+          "_key": "save-publish-deploy",
+          "_ref": "save-publish-deploy"
+        },
+        {
+          "_key": "scheduled-publishing",
+          "_ref": "scheduled-publishing"
+        },
+        {
+          "_key": "releases",
+          "_ref": "releases"
+        },
+        {
+          "_key": "comments",
+          "_ref": "comments"
+        },
+        {
+          "_key": "migrations",
+          "_ref": "migrations"
+        }
+      ],
+      "title": "Content"
     },
     {
-      "_key": "project-layout",
-      "_ref": "project-layout"
+      "_key": "frontend",
+      "pages": [
+        {
+          "_key": "reading-content",
+          "_ref": "reading-content"
+        },
+        {
+          "_key": "images",
+          "_ref": "images"
+        },
+        {
+          "_key": "live-preview",
+          "_ref": "live-preview"
+        },
+        {
+          "_key": "graphql",
+          "_ref": "graphql"
+        },
+        {
+          "_key": "typegen",
+          "_ref": "typegen"
+        }
+      ],
+      "title": "Frontend"
     },
     {
-      "_key": "content-model",
-      "_ref": "content-model"
+      "_key": "editing-tools",
+      "pages": [
+        {
+          "_key": "studio",
+          "_ref": "studio"
+        },
+        {
+          "_key": "agents",
+          "_ref": "agents"
+        },
+        {
+          "_key": "cli",
+          "_ref": "cli"
+        }
+      ],
+      "title": "Editing tools"
     },
     {
-      "_key": "conditional-fields",
-      "_ref": "conditional-fields"
+      "_key": "deploy-a-site",
+      "pages": [
+        {
+          "_key": "deploying",
+          "_ref": "deploying"
+        },
+        {
+          "_key": "deploy-netlify",
+          "_ref": "deploy-netlify"
+        },
+        {
+          "_key": "deploy-vercel",
+          "_ref": "deploy-vercel"
+        },
+        {
+          "_key": "vercel-blob",
+          "_ref": "vercel-blob"
+        },
+        {
+          "_key": "deploy-cloudflare",
+          "_ref": "deploy-cloudflare"
+        },
+        {
+          "_key": "deploy-github-pages",
+          "_ref": "deploy-github-pages"
+        }
+      ],
+      "title": "Deploy a site"
     },
     {
-      "_key": "translations",
-      "_ref": "translations"
+      "_key": "run-a-server",
+      "pages": [
+        {
+          "_key": "running-a-server",
+          "_ref": "running-a-server"
+        },
+        {
+          "_key": "embedding",
+          "_ref": "embedding"
+        },
+        {
+          "_key": "logins-and-tokens",
+          "_ref": "logins-and-tokens"
+        },
+        {
+          "_key": "oidc-sign-in",
+          "_ref": "oidc-sign-in"
+        },
+        {
+          "_key": "roles",
+          "_ref": "roles"
+        },
+        {
+          "_key": "webhooks",
+          "_ref": "webhooks"
+        },
+        {
+          "_key": "moving-between-modes",
+          "_ref": "moving-between-modes"
+        }
+      ],
+      "title": "Run a server"
     },
     {
-      "_key": "save-publish-deploy",
-      "_ref": "save-publish-deploy"
-    },
-    {
-      "_key": "scheduled-publishing",
-      "_ref": "scheduled-publishing"
-    },
-    {
-      "_key": "releases",
-      "_ref": "releases"
-    },
-    {
-      "_key": "comments",
-      "_ref": "comments"
-    },
-    {
-      "_key": "reading-content",
-      "_ref": "reading-content"
-    },
-    {
-      "_key": "images",
-      "_ref": "images"
-    },
-    {
-      "_key": "graphql",
-      "_ref": "graphql"
-    },
-    {
-      "_key": "live-preview",
-      "_ref": "live-preview"
-    },
-    {
-      "_key": "studio",
-      "_ref": "studio"
-    },
-    {
-      "_key": "agents",
-      "_ref": "agents"
-    },
-    {
-      "_key": "cli",
-      "_ref": "cli"
-    },
-    {
-      "_key": "migrations",
-      "_ref": "migrations"
-    },
-    {
-      "_key": "typegen",
-      "_ref": "typegen"
-    },
-    {
-      "_key": "deploying",
-      "_ref": "deploying"
-    },
-    {
-      "_key": "deploy-netlify",
-      "_ref": "deploy-netlify"
-    },
-    {
-      "_key": "deploy-vercel",
-      "_ref": "deploy-vercel"
-    },
-    {
-      "_key": "vercel-blob",
-      "_ref": "vercel-blob"
-    },
-    {
-      "_key": "deploy-cloudflare",
-      "_ref": "deploy-cloudflare"
-    },
-    {
-      "_key": "deploy-github-pages",
-      "_ref": "deploy-github-pages"
-    },
-    {
-      "_key": "running-a-server",
-      "_ref": "running-a-server"
-    },
-    {
-      "_key": "embedding",
-      "_ref": "embedding"
-    },
-    {
-      "_key": "logins-and-tokens",
-      "_ref": "logins-and-tokens"
-    },
-    {
-      "_key": "oidc-sign-in",
-      "_ref": "oidc-sign-in"
-    },
-    {
-      "_key": "roles",
-      "_ref": "roles"
-    },
-    {
-      "_key": "webhooks",
-      "_ref": "webhooks"
-    },
-    {
-      "_key": "moving-between-modes",
-      "_ref": "moving-between-modes"
-    },
-    {
-      "_key": "limits",
-      "_ref": "limits"
-    },
-    {
-      "_key": "writing-a-store",
-      "_ref": "writing-a-store"
-    },
-    {
-      "_key": "writing-an-auth-plugin",
-      "_ref": "writing-an-auth-plugin"
-    },
-    {
-      "_key": "writing-a-field-type",
-      "_ref": "writing-a-field-type"
-    },
-    {
-      "_key": "writing-a-studio-plugin",
-      "_ref": "writing-a-studio-plugin"
-    },
-    {
-      "_key": "publishing-a-package",
-      "_ref": "publishing-a-package"
+      "_key": "extend-vandra",
+      "pages": [
+        {
+          "_key": "writing-a-store",
+          "_ref": "writing-a-store"
+        },
+        {
+          "_key": "writing-an-auth-plugin",
+          "_ref": "writing-an-auth-plugin"
+        },
+        {
+          "_key": "writing-a-field-type",
+          "_ref": "writing-a-field-type"
+        },
+        {
+          "_key": "writing-a-studio-plugin",
+          "_ref": "writing-a-studio-plugin"
+        },
+        {
+          "_key": "publishing-a-package",
+          "_ref": "publishing-a-package"
+        }
+      ],
+      "title": "Extend Vandra"
     }
   ],
   "title": "Vandra docs"

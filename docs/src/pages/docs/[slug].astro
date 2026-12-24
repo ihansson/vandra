@@ -1,6 +1,7 @@
 ---
 import Docs from '../../layouts/Docs.astro'
-import { bodyHtml, getDoc, getSlugs } from '../../lib/vandra'
+import { article } from '../../lib/article'
+import { bodyHtml, docPath, getDoc, getSlugs, placeOf } from '../../lib/vandra'
 
 export async function getStaticPaths() {
   return (await getSlugs()).map((slug) => ({ params: { slug } }))
@@ -8,10 +9,21 @@ export async function getStaticPaths() {
 
 const doc = await getDoc(Astro.params.slug)
 if (!doc) return Astro.redirect('/404')
+const { html, headings } = article(bodyHtml(doc.body))
+const { group, previous, next } = await placeOf(doc.slug)
 ---
 
-<Docs title={doc.title} description={doc.summary} current={doc.slug}>
+<Docs
+  title={doc.title}
+  description={doc.summary}
+  current={doc.slug}
+  canonicalPath={docPath(doc.slug)}
+  section={group ? { title: group } : undefined}
+  headings={headings}
+  previous={previous}
+  next={next}
+>
   <h1>{doc.title}</h1>
   {doc.summary && <p class="summary">{doc.summary}</p>}
-  <Fragment set:html={bodyHtml(doc.body)} />
+  <Fragment set:html={html} />
 </Docs>

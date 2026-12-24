@@ -1,6 +1,6 @@
 # The Vandra docs
 
-The documentation site, itself a Vandra project in local files (mode A, spec section 11). It covers modes A, C and D, and it renders the specification from `spec/` at `/spec/`.
+The documentation site, live at [docs.vandracms.dev](https://docs.vandracms.dev), itself a Vandra project in local files (mode A, spec section 11). It covers modes A, C and D, and it renders the specification from `spec/` at `/spec/`.
 
 ```sh
 pnpm --filter vandra-docs studio   # edit the docs in the Studio, on http://127.0.0.1:4321
@@ -24,6 +24,17 @@ An agent can edit the docs through `.mcp.json` in this folder, which runs `vandr
 | `scripts/directory.ts`    | Fetches it                                                  |
 
 To add a page, create a doc in the Studio and add it to the sidebar in Settings.
+
+## Hosting
+
+The site is the Vercel project `vandra-docs`, with `docs` as its root directory and Node.js 24. `vercel.json` holds the build command, which builds the workspace packages the site needs and then the site. To deploy by hand, use a clean copy of the commit, so that git-ignored files are never uploaded:
+
+```sh
+dir=$(mktemp -d) && git archive HEAD | tar -x -C "$dir"
+npx vercel@latest deploy "$dir" --prod --project vandra-docs --scope ihanssons-projects
+```
+
+The notice at the top of every page that says Vandra is pre-release is in `src/layouts/Docs.astro`. Remove it with the first stable release.
 
 ## Design decisions
 

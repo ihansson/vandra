@@ -186,7 +186,7 @@ Every package lives in [`packages/`](packages) and has its own README.
 
 ## Documentation
 
-The documentation site is itself a Vandra project, in [`docs/`](docs). It is not hosted yet, so run it locally:
+The documentation site is itself a Vandra project, in [`docs/`](docs). Read it at [docs.vandracms.dev](https://docs.vandracms.dev), or run it locally:
 
 ```bash
 pnpm --filter vandra-docs dev    # http://localhost:3000
@@ -211,7 +211,7 @@ Contributions are welcome, from bug reports to new connectors. Read [CONTRIBUTIN
 
 - **Bugs and feature requests:** [GitHub Issues](https://github.com/ihansson/vandra/issues)
 - **Changes to core interfaces:** an RFC pull request to [`rfcs/`](rfcs)
-- **Third-party packages:** the docs site has a community directory that lists stores and plugins published to npm with the `vandra` keyword, with a conformance badge for stores that pass the testkit
+- **Third-party packages:** the docs site has a [community directory](https://docs.vandracms.dev/directory/) that lists stores and plugins published to npm with the `vandra` keyword, with a conformance badge for stores that pass the testkit
 
 ## License
 

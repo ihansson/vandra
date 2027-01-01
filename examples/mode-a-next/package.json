@@ -18,7 +18,7 @@
     "@vandracms/client": "workspace:*",
     "@vandracms/preview": "workspace:*",
     "@vandracms/store-fs": "workspace:*",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vandra": "workspace:*"

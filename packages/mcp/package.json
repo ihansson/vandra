@@ -49,7 +49,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@vandracms/server": "workspace:*",
     "zod": "^4.6.7"
   },

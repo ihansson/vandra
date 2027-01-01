@@ -22,8 +22,8 @@
     "@vandracms/assets-fs": "workspace:*",
     "@vandracms/client": "workspace:*",
     "@vandracms/store-fs": "workspace:*",
-    "astro": "^7.5.1",
-    "shiki": "^4.6.1",
+    "astro": "^7.5.4",
+    "shiki": "^4.8.3",
     "vandra": "workspace:*"
   },
   "devDependencies": {

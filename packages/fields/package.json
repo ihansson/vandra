@@ -68,9 +68,9 @@
     "@vandracms/core": "workspace:*",
     "@vandracms/store-memory": "workspace:*",
     "@vandracms/studio": "workspace:*",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite": "^8.4.2"
+    "vite": "^8.4.6"
   }
 }

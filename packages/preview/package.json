@@ -61,7 +61,7 @@
     }
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@vandracms/core": "workspace:*",
     "happy-dom": "21.0.4",
     "next": "^16.5.1",

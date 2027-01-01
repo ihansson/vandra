@@ -24,6 +24,6 @@
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@vandracms/studio": "workspace:*",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   }
 }

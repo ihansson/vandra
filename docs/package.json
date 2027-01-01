@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@vandracms/auth-github": "workspace:*",
     "@vandracms/auth-oidc": "workspace:*",
     "@vandracms/auth-token": "workspace:*",
@@ -44,7 +44,7 @@
     "@vandracms/webhooks": "workspace:*",
     "pagefind": "^1.6.0",
     "react": "^19.3.1",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

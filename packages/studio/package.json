@@ -90,13 +90,13 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vandracms/core": "workspace:*",
     "@vandracms/server": "workspace:*",
     "@vandracms/store-memory": "workspace:*",
     "axe-core": "4.14.1",
-    "playwright": "1.66.0"
+    "playwright": "1.66.1"
   },
   "peerDependencies": {
     "@vandracms/core": "workspace:^"
